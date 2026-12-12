@@ -1,0 +1,171 @@
+/* The group picker (ui/views/group-pick.js): a full-screen stage over the page.
+   Every class starts with gp- so nothing here can restyle the rest of the site.
+   Colours come from the page's variables (--bg, --surface, --line, --red, --gold...), so a
+   new look for the site carries over to this screen too.
+   It sits under an open movie (.sheet-bg is 50) so "What's it about?" opens on top of it.
+
+   If you do this: raise .gp above 50
+   Then this happens: "Plan a movie night" opens the movie behind the picker, where nobody can see it. */
+.gp{position:fixed;inset:0;z-index:45;overflow-y:auto;overscroll-behavior:contain;outline:none;padding:0 max(var(--g),env(safe-area-inset-right,0px)) 0 max(var(--g),env(safe-area-inset-left,0px));background:radial-gradient(ellipse 80% 44% at 50% -10%,color-mix(in srgb,var(--red) 26%,transparent),transparent 70%),var(--bg);animation:gp-fade .22s ease}
+.gp[hidden]{display:none}
+body.gp-lock{overflow:hidden}
+.gp-body{max-width:1240px;margin:0 auto;padding-bottom:calc(36px + env(safe-area-inset-bottom,0px))}
+
+/* The bar across the top: the name, who's in, and the way out. */
+.gp-top{display:flex;align-items:center;gap:14px;min-height:64px;padding:calc(10px + env(safe-area-inset-top,0px)) 56px 10px 0}
+.gp-logo{display:inline-flex;align-items:center;gap:8px;color:var(--gold);flex:none}
+.gp-logo b{font:900 22px/1 var(--disp);letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
+.gp-where{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gp-x{position:fixed;z-index:4;top:calc(10px + env(safe-area-inset-top,0px));right:max(var(--g),env(safe-area-inset-right,0px));display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff33;background:color-mix(in srgb,var(--raised) 90%,transparent);backdrop-filter:blur(8px);color:#fff;cursor:pointer}
+.gp-x:hover{border-color:#fff}
+
+/* ---- the way in, on the Friends tab ---- */
+.gp-promo{display:flex;align-items:center;gap:16px;margin-top:18px;padding:16px 18px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(120deg,color-mix(in srgb,var(--red) 20%,var(--surface)),var(--surface) 62%)}
+.gp-promo-faces{display:flex;flex:none;padding-left:10px}
+.gp-promo-faces .av{margin-left:-10px;box-shadow:0 0 0 3px var(--surface)}
+.gp-promo-b{flex:1;display:flex;flex-direction:column;gap:2px}
+.gp-promo-b strong{font-size:18px}
+.gp-promo .btn{flex:none}
+.gp-with{flex:none}
+@media (max-width:640px){
+  .gp-promo{flex-wrap:wrap}
+  .gp-promo-b{flex-basis:60%}
+  .gp-promo .btn{width:100%}
+}
+
+/* ---- "Who's watching?" ---- */
+.gp-who{text-align:center;padding-top:clamp(8px,6vh,72px)}
+.gp-h{margin:0;font:900 clamp(40px,6.4vw,84px)/.95 var(--disp);text-transform:uppercase;letter-spacing:-.005em}
+.gp-sub{margin:14px auto 0;max-width:560px;font-size:17px;color:var(--muted);text-wrap:balance}
+.gp-sub b{color:var(--ink)}
+.gp-faces{list-style:none;margin:clamp(22px,5vh,48px) auto 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(14px,2.4vw,30px);max-width:1040px}
+.gp-face{display:flex;flex-direction:column;align-items:center;gap:2px;width:clamp(96px,13vw,150px);padding:0;border:0;background:none;cursor:pointer;color:var(--muted);transition:transform .15s ease,color .15s}
+.gp-face b{margin-top:10px;max-width:100%;font-size:17px;color:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gp-face .meta{font-size:13px}
+.gp-face-pic{position:relative;display:block;width:100%;aspect-ratio:1;border-radius:14px;outline:3px solid transparent;outline-offset:3px;transition:outline-color .15s,filter .15s}
+.gp-face-pic .av{display:block;width:100%;height:100%;border-radius:14px;filter:saturate(.55) brightness(.72);transition:filter .15s}
+/* The letter tile is a grid (it centres the letter), so it's named again after the line above. */
+.gp-face-pic .av.initial{display:grid;font-size:clamp(40px,6vw,68px)}
+.gp-tick{position:absolute;right:-8px;top:-8px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--gold);color:#1b0b10;box-shadow:0 2px 8px #0009;transform:scale(0);transition:transform .18s cubic-bezier(.3,1.6,.5,1)}
+.gp-tick svg{width:18px;height:18px;stroke-width:3}
+.gp-face.on{color:var(--ink)}
+.gp-face.on .gp-face-pic{outline-color:var(--gold)}
+.gp-face.on .av{filter:none}
+.gp-face.on .gp-tick{transform:scale(1)}
+.gp-face:focus-visible{outline:none}
+.gp-face:focus-visible .gp-face-pic{outline-color:#fff}
+.gp-face[disabled]{cursor:default}
+.gp-face[disabled]:not(.on){opacity:.4;cursor:not-allowed}
+@media (hover:hover){
+  .gp-face:not([disabled]):hover{transform:translateY(-4px);color:var(--ink)}
+  .gp-face:not([disabled]):hover .av{filter:none}
+  .gp-face:not([disabled]):not(.on):hover .gp-face-pic{outline-color:#fff}
+}
+.gp-face:not([disabled]):active{transform:scale(.96)}
+.gp-full{margin-top:18px}
+/* Find our movie stays in reach at the bottom however many friends there are. */
+.gp-go{position:sticky;bottom:0;z-index:2;display:flex;flex-direction:column;align-items:center;gap:8px;margin:clamp(18px,4vh,40px) calc(-1 * var(--g)) 0;padding:18px var(--g) calc(18px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,transparent,var(--bg) 36%)}
+.gp-go .btn{min-width:min(100%,280px)}
+.gp-body:has(.gp-go){padding-bottom:0}
+.gp-empty{max-width:560px;margin:10vh auto 0}
+
+/* ---- the picks ---- */
+.gp-bar-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 16px;margin-top:4px}
+.gp-seats{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.gp-seats li{display:inline-flex;align-items:center;gap:8px;padding:4px 14px 4px 4px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-weight:700;font-size:14.5px}
+.gp-seats .av{width:30px;height:30px}
+.gp-seats .av.initial{font-size:15px}
+.gp-facts{margin:14px 0 0;color:var(--muted);font-size:15px}
+.gp-facts b{color:var(--ink)}
+.gp-facts i{font-style:normal;opacity:.5}
+.gp-filters{display:grid;gap:2px;margin-top:10px}
+.gp-filter{display:flex;align-items:center;gap:12px}
+.gp-filter>b{flex:none;width:48px;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.gp-filter .chips{padding:6px 0;flex:1}
+.gp-filter .chip{flex:none}
+.gp-note{display:flex;gap:10px;align-items:flex-start;margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);color:var(--muted);font-size:15px}
+.gp-note svg{flex:none;width:20px;height:20px;margin-top:1px;color:var(--gold)}
+.gp-none{margin-top:28px}
+
+/* The big pick: the poster on the left, everything about it on the right, lit in the
+   movie's own genre colours (the same ones its drawn poster uses). */
+.gp-hero{position:relative;display:grid;grid-template-columns:clamp(200px,25vw,330px) minmax(0,1fr);gap:clamp(20px,3.6vw,52px);align-items:center;margin-top:18px;padding:clamp(18px,3vw,40px);border-radius:22px;border:1px solid #ffffff1a;overflow:hidden;background:radial-gradient(ellipse 60% 90% at 12% 40%,color-mix(in srgb,var(--a) 46%,transparent),transparent 72%),radial-gradient(ellipse 70% 90% at 100% 100%,color-mix(in srgb,var(--b) 26%,transparent),transparent 70%),var(--surface);box-shadow:0 30px 80px #0009}
+.gp-hero.gp-in .gp-art{animation:gp-pop .42s cubic-bezier(.2,.9,.3,1.15)}
+.gp-hero.gp-in .gp-info{animation:gp-rise .4s ease both}
+.gp-art .poster{width:100%;border-radius:14px;box-shadow:inset 0 0 0 1px #ffffff1f,0 26px 60px #000c;transform:rotate(-1.5deg)}
+.gp-info .eyebrow{margin-bottom:8px}
+.gp-t{margin:0;font:900 clamp(34px,5vw,68px)/.95 var(--disp);text-transform:uppercase;letter-spacing:-.005em;text-wrap:balance}
+.gp-meta{margin:10px 0 0;color:var(--muted);font-size:15.5px}
+.gp-score{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}
+.gp-fit{display:inline-flex;align-items:baseline;gap:8px}
+.gp-fit b{font:900 46px/1 var(--disp);color:var(--gold);font-variant-numeric:tabular-nums}
+.gp-fit span{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.gp-badge{display:inline-flex;align-items:center;min-height:28px;padding:2px 12px;border-radius:999px;border:1px solid #ffffff40;font-size:13px;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+.gp-badge.gold{background:var(--gold);border-color:var(--gold);color:#1b0b10}
+.gp-why{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:4px;font-size:15.5px}
+.gp-why li{position:relative;padding-left:18px}
+.gp-why li::before{content:"";position:absolute;left:2px;top:.62em;width:7px;height:7px;border-radius:50%;background:var(--gold)}
+.gp-people{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px 22px;max-width:760px}
+.gp-person{display:flex;align-items:center;gap:10px}
+.gp-person .av{width:36px;height:36px}
+.gp-person .av.initial{font-size:17px}
+.gp-person-b{flex:1;display:flex;flex-direction:column;font-size:14.5px;line-height:1.3}
+.gp-person-b b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gp-person-b>b,.gp-person-b>.gp-tag{display:inline}
+.gp-tag{align-self:flex-start;margin-top:1px;padding:0 7px;border-radius:999px;background:color-mix(in srgb,var(--gold) 18%,transparent);color:var(--gold);font-size:11.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+.gp-bar{display:block;height:6px;margin-top:5px;border-radius:99px;background:#ffffff1f;overflow:hidden}
+.gp-bar span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--red),var(--gold))}
+.gp-guess{flex:none;min-width:44px;text-align:right}
+.gp-stretch{margin:10px 0 0}
+.gp-btns{margin-top:18px;gap:10px}
+.gp-hint{margin:10px 0 0}
+
+/* More picks, as a wall of posters. */
+.gp-more{margin-top:34px}
+.gp-h3{margin:0 0 12px;font:800 26px/1.1 var(--disp);letter-spacing:.01em}
+.gp-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 16px}
+@media (min-width:1000px){.gp-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.gp-tile{position:relative}
+.gp-tile .poster{transition:transform .2s ease,box-shadow .2s ease}
+.gp-tile-faces{position:absolute;top:6px;left:6px;display:flex;padding-left:8px;pointer-events:none}
+.gp-tile-faces .av{width:24px;height:24px;margin-left:-8px;box-shadow:0 0 0 2px var(--bg)}
+.gp-tile-faces .av.initial{font-size:12px}
+.gp-tile-t{margin:8px 0 0;font-size:14.5px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gp-tile-m{margin:1px 0 0;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gp-tile-m b{color:var(--gold)}
+.gp-tile-go{min-height:32px;padding:2px 0;font-size:13.5px}
+@media (hover:hover){
+  .gp-tile:hover .poster{transform:scale(1.05);box-shadow:inset 0 0 0 1px #ffffff26,0 14px 34px #000c}
+}
+.gp-how{margin-top:34px;max-width:760px;color:var(--muted);font-size:15px}
+.gp-how summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--ink)}
+.gp-how summary::before{content:"+";display:inline-grid;place-items:center;width:22px;height:22px;margin-right:8px;border-radius:50%;border:1px solid var(--line);font-weight:700}
+.gp-how[open] summary::before{content:"–"}
+.gp-how summary::-webkit-details-marker{display:none}
+.gp-how b{color:var(--ink)}
+
+/* Phones: the poster sits on top, smaller, and the buttons fill the width. */
+@media (max-width:759px){
+  .gp-top{min-height:56px}
+  .gp-where{display:none}
+  .gp-hero{grid-template-columns:1fr;justify-items:center;text-align:center;padding:18px 16px 20px;border-radius:18px}
+  .gp-art{width:min(42vw,180px)}
+  .gp-info{width:100%}
+  .gp-info .eyebrow,.gp-score{justify-content:center}
+  .gp-fit b{font-size:40px}
+  .gp-why{justify-items:center}
+  .gp-why li{padding-left:0}
+  .gp-why li::before{display:none}
+  .gp-people{grid-template-columns:1fr;text-align:left}
+  .gp-btns{flex-direction:column;align-items:stretch}
+  .gp-btns .btn{width:100%}
+  .gp-filter{gap:8px}
+  .gp-filter>b{width:42px;font-size:12px}
+  .gp-filter .chips{margin-right:calc(-1 * var(--g));padding-right:var(--g)}
+  .gp-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 10px}
+  .gp-bar-top .btn{width:100%}
+  .gp-h3{font-size:23px}
+}
+@keyframes gp-fade{from{opacity:0}to{opacity:1}}
+@keyframes gp-pop{from{opacity:0;transform:scale(.9) rotate(-5deg)}to{opacity:1;transform:none}}
+@keyframes gp-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}

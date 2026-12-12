@@ -5,6 +5,7 @@ import { friendView } from "../../logic/privacy.js";
 import { watchTogether, youVsThem, matchWord, bothWatched, onTheirList } from "../../logic/friends.js";
 import { tasteBlock, ACCENT_COLOURS } from "./profile.js";
 import { sortTheirMovies } from "../../logic/friend-lists.js";
+import { groupWithButton } from "./group-pick.js";
 
 const PAGE = 60; // their movies shown before "Show more" (the same number as THEIR_PAGE in ui/friends-events.js)
 
@@ -33,7 +34,7 @@ export function friendProfile(ctx, f) {
         <p class="meta fhead-more">${f.match.score != null ? `<b class="match-word">${matchWord(f.match.score)}</b> · ` : ""}${seenBoth ? `You've both watched ${seenBoth} movie${seenBoth === 1 ? "" : "s"}` : "No movies you've both watched yet"}</p></div>
     </div>
 
-    <h3 class="h3">Watch together</h3>
+    <div class="sec-h sub-h"><h3 class="h3">Watch together</h3>${groupWithButton(ctx, id)}</div>
     ${together.length ? `<p class="sub">You've both marked ${together.length === 1 ? "this" : `these ${together.length}`}. Movie night sorted.</p>
       <div class="row" id="row-together">${together.map((mid) => `<div class="card">${poster(ctx.byId.get(mid), { badge: "Both" })}</div>`).join("")}</div>`
       : theirList.length ? `<p class="sub">Nothing you've both marked yet. These are on ${esc(name)}'s list: mark one and it's a movie night.</p>

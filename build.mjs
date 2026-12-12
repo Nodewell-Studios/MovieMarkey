@@ -35,7 +35,7 @@ const result = await build({
 // "</script" inside the code would end the <script> tag early, so it's escaped.
 const js = result.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
 
-const css = (await Promise.all(["src/styles/base.css", "src/styles/components.css", "src/styles/sheet.css"].map((f) => readFile(f, "utf8")))).join("\n");
+const css = (await Promise.all(["src/styles/base.css", "src/styles/components.css", "src/styles/sheet.css", "src/styles/group-pick.css"].map((f) => readFile(f, "utf8")))).join("\n");
 
 let html = await readFile("src/index.html", "utf8");
 if (!html.includes("<!--SHARE-->")) throw new Error("src/index.html lost its <!--SHARE--> line (tab icon and link preview)");
