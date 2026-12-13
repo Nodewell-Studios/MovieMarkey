@@ -45,6 +45,7 @@ async function as(userId, aal, sql) {
 test("2FA on: a password-only sign-in sees nothing and can't write", async () => {
   assert.equal((await as(TITUS, "aal1", "select id from people")).rows.length, 0);
   assert.equal((await as(TITUS, "aal1", "select id from profiles")).rows.length, 0);
+  assert.equal((await as(TITUS, "aal1", `select id from profile_cards(array['${TITUS}']::uuid[])`)).rows.length, 0);
   await assert.rejects(as(TITUS, "aal1", `insert into reviews (person_id, movie_id, text, at) values ('${TITUS}', 'heat-1995', 'hi', 1)`));
 });
 

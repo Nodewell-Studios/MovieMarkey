@@ -83,9 +83,9 @@ test("blocking ends the friendship and hides your taste", async () => {
   assert.equal((await db.query("select * from friendships")).rows.length, 0, "the friendship is gone");
   assert.equal((await as(db, TITUS, "select id from people where id = $1", [SAM])).rows.length, 0);
   assert.equal((await as(db, STRANGER, "select id from people where id = $1", [SAM])).rows.length, 0, "even with taste open to everyone");
-  assert.equal((await as(db, STRANGER, "select id from profiles where id = $1", [SAM])).rows.length, 0, "not even the name");
+  assert.equal((await as(db, STRANGER, "select id from profile_cards($1)", [[SAM]])).rows.length, 0, "not even the name");
   // Sam still sees who's on the list.
-  assert.equal((await as(db, SAM, "select id from profiles where id in ($1, $2)", [TITUS, STRANGER])).rows.length, 2);
+  assert.equal((await as(db, SAM, "select id from profile_cards($1)", [[TITUS, STRANGER]])).rows.length, 2);
 });
 
 test("a blocked person can't send a request, find you, or see your block list", async () => {

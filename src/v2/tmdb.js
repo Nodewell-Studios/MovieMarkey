@@ -112,6 +112,27 @@ export function posterMatch(raw, year = null) {
   const withPosters = { results: (Array.isArray(raw?.results) ? raw.results : []).filter((r) => posterUrl(r?.poster_path)) };
   return pickMatch(withPosters, year);
 }
+// Which poster asks the server will really work on (NOD-470). Only movies in the shared
+// movies table count, and the title searched is the one SAVED there, never the page's.
+//   asks   cleanPosterAsks() output with no poster row yet
+//   rows   the movies table rows for those ids: [{ id, doc }]
+// Returns [{ id, posterPath, tmdbId }] when the saved movie already knows its TMDB poster,
+// or [{ id, title, year }] when it needs a search. Ids with no row are left out.
+export function posterJobs(asks, rows) {
+  const saved = new Map((Array.isArray(rows) ? rows : []).filter((r) => r && typeof r.id === "string").map((r) => [r.id, r.doc]));
+  const out = [];
+  for (const a of Array.isArray(asks) ? asks : []) {
+    const doc = saved.get(a.id);
+    if (!doc || typeof doc !== "object") continue;
+    const tmdbId = Number.isInteger(doc.tmdbId) && doc.tmdbId > 0 ? doc.tmdbId : null;
+    if (tmdbId) { out.push({ id: a.id, posterPath: posterUrl(doc.posterPath) ? doc.posterPath : null, tmdbId }); continue; }
+    const title = typeof doc.title === "string" ? doc.title.trim().slice(0, 120) : "";
+    if (!title) continue;
+    out.push({ id: a.id, title, year: Number.isInteger(doc.year) && doc.year >= 1880 && doc.year <= 2100 ? doc.year : null });
+  }
+  return out;
+}
+
 // Just the poster path. null when TMDB has nothing usable.
 export const pickPoster = (raw, year = null) => posterMatch(raw, year)?.posterPath ?? null;
 
