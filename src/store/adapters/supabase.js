@@ -134,8 +134,6 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
   let visibility = null; // last "who can see my profile" sent to the profiles table
   let findable = null;   // last "let people find me by name" sent to the profiles table
   let refreshNights = () => {};
-  let refreshChallenges = () => {};
-  let challengesHere = false; // the challenges tables answered once
   let tidied = false; // my old movie nights are erased once per visit
   let refreshLists = () => {};
 
@@ -414,63 +412,6 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
       fail((await supabase.from("list_movies").delete().eq("list_id", listId).eq("movie_id", movieId)).error);
       refreshLists();
     },
-    // ---- challenges (migration 0013) ----
-    // Like movie nights: the database only hands over challenges I'm in, so whatever comes
-    // back is mine to see. cb(null) means challenges can't be read here at all (the
-    // migration isn't in this database yet), and the page says so instead of breaking.
-    watchChallenges(cb) {
-      refreshChallenges = live(supabase, "challenges", ["challenges", "challenge_members"], null, async () => {
-        const [list, members] = await Promise.all([
-          supabase.from("challenges").select("id, host_id, name, kind, target, goal, starts_on, ends_on"),
-          supabase.from("challenge_members").select("challenge_id, person_id, status, progress, finished_at"),
-        ]);
-        if (list.error || members.error) { if (!challengesHere) cb(null); return; } // a blip after it worked once: keep what's showing
-        challengesHere = true;
-        cb((list.data || []).map((c) => ({
-          id: c.id,
-          data: {
-            host: c.host_id, name: c.name, kind: c.kind, target: c.target, goal: c.goal, start: c.starts_on, end: c.ends_on,
-            members: (members.data || []).filter((m) => m.challenge_id === c.id).map((m) => ({
-              person: m.person_id, status: m.status, progress: m.progress, finishedAt: m.finished_at ? Date.parse(m.finished_at) : null,
-            })),
-          },
-        })));
-      });
-    },
-    // challenge: { id, name, kind, target, goal, start, end, invite: [friend ids] }. The
-    // challenge goes in first (only its host may add people), then the host and the invites.
-    async startChallenge(id, c) {
-      fail((await supabase.from("challenges").insert({ id: c.id, host_id: id, name: c.name || "", kind: c.kind, target: c.target || "", goal: c.goal, starts_on: c.start, ends_on: c.end })).error);
-      const rows = [{ challenge_id: c.id, person_id: id, status: "joined" }, ...c.invite.map((person) => ({ challenge_id: c.id, person_id: person, status: "invited" }))];
-      const { error } = await supabase.from("challenge_members").insert(rows);
-      if (error) {
-        // Half made is no use: take it back.
-        await supabase.from("challenges").delete().eq("id", c.id);
-        fail(error);
-      }
-      if (c.invite.length) ping({ kind: "challenge", challengeId: c.id });
-      refreshChallenges();
-    },
-    async joinChallenge(id, challengeId) {
-      fail((await supabase.from("challenge_members").update({ status: "joined", updated_at: new Date().toISOString() }).eq("challenge_id", challengeId).eq("person_id", id)).error);
-      refreshChallenges();
-    },
-    // Saying no to an invite and leaving are the same: my row goes.
-    async leaveChallenge(id, challengeId) {
-      fail((await supabase.from("challenge_members").delete().eq("challenge_id", challengeId).eq("person_id", id)).error);
-      refreshChallenges();
-    },
-    async deleteChallenge(id, challengeId) {
-      fail((await supabase.from("challenges").delete().eq("id", challengeId).eq("host_id", id)).error);
-      refreshChallenges();
-    },
-    // My count so far, worked out by my own app from my Watched movies.
-    async reportChallenge(id, challengeId, { progress, finishedAt }) {
-      fail((await supabase.from("challenge_members").update({
-        progress, finished_at: finishedAt ? new Date(finishedAt).toISOString() : null, updated_at: new Date().toISOString(),
-      }).eq("challenge_id", challengeId).eq("person_id", id)).error);
-    },
-
     async saveMovie(movie) {
       const { error } = await supabase.from("movies").upsert({ id: movie.id, doc: movie, added_by: meId }, { onConflict: "id", ignoreDuplicates: true });
       fail(error);
@@ -559,7 +500,8 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
       // Reactions I left, and the ones friends left on my updates.
       fail((await supabase.from("reactions").delete().eq("from_id", id)).error);
       fail((await supabase.from("reactions").delete().eq("to_id", id)).error);
-      // Challenges: the ones I host go (with everyone's place in them), and I leave the rest.
+      // Challenges (removed from the site in Dec 2026; old ones stay until the tables are dropped):
+      // the ones I host go (with everyone's place in them), and I leave the rest.
       // Where the challenges tables don't exist yet (before 0013 is applied) there's nothing to erase.
       for (const [table, col] of [["challenge_members", "person_id"], ["challenges", "host_id"]]) {
         const { error } = await supabase.from(table).delete().eq(col, id);

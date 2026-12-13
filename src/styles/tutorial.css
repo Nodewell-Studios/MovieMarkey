@@ -1,5 +1,5 @@
 /* Markey's tutorial for brand-new accounts (ui/tutorial.js, NOD-457).
-   Its own full-screen box (#tut) over the page, at the bracket's z-index (45): above the
+   Its own full-screen box (#tut) over the page, at z-index 45: above the
    header (20) and tab bar (30), under the movie sheet (50+), the toast (70) and confetti (80).
    Colours come from the theme variables, so every look in Settings → Appearance repaints it.
    Reduce animations (html.calm) turns every movement off.

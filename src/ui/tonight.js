@@ -5,10 +5,9 @@ import { esc, poster, markey, markeySays } from "./dom.js";
 import { fit } from "./shelves.js";
 import { TIMES, pickTonight } from "../logic/tonight.js";
 import { lengthText } from "../logic/library.js";
-import { bracketButton } from "./views/bracket.js"; // "Bracket": the Marked list fights it out (ui/bracket-events.js)
 
 export const tonightButton = (ui) =>
-  `<span class="bk-pair"><button class="btn pri tn-open" id="tn-open" data-action="tonight" aria-expanded="${Boolean(ui.tonight)}">Pick for tonight</button>${bracketButton()}</span>`;
+  `<button class="btn pri tn-open" id="tn-open" data-action="tonight" aria-expanded="${Boolean(ui.tonight)}">Pick for tonight</button>`;
 
 export function tonightView(ctx) {
   const t = ctx.ui.tonight;
