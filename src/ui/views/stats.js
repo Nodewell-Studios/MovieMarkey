@@ -13,6 +13,7 @@
 //   a genre colour that genre, always the same one (dom.js genreColour)
 //   words and numbers stay in the normal text colours, never in a chart colour
 import { esc, genreColour, starText, markeySays } from "../dom.js";
+import { recapBlock } from "./recap.js"; // "Your year at the movies": the top card here (it used to sit on Taste)
 import { lengthText } from "../../logic/library.js";
 import { computeStats, statsHighlights, statsYears, dayLabel, STATS_MIN } from "../../logic/stats.js";
 
@@ -23,7 +24,8 @@ const AGE_WORDS = { NR: "Not rated" };
 const num = (n) => Number(n).toLocaleString("en-US");
 const plural = (n, word) => `${num(n)} ${word}${n === 1 ? "" : "s"}`;
 const pct = (share) => `${Math.round(share * 100)}%`;
-const tip = (text) => `data-tip="${esc(text)}" tabindex="0"`;
+// A chart piece you can point at or Tab to. role="img" + aria-label make a screen reader read the same words the hover bubble shows.
+const tip = (text) => `data-tip="${esc(text)}" tabindex="0" role="img" aria-label="${esc(text)}"`;
 
 // The same answer for the same data: switching charts or hovering shouldn't redo the math.
 let memo = null;
@@ -62,7 +64,7 @@ function headlines(s) {
   const list = statsHighlights(s);
   if (!list.length) return "";
   return `<h3 class="h3 st-h">The headlines</h3>
-    <ul class="st-heads">${list.map((h) => `<li data-head="${h.key}"><span>${esc(h.label)}</span><b>${esc(h.value)}</b><i>${esc(h.note)}</i></li>`).join("")}</ul>`;
+    <ul class="st-heads" tabindex="0" aria-label="Your headline numbers">${list.map((h) => `<li data-head="${h.key}"><span>${esc(h.label)}</span><b>${esc(h.value)}</b><i>${esc(h.note)}</i></li>`).join("")}</ul>`;
 }
 
 // ---- the calendar -------------------------------------------------------------
@@ -72,14 +74,18 @@ function calendarPanel(s) {
   const cells = c.weeks.map((col) => col.map((d) => {
     if (!d) return `<i class="st-day off"></i>`;
     if (d.future) return `<i class="st-day soon"></i>`;
-    return `<i class="st-day l${level(d.count)}" ${tip(`${dayLabel(d.date)}: ${d.count ? plural(d.count, "movie") : "no movies"}`)}></i>`;
+    // Only days with a movie are Tab stops, and each one says its day out loud.
+    // If you do this: make every square a Tab stop
+    // Then this happens: a keyboard user has to press Tab 365 times to get past the calendar.
+    const say = `${dayLabel(d.date)}: ${d.count ? plural(d.count, "movie") : "no movies"}`;
+    return d.count ? `<i class="st-day l${level(d.count)}" ${tip(say)}></i>` : `<i class="st-day l0" data-tip="${esc(say)}"></i>`;
   }).join("")).join("");
   const marks = c.monthMarks.map((m) => `<span style="grid-column:${m.week + 1}">${m.label}</span>`).join("");
   return panel(s.year != null ? `${s.year}, day by day` : "The last 12 months, day by day", `
     <div class="st-cal-scroll" id="st-cal"><div class="st-cal" style="--weeks:${c.weeks.length}">
       <div class="st-cal-months" aria-hidden="true">${marks}</div>
       <div class="st-cal-days" aria-hidden="true"><span>Mon</span><span>Wed</span><span>Fri</span><span>Sun</span></div>
-      <div class="st-cal-grid" role="img" aria-label="A calendar with one square per day. ${plural(c.activeDays, "day")} with a movie logged${c.max > 1 ? `, the most in one day is ${c.max}` : ""}.">${cells}</div>
+      <div class="st-cal-grid" role="group" aria-label="A calendar with one square per day. ${plural(c.activeDays, "day")} with a movie logged${c.max > 1 ? `, the most in one day is ${c.max}` : ""}.">${cells}</div>
     </div></div>
     <div class="st-cal-foot"><p class="meta"><b>${plural(c.activeDays, "day")}</b> with a movie logged${s.streak.best >= 2 ? ` · longest streak <b>${s.streak.best} weeks</b> in a row` : ""}${s.streak.current >= 2 ? ` · <b>${s.streak.current} weeks</b> running right now` : ""}</p>
       <p class="st-scale" aria-hidden="true"><span>0</span><i class="st-day l0"></i><i class="st-day l1"></i><i class="st-day l2"></i><i class="st-day l3"></i><i class="st-day l4"></i><span>4+</span></p></div>`,
@@ -90,7 +96,7 @@ function calendarPanel(s) {
 // cols: [{ label, value, tip, dim (drawn faint), text (above the bar; default the value) }]
 function columns(cols, { label, colour = "var(--gold)", cls = "" }) {
   const most = Math.max(1, ...cols.map((c) => c.value));
-  return `<div class="st-cols ${cls}" style="--n:${cols.length}" role="img" aria-label="${esc(label)}">${cols.map((c) => `
+  return `<div class="st-cols ${cls}" style="--n:${cols.length}" role="group" aria-label="${esc(label)}">${cols.map((c) => `
     <div class="st-col${c.dim ? " dim" : ""}${c.value === most && c.value > 0 ? " peak" : ""}" ${c.tip ? tip(c.tip) : ""}>
       <span class="st-colbar"><em>${c.value ? esc(c.text ?? num(c.value)) : ""}</em><i style="--h:${c.value ? Math.max(0.02, c.value / most).toFixed(3) : 0};background:${c.colour || colour}"></i></span>
       <span class="st-x">${esc(c.label)}</span>
@@ -108,8 +114,8 @@ function monthsPanel(s, unit) {
   const best = [...s.months].sort((a, b) => b.count - a.count)[0];
   return panel(hours ? "Hours per month" : "Movies per month", `
     <div class="seg small st-unit" role="group" aria-label="What the bars count">
-      <button data-st-unit="count" aria-selected="${!hours}" aria-pressed="${!hours}">Movies</button>
-      <button data-st-unit="hours" aria-selected="${hours}" aria-pressed="${hours}">Hours</button>
+      <button data-st-unit="count" aria-pressed="${!hours}">Movies</button>
+      <button data-st-unit="hours" aria-pressed="${hours}">Hours</button>
     </div>
     ${columns(cols, { label: `${hours ? "Hours" : "Movies"} logged in each month. ${best?.count ? `The biggest month is ${best.name} with ${plural(best.count, "movie")}.` : ""}` })}
     ${total ? "" : `<p class="mm-none">Nothing logged in these months.</p>`}
@@ -132,7 +138,7 @@ function genreTimePanel(s) {
   }).join("");
   const legend = `<ul class="st-legend">${series.map((sr) => `<li><i style="background:${sr.colour}"></i>${esc(sr.name)}</li>`).join("")}</ul>`;
   return panel("Genres over time", `${legend}
-    <div class="st-cols" style="--n:${g.periods.length}" role="img" aria-label="Each month's movies split by genre: ${esc(g.keys.join(", "))}${g.hasOther ? " and other genres" : ""}.">${cols}</div>
+    <div class="st-cols" style="--n:${g.periods.length}" role="group" aria-label="Each month's movies split by genre: ${esc(g.keys.join(", "))}${g.hasOther ? " and other genres" : ""}.">${cols}</div>
     ${table(["Month", ...series.map((x) => x.name)], g.periods.filter((p) => !p.future).map((p) => [p.name, ...series.map((x) => (p.total ? pct(x.of(p) / p.total) : "–"))]))}`,
   { wide: true, id: "st-genretime", sub: `Your ${g.keys.length} most watched genres, month by month. A movie with two genres counts half toward each, so a bar is as tall as that month's movies.` });
 }
@@ -267,6 +273,7 @@ export function statsView(ctx) {
   const noDates = !s.datedCount;
   return `<section class="sec stats-page">${head}
     <p class="sub">Every number is worked out from your Watched list, on your device. Nothing extra is saved, and only you see this page.</p>
+    ${recapBlock(ctx, now)}
     ${years.length ? `<div class="chips st-range" role="group" aria-label="Which time to show">${chip("all", "All time")}${years.map((y) => chip(y, String(y))).join("")}</div>` : ""}
     ${tiles(s)}
     ${headlines(s)}

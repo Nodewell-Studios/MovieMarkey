@@ -54,12 +54,12 @@ export function friendProfile(ctx, f) {
 
     <div class="sec-h"><h3 class="h3">Their movies</h3></div>
     <div class="seg small">
-      <button aria-selected="${ctx.ui.friendTab !== "reviews"}" data-ftab="all">All watched ${view.rows.length}</button>
-      <button aria-selected="${ctx.ui.friendTab === "reviews"}" data-ftab="reviews">Reviews ${view.readable + view.locked}</button>
+      <button aria-pressed="${ctx.ui.friendTab !== "reviews"}" data-ftab="all">All watched ${view.rows.length}</button>
+      <button aria-pressed="${ctx.ui.friendTab === "reviews"}" data-ftab="reviews">Reviews ${view.readable + view.locked}</button>
     </div>
     ${shown.length > 3 ? `<div class="seg small their-sort" role="group" aria-label="Order of their movies">
-      <button aria-selected="${!top}" data-fr-msort="recent">Newest</button>
-      <button aria-selected="${top}" data-fr-msort="top">Highest rated</button>
+      <button aria-pressed="${!top}" data-fr-msort="recent">Newest</button>
+      <button aria-pressed="${top}" data-fr-msort="top">Highest rated</button>
     </div>` : ""}
     ${view.locked ? `<p class="lockline">${ICONS.lock}<span>${view.locked} review${view.locked === 1 ? " is" : "s are"} locked until you've watched ${view.locked === 1 ? "that movie" : "those movies"} too.</span></p>` : ""}
     <ul class="reviews">${shown.slice(0, upTo).map((r) => {

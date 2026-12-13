@@ -8,6 +8,11 @@ import { JSDOM, VirtualConsole } from "jsdom";
 import { shortcutKey, isTyping } from "../src/ui/shortcuts.js";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// Waits until `check()` is true (up to 3 seconds). GitHub's test machines are slow, and a
+// fixed short wait was sometimes over before the page had moved the cursor.
+async function until(check, ms = 3000) {
+  for (const end = Date.now() + ms; Date.now() < end && !check();) await wait(20);
+}
 const MOVIE = "the-dark-knight-2008";
 
 // The page with no database: everything is saved on this device only.
@@ -51,7 +56,7 @@ test("/ jumps to the search box from any tab, and is just a letter while typing"
   assert.notEqual(window.location.hash, "#search");
   const ev = press(window, "/");
   assert.ok(ev.defaultPrevented, "the / itself must not land in the search box");
-  await wait(120);
+  await until(() => doc.activeElement?.id === "q");
   assert.equal(window.location.hash, "#search", "the Search tab opens");
   assert.equal(doc.activeElement?.id, "q", "the cursor is in the search box");
 
@@ -65,7 +70,7 @@ test("/ jumps to the search box from any tab, and is just a letter while typing"
   // Already on Search with the cursor elsewhere: / comes back and selects the old search.
   doc.querySelector("#q").blur();
   press(window, "/");
-  await wait(120);
+  await until(() => doc.activeElement?.id === "q");
   assert.equal(doc.activeElement?.id, "q");
   assert.equal(doc.activeElement.value, "alien", "the old search is still there");
   assert.deepEqual([doc.activeElement.selectionStart, doc.activeElement.selectionEnd], [0, 5], "selected, so typing replaces it");

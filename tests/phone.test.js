@@ -79,7 +79,9 @@ test("Closing with ✕ uses up the spare place, so the next Back goes to the las
   await wait(60);
   assert.ok(window.history.state?.mmPanel, "the spare place is marked");
   doc.querySelector("#sheet .x").click();
-  await wait(500);
+  // Asks again until the movie has closed (up to 3 seconds), instead of one fixed half-second
+  // wait: on GitHub's busy test machine the close sometimes took longer and the test failed at random.
+  await until(() => panel(doc) === null && !window.history.state?.mmPanel);
   assert.equal(panel(doc), null, "✕ closed the movie");
   assert.ok(!window.history.state?.mmPanel, "the spare place is gone again");
   assert.equal(window.location.hash, "#library");

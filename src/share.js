@@ -41,7 +41,7 @@ export const INSTALL_TAG = `<link rel="manifest" href="manifest.webmanifest">`;
 // The colour of the phone's bar above the page (clock, battery). It is the red at the
 // very top of the header (--red in styles/base.css), so the two read as one marquee.
 // The manifest carries the same colour; tests/install.test.js checks all three agree.
-export const THEME_COLOR = "#e8343e";
+export const THEME_COLOR = "#de2a35";
 
 // A head start on the two other places the page talks to: the database (your movies) and
 // TMDB's picture server (posters). "preconnect" opens the line while the page is still

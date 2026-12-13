@@ -30,7 +30,7 @@ import { checkAchievements } from "./achievement-sync.js";
 import { settingsView } from "./settings.js";
 import { applyMotion, applyTheme, motionOff, getPrefs } from "./prefs.js";
 import { signInView, signInAction } from "./signin.js";
-import { usePosters, posterAsk, oopsPage } from "./dom.js";
+import { usePosters, posterAsk, oopsPage, esc } from "./dom.js";
 import { bindRails, updateRails } from "./rails.js";
 import { bindBillboard } from "./billboard.js";
 import { bindHome } from "./home-events.js";
@@ -189,9 +189,25 @@ function render() {
 }
 
 // Redrawing replaces HTML, so keep the text box you're typing in, and scroll spots.
+// Where the keyboard's cursor is, written down so it can be found again after a redraw
+// (a redraw replaces every element). A button with no id is found by what it does: its
+// data-... attributes, and which one of those it is on the page.
+// If you do this: only remember buttons that have an id
+// Then this happens: someone using the keyboard presses a chip or a sort button, the page
+// redraws, and their cursor is thrown back to the very top of the page every time.
+function focusMark(container, el) {
+  if (!el || el === container || !container.contains(el) || el.id) return null;
+  const attrs = [...el.attributes].filter((a) => a.name.startsWith("data-") || a.name === "href" || a.name === "name")
+    .map((a) => `[${a.name}="${a.value.replace(/["\\]/g, "\\$&")}"]`).join("");
+  if (!attrs) return null;
+  const sel = el.tagName.toLowerCase() + attrs;
+  try { return { sel, n: [...container.querySelectorAll(sel)].indexOf(el) }; } catch { return null; }
+}
+
 function replaceKeeping(container, html) {
   const active = document.activeElement;
   const focusId = container.contains(active) ? active.id : null;
+  const mark = focusMark(container, active);
   const sel = focusId && typeof active.selectionStart === "number" ? [active.selectionStart, active.selectionEnd] : null;
   const scrolls = [...container.querySelectorAll(".row[id], .scroll[id], .side[id], .sheet")].map((el) => [el.id, el.scrollLeft, el.scrollTop]);
   container.innerHTML = html;
@@ -203,6 +219,8 @@ function replaceKeeping(container, html) {
   if (el) {
     el.focus({ preventScroll: true });
     if (sel) try { el.setSelectionRange(sel[0], sel[1]); } catch { /* not a text field */ }
+  } else if (mark && mark.n >= 0) {
+    try { container.querySelectorAll(mark.sel)[mark.n]?.focus({ preventScroll: true }); } catch { /* an odd attribute: skip */ }
   }
 }
 
@@ -233,6 +251,13 @@ function drawView(ctx, key) {
   const view = $("#view");
   view.dataset.tab = ui.tab; // the page width and layout follow the tab (base.css)
   if (main !== lastMain || view.firstElementChild !== lastFirst) replaceKeeping(view, withInfo(main));
+  // Every page gets one main heading. Screen reader users jump by heading, and "heading
+  // level 1" is how they find where the page starts. Tabs whose own headings start smaller
+  // get an invisible one with the tab's name (.sr = for screen readers only).
+  if (!view.querySelector("h1")) {
+    const name = pageTitle(ui).replace(/^\(\d+\) /, "").replace(/ · MovieMarkey$/, "") || "MovieMarkey";
+    view.insertAdjacentHTML("afterbegin", `<h1 class="sr">${esc(name)}</h1>`);
+  }
   lastMain = main;
   lastFirst = view.firstElementChild;
   viewBehind = false;
@@ -406,6 +431,12 @@ function route() {
 }
 
 let toastTimer;
+// The gold pill is for eyes. A screen reader hears the same words from #say, a box that is
+// always on the page but invisible.
+// If you do this: put role="status" back on #toast and drop #say
+// Then this happens: #toast is hidden between messages, and screen readers often skip a
+// message that arrives in a box at the same moment the box appears. "Saved" goes unheard.
+let sayTimer;
 // kind "win": a first moment (your first Watched, rating, Mark or friend). Same toast, with a
 // gold edge and one quick pop, so it reads as a reward and not as a plain "saved" note.
 function toast(text, kind = "") {
@@ -413,6 +444,12 @@ function toast(text, kind = "") {
   t.textContent = text;
   t.className = kind === "win" ? "toast-win" : "";
   t.hidden = false;
+  const say = $("#say");
+  if (say) {
+    say.textContent = ""; // emptied first, so the same message twice in a row is read twice
+    clearTimeout(sayTimer);
+    sayTimer = setTimeout(() => { say.textContent = text; }, 60);
+  }
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { t.hidden = true; }, toastTime(text)); // longer messages stay up longer
 }

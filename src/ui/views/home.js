@@ -67,7 +67,7 @@ export function homeView(ctx) {
   if (ctx.inbox.length) parts.push(inboxSection(ctx));
   // The daily game. New people get it once the quick start is out of the way.
   if (ready) parts.push(gameCard(ctx));
-  if (ready) parts.push(tileShelf({ title: "Play and plan", ids: ["tonight", "marathon", "series", "diary"], state: { watched: ctx.taste.watchedCount, shared: ctx.state.mode === "shared" }, id: "play-plan" }));
+  if (ready) parts.push(tileShelf({ title: "Play and plan", ids: ["tonight", "series", "diary"], state: { watched: ctx.taste.watchedCount, shared: ctx.state.mode === "shared" }, id: "play-plan" }));
   if (ctx.notes?.length) parts.push(notesSection(ctx));
 
   const rows = ctx.homeRows();

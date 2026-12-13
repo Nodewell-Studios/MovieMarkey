@@ -10,26 +10,26 @@ import { twoStepBlock } from "../src/ui/two-step.js";
 import { emailAuth } from "../src/store/auth-email.js";
 
 const read = (p) => readFile(new URL(`../${p}`, import.meta.url), "utf8");
-const ALL_ON = { microsoft: true, email: true };
+const ALL_ON = { email: true };
 
-test("only Google shows until Microsoft and email are switched on in Supabase", () => {
-  assert.deepEqual(SIGN_IN_SWITCHES, { microsoft: false, email: false }, "switch these on only once the provider and mail sender are set up");
+test("only Google shows until email is switched on in Supabase", () => {
+  assert.deepEqual(SIGN_IN_SWITCHES, { email: false }, "switch it on only once the mail sender is set up");
   assert.deepEqual(signInChoices(), ["google"]);
-  assert.deepEqual(signInChoices(ALL_ON), ["google", "microsoft", "email"]);
+  assert.deepEqual(signInChoices(ALL_ON), ["google", "email"]);
   const html = signInOptions({});
   assert.match(html, /Continue with Google/);
   assert.doesNotMatch(html, /Microsoft|Continue with email/);
-  assert.equal(PROVIDER.microsoft, "azure"); // Supabase's name for Microsoft
+  assert.deepEqual(Object.keys(PROVIDER), ["google"], "Microsoft sign-in was taken out (NOD-476)");
 });
 
-test("all on: three choices, Google first; tapping one says which is opening", () => {
+test("all on: two choices, Google first; tapping one says which is opening", () => {
   const html = signInOptions({}, ALL_ON);
-  const order = ["Continue with Google", "Continue with Microsoft", "Continue with email"].map((t) => html.indexOf(t));
-  assert.ok(order.every((i, k) => i > -1 && (k === 0 || i > order[k - 1])), "Google, then Microsoft, then email");
-  assert.match(html, /data-provider="microsoft"/);
-  const opening = signInOptions({ signingIn: "microsoft" }, ALL_ON);
-  assert.match(opening, /Opening Microsoft…/);
-  assert.equal((opening.match(/ disabled/g) || []).length, 3, "every choice waits while one opens");
+  const order = ["Continue with Google", "Continue with email"].map((t) => html.indexOf(t));
+  assert.ok(order.every((i, k) => i > -1 && (k === 0 || i > order[k - 1])), "Google, then email");
+  assert.doesNotMatch(html, /microsoft/i);
+  const opening = signInOptions({ signingIn: "google" }, ALL_ON);
+  assert.match(opening, /Opening Google…/);
+  assert.equal((opening.match(/ disabled/g) || []).length, 2, "every choice waits while one opens");
 });
 
 test("email steps: sign in, make an account, reset, check your email", () => {
@@ -152,17 +152,16 @@ test("Settings → Account: 2FA off, setting up, on, and asking before turning i
   assert.match(twoStepBlock({ tfa: { ready: true, factor: { id: "f1" }, askOff: true } }), /Turn off 2FA\?/);
 });
 
-test("the website wires it up: Settings shows 2FA, connect asks for the code, Microsoft asks for the email", async () => {
+test("the website wires it up: Settings shows 2FA, connect asks for the code", async () => {
   assert.match(await read("src/ui/settings.js"), /twoStepBlock\(ctx\.ui\)/);
   const connect = await read("src/store/connect-v2.js");
   assert.match(connect, /needsCode\(\)\) throw \{ code: "needs_code" \}/);
   assert.match(await read("src/ui/app.js"), /needs_code/);
-  assert.match(await read("src/store/auth-v2.js"), /scopes: "email"/);
 });
 
 test("the privacy policy, What we store and the sign-in small print match what's kept", async () => {
   const policy = await read("site/privacy.html");
-  assert.match(policy, /<td>Microsoft<\/td>/);
+  assert.doesNotMatch(policy, /Microsoft/, "Microsoft sign-in is gone, so the policy no longer lists it");
   assert.match(policy, /scrambled copy \(a hash\)/);
   assert.match(policy, /Two-step sign-in \(2FA\)/);
   const panel = await read("src/ui/privacy.js");

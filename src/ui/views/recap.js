@@ -1,4 +1,4 @@
-// "Your year at the movies": the recap card at the top of the Taste tab. One card, made to
+// "Your year at the movies": the recap card at the top of the Stats page (it sat on Taste until NOD-476). One card, made to
 // be screenshotted: movies watched, top genre, highest rated, biggest disagreement.
 // The numbers come from logic/recap.js (math only, nothing saved). Only you see it:
 // it is drawn in meView (views/profile.js), never on a friend's page.

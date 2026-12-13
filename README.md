@@ -120,12 +120,12 @@ src/
                           painted by ui/share-card-draw.js, taps and saving in ui/share-card-events.js
                           person.js: an actor's or director's page (#person/christopher-nolan), opened by tapping a name
                           home.js: the billboard at the top (your top 5 picks, one at a time), then rows of posters
-                          recap.js: the "Your year at the movies" card at the top of Taste
+                          recap.js: the "Your year at the movies" card at the top of the Stats page
                           series.js: the Series page (#series) and one series (#series/the-matrix); opens from Library
                           swipe.js: swipe mode's screen (not a tab: it covers the page), and its banner on Home
                           game.js: "Guess the movie" (#game, not a tab), and its card on Home
                           home.js: the big pick at the top (the hero), then rows of posters
-  v2/                     v2 only, not in the v1 page: server-side Markey, TMDB, v1 import, push-server.js (who gets a phone pop-up), two-step.js (the 2FA check every server function makes)
+  v2/                     v2 only, not in the v1 page: server-side Markey, TMDB, v1 import, push-server.js (who gets a phone pop-up), two-step.js (the 2FA check every server function makes), rate.js (slow-down and daily budget for outside lookups)
 supabase/                 v2 only: the database (migrations/) and server functions (functions/)
 scripts/
   add-wave.mjs            checks a wave file and adds it (npm run movies:check / movies:add)

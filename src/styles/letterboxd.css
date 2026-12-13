@@ -22,7 +22,7 @@ body.lb-on{overflow:hidden;overscroll-behavior:none}
 
 /* The headline block */
 .lb-head{padding-right:40px}
-.lb-kicker{margin:0 0 6px;font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--red)}
+.lb-kicker{margin:0 0 6px;font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--t-red-ink,#ff5f68)}
 .lb-head h2,.lb-center h2{font:900 clamp(34px,6.4vw,58px)/.98 var(--disp);letter-spacing:-.01em;text-wrap:balance}
 .lb-lede{margin:12px 0 0;font-size:clamp(16px,2.2vw,19px);color:var(--muted);max-width:56ch}
 

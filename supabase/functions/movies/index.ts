@@ -22,6 +22,19 @@ import { SITE, withSite } from "../_lib/site.ts";
 import { fromTmdbMovie, fromTmdbSearch, cleanPosterAsks, posterMatch, posterJobs, fromTmdbWatch } from "../_shared/src/v2/tmdb.js";
 import { pickDtddItem, fromDtdd, needsTopicNames } from "../_shared/src/v2/triggers.js";
 import { twoStepOk } from "../_shared/src/v2/two-step.js";
+import { makeLimiter, DAILY_BUDGET } from "../_shared/src/v2/rate.js";
+
+// Slow down: 300 asks per 5 minutes each (a big Library asks for posters 20 at a time).
+const allow = makeLimiter(300, 5 * 60_000);
+// Counts one outside lookup against today's site-wide budget (0023). false = budget spent.
+// Before 0023 is applied there is no counter (PostgREST answers PGRST202, "no such function"),
+// and the lookup goes ahead as it used to. Any other error counts as "budget spent": a
+// counter that can't be read must not mean lookups without end.
+async function inBudget(admin: ReturnType<typeof createClient>, kind: "triggers" | "add") {
+  const { data, error } = await admin.rpc("spend_budget", { k: kind, cap: DAILY_BUDGET[kind] });
+  if (error) return error.code === "PGRST202";
+  return data !== false;
+}
 
 // DoesTheDogDie's free plan: 5,000 lookups a month, data kept only to make things faster.
 // Votes on older movies barely change, so a month is plenty.
@@ -73,6 +86,9 @@ async function handle(req: Request): Promise<Response> {
 
   let body: { search?: unknown; tmdbId?: unknown; posters?: unknown; deleteAccount?: unknown; triggers?: unknown; watch?: unknown };
   try { body = await req.json(); } catch { return reply(400, { error: "Bad request" }); }
+  // Slow down lookups only. Deleting your account (that ask alone, nothing tacked on) is never held up by it.
+  const justDeleting = body?.deleteAccount === true && Object.keys(body).length === 1;
+  if (!justDeleting && !allow(auth.user.id)) return reply(429, { error: "Slow down a little. Try again in a few minutes." });
 
   if (typeof body.triggers === "string") {
     const id = body.triggers;
@@ -90,11 +106,17 @@ async function handle(req: Request): Promise<Response> {
     }
     try {
       let doc: unknown = { found: false, dtddId: null, topics: [] };
+      // DoesTheDogDie's free plan is 5,000 a month for the whole site (see rate.js). One
+      // movie can take up to 3 asks, so every ask is counted, not every movie.
+      const ask = async (path: string) => {
+        if (!(await inBudget(admin, "triggers"))) throw new Error(BUSY);
+        return dtdd(path);
+      };
       if (Number.isInteger(tmdbId)) {
-        const dtddId = pickDtddItem(await dtdd(`/items?tmdb=${tmdbId}`), tmdbId);
+        const dtddId = pickDtddItem(await ask(`/items?tmdb=${tmdbId}`), tmdbId);
         if (dtddId) {
-          const detail = await dtdd(`/items/${dtddId}`);
-          doc = fromDtdd(detail, dtddId, needsTopicNames(detail) ? await dtdd("/topics") : []);
+          const detail = await ask(`/items/${dtddId}`);
+          doc = fromDtdd(detail, dtddId, needsTopicNames(detail) ? await ask("/topics") : []);
         }
       }
       const up = await admin.from("triggers").upsert({ movie_id: id, doc, fetched_at: new Date().toISOString() }, { onConflict: "movie_id" });
@@ -176,6 +198,9 @@ async function handle(req: Request): Promise<Response> {
       const out = fromTmdbMovie(raw);
       if (!out) return reply(404, { error: "Not found" });
       const admin = createClient(SUPABASE_URL, secretKey());
+      // A movie we already hold costs nothing. A new one counts against today's budget.
+      const { data: held } = await admin.from("movies").select("id").eq("id", out.movie.id).maybeSingle();
+      if (!held && !(await inBudget(admin, "add"))) return reply(429, { error: "Too many new movies were added today. Try again tomorrow." });
       const doc = { ...out.movie, posterPath: out.posterPath, tmdbId: out.tmdbId };
       const saved = await admin.from("movies").upsert({ id: out.movie.id, doc }, { onConflict: "id", ignoreDuplicates: true });
       if (saved.error) throw saved.error;

@@ -62,9 +62,32 @@ export function paletteFromPixels(pixels) {
     : { h: best.h, s: clamp(best.s, 0.45, 0.85), l: clamp(best.l, 0.52, 0.66) };
   const bg = { h: grey ? accent.h : avg.h, s: clamp(avg.s * 0.6, 0.12, 0.38), l: 0.11 };
   const glow = { h: accent.h, s: clamp(accent.s * 0.8, 0.3, 0.7), l: 0.28 };
-  // Dark text on light accents (yellows, light blues), light text on the rest.
-  const lum = accent.l + (accent.h > 40 && accent.h < 200 ? 0.12 : 0);
-  return { bg: hsl(bg), glow: hsl(glow), accent: hsl(accent), onAccent: lum > 0.62 ? "#160b10" : "#ffffff" };
+  // The words on the accent button: dark or white, whichever is easier to read on it,
+  // measured the way the accessibility rules do (contrast must reach 4.5 to 1).
+  // A middling colour suits neither, so it's lightened a step at a time until dark words pass.
+  // If you do this: pick dark or white by lightness alone
+  // Then this happens: mid blues and reds get white words at about 4.2 to 1, a bit too faint.
+  let on = bestOn(accent);
+  for (let i = 0; i < 12 && on.ratio < 4.5; i++) { accent.l = Math.min(0.8, accent.l + 0.02); on = bestOn(accent); }
+  return { bg: hsl(bg), glow: hsl(glow), accent: hsl(accent), onAccent: on.ink };
+}
+
+const DARK_INK = "#160b10";
+// How bright DARK_INK is, worked out from the colour itself so the two can't drift apart.
+const DARK_LUM = [1, 3, 5].map((i) => parseInt(DARK_INK.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+// How bright a colour looks to the eye, 0 (black) to 1 (white): WCAG's "relative luminance".
+function luminance({ h, s, l }) {
+  const a = s * Math.min(l, 1 - l);
+  const ch = (n) => { const k = (n + h / 30) % 12; const v = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * ch(0) + 0.7152 * ch(8) + 0.0722 * ch(4);
+}
+// hsl() in CSS rounds to whole numbers, so measure the rounded colour: that is what gets drawn.
+const rounded = (c) => ({ h: Math.round(c.h), s: Math.round(c.s * 100) / 100, l: Math.round(c.l * 100) / 100 });
+export function bestOn(colour) {
+  const L = luminance(rounded(colour));
+  const white = 1.05 / (L + 0.05);
+  const dark = (L + 0.05) / (DARK_LUM + 0.05);
+  return dark >= white ? { ink: DARK_INK, ratio: dark } : { ink: "#ffffff", ratio: white };
 }
 
 // The title's style, from the movie's first (main) genre.

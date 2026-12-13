@@ -37,7 +37,7 @@
 .hp-btn:hover{border-color:#fff;background:#3a2330}
 .hp-btn:active{transform:scale(.9)}
 .hp-btn.pri{background:var(--red);border-color:var(--red)}
-.hp-btn.pri:hover{background:#ff4450;border-color:#ff4450}
+.hp-btn.pri:hover{background:var(--t-pri-h,#c5202c);border-color:var(--t-pri-h,#c5202c)}
 .hp-btn.on{background:var(--gold);border-color:var(--gold);color:#1b0b10;animation:hp-tick .3s cubic-bezier(.3,1.6,.5,1)}
 @keyframes hp-tick{from{transform:scale(.7)}}
 .hp-more{margin-left:auto}

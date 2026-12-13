@@ -41,8 +41,8 @@ export function listView(ctx) {
 
     <div class="sec-h lst-list-h"><h3 class="h3">${isMe ? "On this list" : "The movies"}</h3>
       ${movies.length > 1 ? `<div class="seg small" role="group" aria-label="Order">
-        <button aria-pressed="${ui.listSort !== "title"}" aria-selected="${ui.listSort !== "title"}" data-list-act="sort" data-v="added">Order added</button>
-        <button aria-pressed="${ui.listSort === "title"}" aria-selected="${ui.listSort === "title"}" data-list-act="sort" data-v="title">A to Z</button>
+        <button aria-pressed="${ui.listSort !== "title"}" data-list-act="sort" data-v="added">Order added</button>
+        <button aria-pressed="${ui.listSort === "title"}" data-list-act="sort" data-v="title">A to Z</button>
       </div>` : ""}</div>
     ${movies.length ? `<ul class="grid cards lst-grid">${shown.map((m) => `<li class="card">
         ${poster(m, { badge: !isMe && state.me.entries[m.id]?.s === "watched" ? "Seen" : "" })}

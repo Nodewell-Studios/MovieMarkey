@@ -18,7 +18,7 @@
 :root[data-skin=midnight]{
   --bg:#0b0b0b;--surface:#161616;--raised:#232323;--line:#383838;--ink:#f5f5f5;--muted:#b9b9b9;
   --red:#e50914;--red-d:#b00710;--gold:#f5c518;
-  --t-pri-h:#f6222c;--t-edge:#5c5c5c;--t-bar:#0b0b0bf2;--t-sk1:#171717;--t-sk2:#262626;
+  --t-pri-h:#c40812;--t-red-ink:#ff5a64;--t-edge:#5c5c5c;--t-bar:#0b0b0bf2;--t-sk1:#171717;--t-sk2:#262626;
   --t-head:linear-gradient(180deg,#000,#0b0b0b);--t-head-ink:#e5e5e5;--t-brand:#e50914;
   --t-tab-h:#ffffff1a;--t-tab-on:#ffffff24;
   --t-warm:#2a0d10;--t-dim:#4a4a4a;--t-deep:#050505;--t-strip:#b00710;--t-bulb:#fff1c2;
@@ -33,7 +33,7 @@
 :root[data-skin=noir]{
   --bg:#101011;--surface:#19191a;--raised:#262628;--line:#3d3d41;--ink:#f2efe8;--muted:#bbb8b0;
   --red:#b3121f;--red-d:#7d0c16;--gold:#e9e2d0;
-  --t-pri-h:#cf1a29;--t-edge:#66666b;--t-bar:#101011f2;--t-sk1:#1a1a1b;--t-sk2:#2a2a2c;
+  --t-pri-h:#cf1a29;--t-red-ink:#f0606c;--t-edge:#66666b;--t-bar:#101011f2;--t-sk1:#1a1a1b;--t-sk2:#2a2a2c;
   --t-head:linear-gradient(180deg,#19191a,#0c0c0d);--t-head-ink:#dedbd3;--t-brand:#f2efe8;
   --t-tab-h:#ffffff1a;--t-tab-on:#ffffff24;
   --t-warm:#2b2b2e;--t-dim:#4b4b50;--t-deep:#08080a;--t-strip:#000;--t-bulb:#f2efe8;
@@ -53,8 +53,8 @@
 /* ---------- Neon: an 80s arcade after dark ---------- */
 :root[data-skin=neon]{
   --bg:#0e0820;--surface:#17102e;--raised:#24153f;--line:#3f2b6b;--ink:#f4edff;--muted:#c5b6ea;
-  --red:#e0218a;--red-d:#a3127a;--gold:#41e8f5;
-  --t-pri-h:#f43aa0;--t-edge:#6a4bb0;--t-bar:#130a2af2;--t-sk1:#191033;--t-sk2:#2a1a4d;
+  --red:#d81d84;--red-d:#a3127a;--gold:#41e8f5;
+  --t-pri-h:#bd1673;--t-red-ink:#ff6ab5;--t-edge:#6a4bb0;--t-bar:#130a2af2;--t-sk1:#191033;--t-sk2:#2a1a4d;
   --t-head:linear-gradient(100deg,#2a0c5c,#6a1379 55%,#b3157f);--t-head-ink:#f6e3ff;--t-brand:#fff;
   --t-tab-h:#0000002e;--t-tab-on:#00000052;
   --t-warm:#3a1150;--t-dim:#43306e;--t-deep:#090515;--t-strip:#2a0c5c;--t-bulb:#d4fbff;
@@ -70,8 +70,8 @@
 /* ---------- Emerald City: green velvet and brass ---------- */
 :root[data-skin=emerald]{
   --bg:#07130f;--surface:#0e1f19;--raised:#16302a;--line:#28493f;--ink:#f3efdf;--muted:#b7c6ba;
-  --red:#0e8a5f;--red-d:#0a5e44;--gold:#e8c468;
-  --t-pri-h:#12a36f;--t-edge:#3f6f60;--t-bar:#0a1a15f2;--t-sk1:#0f211b;--t-sk2:#1a362e;
+  --red:#0d8259;--red-d:#0a5e44;--gold:#e8c468;
+  --t-pri-h:#0a6d4a;--t-red-ink:#35c492;--t-edge:#3f6f60;--t-bar:#0a1a15f2;--t-sk1:#0f211b;--t-sk2:#1a362e;
   --t-head:linear-gradient(180deg,#0f6a4b,#094533);--t-head-ink:#e2f2e6;--t-brand:#fbf3d6;
   --t-tab-h:#0000001f;--t-tab-on:#00000038;
   --t-warm:#12382c;--t-dim:#2e4c42;--t-deep:#040d0a;--t-strip:#052a1f;--t-bulb:#fff0bd;
