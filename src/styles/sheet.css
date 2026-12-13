@@ -127,3 +127,9 @@
 .sheet .sh-tools{position:sticky;top:-10px;z-index:3;display:flex;justify-content:flex-end;gap:8px;width:max-content;max-width:100%;margin:-10px -8px -34px auto;pointer-events:none}
 .sheet .sh-tools .x{position:static;margin:0;pointer-events:auto}
 .sheet .nt-ask{margin:6px 0}
+/* "Where to watch" heading: a small JustWatch logo beside it, linking to this movie on JustWatch (their credit rule) */
+.sheet .wt-head{display:flex;align-items:center;gap:10px}
+.sheet .wt-jw{display:inline-flex;opacity:.8;transition:opacity .15s}
+.sheet .wt-jw:hover,.sheet .wt-jw:focus-visible{opacity:1}
+.sheet .wt-jw .jw-logo{display:block;height:14px;width:93px}
+@media (pointer:coarse){.sheet .wt-jw{min-height:44px;align-items:center}}
