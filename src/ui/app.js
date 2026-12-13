@@ -73,6 +73,8 @@ import { bindPublicProfile } from "./public-profile.js"; // Settings → Privacy
 import { bindSignIn } from "./signin-events.js"; // email + password and the 2FA code at sign-in (NOD-459)
 import { bindTwoStep } from "./two-step.js"; // Settings → Account → 2FA
 import { bindTutorial } from "./tutorial.js"; // Markey's tutorial: brand-new accounts start here (NOD-457)
+import { withInfo, bindInfo } from "./info.js"; // ⓘ icons instead of grey subtitle lines
+import { bindTips } from "./tips.js"; // starter tips: one per main tab, the first time you open it
 
 // series, game, person, stats, marathon, share and tiers aren't in the tab bar: they open from links on other screens.
 const VIEWS = { home: homeView, search: searchView, library: libraryView, friends: friendsView, taste: meView, series: seriesView, game: gameView, person: personView, tiers: tiersView, marathon: marathonView };
@@ -207,6 +209,7 @@ function draw() {
     const act = $("#view .si-act"); // already showing: swap only the button, so the poster wall keeps drifting
     if (act) replaceKeeping(act, signInAction(ui)); // keeps your cursor in the email box
     else replaceKeeping($("#view"), signInView(ui));
+    syncTips(null); // no tips on the sign-in screen
     return;
   }
   const ctx = getCtx();
@@ -251,7 +254,7 @@ function draw() {
   }
   const view = $("#view");
   view.dataset.tab = ui.tab; // the page width and layout follow the tab (base.css)
-  replaceKeeping(view, main);
+  replaceKeeping(view, withInfo(main));
   if (ui.focusSearch && ui.tab === "search") {
     ui.focusSearch = false;
     const q = $("#q");
@@ -293,6 +296,7 @@ function draw() {
   checkAchievements({ store, ctx, toast });
   syncChallenges({ store, ctx, toast }); // keeps your count in each challenge up to date (ui/challenges.js)
   syncTutorial(ctx); // opens Markey's tutorial for a brand-new account, or a replay from Settings
+  syncTips(ctx); // after the tutorial: a tip waits until it's finished (ui/tips.js)
   // One-shot effects: shown in this draw only.
   ui.pop = null;
   ui.flip = null;
@@ -405,6 +409,8 @@ bindPublicProfile({ store, ui, render, toast, getCtx });
 bindSignIn({ ui, render });
 bindTwoStep({ store, ui, render, toast });
 const syncTutorial = bindTutorial({ store, ui, render });
+const syncTips = bindTips({ ui });
+bindInfo();
 bindMyProfile({ store, ui, render, toast, profiles }); // your display name and picture (ui/my-profile.js)
 bindFeedback({ store, ui, render }); // asks for feedback once someone has really used the site
 window.addEventListener("hashchange", route);

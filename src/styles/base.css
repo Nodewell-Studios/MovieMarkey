@@ -118,7 +118,7 @@ html{touch-action:pan-x pan-y}
 .skel-hero{height:min(52vh,460px);margin:0 calc(-1 * var(--g));border-radius:0}
 .skel-h{width:min(240px,50%);height:24px;margin:28px 0 14px}
 .skel-row{display:flex;gap:clamp(8px,1vw,14px);overflow:hidden}
-.skel-row i{flex:none;width:clamp(118px,calc((100vw - 2 * var(--g)) / 7.4),212px);aspect-ratio:2/3}
+.skel-row i{flex:none;width:clamp(118px,calc((var(--vw100,100vw) - 2 * var(--g)) / 7.4),212px);aspect-ratio:2/3}
 /* A tab that failed to draw */
 .oops{display:grid;justify-items:center;text-align:center;gap:6px;padding:48px 0}
 .oops .btns{justify-content:center}
@@ -132,7 +132,7 @@ html{touch-action:pan-x pan-y}
 .totop:hover{background:var(--raised);border-color:var(--gold);color:var(--gold)}
 @keyframes totop-in{from{opacity:0;transform:translateY(8px)}}
 @media (min-width:760px){.totop{bottom:24px}#toast{bottom:28px}}
-#toast{cursor:pointer;max-width:calc(100vw - 32px);text-align:center}
+#toast{cursor:pointer;max-width:calc(var(--vw100,100vw) - 32px);text-align:center}
 /* Friends: the order buttons, Best match tag, kind-of-news chips and review lines in Lately */
 .fr-sort{margin-top:0}
 .best-tag{display:inline-block;vertical-align:middle;margin-left:4px;padding:1px 8px;border-radius:999px;background:var(--gold);color:#1b0b10;font-size:11px;font-weight:700;letter-spacing:.02em;text-transform:uppercase}
