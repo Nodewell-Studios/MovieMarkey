@@ -9,12 +9,22 @@ export const NAME_MAX = 30;
 // Spaces squashed, invisible control characters dropped.
 export const cleanDisplayName = (v) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim();
 
+// The only places a profile picture may come from: MovieMarkey's own drawn pictures and
+// Google's photo server (the photo from a Google sign-in). The database holds the same
+// rule (supabase/migrations/0022_lock_names.sql, private.avatar_ok).
+//
+// If you do this: show any https picture address someone saved
+// Then this happens: a stranger sets theirs to a picture on their own server and sends you
+// a friend request. Your browser loads it, and their server learns your IP address and
+// when you were online: a tracking picture.
+const PHOTO_HOSTS = /^https:\/\/(moviemarkey\.com\/av\/[a-z0-9-]+|lh[0-9]\.googleusercontent\.com\/[A-Za-z0-9_=\/.-]+)$/;
+export const safePhoto = (url) => (typeof url === "string" && url.length <= 500 && PHOTO_HOSTS.test(url) ? url : "");
+
 // { name, avatarUrl } -> the same, cleaned, or null if the name is empty or too long.
 // avatarUrl is "" (your initial), a drawn picture's address, or your sign-in photo;
-// anything not starting https:// becomes "" (the database only takes https).
+// anything else becomes "" (the database refuses it too).
 export function validProfileLook({ name, avatarUrl } = {}) {
   const n = cleanDisplayName(name);
   if (!n || n.length > NAME_MAX) return null;
-  const url = typeof avatarUrl === "string" && avatarUrl.startsWith("https://") && avatarUrl.length <= 500 ? avatarUrl : "";
-  return { name: n, avatarUrl: url };
+  return { name: n, avatarUrl: safePhoto(avatarUrl) };
 }
