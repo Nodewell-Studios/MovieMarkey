@@ -24,8 +24,8 @@ test("before the app starts the page shows loading shapes, a skip link and a no-
   assert.match(doc.querySelector("#view .skel .sr").textContent, /Loading/, "screen readers still hear 'Loading'");
   assert.equal(doc.body.firstElementChild.className, "skip", "Skip to content is the first thing Tab reaches");
   assert.match(doc.querySelector("noscript").textContent, /JavaScript/);
-  // Google's brand check reads the home page without running it, so the links must be plain HTML.
-  assert.match(doc.querySelector("noscript").innerHTML, /href="privacy\.html"[\s\S]*href="terms\.html"/, "Privacy Policy and Terms links work without JavaScript");
+  // Google's brand check reads the home page without running it, so the links must be plain, visible HTML.
+  assert.deepEqual([...doc.querySelectorAll("footer.mm-legal a")].map((a) => a.getAttribute("href")), ["privacy.html", "terms.html", "faq.html"], "Privacy Policy, Terms and FAQ links work without JavaScript");
   assert.equal(doc.querySelector("#offline").hidden, true, "the offline strip starts hidden");
   assert.equal(doc.querySelector("#note").getAttribute("role"), "alert");
 });
