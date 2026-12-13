@@ -616,3 +616,27 @@ test("certified original: you hear only your own place, and only if you're in th
   assert.equal((await ask(TITUS)).rows[0].n, 1);
   assert.equal((await ask(STRANGER)).rows[0].n, null);
 });
+
+// ---- phone pop-ups (0019_push.sql) ----
+test("pop-ups: you add, see and remove only your own devices; nobody reads the sent notes", async () => {
+  const db = await setup();
+  const add = "insert into push_subs (endpoint, person_id, p256dh, auth) values ($1, $2, 'BOr5-key_abcdefghijklmnopqrstuvwxyz', 'auth_secret_123')";
+  await as(db, TITUS, add, ["https://push.example/titus", TITUS]);
+  // Not as someone else, and not with a junk address.
+  await fails(as(db, SAM, add, ["https://push.example/fake", TITUS]));
+  await fails(as(db, TITUS, add, ["javascript:alert(1)", TITUS]));
+  // Sam can't see or remove Titus's device.
+  assert.equal((await as(db, SAM, "select * from push_subs")).rows.length, 0);
+  assert.equal((await as(db, SAM, "delete from push_subs")).affectedRows, 0);
+  assert.equal((await as(db, TITUS, "select endpoint from push_subs")).rows[0].endpoint, "https://push.example/titus");
+  // Nobody changes a device row, and the website can't touch the "already sent" notes.
+  await fails(as(db, TITUS, "update push_subs set person_id = $1", [SAM]));
+  await fails(as(db, TITUS, "select * from push_sent"));
+  await fails(as(db, TITUS, "insert into push_sent (key) values ('x')"));
+  // At most 10 devices each.
+  for (let i = 0; i < 9; i += 1) await as(db, TITUS, add, [`https://push.example/t${i}`, TITUS]);
+  await fails(as(db, TITUS, add, ["https://push.example/one-too-many", TITUS]));
+  assert.equal((await as(db, TITUS, "delete from push_subs")).affectedRows, 10);
+  // Signed out: nothing.
+  await fails(as(db, null, "select * from push_subs", [], "anon"));
+});

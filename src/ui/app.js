@@ -370,7 +370,8 @@ bindGroupPick({ ui, render });
 bindSearchEvents({ ui, render, getCtx });
 bindChrome({ ui, toast });
 bindFriendsEvents({ ui, render });
-bindBell({ store, ui, render, getCtx }); // the notification bell in the header (ui/bell.js)
+bindBell({ store, ui, render, getCtx, toast }); // the notification bell in the header (ui/bell.js)
+store.setTitles((id) => getCtx().byId.get(id)?.title); // movie names for friends' phone pop-ups (ui/push.js)
 bindBracket({ store, ui, render, getCtx });
 bindPerson({ store, ui, render, toast, getCtx });
 bindSeries({ store, ui, render, toast, getCtx }); // before the hashchange line below: it reads which series the address names

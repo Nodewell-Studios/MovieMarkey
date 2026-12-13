@@ -24,6 +24,7 @@ import { buildInbox, cleanMemory, markRead, unreadCount, agoShort, lineWords, be
 import { whenText } from "../logic/nights.js";
 import { snippet } from "../logic/friend-lists.js";
 import { motionOff } from "./prefs.js";
+import { pushStatus, turnOnPush, turnOffPush } from "./push.js";
 
 const KEY = (meId) => `moviemarkey:bell:${meId}`;
 const QUOTE_MAX = 110;
@@ -77,8 +78,22 @@ function lineView(ctx, item) {
   </li>`;
 }
 
+// The pop-ups switch for this device (ui/push.js), at the bottom of the panel.
+const PUSH_ROW = {
+  off: ["Get a pop-up on this device when a friend sends you something.", `<button class="btn xs pri" data-push="on">Turn on</button>`],
+  on: ["Pop-ups are on for this device.", `<button class="btn xs" data-push="off">Turn off</button>`],
+  busy: ["One moment…", ""],
+  "ios-install": ["To get pop-ups on iPhone, add MovieMarkey to your Home Screen first (Share, then Add to Home Screen).", ""],
+  denied: ["Pop-ups are blocked for this site. You can allow them in your browser's site settings.", ""],
+};
+function pushRow(push) {
+  const row = PUSH_ROW[push];
+  return row ? `<div class="bell-push"><span>${ICONS.bell || ""}${esc(row[0])}</span>${row[1]}</div>` : "";
+}
+
 // The whole panel: New first, then Today, This week and Earlier.
-export function bellView(ctx, items, now = Date.now()) {
+//   push   this device's pop-ups state (ui/push.js), or null to show no switch
+export function bellView(ctx, items, now = Date.now(), push = null) {
   const n = unreadCount(items);
   const body = items.length
     ? bellSections(items, now).map((sec) => `<h3 class="bell-sec">${sec.title}</h3><ul class="bell-list">${sec.items.map((i) => lineView(ctx, i)).join("")}</ul>`).join("")
@@ -88,11 +103,11 @@ export function bellView(ctx, items, now = Date.now()) {
       ${n ? `<button class="bell-all" id="bell-all" data-bell-all>Mark all read</button>` : ""}
       <button class="bell-x" data-bell-close aria-label="Close notifications">${ICONS.close}</button></div>
     <div class="bell-scroll" id="bell-scroll">${body}</div>
-    <p class="bell-foot">What you've read is remembered on this device only.</p>`;
+    ${pushRow(push)}<p class="bell-foot">What you've read is remembered on this device only.</p>`;
 }
 
 // ---- wiring ---------------------------------------------------------------------
-export function bindBell({ store, ui, render, getCtx }) {
+export function bindBell({ store, ui, render, getCtx, toast: showToast }) {
   const $ = (s) => document.querySelector(s);
   const wrap = $("#bell-wrap");
   const btn = $("#bell");
@@ -101,6 +116,7 @@ export function bindBell({ store, ui, render, getCtx }) {
   if (!wrap || !btn || !panel || !badge) return;
 
   let open = false;
+  let push = null;         // this device's pop-ups state, worked out when the bell opens
   let memory = null;       // what this device remembers, for `memoryOf`
   let memoryOf = null;     // whose memory it is
   let firstRun = false;    // nothing was remembered when the page opened
@@ -154,7 +170,7 @@ export function bindBell({ store, ui, render, getCtx }) {
     lastCount = n;
 
     if (open) {
-      const html = bellView(ctx, items);
+      const html = bellView(ctx, items, Date.now(), push);
       if (html !== lastHtml) {
         const focusId = panel.contains(document.activeElement) ? document.activeElement.id : null;
         const hadFocus = panel.contains(document.activeElement) || document.activeElement === panel;
@@ -176,6 +192,7 @@ export function bindBell({ store, ui, render, getCtx }) {
     btn.setAttribute("aria-expanded", "true");
     document.body.classList.add("bell-open");
     refresh();
+    pushStatus(store).then((p) => { push = p; if (open) refresh(); });
     panel.focus({ preventScroll: true });
   }
   function close(refocus = true) {
@@ -230,6 +247,18 @@ export function bindBell({ store, ui, render, getCtx }) {
     if (!open) return;
     if (!t.closest?.("#bell-wrap")) { close(false); return; } // a tap anywhere else puts it away
     if (t.closest("[data-bell-close]")) { close(!t.closest("a")); return; }
+    const sw = t.closest("[data-push]");
+    if (sw) {
+      const on = sw.dataset.push === "on";
+      push = "busy";
+      refresh();
+      (on ? turnOnPush(store) : turnOffPush(store).then(() => "")).then(async (problem) => {
+        if (problem) showToast?.(problem);
+        push = await pushStatus(store);
+        if (open) refresh();
+      });
+      return;
+    }
     if (t.closest("[data-bell-all]")) { read(items.map((i) => i.key)); panel.focus({ preventScroll: true }); return; }
     // Accept, Going, Join, Mark it: answering a line reads it. The site's own actions do
     // the rest, and the list redraws itself.

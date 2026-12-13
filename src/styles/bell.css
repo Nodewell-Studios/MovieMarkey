@@ -63,6 +63,11 @@
 .bell-dot{grid-column:3;grid-row:1;width:9px;height:9px;margin-top:6px;border-radius:50%;background:var(--red);box-shadow:0 0 8px #e8343ecc}
 .bell-acts{position:relative;z-index:1;grid-column:2;display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
 .bell-acts .btn.xs{min-height:44px;padding:4px 16px}
+/* This device's pop-ups switch (ui/push.js), just above the footer. */
+.bell-push{flex:none;display:flex;align-items:center;gap:12px;padding:10px 14px 10px 18px;border-top:1px solid #ffffff12;font-size:13px;line-height:1.35;color:var(--muted)}
+.bell-push>span{flex:1;display:flex;align-items:center;gap:8px}
+.bell-push svg{flex:none;width:16px;height:16px;color:var(--gold)}
+.bell-push .btn.xs{flex:none;min-height:44px;padding:4px 16px}
 .bell-foot{flex:none;margin:0;padding:9px 18px 11px;border-top:1px solid #ffffff12;font-size:12px;text-align:center;color:#ac8d9a}
 .bell-empty{padding:30px 26px 24px;text-align:center}
 .bell-empty .markey{margin-bottom:6px}
