@@ -138,6 +138,14 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
   let tidied = false; // my old movie nights are erased once per visit
   let refreshLists = () => {};
 
+  // Phone pop-ups (NOD-467): after something a friend should hear about has saved, ask the
+  // push server function to tell their devices. It checks the database itself, so a ping
+  // can't make anything up. Never waits and never fails anything: a missed pop-up is fine,
+  // the bell still has it.
+  function ping(ask) {
+    try { supabase.functions.invoke("push", { body: ask }).catch(() => {}); } catch { /* no functions here */ }
+  }
+
   async function readLinks() {
     const [out, inc] = await Promise.all([
       supabase.from("friendships").select("requester, addressee, status").eq("requester", meId),
@@ -156,7 +164,11 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
     if (!jobs.length) return;
     // A failed request (say, that person deleted their account) must not stop your movies
     // saving, so it's logged, not thrown.
-    for (const r of await Promise.all(jobs)) if (r?.error) console.warn("Friend change not saved:", r.error.message);
+    const done = await Promise.all(jobs);
+    for (const r of done) if (r?.error) console.warn("Friend change not saved:", r.error.message);
+    // Phone pop-ups for the people asked or said yes to (only the ones that saved).
+    c.send.forEach((id, i) => { if (!done[i]?.error) ping({ kind: "request", to: id }); });
+    c.accept.forEach((id, i) => { if (!done[c.send.length + i]?.error) ping({ kind: "accepted", to: id }); });
     refreshPeople();
   }
 
@@ -284,9 +296,10 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
       fail(error);
     },
 
-    async sendRec(id, rec) {
+    async sendRec(id, rec, { title = "" } = {}) {
       const { error } = await supabase.from("recs").insert({ from_id: id, to_id: rec.to, movie_id: rec.movieId, note: rec.note, at: rec.at });
       fail(error);
+      ping({ kind: "sent", to: rec.to, movieId: rec.movieId, title });
     },
 
     // ---- movie nights (migration 0009) ----
@@ -330,7 +343,7 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
     // If you do this: save the invites before the night
     // Then this happens: the database refuses them, because only a night's host may invite
     // and the night doesn't exist yet.
-    async planNight(id, night) {
+    async planNight(id, night, { title = "" } = {}) {
       const made = await supabase.from("movie_nights").insert({ id: night.id, host_id: id, movie_id: night.movieId, starts_at: new Date(night.at).toISOString(), note: night.note || "" });
       fail(made.error);
       const { error } = await supabase.from("movie_night_invites").insert(night.invite.map((person) => ({ night_id: night.id, person_id: person })));
@@ -339,6 +352,7 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
         await supabase.from("movie_nights").delete().eq("id", night.id);
         fail(error);
       }
+      ping({ kind: "invite", nightId: night.id, title });
       refreshNights();
     },
     async replyNight(id, nightId, reply) {
@@ -426,6 +440,7 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
         await supabase.from("challenges").delete().eq("id", c.id);
         fail(error);
       }
+      if (c.invite.length) ping({ kind: "challenge", challengeId: c.id });
       refreshChallenges();
     },
     async joinChallenge(id, challengeId) {
@@ -489,6 +504,23 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
     // ---- feedback (migration 0016) ----
     // Goes to the MovieMarkey team. The database allows 5 a day; past that it says
     // "feedback_limit", which comes back as { code: "limit" }.
+    // ---- phone pop-ups (migration 0019, supabase/functions/push) ----
+    // The server's public key, so this device can sign up with its push service.
+    // null = pop-ups aren't set up on the server (no function or no key yet).
+    async pushKey() {
+      try {
+        const { data, error } = await supabase.functions.invoke("push", { body: { key: true } });
+        return !error && typeof data?.key === "string" ? data.key : null;
+      } catch { return null; }
+    },
+    async savePushDevice(id, { endpoint, p256dh, auth }) {
+      fail((await supabase.from("push_subs").upsert({ endpoint, person_id: id, p256dh, auth }, { onConflict: "endpoint", ignoreDuplicates: true })).error);
+    },
+    async forgetPushDevice(id, endpoint) {
+      const { error } = await supabase.from("push_subs").delete().eq("person_id", id).eq("endpoint", endpoint);
+      if (!noTable(error)) fail(error);
+    },
+
     async sendFeedback(id, { stars, text }) {
       const { error } = await supabase.from("feedback").insert({ person_id: id, stars, text, app_version: "web" });
       if (error && /feedback_limit/.test(error.message || "")) throw { code: "limit" };
@@ -519,6 +551,8 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
         if (!noTable(error)) fail(error);
       }
       fail((await supabase.from("public_profiles").delete().eq("owner_id", id)).error); // the public link stops working
+      // Devices you turned phone pop-ups on for. Before 0019 is applied there are none.
+      { const { error } = await supabase.from("push_subs").delete().eq("person_id", id); if (!noTable(error)) fail(error); }
       // Feedback you sent the team. Before 0016 is applied there's none to erase.
       { const { error } = await supabase.from("feedback").delete().eq("person_id", id); if (!noTable(error)) fail(error); }
       fail((await supabase.from("people").update({ doc: {} }).eq("id", id)).error);
@@ -659,6 +693,10 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
         }),
         part("moviesAdded", async () =>
           (await rows(() => supabase.from("movies").select("id, doc").eq("added_by", id), "id")).map((r) => r.doc ?? { id: r.id })),
+        part("popUpDevices", async () => {
+          try { return (await rows(() => supabase.from("push_subs").select("endpoint, created_at").eq("person_id", id), "endpoint")); }
+          catch (e) { if (noTable(e)) return []; throw e; }
+        }),
         part("markeyUsage", async () => rows(() => supabase.from("markey_usage").select("*").eq("user_id", id), "user_id")),
         // Only the tv server function can read the TV table, so it's asked. An older copy
         // of that function answers with just the count; the newer one adds the dates.

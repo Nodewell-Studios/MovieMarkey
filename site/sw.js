@@ -76,3 +76,35 @@ self.addEventListener("fetch", (ev) => {
   if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") { ev.respondWith(kept(req, FONTS)); return; }
   // Anything else (Supabase, TMDB's API, YouTube) goes straight to the internet, untouched.
 });
+
+// ---- phone pop-ups (NOD-467) ---------------------------------------------------------
+// The push function (supabase/functions/push) sends { title, body, url, tag }. The words
+// are shown as plain text by the phone itself, never as part of a page.
+//
+// If you do this: take out the showNotification call
+// Then this happens: Chrome shows its own "This site has been updated in the background"
+// instead, and Safari may stop delivering pop-ups to the site at all.
+self.addEventListener("push", (ev) => {
+  let msg = {};
+  try { msg = ev.data ? ev.data.json() : {}; } catch { msg = { body: ev.data ? ev.data.text() : "" }; }
+  const url = typeof msg.url === "string" && msg.url.startsWith("/#") ? msg.url : "/";
+  ev.waitUntil(self.registration.showNotification(String(msg.title || "MovieMarkey").slice(0, 80), {
+    body: String(msg.body || "Something new from a friend").slice(0, 240),
+    icon: "icon-192.png",
+    badge: "icon-maskable-192.png",
+    tag: typeof msg.tag === "string" ? msg.tag.slice(0, 200) : undefined,
+    data: { url },
+  }));
+});
+
+// Tapping a pop-up: bring an open MovieMarkey tab to the front on the right page, or open one.
+self.addEventListener("notificationclick", (ev) => {
+  ev.notification.close();
+  const target = new URL(ev.notification.data?.url || "/", self.registration.scope).href;
+  ev.waitUntil((async () => {
+    const open = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const tab = open.find((c) => new URL(c.url).origin === self.location.origin);
+    if (tab) { await tab.focus(); if ("navigate" in tab) await tab.navigate(target).catch(() => {}); return; }
+    await self.clients.openWindow(target);
+  })());
+});
