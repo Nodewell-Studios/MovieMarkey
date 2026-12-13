@@ -7,6 +7,7 @@ import { reactBar, reactedLine } from "./reactions.js";
 import { canReadReview } from "../logic/privacy.js";
 import { whereToWatchUrl } from "../logic/links.js";
 import { tmdbPage, posterUrl as tmdbImage } from "../v2/tmdb.js";
+import { tidyWatch, serviceLink, opensSearch } from "../logic/watch-links.js";
 import TMDB_LOGO from "../assets/tmdb-logo.svg";
 import { titleStyle } from "../logic/look.js";
 import { lookOf } from "./look.js";
@@ -109,6 +110,7 @@ function movieView(ctx, m) {
         ${sentLine(ctx, id)}
         ${friendsLine(ctx, id)}
         ${guess ? `<p class="guess">Markey thinks you'd give it about <b>${starText(guess)}</b></p>` : ""}
+        ${triggersButton(ctx, id)}
       </div>
     </header>
 
@@ -142,9 +144,8 @@ function movieView(ctx, m) {
     ${seriesStrip(ctx, id)}
     ${watchBlock(ctx, m)}
     ${details || ctx.ui.aiReady ? `<div class="blk">${detailsBlock(ctx, id, details)}</div>` : ""}
-    ${triggersBlock(ctx, id)}
     ${friendsBlock(ctx, id, status)}
-    ${nightBlock(ctx, id)}
+    ${ui.night?.id === id ? nightBlock(ctx, id) : ""}
     ${moreBlock(ctx, m)}
     ${directorBlock(ctx, m)}
     ${sendBlock(ctx, id)}`;
@@ -155,17 +156,30 @@ function movieView(ctx, m) {
 // line must stay. Asked fresh when the movie opens (events.js) and saved nowhere.
 // Until it arrives, or when there's nothing, the block isn't drawn and the
 // "Where to watch" button above still opens JustWatch.
-const WATCH_GROUPS = [["stream", "Stream"], ["free", "Free"], ["buy", "Rent or buy"]];
+// The big-name services show first; repeats ("with Ads") are folded away and the rest
+// wait under "View more" (logic/watch-links.js). Every logo is a link: the service's own
+// search for this title where it has one, otherwise TMDB's watch page for the movie.
 function watchBlock(ctx, m) {
   const w = ctx.state.watch?.get(m.id);
   if (!w) return "";
-  const logo = (p) => (tmdbImage(p.logo, "w92")
-    ? `<img src="${tmdbImage(p.logo, "w92")}" alt="" width="46" height="46" loading="lazy" decoding="async">`
-    : `<span class="wt-none" aria-hidden="true">${esc(p.name.slice(0, 1))}</span>`);
+  const groups = tidyWatch(w);
+  if (!groups.length) return "";
+  const fallback = w.link || whereToWatchUrl(m);
+  const tile = (p) => {
+    const img = tmdbImage(p.logo, "w92")
+      ? `<img src="${tmdbImage(p.logo, "w92")}" alt="" width="56" height="56" loading="lazy" decoding="async">`
+      : `<span class="wt-none" aria-hidden="true">${esc(p.name.slice(0, 1))}</span>`;
+    const how = opensSearch(p.name) ? `Search ${p.name} for ${m.title}` : `See ${m.title} on ${p.name} (through TMDB)`;
+    return `<li><a class="wt-go" href="${esc(serviceLink(p.name, m, fallback))}" target="_blank" rel="noopener noreferrer" title="${esc(how)}" aria-label="${esc(`${p.name} (opens in a new tab)`)}">${img}<span>${esc(p.name)}</span></a></li>`;
+  };
+  const rows = (pick) => groups.filter((g) => pick(g).length).map((g) => `<div class="wt-row"><span class="wt-kind">${g.label}</span>
+      <ul class="wt-list" aria-label="${g.label}">${pick(g).map(tile).join("")}</ul></div>`).join("");
+  const more = groups.reduce((n, g) => n + g.more.length, 0);
   return `<div class="blk watch" id="watch-here">
     <h3>Where to watch</h3>
-    ${WATCH_GROUPS.filter(([k]) => w[k].length).map(([k, label]) => `<div class="wt-row"><span class="wt-kind">${label}</span>
-      <ul class="wt-list" aria-label="${label}">${w[k].map((p) => `<li title="${esc(p.name)}">${logo(p)}<span>${esc(p.name)}</span></li>`).join("")}</ul></div>`).join("")}
+    ${rows((g) => g.top)}
+    ${more ? `<details class="wt-more"><summary><span>View more</span> <span class="meta">${more}</span><span class="wt-arrow" aria-hidden="true"></span></summary>
+      ${rows((g) => g.more)}</details>` : ""}
     <p class="meta">In the US. Streaming data from <a href="https://www.justwatch.com/" target="_blank" rel="noopener noreferrer">JustWatch</a>${w.link ? `. <a href="${esc(w.link)}" target="_blank" rel="noopener noreferrer">Prices and links</a>` : ""}</p>
   </div>`;
 }
@@ -232,13 +246,11 @@ function directorBlock(ctx, m) {
     cards: theirs.map((x) => card(ctx, x, esc(x.year || ""), { quick: "mark", badge: ctx.badge(x.id) })) });
 }
 
-// v2: the way into the Triggers view. The warning comes first, inside it.
-function triggersBlock(ctx, id) {
+// v2: the way into the Triggers view, a small button under Markey's guess. The warning
+// comes first, inside it.
+function triggersButton(ctx, id) {
   if (ctx.state.platform !== "web") return "";
-  return `<div class="blk"><h3>Triggers</h3>
-    <p class="sub">Check for things like animal deaths or self-harm before you watch.</p>
-    <button class="btn sm" data-action="triggers-open" data-id="${esc(id)}">${ICONS.alert}<span>See triggers</span></button>
-  </div>`;
+  return `<button class="btn sm sh-trig" data-action="triggers-open" data-id="${esc(id)}" title="Check for things like animal deaths or self-harm before you watch">${ICONS.alert}<span>Triggers</span></button>`;
 }
 
 function detailsBlock(ctx, id, d) {
@@ -281,11 +293,8 @@ function friendsBlock(ctx, id, myStatus) {
   const seen = all.filter((x) => x.e?.s === "watched")
     .sort((a, b) => Boolean(b.rv?.text) - Boolean(a.rv?.text) || (b.e.r || 0) - (a.e.r || 0));
   const want = all.filter((x) => x.e?.s === "want");
-  // Friends, but none of them have this movie yet: say so, right above "Recommend to a friend".
-  if (!seen.length && !want.length) {
-    return ctx.state.mode === "shared" && ctx.friends.length
-      ? `<div class="blk"><h3>Friends</h3><p class="sub none">None of your friends have watched or Marked this yet. You could be the one who tells them.</p></div>` : "";
-  }
+  // None of them have this movie yet: say nothing (Titus: the empty Friends box was clutter).
+  if (!seen.length && !want.length) return "";
   const mine = ctx.state.me.entries[id];
   const open = ctx.ui.sheetOpen;
   // A long review shows its first lines with "Read more", so one essay doesn't bury the rest.
