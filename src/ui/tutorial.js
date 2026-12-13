@@ -52,7 +52,7 @@ export function lines(st, title = "") {
     case "picks": return st.r <= 2
       ? { mood: "think", text: `${esc(RATING_WORDS[st.r] || "Not for me")}? Noted. I'll steer away from movies like it. From that <b>one rating</b>, here's what I'd pick for you instead:` }
       : { mood: "wow", text: `${esc(RATING_WORDS[st.r] || "Nice")}! Every star teaches me. From that <b>one rating</b>, here's what I'd already pick for you:` };
-    case "friends": return { mood: "happy", text: `Last thing: movies are better with <b>friends</b>. Add them on the Friends tab and you'll see each other's taste. A friend's review stays hidden until you've watched that movie too. No spoilers, ever.` };
+    case "friends": return { mood: "happy", text: `Last thing: movies are better with <b>friends</b>. Add them on the Friends tab and you'll see each other's taste. You can read all of each other's reviews too.` };
     case "go": return { mood: "wow", text: `That was practice, so your Library is still empty. Now it's <b>your turn</b>! Rate a few movies you've actually seen, and I'll take it from there.` };
     default: return { mood: "happy", text: "" };
   }

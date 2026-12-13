@@ -1,7 +1,7 @@
 // Reactions (NOD-399): the database rules in supabase/migrations/0012_reactions.sql, run in
 // a real Postgres (PGlite), the same way sql.test.js does it.
 // Titus and Sam are friends. Sam watched Heat and Nope and reviewed both. Titus watched
-// Heat only, so Sam's review of Nope is still locked for him.
+// Heat only. Friends can read (and react to) all of each other's reviews (NOD-479).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
@@ -53,22 +53,21 @@ const count = async (db) => Number((await db.query("select count(*)::int as n fr
 test("a friend can react to your watched, rating and marked movies", async () => {
   const db = await setup();
   await as(db, TITUS, REACT, [TITUS, SAM, "heat-1995", "mark", "popcorn"]);
-  await as(db, TITUS, REACT, [TITUS, SAM, "nope-2022", "mark", "scream"]); // a rating is fine even with a locked review
+  await as(db, TITUS, REACT, [TITUS, SAM, "nope-2022", "mark", "scream"]); // a rating
   await as(db, TITUS, REACT, [TITUS, SAM, "up-2009", "mark", "laugh"]);    // a Marked movie
   await as(db, SAM, REACT, [SAM, TITUS, "heat-1995", "mark", "laugh"]);
   assert.equal(await count(db), 4);
 });
 
-test("reviews: only once you've watched that movie too (the spoiler rule)", async () => {
+test("reviews: a friend can react to any review, watched or not (NOD-479)", async () => {
   const db = await setup();
   await as(db, TITUS, REACT, [TITUS, SAM, "heat-1995", "review", "popcorn"]);
-  // Titus hasn't watched Nope, so he can't react to Sam's review of it.
-  await fails(as(db, TITUS, REACT, [TITUS, SAM, "nope-2022", "review", "scream"]));
-  // ...until he watches it.
-  await db.query("update people set doc = $2 where id = $1", [TITUS, { entries: { "heat-1995": { s: "watched" }, "nope-2022": { s: "watched" } } }]);
+  // Titus hasn't watched Nope, but friends read all reviews, so he can react to it.
   await as(db, TITUS, REACT, [TITUS, SAM, "nope-2022", "review", "scream"]);
-  // Marked isn't Watched: Sam has Up on his list, and no review of it to react to anyway.
+  // No review of Up exists, so there's nothing to react to.
   await fails(as(db, TITUS, REACT, [TITUS, SAM, "up-2009", "review", "laugh"]));
+  // A stranger (not a friend) can't react to a review, even one of a movie they watched.
+  await fails(as(db, STRANGER, REACT, [STRANGER, SAM, "heat-1995", "review", "laugh"]));
 });
 
 test("no reacting to things that aren't there, to yourself, or as someone else", async () => {

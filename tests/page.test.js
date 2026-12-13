@@ -137,10 +137,10 @@ test("attack text from a friend never runs, and the privacy gate holds", async (
   await click('[data-friend="u_evil"]');
   const friendPage = doc.querySelector("#view").textContent;
 
-  // Privacy gate: Heat (both watched) is readable, Nope (only they watched) is locked.
+  // Friends read all reviews (NOD-479): Heat (both watched) and Nope (only they watched).
   assert.ok(friendPage.includes("Seen-together review"), "shared review should be readable");
-  assert.ok(!friendPage.includes("SPOILER"), "review of an unwatched movie leaked");
-  assert.ok(friendPage.includes("Watch it to read this review"));
+  assert.ok(friendPage.includes("SPOILER"), "a friend's review of a movie I haven't watched shows too");
+  assert.ok(!friendPage.includes("Watch it to read this review"));
 
   // The attack text shows as plain text (it was escaped), never as markup.
   assert.ok(friendPage.includes("window.__pwned"), "attack text should show as plain text");

@@ -183,7 +183,7 @@ function welcome() {
     <ol class="steps">
       <li><b>I've seen it</b><span>Rate it from ½ to 5 stars and write what you thought.</span></li>
       <li><b>Mark it</b><span>Save a movie to watch later. Your Marked list is your watchlist.</span></li>
-      <li><b>Friends</b><span>See each other's taste. Reviews only unlock once you've seen the movie too, so no spoilers.</span></li>
+      <li><b>Friends</b><span>See each other's taste and read each other's reviews.</span></li>
     </ol>
     <div class="btns"><button class="btn pri" data-action="welcome-done">Let's go</button>
     <button class="btn" data-action="starter-open">Start my taste profile (optional)</button></div>

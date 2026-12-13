@@ -278,21 +278,17 @@ function activity(ctx) {
   const kind = FEED_KINDS.some(([k]) => k === ctx.ui.feedKind) ? ctx.ui.feedKind : "all";
   const all = feedOfKind(everything, kind);
   const feed = ctx.ui.feedAll ? all : all.slice(0, FEED_FIRST);
-  // A review you're allowed to read shows its first lines right here. It goes through the
-  // same gate as everywhere else (logic/privacy.js): only if you've watched that movie too.
-  //
-  // If you do this: read the text straight from the friend's reviews instead of friendView
-  // Then this happens: reviews of movies you haven't watched show up here, which breaks
-  // the no-spoilers promise.
+  // A friend's review shows its first lines right here (friends read all of each other's
+  // reviews, NOD-479). It goes through friendView like everywhere else.
   const gates = new Map();
   const readable = (e) => {
-    if (e.kind !== "reviewed" || e.locked) return "";
+    if (e.kind !== "reviewed") return "";
     if (!gates.has(e.who)) {
       const p = people.find((x) => x.id === e.who);
-      gates.set(e.who, new Map(friendView(p.entries, p.reviews, ctx.state.me.entries).rows.map((r) => [r.movieId, r])));
+      gates.set(e.who, new Map(friendView(p.entries, p.reviews).rows.map((r) => [r.movieId, r])));
     }
     const row = gates.get(e.who).get(e.movieId);
-    return row && !row.locked && row.review ? snippet(row.review) : "";
+    return row && row.review ? snippet(row.review) : "";
   };
   const chips = everything.length >= FILTER_FROM ? `<div class="fchips fr-kinds" role="group" aria-label="Kind of news">${FEED_KINDS.map(([k, v]) => `<button class="chip${kind === k ? " on" : ""}" data-fr-feed="${k}" aria-pressed="${kind === k}">${v}</button>`).join("")}</div>` : "";
   if (!feed.length) return `<h3 class="h3">Lately</h3>${chips}${emptyState({ small: true, title: "Nothing of that kind in the last 30 days", actions: `<button class="btn sm" data-fr-feed="all">Show all news</button>` })}`;
@@ -300,7 +296,7 @@ function activity(ctx) {
     const m = ctx.byId.get(e.movieId);
     const mine = ctx.state.me.entries[e.movieId];
     const extra = e.kind === "rated" ? ` <span class="gold">${esc(starText(e.rating))}</span>${mine?.s === "watched" && mine.r ? ` <span class="meta">(you: ${esc(starText(mine.r))})</span>` : ""}`
-      : e.kind === "reviewed" && e.locked ? ` <span class="locked inline">${ICONS.lock}<span>watch it to read</span></span>` : "";
+      : "";
     const words = readable(e);
     // Reactions: on the review line only when you can read it; on the rest, the mark itself.
     const name = ctx.nameOf(e.who);

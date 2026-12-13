@@ -11,15 +11,14 @@
 //   rsvp       a guest answered a movie night you host
 //   chat       someone wrote in a movie night's chat
 //   soon       a movie night you're part of starts within a day
-//   review     a friend reviewed a movie you've ALSO watched
+//   review     a friend reviewed a movie (any movie, NOD-479)
 //   reaction   friends reacted 🍿😂😱 to your rating, mark or review (one line per update)
 //
 // What you've already looked at ("read") is remembered on this device only, in a small
 // note called `memory` below. It never goes to the database.
 //
-// If you do this: add a line for a friend's review of a movie you have NOT watched
-// Then this happens: the bell breaks the site's spoiler rule (a friend's review shows only
-// after you've watched that movie too). Reviews must come through friendView, the gate.
+// Friends' reviews: friends read all of each other's reviews (NOD-479), watched or not.
+// Reviews still come through friendView, and only friends' reviews (rel.friends).
 import { friendView } from "./privacy.js";
 import { upcomingNights } from "./nights.js";
 import { recOwnId } from "./notes.js";
@@ -33,7 +32,7 @@ export const BELL_GROUPS = [
   { id: "friends", label: "Friend requests", sub: "Someone wants to be friends, or said yes to you", kinds: ["request", "accepted"] },
   { id: "recs", label: "Movies friends send you", sub: "Sent movies, their notes, and when they watch one you sent", kinds: ["sent", "reply", "watched"] },
   { id: "nights", label: "Movie nights", sub: "Invites, answers, chat and \u201cstarts soon\u201d", kinds: ["invite", "rsvp", "chat", "soon"] },
-  { id: "reviews", label: "Friends' reviews", sub: "Only of movies you've watched too", kinds: ["review"] },
+  { id: "reviews", label: "Friends' reviews", sub: "When a friend writes a review", kinds: ["review"] },
   { id: "reactions", label: "Reactions", sub: "\u{1F37F} \u{1F602} \u{1F631} on your ratings and reviews", kinds: ["reaction"] },
 ];
 export const INBOX_MAX = 40;        // most lines the bell ever shows
@@ -195,13 +194,12 @@ export function buildInbox({ meId, me, rel, people, mySent = [], replies = new M
     }
   }
 
-  // ---- reviews I'm allowed to read --------------------------------------------------
-  // friendView is the spoiler gate: `review` is only filled in for movies I've watched.
+  // ---- friends' reviews ------------------------------------------------------------
   for (const id of rel.friends) {
     const p = people.get(id);
     if (!p) continue;
-    for (const row of friendView(p.doc?.entries, p.reviews, entries).rows) {
-      if (!row.review || row.locked || !knows(row.movieId)) continue;
+    for (const row of friendView(p.doc?.entries, p.reviews).rows) {
+      if (!row.review || !knows(row.movieId)) continue;
       const at = p.reviews?.[row.movieId]?.at || 0;
       if (!at || now - at > REVIEW_DAYS * DAY) continue;
       add({ key: `review:${id}:${row.movieId}:${at}`, kind: "review", who: id, movieId: row.movieId, at, text: row.review, rating: row.rating });
@@ -288,7 +286,7 @@ export function lineWords(item, name, title) {
     case "rsvp": return { who: name, did: item.going ? "is going to your night for" : "can't make your night for", title: t, tail: "" };
     case "chat": return { who: name, did: "wrote in the night for", title: t, tail: "" };
     case "soon": return { who: "", did: item.started ? "Your movie night is on now:" : "Your movie night starts soon:", title: t, tail: "" };
-    case "review": return { who: name, did: "reviewed", title: t, tail: ", which you've watched too" };
+    case "review": return { who: name, did: "reviewed", title: t, tail: "" };
     case "reaction": {
       const others = item.others > 0 ? `and ${item.others} ${item.others === 1 ? "other" : "others"} ` : "";
       return { who: name, did: `${others}reacted ${item.emoji || ""} to ${item.onWhat || "your update on"}`.replace(/\s+/g, " "), title: t, tail: "" };

@@ -11,7 +11,7 @@ export const FIRST_NEXT = {
   "watched-1": "Give it stars so Markey learns your taste.",
   "marked-1": "It's saved in your Library.",
   "friends-1": "Tap their picture to see how your taste matches.",
-  "reviews-1": "Friends can read it once they've watched that movie too.",
+  "reviews-1": "Your friends can read it now.",
 };
 // When two firsts land in one tap (the quick start marks Watched and rates at once), the
 // one higher in this list is the one that speaks.

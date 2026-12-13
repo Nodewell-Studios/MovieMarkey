@@ -134,18 +134,18 @@ test("movie nights: invites need an answer; hosts hear answers; chat and 'starts
   assert.deepEqual(buildInbox(world({ nights: [night({ at: NOW - 6 * HOUR })] })).items, []);
 });
 
-test("PRIVACY: a friend's review reaches the bell only for a movie I've watched too", () => {
+test("a friend's review reaches the bell, watched or not, and only from friends (NOD-479)", () => {
   const w = world();
   const sam = w.people.get("sam");
   sam.doc.entries = { "heat-1995": { s: "watched", r: 5, at: NOW - DAY }, "nope-2022": { s: "watched", r: 4, at: NOW - DAY } };
   sam.reviews = { "heat-1995": { text: "Seen-together review", at: NOW - DAY }, "nope-2022": { text: "SPOILER the ending", at: NOW - HOUR } };
   w.me = { entries: { "heat-1995": { s: "watched", r: 4, at: 1 } }, seen: {} };
   const r = buildInbox(w);
-  assert.deepEqual(r.items.map((i) => [i.kind, i.movieId]), [["review", "heat-1995"]]);
-  assert.equal(JSON.stringify(r).includes("SPOILER"), false, "a locked review's words are nowhere in the bell's data");
-  // Marked but not watched is still locked.
-  w.me = { entries: { "heat-1995": { s: "watched", at: 1 }, "nope-2022": { s: "want", at: 1 } }, seen: {} };
-  assert.equal(JSON.stringify(buildInbox(w)).includes("SPOILER"), false);
+  // Friends read all reviews (NOD-479): Nope's shows too, though I haven't watched it.
+  assert.deepEqual(r.items.map((i) => [i.kind, i.movieId]).sort(), [["review", "heat-1995"], ["review", "nope-2022"]]);
+  // Only friends' reviews: someone who isn't a friend never shows up.
+  w.rel = { ...w.rel, friends: [] };
+  assert.equal(buildInbox(w).items.some((i) => i.kind === "review"), false);
   // Old reviews drop out.
   sam.reviews["heat-1995"].at = NOW - 20 * DAY;
   assert.deepEqual(buildInbox(w).items, []);
@@ -259,11 +259,11 @@ test("real page: the bell counts what's new, opening it reads nothing, tapping a
     const badge = doc.querySelector("#bell-badge");
     // Friends' movies, reviews and sent movies arrive one after another: wait for all three
     // (a slow GitHub runner can take longer than the page's first half second).
-    for (let i = 0; i < 50 && badge.textContent !== "3"; i += 1) await wait(100);
+    for (let i = 0; i < 50 && badge.textContent !== "4"; i += 1) await wait(100);
     assert.equal(wrap.hidden, false, "the bell shows once you're on the shared site");
     assert.equal(badge.hidden, false);
-    assert.equal(badge.textContent, "3", "a request, a sent movie and a readable review");
-    assert.equal(bell.getAttribute("aria-label"), "Notifications, 3 new");
+    assert.equal(badge.textContent, "4", "a request, a sent movie and two reviews (friends read all reviews)");
+    assert.equal(bell.getAttribute("aria-label"), "Notifications, 4 new");
     assert.equal(doc.querySelector("#bell-panel").hidden, true);
 
     bell.click();
@@ -273,11 +273,11 @@ test("real page: the bell counts what's new, opening it reads nothing, tapping a
     assert.equal(bell.getAttribute("aria-expanded"), "true");
     assert.equal(doc.activeElement, panel, "the keyboard's cursor moves into the list");
     const lines = [...panel.querySelectorAll(".bell-i")];
-    assert.deepEqual(lines.map((l) => l.dataset.kind).sort(), ["request", "review", "sent"]);
+    assert.deepEqual(lines.map((l) => l.dataset.kind).sort(), ["request", "review", "review", "sent"]);
     assert.ok(lines.every((l) => l.classList.contains("new")));
-    assert.equal(panel.querySelector(".bell-count").textContent, "3 new");
-    assert.equal(badge.textContent, "3", "a quick peek doesn't read anything");
-    assert.equal(doc.title.startsWith("(3) "), true, "the browser tab counts the bell");
+    assert.equal(panel.querySelector(".bell-count").textContent, "4 new");
+    assert.equal(badge.textContent, "4", "a quick peek doesn't read anything");
+    assert.equal(doc.title.startsWith("(4) "), true, "the browser tab counts the bell");
     // The old Home and Friends numbers are gone: the bell is the only count.
     assert.equal(doc.querySelector("#inbox-badge, #friends-badge, .nbadge"), null);
     const text = panel.textContent;
@@ -285,9 +285,8 @@ test("real page: the bell counts what's new, opening it reads nothing, tapping a
     assert.match(text, /You'll love it/);
     assert.match(text, /Sam reviewed Heat/);
     assert.match(text, /wants to be friends/);
-    // The spoiler gate: Nope's review (I haven't watched it) is nowhere in the bell.
-    assert.equal(text.includes("SPOILER"), false);
-    assert.equal(panel.innerHTML.includes("nope-2022"), false);
+    // Friends read all reviews (NOD-479): Nope's review shows, though I haven't watched it.
+    assert.match(text, /Sam reviewed Nope/);
     // Attack text in a name, a note and a review stays text.
     assert.equal(window.__pwned, undefined);
     assert.equal(panel.querySelectorAll("img[onerror], script").length, 0);
@@ -304,7 +303,7 @@ test("real page: the bell counts what's new, opening it reads nothing, tapping a
     assert.equal(panel.querySelector("[data-bell-all]"), null, "nothing left to mark");
     assert.equal(doc.title.startsWith("("), false);
     const kept = JSON.parse(window.localStorage.getItem("moviemarkey:bell:u_me"));
-    assert.equal(Object.keys(kept.read).length, 3);
+    assert.equal(Object.keys(kept.read).length, 4);
 
     // Esc puts it away and gives the cursor back to the bell.
     panel.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
@@ -353,10 +352,10 @@ test("real page: a tap outside closes the bell, and changing tab does too", asyn
     panel.querySelector('[data-kind="request"] .bell-main').click();
     await wait(150);
     assert.equal(window.location.hash, "#friends");
-    // Only the line you tapped is read; the other two are still new.
+    // Only the line you tapped is read; the other three are still new.
     const kept = JSON.parse(window.localStorage.getItem("moviemarkey:bell:u_me"));
     assert.deepEqual(Object.keys(kept.read), ["request:u_ask"]);
-    assert.equal(doc.querySelector("#bell-badge").textContent, "2");
+    assert.equal(doc.querySelector("#bell-badge").textContent, "3");
     assert.deepEqual(errors, []);
   } finally { window.close(); }
 });

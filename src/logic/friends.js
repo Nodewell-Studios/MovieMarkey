@@ -49,8 +49,8 @@ export function youVsThem(myEntries, theirEntries, { hidden = {} } = {}) {
   return { bothLoved, disagreements, theirFaves };
 }
 
-// Friends' recent activity, newest first. Review TEXT is never included: only whether
-// you can read it yet (the privacy gate), so the feed can't leak a spoiler.
+// Friends' recent activity, newest first. Review TEXT is not included here: the Friends
+// tab reads it through friendView when it draws the line.
 export function activityFeed(friends, myEntries, { now = Date.now(), days = 30, limit = 20 } = {}) {
   const since = now - days * 86400000;
   const events = [];
@@ -60,10 +60,10 @@ export function activityFeed(friends, myEntries, { now = Date.now(), days = 30, 
       if (e.s === "watched") events.push({ who: f.id, movieId, kind: e.r ? "rated" : "watched", rating: e.r ?? null, at: e.at });
       else if (e.s === "want") events.push({ who: f.id, movieId, kind: "marked", at: e.at });
     }
-    const gated = friendView(f.entries, f.reviews, myEntries);
+    const gated = friendView(f.entries, f.reviews);
     for (const row of gated.rows) {
       const at = f.reviews?.[row.movieId]?.at || 0;
-      if (row.hasReview && at >= since) events.push({ who: f.id, movieId: row.movieId, kind: "reviewed", locked: row.locked, at });
+      if (row.hasReview && at >= since) events.push({ who: f.id, movieId: row.movieId, kind: "reviewed", at });
     }
   }
   return events.sort((a, b) => b.at - a.at).slice(0, limit);

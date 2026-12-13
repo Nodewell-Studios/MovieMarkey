@@ -4,7 +4,7 @@ Track movies, rate and review them, build a taste profile, share with friends, a
 
 - **Watched**: rate from ½ to 5 stars and write a review
 - **Mark it**: save a movie for later (your **Marked** list)
-- **Friends**: see each other's taste. Reviews unlock only once you've watched that movie too.
+- **Friends**: see each other's taste and read all of each other's reviews.
 - **Movie nights**: pick a movie and a time, invite friends, and chat about the night. Only the host and the invited see it.
 - **Movie diary**: every watch by month, with rewatches and the date you can change (`#diary`)
 - **Custom lists**: your own named lists, like "Halloween night". Friends can see them.
@@ -54,7 +54,7 @@ src/
     catalog.js            movie ids, search, cleaning up added movies
     taste.js              taste profile math and taste match %
     taste-extras.js       your own Taste page's extras: next milestone, this year vs last, records, genres not tried
-    privacy.js            the review privacy gate
+    privacy.js            shapes friends' reviews (friendView)
     recommend.js          the For You algorithm: genres, directors, actors, friends, Not interested, variety
     rows.js               Home's extra rows ("Because you loved X", "Your top Thriller picks", directors you love, Hidden gems, Under 100 minutes, your best decade) and a movie's "More like this"
     filter.js             the Search tab's filters

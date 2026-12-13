@@ -24,15 +24,14 @@ test("rows are checked as they arrive; odd ones are dropped", () => {
   assert.equal(validateReaction(null), null);
 });
 
-test("the page follows the database's rule: friends only, real updates, reviews after watching", () => {
+test("the page follows the database's rule: friends only, real updates, any friend's review (NOD-479)", () => {
   const friendIds = new Set(["sam"]);
   const friend = { entries: { "heat-1995": { s: "watched", r: 4 }, "up-2009": { s: "want" } }, reviews: { "heat-1995": { text: "Diner scene", at: 1 } } };
   const base = { meId: "me", owner: "sam", friendIds, friend, myEntries: {} };
   assert.equal(canReact({ ...base, movieId: "heat-1995", target: "mark" }), true);
   assert.equal(canReact({ ...base, movieId: "up-2009", target: "mark" }), true, "a Marked movie");
   assert.equal(canReact({ ...base, movieId: "jaws-1975", target: "mark" }), false, "not on their lists");
-  assert.equal(canReact({ ...base, movieId: "heat-1995", target: "review" }), false, "I haven't watched it: no reacting to the review");
-  assert.equal(canReact({ ...base, movieId: "heat-1995", target: "review", myEntries: { "heat-1995": { s: "want" } } }), false, "Marked isn't Watched");
+  assert.equal(canReact({ ...base, movieId: "heat-1995", target: "review" }), true, "I haven't watched it: friends still read and react");
   assert.equal(canReact({ ...base, movieId: "heat-1995", target: "review", myEntries: { "heat-1995": { s: "watched" } } }), true);
   assert.equal(canReact({ ...base, movieId: "up-2009", target: "review", myEntries: { "up-2009": { s: "watched" } } }), false, "no review there");
   assert.equal(canReact({ ...base, owner: "stranger", movieId: "heat-1995", target: "mark" }), false, "not a friend");
@@ -204,8 +203,8 @@ test("drawn: three labelled buttons, yours lit and pressed", () => {
   assert.match(html, /You reacted/);
 });
 
-test("drawn: nothing for a review you haven't earned, nothing off the website", () => {
-  assert.equal(reactBar(drawCtx(), { owner: "sam", movieId: "heat-1995", target: "review" }), "", "haven't watched Heat");
+test("drawn: any friend's review, nothing off the website", () => {
+  assert.notEqual(reactBar(drawCtx(), { owner: "sam", movieId: "heat-1995", target: "review" }), "", "haven't watched Heat: still fine");
   assert.notEqual(reactBar(drawCtx({ myEntries: { "heat-1995": { s: "watched" } } }), { owner: "sam", movieId: "heat-1995", target: "review" }), "");
   assert.equal(reactBar(drawCtx({ canReact: false }), { owner: "sam", movieId: "heat-1995", target: "mark" }), "", "v1 / Claude artifact");
   assert.equal(reactBar(drawCtx({ mode: "local" }), { owner: "sam", movieId: "heat-1995", target: "mark" }), "", "this device only");

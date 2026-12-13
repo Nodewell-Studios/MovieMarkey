@@ -52,20 +52,15 @@ test("taste match: same ratings = 100%, needs 3 shared movies", () => {
   assert.equal(tasteMatch(a, b).score, 75); // one star apart on each
 });
 
-test("privacy gate: a friend's review is locked until I've watched the movie", () => {
-  const friend = { "heat-1995": w(5), "up-2009": w(4) };
+test("friendView: a friend's reviews all show, watched or not (NOD-479)", () => {
+  const friend = { "heat-1995": w(5), "up-2009": w(4), "jaws-1975": { s: "want" } };
   const reviews = { "heat-1995": { text: "The ending!" }, "up-2009": { text: "Cried." } };
-  const locked = friendView(friend, reviews, {});
-  assert.equal(locked.locked, 2);
-  assert.ok(locked.rows.every((r) => r.review === null));
-
-  const unlocked = friendView(friend, reviews, { "heat-1995": w(4) });
-  assert.equal(unlocked.rows.find((r) => r.movieId === "heat-1995").review, "The ending!");
-  assert.equal(unlocked.locked, 1);
-
-  // Only on the want list doesn't count as watched
-  const want = friendView(friend, reviews, { "up-2009": { s: "want", r: null } });
-  assert.equal(want.locked, 2);
+  const view = friendView(friend, reviews);
+  assert.equal(view.readable, 2);
+  assert.equal(view.rows.find((r) => r.movieId === "heat-1995").review, "The ending!");
+  assert.equal(view.rows.find((r) => r.movieId === "up-2009").review, "Cried.");
+  // Only their Watched movies are rows; Marked isn't.
+  assert.equal(view.rows.length, 2);
 });
 
 test("recommendations skip watched movies and favour a loved director", () => {

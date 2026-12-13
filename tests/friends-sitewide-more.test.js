@@ -72,11 +72,11 @@ function friendsCtx(ui = {}) {
   };
 }
 
-test("Lately shows the first lines of a review only for a movie you've watched too", () => {
+test("Lately shows the first lines of every friend's review, watched or not (NOD-479)", () => {
   const html = friendsView(friendsCtx());
   assert.match(html, /A review I am allowed to read/, "watched it too: the review's words show");
-  assert.equal(html.includes("SPOILER"), false, "not watched: the words must never be on the page");
-  assert.match(html, /watch it to read/, "the locked one says how to unlock it");
+  assert.match(html, /SPOILER the twist is/, "not watched: the words show too");
+  assert.doesNotMatch(html, /watch it to read/, "no lock line any more");
   assert.match(html, /Active today/, "the friend's row says when they were last active");
 });
 

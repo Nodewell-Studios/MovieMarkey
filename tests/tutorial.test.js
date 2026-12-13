@@ -71,7 +71,7 @@ test("tutorial: a new account plays it through, nothing is saved but 'toured', a
   assert.equal(tut.querySelectorAll(".tut-picks [data-open]").length, 6, "six picks from one rating");
   assert.equal(tut.querySelectorAll(".tut-dots li.done").length, 4);
   click('[data-tut="next"]');
-  assert.match(tut.textContent, /review stays hidden/);
+  assert.match(tut.textContent, /read all of each other.s reviews/);
   click('[data-tut="next"]');
   assert.match(tut.textContent, /your turn/i);
   click('[data-tut="done"]');

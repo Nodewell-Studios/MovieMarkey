@@ -148,7 +148,7 @@ function previewView(lb, { plan, entries, byId, catalogSize }) {
     <div class="lb-tiles">
       ${tile("watched", mWatched.length, "Watched", mRated ? `${n(mRated)} with your star rating` : "No ratings in this file", lb.opts.watched)}
       ${tile("watchlist", mWant, "Watchlist", "Goes on your Marked list", lb.opts.watchlist)}
-      ${tile("reviews", mReviews, mReviews === 1 ? "Review" : "Reviews", "Friends can read one only after they've watched that movie", lb.opts.reviews && lb.opts.watched, !lb.opts.watched)}
+      ${tile("reviews", mReviews, mReviews === 1 ? "Review" : "Reviews", "Your friends can read them", lb.opts.reviews && lb.opts.watched, !lb.opts.watched)}
     </div>
     ${stripHtml}
     <section class="lb-sec lb-plan">

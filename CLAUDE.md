@@ -11,7 +11,7 @@ Titus's movie website (https://moviemarkey.com, GitHub Pages) plus a Roku TV app
 - Free to run only: GitHub Pages, Supabase free, TMDB free. No paid services, no ads.
 - AI is off on the website; For You never uses AI.
 - Only movie-related data about people. The privacy policy and "What we store" must match what is stored.
-- A friend's review shows only after you have watched that movie too.
+- Friends can read all of each other's reviews (watched or not). Blocked people and non-friends can't.
 - Never put secrets or passwords in the repo.
 
 ## How changes ship
