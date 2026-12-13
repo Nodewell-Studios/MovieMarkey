@@ -101,13 +101,17 @@ async function handle(req: Request): Promise<Response> {
     }
     try {
       let doc: unknown = { found: false, dtddId: null, topics: [] };
-      // DoesTheDogDie's free plan is 5,000 a month for the whole site (see rate.js).
-      if (Number.isInteger(tmdbId) && !(await inBudget(admin, "triggers"))) throw new Error(BUSY);
+      // DoesTheDogDie's free plan is 5,000 a month for the whole site (see rate.js). One
+      // movie can take up to 3 asks, so every ask is counted, not every movie.
+      const ask = async (path: string) => {
+        if (!(await inBudget(admin, "triggers"))) throw new Error(BUSY);
+        return dtdd(path);
+      };
       if (Number.isInteger(tmdbId)) {
-        const dtddId = pickDtddItem(await dtdd(`/items?tmdb=${tmdbId}`), tmdbId);
+        const dtddId = pickDtddItem(await ask(`/items?tmdb=${tmdbId}`), tmdbId);
         if (dtddId) {
-          const detail = await dtdd(`/items/${dtddId}`);
-          doc = fromDtdd(detail, dtddId, needsTopicNames(detail) ? await dtdd("/topics") : []);
+          const detail = await ask(`/items/${dtddId}`);
+          doc = fromDtdd(detail, dtddId, needsTopicNames(detail) ? await ask("/topics") : []);
         }
       }
       const up = await admin.from("triggers").upsert({ movie_id: id, doc, fetched_at: new Date().toISOString() }, { onConflict: "movie_id" });

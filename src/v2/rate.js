@@ -29,6 +29,7 @@ export function makeLimiter(max, windowMs, maxPeople = 5000) {
 }
 
 // The site-wide lookups allowed per day (UTC), counted by spend_budget() in the database.
-//   triggers: DoesTheDogDie gives 5,000 a month. 150 a day is 4,650 in a 31-day month.
+//   triggers: asks sent to DoesTheDogDie (a movie takes up to 3). They give 5,000 a month;
+//             150 a day is 4,650 in a 31-day month.
 //   add:      new movies saved from TMDB. Each is a row or two in the free database.
 export const DAILY_BUDGET = { triggers: 150, add: 1000 };
