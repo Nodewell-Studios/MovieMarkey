@@ -67,3 +67,7 @@ create policy "delete my own" on public.push_subs for delete to authenticated
 -- Two-step sign-in (0015) holds here too.
 create policy two_step on public.push_subs as restrictive for all to authenticated
   using ((select private.two_step_ok())) with check ((select private.two_step_ok()));
+-- push_sent has no rules for the website at all; the two_step rule is added anyway so
+-- every table with rules has it (tests/two-step-sql.test.js checks this).
+create policy two_step on public.push_sent as restrictive for all to authenticated
+  using ((select private.two_step_ok())) with check ((select private.two_step_ok()));
