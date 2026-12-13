@@ -535,6 +535,13 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
       fail(error);
     },
 
+    // Contact us (migration 0021): same table, kind says what it is, no stars.
+    async sendContact(id, { kind, text }) {
+      const { error } = await supabase.from("feedback").insert({ person_id: id, kind, text, app_version: "web" });
+      if (error && /feedback_limit/.test(error.message || "")) throw { code: "limit" };
+      fail(error);
+    },
+
     // Your sign-in account itself is deleted separately (Supabase auth), which also
     // cascades to everything here.
     async deleteAllMine(id) {
@@ -692,11 +699,11 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
           if (error) throw error;
           return data ? { on: true, link: publicLink(data.handle), ...data } : { on: false };
         }),
-        // Feedback you sent the MovieMarkey team: the stars, what you wrote, and when.
+        // Feedback and Contact us messages you sent the MovieMarkey team: the kind, stars (feedback only), what you wrote, and when.
         part("feedbackSent", async () => {
           try {
-            return (await rows(() => supabase.from("feedback").select("id, stars, text, created_at").eq("person_id", id), "id"))
-              .map((f) => ({ stars: f.stars, text: f.text || "", at: f.created_at }));
+            return (await rows(() => supabase.from("feedback").select("*").eq("person_id", id), "id")) // * so it works before 0021 adds "kind"
+              .map((f) => ({ kind: f.kind || "feedback", stars: f.stars ?? null, text: f.text || "", at: f.created_at }));
           } catch (e) {
             if (noTable(e)) return []; // no feedback table here yet, so none is held
             throw e;

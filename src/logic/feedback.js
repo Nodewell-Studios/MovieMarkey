@@ -68,3 +68,15 @@ export function validFeedback({ stars, text } = {}) {
 }
 
 export const STAR_WORDS = { 1: "Not great", 2: "Could be better", 3: "It's okay", 4: "Really good", 5: "Love it" };
+
+// Contact us (NOD-468): a message to the team that isn't a star rating. Same table as
+// feedback (migration 0021), told apart by its kind.
+export const CONTACT_KINDS = { bug: "Bug", suggestion: "Suggestion", question: "Question", other: "Other" };
+export const MIN_MESSAGE = 5;
+// Returns { kind, text } or null when it can't be sent (unknown type, or too short to say anything).
+export function validContact({ kind, text } = {}) {
+  if (!Object.hasOwn(CONTACT_KINDS, kind)) return null;
+  const t = typeof text === "string" ? text.replace(/\r\n?/g, "\n").trim() : "";
+  const cut = [...t].slice(0, MAX_TEXT).join("");
+  return [...cut].length >= MIN_MESSAGE ? { kind, text: cut } : null;
+}

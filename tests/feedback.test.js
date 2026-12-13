@@ -69,7 +69,7 @@ test("What we store and the Privacy Policy both describe feedback", async () => 
   assert.ok(panel.includes("Don't ask again"));
   assert.ok(!privacyView({}, false).includes("Feedback you send")); // website only
   const policy = await readFile(new URL("../site/privacy.html", import.meta.url), "utf8");
-  for (const words of ["Feedback (only if you send it)", "read only by the MovieMarkey team", "feedback you sent us", "asked you for feedback"]) assert.ok(policy.includes(words), words);
+  for (const words of ["Feedback and messages (only if you send them)", "read only by the MovieMarkey team", "feedback you sent us", "asked you for feedback"]) assert.ok(policy.includes(words), words);
 });
 
 // ---- the adapter ----
@@ -104,7 +104,7 @@ test("adapter: sends as you, says when the daily limit is hit, and Copy / Delete
   await assert.rejects(createSupabaseAdapter(fakeDb({ insertError: { code: "42501", message: "denied" } })).sendFeedback("me", { stars: 1, text: "" }));
 
   const out = await createSupabaseAdapter(fakeDb({ rows: [{ id: 1, stars: 4, text: "More series", created_at: "2026-12-12T10:00:00Z" }] })).exportExtras("me");
-  assert.deepEqual(out.feedbackSent, [{ stars: 4, text: "More series", at: "2026-12-12T10:00:00Z" }]);
+  assert.deepEqual(out.feedbackSent, [{ kind: "feedback", stars: 4, text: "More series", at: "2026-12-12T10:00:00Z" }]);
   assert.deepEqual((await createSupabaseAdapter(fakeDb({ noTable: true })).exportExtras("me")).feedbackSent, []); // before 0016 is applied
 
   db = fakeDb();

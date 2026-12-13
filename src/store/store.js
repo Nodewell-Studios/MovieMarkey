@@ -12,7 +12,7 @@ import { validateList, checkName, cleanName, listsOf, MAX_LISTS, MAX_MOVIES } fr
 import { checkChallenge, validateChallenge, NAME_MAX } from "../logic/challenges.js";
 import { mergePending } from "./offline.js";
 import { validateReaction, kindOf, tapResult, myReaction } from "../logic/reactions.js";
-import { validFeedback } from "../logic/feedback.js";
+import { validFeedback, validContact } from "../logic/feedback.js";
 import { validProfileLook } from "../logic/profile-look.js";
 import { rerate, forget, dayOf, setWatchDay, addRewatch, setWatchStars, removeRewatch, newRewatchId } from "../logic/diary.js";
 
@@ -786,6 +786,15 @@ export function createStore(chooseAdapter) {
       if (!fb) return { ok: false, code: "invalid" };
       if (!canChange() || !adapter?.sendFeedback || !state.meId) return { ok: false, code: "unavailable" };
       try { await adapter.sendFeedback(state.meId, fb); return { ok: true }; } catch (e) { return { ok: false, code: e?.code === "limit" ? "limit" : "unavailable" }; }
+    },
+
+    // Contact us (NOD-468): a bug, suggestion or question for the team. Same answers as sendFeedback.
+    canContact: () => Boolean(adapter?.sendContact) && state.platform === "web",
+    async sendContact(raw) {
+      const c = validContact(raw);
+      if (!c) return { ok: false, code: "invalid" };
+      if (!canChange() || !adapter?.sendContact || !state.meId) return { ok: false, code: "unavailable" };
+      try { await adapter.sendContact(state.meId, c); return { ok: true }; } catch (e) { return { ok: false, code: e?.code === "limit" ? "limit" : "unavailable" }; }
     },
 
     // Import from Letterboxd (logic/letterboxd.js made the plan; this saves it).

@@ -30,7 +30,7 @@ export function privacyView(ui, web = false) {
       ${web ? "<li>Challenges: what counts (a genre, decade or series), how many movies, the first and last day and the name, which friends you invited and whether they joined, and each person's count and when they finished</li>" : ""}
       ${web ? "<li>Your public profile link, only if you turn it on: the name at the end of the link, and a copy of what it shows (your favourite four, top 3 genres, equipped badges, accent colour and how many movies you've watched). Turning it off deletes it.</li>" : ""}
       ${web ? "<li>Phone pop-ups, only on devices you turn them on for: each device's push address and its public lock keys, and when you turned it on. Nothing about you or your movies is in them. Turning pop-ups off, signing out on that device or deleting your data removes it.</li>" : ""}
-      ${web ? "<li>Feedback you send the MovieMarkey team, only if you send it: your stars for MovieMarkey, what you wrote, and when. Only the team reads it, to decide what to build or fix next.</li>" : ""}
+      ${web ? "<li>Feedback you send the MovieMarkey team, only if you send it: your stars for MovieMarkey, what you wrote, and when. Messages from Contact us, only if you send them: the type you picked (Bug, Suggestion, Question or Other), what you wrote, and when. Only the team reads it, to decide what to build or fix next.</li>" : ""}
       ${web ? "<li>Roku TVs you link: a scrambled copy of each TV's key, and when it was linked and last used</li>" : ""}
     </ul>
     <h3>Shared, not tied to you</h3>
