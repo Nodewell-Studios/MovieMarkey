@@ -81,7 +81,7 @@
 .pub h4{margin:0 0 4px}
 .pub .tgl .meta{display:block;margin-top:2px}
 .pub-link{display:grid;gap:10px;margin:10px 0}
-.pub-link input,.pub-handle input{width:100%;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 15px/1 "DM Sans",system-ui,sans-serif}
+.pub-link input,.pub-handle input{width:100%;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 16px/1 "DM Sans",system-ui,sans-serif}
 .pub-link input{color:var(--gold);text-overflow:ellipsis}
 .pub-edit{display:grid;gap:8px;margin:10px 0;padding:14px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
 .pub-edit label{font-weight:700}

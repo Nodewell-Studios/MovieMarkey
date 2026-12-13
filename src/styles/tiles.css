@@ -1,0 +1,18 @@
+/* Tile shelves (NOD-464): Home "Play and plan", Taste "Your stuff", Search feature tiles. */
+.ft-shelf{margin-top:18px}
+.ft-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.ft{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(100deg,#2a1822,#1f1119);color:var(--ink);text-align:left;text-decoration:none;font:inherit;cursor:pointer;transition:border-color .15s,transform .15s}
+.ft:hover{border-color:#ffd23f80;transform:translateY(-2px)}
+.ft:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.ft-ic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:#ffffff12;color:var(--gold)}
+.ft-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ft-tx b{font-size:15px;font-weight:700}
+.ft-tx span{font-size:12.5px;color:var(--muted);line-height:1.3}
+.ft-lock{opacity:.55;cursor:default}
+.ft-lock:hover{border-color:var(--line);transform:none}
+@media (max-width:759px){.ft-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ft{padding:10px;gap:10px}.ft-ic{width:36px;height:36px}.ft-tx b{font-size:14px}}
+@media (max-width:379px){.ft-grid{grid-template-columns:minmax(0,1fr)}}
+/* Friends: the jump strip */
+.fr-jump{display:flex;gap:8px;overflow-x:auto;margin:10px 0 4px;padding-bottom:2px;scrollbar-width:none}
+.fr-jump::-webkit-scrollbar{display:none}
+.fr-jump .chip{flex:none}

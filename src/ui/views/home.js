@@ -19,6 +19,7 @@ import { nameLinks } from "../person-link.js";
 import { lockedRows, shuffledPicks, SHUFFLE_PAGES } from "../../logic/home-extra.js";
 import { finishShelf, finishItems } from "../series.js";
 import { swipeEntry } from "./swipe.js";
+import { tileShelf } from "./tiles.js"; // "Play and plan": the extra features, in one place (NOD-464)
 import { gameCard } from "./game.js"; // the daily game's card (views/game.js)
 import { QUICK_START_IDS, QUICK_RATINGS, QUICK_START_GOAL } from "../../data/movies.js";
 
@@ -66,6 +67,7 @@ export function homeView(ctx) {
   if (ctx.inbox.length) parts.push(inboxSection(ctx));
   // The daily game. New people get it once the quick start is out of the way.
   if (ready) parts.push(gameCard(ctx));
+  if (ready) parts.push(tileShelf({ title: "Play and plan", ids: ["tonight", "bracket", "marathon", "series", "tiers", "diary"], state: { watched: ctx.taste.watchedCount, shared: ctx.state.mode === "shared" }, id: "play-plan" }));
   if (ctx.notes?.length) parts.push(notesSection(ctx));
 
   const rows = ctx.homeRows();
@@ -89,7 +91,7 @@ export function homeView(ctx) {
       const w = why(r);
       const n = (said.get(w) || 0) + 1;
       said.set(w, n);
-      return w && n <= 2 ? esc(w) : fit(r.score);
+      return w && n <= 2 ? `<span class="why">${esc(w)}</span>` : fit(r.score); // .why: ui/info.js folds it into an ⓘ
     };
     const n = taste.ratedCount;
     parts.push(shelf({ id: "row-recs", title: shuffled ? "More picks for you" : "Top picks for you", recs: true,
@@ -107,7 +109,7 @@ export function homeView(ctx) {
     cards: row.items.map((r) => card(ctx, r.movie, fit(r.score), { quick: true })) })));
   if (rows.friendsLoved.length) {
     parts.push(shelf({ id: "row-friends", title: "Your friends loved these", more: `<a class="more" href="#friends">See friends</a>`,
-      cards: rows.friendsLoved.map((r) => card(ctx, r.movie, esc(why(r)), { quick: true })) }));
+      cards: rows.friendsLoved.map((r) => card(ctx, r.movie, why(r) ? `<span class="why">${esc(why(r))}</span>` : "", { quick: true })) }));
   }
   rows.genres.forEach((row, i) => parts.push(shelf({ id: `row-genre-${i}`, title: `Your top ${esc(row.genre)} picks`,
     more: `<a class="more" href="#search" data-home="genre" data-genre="${esc(row.genre)}" aria-label="See all ${esc(row.genre)} movies in Search">See all</a>`,

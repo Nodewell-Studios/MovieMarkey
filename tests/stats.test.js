@@ -318,7 +318,7 @@ test("the page: Taste links to Stats, and too few movies gets Markey instead of 
     assert.match(few.doc.querySelector(".stats-page").textContent, /1 more movie/);
     few.window.location.hash = "#taste";
     await until(() => few.doc.querySelector(".taste-page"), "the Taste tab");
-    assert.ok(few.doc.querySelector('.taste-page a.btn[href="#stats"]'), "the Stats button is always on Taste");
+    assert.ok(few.doc.querySelector('.taste-page a.ft[href="#stats"]'), "the Stats tile is always on Taste");
     assert.equal(few.doc.querySelector(".st-promo"), null, "the big Stats card waits until there's something to chart");
     assert.deepEqual(few.errors, []);
   } finally { few.window.close(); }

@@ -143,6 +143,6 @@ button.st-name:hover,.st-fact-m:hover{text-decoration:underline;color:var(--gold
 .st-table thead th{color:var(--muted);font-weight:500}
 
 /* The small label that follows the part of a chart you point at (ui/stats-events.js) */
-.st-tip{position:fixed;z-index:60;max-width:min(300px,calc(100vw - 16px));padding:7px 11px;border-radius:9px;background:#0d0508;border:1px solid #5a3a48;color:var(--ink);font-size:13px;line-height:1.35;box-shadow:0 6px 20px #000a;pointer-events:none}
+.st-tip{position:fixed;z-index:60;max-width:min(300px,calc(var(--vw100,100vw) - 16px));padding:7px 11px;border-radius:9px;background:#0d0508;border:1px solid #5a3a48;color:var(--ink);font-size:13px;line-height:1.35;box-shadow:0 6px 20px #000a;pointer-events:none}
 .st-tip[hidden]{display:none}
 @media (forced-colors:active){.st-colbar i,.st-track i,.st-day,.st-split i,.st-stack b{forced-color-adjust:none}}
