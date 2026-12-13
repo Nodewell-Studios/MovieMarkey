@@ -1,4 +1,4 @@
-// Phones: the page must never be wider than the screen, and must not zoom by itself.
+// Phones: the page must never be wider than the screen, and must never zoom.
 // iPhones ignore the body's "clip anything wider" rule when you swipe, so anything that sticks
 // out past the right edge lets the whole page slide sideways and zoom out to it.
 import test from "node:test";
@@ -25,8 +25,12 @@ test("every typing box is at least 16px, so iPhones don't zoom in when you tap i
   }
 });
 
-test("a double tap does not zoom the page (a pinch still can)", () => {
-  assert.match(css["base.css"], /html\{touch-action:manipulation\}/);
-  const page = css["base.css"] + css["components.css"];
-  assert.doesNotMatch(page, /user-scalable|maximum-scale/);
+test("no zooming: not by double tap, not by pinch (Titus's call)", async () => {
+  assert.match(css["base.css"], /html\{touch-action:pan-x pan-y\}/);
+  assert.match(css["public-profile.css"], /html\{touch-action:pan-x pan-y\}/);
+  for (const [f, text] of Object.entries(css)) assert.doesNotMatch(text, /pinch-zoom/, `${f} turns zoom back on`);
+  for (const f of ["src/index.html", "src/public/u.html", "site/404.html", "site/privacy.html", "site/terms.html", "site/roku.html"]) {
+    const html = await readFile(new URL(`../${f}`, import.meta.url), "utf8");
+    assert.match(html, /user-scalable=no/, `${f} allows zoom`);
+  }
 });

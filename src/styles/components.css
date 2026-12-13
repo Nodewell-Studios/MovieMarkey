@@ -158,7 +158,7 @@ body.signed-out .tabs,body.signed-out .gear{display:none}
    as the tallest of them and the rows below never jump when it changes.
    The text sits at the bottom of that box, so the buttons stay in the same place from pick
    to pick: a tap aimed at "Mark it" never lands on something else. */
-.billboard{position:relative;display:grid;margin:-4px calc(-1 * var(--g)) 0;touch-action:pan-y pinch-zoom} /* touch-action: a sideways swipe changes the pick instead of going back a page */
+.billboard{position:relative;display:grid;margin:-4px calc(-1 * var(--g)) 0;touch-action:pan-y} /* touch-action: a sideways swipe changes the pick instead of going back a page */
 .billboard>.bb-slide{grid-area:1/1;margin:0;align-items:stretch;opacity:0;visibility:hidden;transition:opacity 0s .7s,visibility 0s .7s}
 .billboard>.bb-slide.on{z-index:1;opacity:1;visibility:visible;transition:opacity .7s ease}
 .bb-slide .hero-in{align-items:end;padding-bottom:calc(clamp(36px,6vh,64px) + 30px)}
