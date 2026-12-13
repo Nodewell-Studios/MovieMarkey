@@ -21,7 +21,10 @@ import { decadeOf } from "./catalog.js";
 import { rated, average } from "./taste.js";
 import { quality } from "./quality.js";
 
-// How much each signal counts. Change these to tune the recommendations.
+// How much each signal counts. Change these to tune the recommendations, then check the
+// change with the test lab (`npm run lab`, or the "For You lab" check on a pull request).
+// Dec 2026 lab run (NOD-469): genre 0.6->0.85, actor 0.5->0.6, decade 0.3->0.45, age 0.3->0.4,
+// proof.genreMix 1->1.5 lifted "order right" from 68.7% to 69.3% on real MovieLens ratings.
 export const WEIGHTS = {
   starterLove: 1.0,     // a genre you said you love counts like one movie rated 1 star above your average
   starterSkip: -1.5,    // a genre you said you skip counts like one movie rated 1.5 stars below
