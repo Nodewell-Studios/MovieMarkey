@@ -271,6 +271,9 @@ test("real page: the bell counts what's new, opening it reads nothing, tapping a
     const wrap = doc.querySelector("#bell-wrap");
     const bell = doc.querySelector("#bell");
     const badge = doc.querySelector("#bell-badge");
+    // Friends' movies, reviews and sent movies arrive one after another: wait for all three
+    // (a slow GitHub runner can take longer than the page's first half second).
+    for (let i = 0; i < 50 && badge.textContent !== "3"; i += 1) await wait(100);
     assert.equal(wrap.hidden, false, "the bell shows once you're on the shared site");
     assert.equal(badge.hidden, false);
     assert.equal(badge.textContent, "3", "a request, a sent movie and a readable review");
