@@ -328,7 +328,7 @@ test("a link to nobody, and a name made of attack text, are both harmless", asyn
   assert.equal(doc.querySelector("#pp-name").textContent, ATTACK);
   assert.equal(window.__pwned, undefined, "attack code ran");
   assert.equal(doc.querySelectorAll("img[onerror]").length, 0);
-  for (const a of doc.querySelectorAll("a[href]")) assert.match(a.getAttribute("href"), /^(#|https:\/\/)/);
+  for (const a of doc.querySelectorAll("a[href]")) assert.match(a.getAttribute("href"), /^(#|https:\/\/|(privacy|terms|faq)\.html$)/);
 
   // Junk after the slash never reaches the page as anything but letters.
   window.location.hash = `#person/${encodeURIComponent(ATTACK)}`;
