@@ -34,6 +34,7 @@ export function friendsView(ctx) {
   const { rel } = ctx;
   const web = ctx.state.platform === "web";
   const waiting = rel.outgoing.filter(notOnCard(ctx));
+  const nights = nightsSection(ctx), challenges = challengesStrip(ctx), group = groupSection(ctx);
   return `<section class="sec">
     <div class="sec-h"><h2>Friends</h2></div>
     ${meCard(ctx, web)}
@@ -42,9 +43,10 @@ export function friendsView(ctx) {
     ${invitedCard(ctx)}
     ${requests(ctx)}
     ${friendsRow(ctx, web)}
-    ${nightsSection(ctx)}
-    ${challengesStrip(ctx)}
-    ${groupSection(ctx)}
+    ${jumpStrip(ctx, [nights, challenges, group])}
+    ${nights}
+    ${challenges}
+    ${group}
     ${activity(ctx)}
     ${findBox(ctx)}
     ${yourFriends(ctx)}
@@ -92,6 +94,16 @@ function friendsRow(ctx, web) {
 }
 
 // One box for both: your friends and people you could add.
+// A strip of shortcuts under your friends: Movie nights, Challenges and Pick for the group are
+// further down the page, so each gets a chip that glides to it (NOD-464). A chip only shows
+// when its section is on the page, found by the id inside the section's own HTML.
+function jumpStrip(ctx, [nights, challenges, group]) {
+  const chips = [["#nights", "Movie nights", nights, 'id="nights"'], ["#challenges", "Challenges", challenges, 'id="challenges"'], ["#group-pick", "Pick for the group", group, 'id="group-pick"']]
+    .filter(([, , html, mark]) => html.includes(mark));
+  if (chips.length < 2) return "";
+  return `<nav class="fr-jump" aria-label="Jump to">${chips.map(([to, name]) => `<button type="button" class="chip" data-home="scroll" data-to="${to}">${name}</button>`).join("")}</nav>`;
+}
+
 function findBox(ctx) {
   const others = ctx.rel.others.filter(notOnCard(ctx));
   if (ctx.friends.length + others.length < 2) return "";
