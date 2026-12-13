@@ -84,8 +84,8 @@ test("the tab under a movie's page waits, then catches up when the page closes",
 
 test("press styles: instant, themed, and calm when motion is off", async () => {
   const css = await readFile(new URL("../src/styles/snappy.css", import.meta.url), "utf8");
-  const build = await readFile(new URL("../build.mjs", import.meta.url), "utf8");
-  assert.match(build, /src\/styles\/snappy\.css/, "snappy.css must be in the page");
+  const page = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  assert.ok(page.includes(".btn.snap-on,.qbtn.snap-on"), "snappy.css must be in the built page");
   assert.match(css, /transition-duration:0s/, "pressing shows at once");
   assert.match(css, /prefers-reduced-motion:reduce/, "the device's reduce-motion setting is honoured");
   assert.match(css, /\.calm /, "Reduce animations is honoured");
