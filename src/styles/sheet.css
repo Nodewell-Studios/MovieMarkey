@@ -77,6 +77,22 @@
 .sheet .sent{display:flex;align-items:center;gap:8px;color:var(--ink)}
 .sheet .sent .av{flex:none;width:28px;height:28px;font-size:12px}
 .sheet .sent b{color:inherit}
+.sheet .sent .av + .av,.sheet .sent a + a .av{margin-left:-14px}
+.sheet .sent .sent-note{display:block;margin-top:2px;color:var(--muted);font-style:italic}
+/* Friends: one row per friend. Seen / Marked it / Not seen, and Recommend on the right. */
+.sheet .fr-list .rv{flex:1;min-width:0}
+.sheet .fr-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-height:44px}
+.sheet .fr-st{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;color:var(--muted);background:var(--raised)}
+.sheet .fr-st svg{width:14px;height:14px}
+.sheet .fr-st.seen{color:var(--ink);background:color-mix(in oklab,var(--gold) 18%,var(--raised))}
+.sheet .fr-st.want{color:var(--ink)}
+.sheet .fr-act{margin-left:auto}
+.sheet .fr-sent{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:var(--muted)}
+.sheet .fr-sent svg{width:14px;height:14px}
+.sheet .fr-rec{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.sheet .fr-rec input{flex:1 1 220px;min-height:44px}
+.sheet .fr-blk > .link{margin-top:10px}
+.sheet .fr-blk .btns{margin-top:14px}
 .sheet .ends b{color:var(--ink)}
 .sheet .when + .when{margin-top:10px}
 .sheet .vs{margin-top:8px}

@@ -2,9 +2,8 @@
 // Status (Watched / Mark it), rating, review, details, where to watch,
 // friends' reviews (through the privacy gate), More like this, and
 // recommending to a friend.
-import { esc, avatar, poster, posterUrl, starInput, starText, genreColour, timeAgo, runtimeText, ICONS, whoLink } from "./dom.js";
-import { reactBar, reactedLine } from "./reactions.js";
-import { canReadReview } from "../logic/privacy.js";
+import { esc, poster, posterUrl, starInput, starText, genreColour, timeAgo, runtimeText, ICONS } from "./dom.js";
+import { reactedLine } from "./reactions.js";
 import { whereToWatchUrl } from "../logic/links.js";
 import { tmdbPage, posterUrl as tmdbImage } from "../v2/tmdb.js";
 import { tidyWatch, serviceLink, opensSearch } from "../logic/watch-links.js";
@@ -15,6 +14,7 @@ import { triggersView } from "./triggers.js";
 import { shelf, card } from "./shelves.js";
 import { moreLikeThis } from "../logic/rows.js";
 import { nightBlock } from "./nights.js";
+import { friendsBlock, sentLine } from "./sheet-friends.js";
 import { listBlock, listButton } from "./lists.js";
 import { isShort, isGem } from "../logic/filter.js";
 import { hasPage } from "../logic/person.js";
@@ -52,14 +52,6 @@ function friendsLine(ctx, id) {
   return `<p class="guess fr-avg">${n === 1 ? "1 friend rated it" : `${n} friends rate it`} <b>★ ${avg.toFixed(1)}</b>${n > 1 ? " on average" : ""}</p>`;
 }
 
-// A friend sent you this movie: say who, and what they wrote, at the top of its page.
-function sentLine(ctx, id) {
-  const sent = ctx.friends.flatMap((f) => (ctx.state.people.get(f.id)?.sentToMe || []).filter((r) => r.movieId === id).map((r) => ({ f, r })))
-    .sort((a, b) => (b.r.at || 0) - (a.r.at || 0));
-  if (!sent.length) return "";
-  const { f, r } = sent[0];
-  return `<p class="guess sent">${whoLink(ctx, f.id, avatar(ctx.profileOf(f.id)))}<span><b>${whoLink(ctx, f.id, esc(ctx.nameOf(f.id)))}</b> sent you this${r.note ? `: “${esc(r.note)}”` : ""}${sent.length > 1 ? ` <span class="meta">and ${sent.length - 1} more ${sent.length === 2 ? "friend" : "friends"} did too</span>` : ""}</span></p>`;
-}
 
 export function sheetView(ctx, id) {
   const m = ctx.byId.get(id);
@@ -144,8 +136,7 @@ function movieView(ctx, m) {
     ${friendsBlock(ctx, id, status)}
     ${ui.night?.id === id ? nightBlock(ctx, id) : ""}
     ${moreBlock(ctx, m)}
-    ${directorBlock(ctx, m)}
-    ${sendBlock(ctx, id)}`;
+    ${directorBlock(ctx, m)}`;
 }
 
 // Where to watch, right on the page (v2): the services showing this movie in the US, with
@@ -282,66 +273,4 @@ function tmdbLink(ctx, id) {
   return url ? `<a class="tmdb-link" href="${esc(url)}" target="_blank" rel="noopener" aria-label="See this movie on TMDB">${TMDB_LOGO}</a>` : "";
 }
 
-// Reactions under a friend's line: on their review when you can read it, otherwise on
-// their rating. A review you can't read yet never gets a button (ui/reactions.js).
-function friendBar(ctx, f, id, onReview) {
-  const name = ctx.nameOf(f.id);
-  const title = ctx.byId.get(id)?.title || "this movie";
-  return onReview
-    ? reactBar(ctx, { owner: f.id, movieId: id, target: "review", about: `${name}'s review of ${title}` })
-    : reactBar(ctx, { owner: f.id, movieId: id, target: "mark", about: `${name}'s ${ctx.state.people.get(f.id)?.doc?.entries?.[id]?.r ? "rating" : "watch"} of ${title}` });
-}
 
-function friendsBlock(ctx, id, myStatus) {
-  const all = ctx.friends.map((f) => ({ f, e: ctx.state.people.get(f.id)?.doc?.entries?.[id], rv: ctx.state.people.get(f.id)?.reviews?.[id] }));
-  // Friends with something written come first, then the highest ratings.
-  const seen = all.filter((x) => x.e?.s === "watched")
-    .sort((a, b) => Boolean(b.rv?.text) - Boolean(a.rv?.text) || (b.e.r || 0) - (a.e.r || 0));
-  const want = all.filter((x) => x.e?.s === "want");
-  // None of them have this movie yet: say nothing (Titus: the empty Friends box was clutter).
-  if (!seen.length && !want.length) return "";
-  const mine = ctx.state.me.entries[id];
-  const open = ctx.ui.sheetOpen;
-  // A long review shows its first lines with "Read more", so one essay doesn't bury the rest.
-  const reviewText = (f, rv) => {
-    const long = rv.text.length > 420;
-    const key = `${id}:${f.id}`;
-    const isOpen = Boolean(open?.has(key));
-    return `<p${long && !isOpen ? ` class="clamp"` : ""}>${esc(rv.text)}</p>${long ? `<button class="link more" data-sheet="more" data-v="${esc(key)}" aria-expanded="${isOpen}">${isOpen ? "Show less" : "Read more"}</button>` : ""}`;
-  };
-  const unlocked = canReadReview(ctx.state.me.entries, id);
-  const written = seen.filter((x) => x.rv?.text).length;
-  const names = want.map((x) => ctx.nameOf(x.f.id));
-  const wantLine = names.length
-    ? `<p class="also">${want.slice(0, 5).map((x) => whoLink(ctx, x.f.id, avatar(ctx.profileOf(x.f.id)))).join("")}<span>${esc(names.length > 2 ? `${names.slice(0, 2).join(", ")} and ${names.length - 2} more want` : names.length === 2 ? `${names.join(" and ")} want` : `${names[0]} wants`)} to watch this too</span></p>`
-    : "";
-  if (!seen.length) return `<div class="blk"><h3>Friends</h3>${wantLine}</div>`;
-  return `<div class="blk"><h3>Friends who've seen it <span class="h-n">${seen.length}</span></h3>
-    <ul class="reviews">${seen.map(({ f, e, rv }) => `<li>
-      ${whoLink(ctx, f.id, avatar(ctx.profileOf(f.id)))}
-      <div class="rv"><strong>${whoLink(ctx, f.id, esc(ctx.nameOf(f.id)))}</strong> <span class="gold">${esc(starText(e.r))}</span>${mine?.s === "watched" && mine.r && mine.r === e.r ? ` <span class="meta same">same as you</span>` : ""}${rv?.text && rv.at ? ` <span class="meta rv-when">${esc(timeAgo(rv.at))}</span>` : ""}
-        ${rv?.text ? (unlocked ? reviewText(f, rv) : `<p class="locked">${ICONS.lock}<span>Mark it Watched to read this review</span></p>`) : ""}
-        ${friendBar(ctx, f, id, rv?.text && unlocked)}
-      </div></li>`).join("")}</ul>
-    ${!unlocked && myStatus !== "watched" && written ? `<p class="meta">${written === 1 ? "1 review is" : `${written} reviews are`} waiting for you. Reviews stay hidden until you've seen it, so nothing gets spoiled.</p>` : ""}
-    ${wantLine}
-  </div>`;
-}
-
-function sendBlock(ctx, id) {
-  if (ctx.state.mode !== "shared" || !ctx.friends.length) return "";
-  const s = ctx.ui.send;
-  // Friends who don't have this movie yet come first. The rest say why they might not need it.
-  const has = (f) => ctx.state.people.get(f.id)?.doc?.entries?.[id]?.s || "";
-  const order = [...ctx.friends].sort((a, b) => Boolean(has(a)) - Boolean(has(b)));
-  const note = (f) => (has(f) === "watched" ? " (seen it)" : has(f) === "want" ? " (already Marked it)" : "");
-  return `<form class="blk form" data-form="send" data-id="${esc(id)}">
-    <h3>Recommend to a friend</h3>
-    <div class="two">
-      <label>Friend<select id="send-to">${order.map((f) => `<option value="${esc(f.id)}">${esc(ctx.nameOf(f.id) + note(f))}</option>`).join("")}</select></label>
-      <label>Note (optional) <span class="meta" id="send-count" hidden>0 / 280</span><input id="send-note" maxlength="280" placeholder="You'd love the ending"></label>
-    </div>
-    <div class="btns"><button class="btn sm pri" type="submit" ${s.sending ? "disabled" : ""}>${ICONS.send}<span>${s.sending ? "Sending…" : "Send"}</span></button>
-    ${s.sentFor === id ? `<span class="meta">Sent!</span>` : ""}</div>
-  </form>`;
-}

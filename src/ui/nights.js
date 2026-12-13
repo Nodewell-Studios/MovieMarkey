@@ -22,6 +22,12 @@ export function nightQuick(ctx, movie) {
   return `<button class="qbtn" data-open="${esc(movie.id)}" data-night-plan="${esc(movie.id)}" aria-label="Plan a movie night for ${esc(movie.title)}" data-tip="Plan a movie night">${ICONS.calendar}</button>`;
 }
 
+// The "Plan a movie night" button in a movie's Friends section: opens the planner below.
+export function nightButton(ctx, id) {
+  if (!on(ctx) || !ctx.friends.length || ctx.ui.night?.id === id) return "";
+  return `<button class="btn sm" data-night-plan="${esc(id)}">${ICONS.calendar}<span>Plan a movie night</span></button>`;
+}
+
 // ---- on a movie: plan a night ---------------------------------------------------
 export function nightBlock(ctx, id) {
   if (!on(ctx)) return "";
