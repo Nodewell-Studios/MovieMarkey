@@ -35,4 +35,4 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Score For You
-        run: node scripts/for-you-lab.mjs --try '{"genre":0.6,"genreMix":0.25,"director":0.8,"actor":0.5,"ageRating":0.3,"wellKnown":1,"quality":0.3,"proof.genreMix":1}'
+        run: node scripts/for-you-lab.mjs ${{ inputs.tune && '--tune' || '' }}

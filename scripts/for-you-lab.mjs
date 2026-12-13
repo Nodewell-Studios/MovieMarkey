@@ -276,7 +276,7 @@ report(label("Today's numbers"), score(exam, scored, { picks: true }));
 if (option("--try")) {
   for (const [k, v] of Object.entries(JSON.parse(option("--try")))) setW(k.split("."), v);
   report(label("--try numbers"), score(exam, scored, { picks: true }));
-  for (const path of KNOBS) setW(path, path.reduce((o, k) => o?.[k], before));
+  for (const k of Object.keys(JSON.parse(option("--try")))) setW(k.split("."), k.split(".").reduce((o, x) => o?.[x], before));
 }
 
 if (flag("--tune")) {
