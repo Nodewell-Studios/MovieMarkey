@@ -13,7 +13,7 @@
 // Then this happens: the same few movies show up in three rows at once. So each row skips
 // movies already shown higher on the page (the `used` set).
 import { decadeOf } from "./catalog.js";
-import { quality } from "./quality.js";
+import { pulledScore } from "./quality.js";
 
 // How alike two movies are. Same director counts most, then shared actors, then genres.
 //   Same director                      +3.5
@@ -148,7 +148,7 @@ export function genreRows({ genres, avg, ranked, used = new Set(), rows = 2, per
 //               where almost nobody voted. So "hidden gem" honestly means: less famous, and
 //               it fits your taste. Movies people added themselves have no place in that
 //               order, so they're left out. And since NOD-414 a gem must also be one TMDB's
-//               voters rate well (7 or more out of 10, see GEM_QUALITY), so "less famous"
+//               voters rate well (7 or more out of 10, see GEM_SCORE), so "less famous"
 //               never means "less famous because it's bad". A movie with no score yet keeps
 //               the old rule.
 //   short       runtime under 100 minutes.
@@ -162,15 +162,16 @@ export function genreRows({ genres, avg, ranked, used = new Set(), rows = 2, per
 // so no movie is in two rows.
 export const GEM_FROM = 3000;
 export const GEM_TO = 6500;
-// A gem's TMDB score, after quality() pulls it toward 6.5 by its vote count, must be at least
-// 6.5 + 0.5 = 7. A 7.2 from 40 votes doesn't make it; a 7.2 from 3,000 does.
-export const GEM_QUALITY = 0.5;
+// A gem's TMDB score, after pulledScore() pulls it toward 6.5 by its vote count, must be at
+// least 7. A 7.2 from 40 votes doesn't make it; a 7.2 from 3,000 does.
+export const GEM_SCORE = 7;
+const GEM_LOOK_AT = 2500;
 const rated = (m) => typeof m.tmdbScore === "number";
 // One rule for every "Hidden gems" (Home row, Search filter, Swipe deck).
 // place: the catalog place of each movie, as a Map of id -> place or a function (id) -> place.
 export function isGem(m, place) {
   const at = typeof place === "function" ? place(m.id) : place?.get(m.id);
-  return at >= GEM_FROM && at < GEM_TO && (!rated(m) || quality(m) >= GEM_QUALITY);
+  return at >= GEM_FROM && at < GEM_TO && (!rated(m) || pulledScore(m) >= GEM_SCORE);
 }
 export const SHORT_UNDER = 100;
 const DIRECTOR_LOVED = 4;
@@ -213,7 +214,11 @@ export function moreRows({ ranked, decades = [], fame = new Map(), used = new Se
     const row = takeRow(key, title, pool.filter((r) => free(r) && test(r.movie)), used, per, min);
     if (row) out.push(row);
   };
-  add("gems", "Hidden gems for you", (m) => isGem(m, fame));
+  // Gems look further down your list: since NOD-414 the badly rated less-famous movies sink, so
+  // few gems reach the top 800, though the well rated ones are still good guesses for you.
+  const gems = ranked.slice(0, GEM_LOOK_AT).filter((r) => free(r) && isGem(r.movie, fame));
+  const gemRow = takeRow("gems", "Hidden gems for you", gems, used, per, min);
+  if (gemRow) out.push(gemRow);
   add("short", `Under ${SHORT_UNDER} minutes`, (m) => m.runtime > 0 && m.runtime < SHORT_UNDER);
   const decade = decades.find((d) => d.name !== "Unknown" && d.count >= 3 && d.score > 0);
   if (decade) add("decade", `Your best decade: the ${decade.name}`, (m) => decadeOf(m.year) === decade.name);
