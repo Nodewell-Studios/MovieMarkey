@@ -13,7 +13,7 @@
 .tl-count{margin:2px 0 0;color:var(--muted);font-size:15px}
 .tl-count b{color:var(--gold)}
 .tl-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.tl-tools select,.tl-find select,.tl-find input{min-height:40px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--raised);font-size:15px;max-width:100%}
+.tl-tools select,.tl-find select,.tl-find input{min-height:40px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--raised);font-size:16px;max-width:100%}
 .tl-tools select{max-width:220px;font-weight:700}
 .tl-tip{margin:10px 0 14px}
 .tl-tip kbd{min-width:26px;height:24px;padding:0 6px;font-size:13px;vertical-align:1px}
