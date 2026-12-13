@@ -7,7 +7,6 @@ import { auth } from "../store/auth.js";
 import { clearRecent } from "./recent-searches.js";
 import { forgetBell } from "./bell.js";
 import { bindThemePicker } from "./theme-picker.js";
-import { forgetTiers } from "./tiers-state.js"; // tier lists live in this browser too
 import { forgetCopy } from "../store/offline.js";
 import { forgetPush } from "./push.js";
 
@@ -41,10 +40,10 @@ export function bindSettingsEvents({ store, ui, render, toast, getCtx, did }) {
     // Recent searches live in this browser, not your account, so leaving forgets them:
     // the next person to sign in on this device shouldn't see what you searched.
     // forgetCopy: the offline copy of your movies. forgetPush: this device stops getting your pop-ups.
-    "sign-out": () => { clearRecent(); forgetBell(); forgetTiers(); forgetCopy(); return forgetPush(store).then(() => auth.signOut()); },
+    "sign-out": () => { clearRecent(); forgetBell(); forgetCopy(); return forgetPush(store).then(() => auth.signOut()); },
     "delete-account": async () => {
       ui.confirmDelete = false;
-      try { await auth.deleteAccount(); clearRecent(); forgetBell(); forgetTiers(); forgetCopy(); location.reload(); }
+      try { await auth.deleteAccount(); clearRecent(); forgetBell(); forgetCopy(); location.reload(); }
       catch { toast("Your account wasn't deleted. Try again."); render(); }
     },
 
@@ -101,7 +100,7 @@ export function bindSettingsEvents({ store, ui, render, toast, getCtx, did }) {
     "delete-cancel": () => { ui.confirmDelete = false; render(); },
     "delete-mine": async () => {
       ui.confirmDelete = false;
-      if (await store.deleteMine()) { clearRecent(); forgetBell(); forgetTiers(); toast("Your data is deleted"); ui.settings = false; }
+      if (await store.deleteMine()) { clearRecent(); forgetBell(); toast("Your data is deleted"); ui.settings = false; }
       else did(false);
       render();
     },

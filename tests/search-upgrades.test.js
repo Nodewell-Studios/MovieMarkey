@@ -32,7 +32,9 @@ test("Under 2 hours: only movies with a runtime under 120 minutes, alone and wit
 
 test("Hidden gems: the same movies Home's row can pick from, alone and combined", () => {
   const gems = filterMovies(CATALOG, { filters: f({ extras: ["gems"] }), fame });
-  assert.equal(gems.length, GEM_TO - GEM_FROM);
+  // Every movie in the gem places, minus the ones TMDB's voters rate below 7 (NOD-414).
+  assert.equal(gems.length, CATALOG.filter((m) => isGem(m, fame)).length);
+  assert.ok(gems.length > 300 && gems.length <= GEM_TO - GEM_FROM, `${gems.length} gems`);
   assert.ok(gems.every((m) => fame.get(m.id) >= GEM_FROM && fame.get(m.id) < GEM_TO));
   // Home's "Hidden gems for you" row only ever holds movies this filter would show.
   // (It looks at the top of your ranked list, so hand it a list that straddles the gem line.)

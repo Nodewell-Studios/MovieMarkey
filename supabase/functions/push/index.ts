@@ -16,6 +16,7 @@ import * as webpush from "jsr:@negrel/webpush@0.5.0";
 import { SUPABASE_URL, publishableKey, secretKey } from "../_lib/keys.ts";
 import { SITE, withSite } from "../_lib/site.ts";
 import { checkAsk, plan, deliver } from "../_shared/src/v2/push-server.js";
+import { twoStepOk } from "../_shared/src/v2/two-step.js";
 
 const cors = {
   "Access-Control-Allow-Origin": SITE,
@@ -64,6 +65,7 @@ async function handle(req: Request): Promise<Response> {
   });
   const { data: auth } = await asUser.auth.getUser();
   if (!auth?.user) return reply(401, { error: "Sign in first." });
+  if (!twoStepOk(auth.user, req.headers.get("Authorization"))) return reply(403, { error: "Type your 2FA code first." });
 
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return reply(400, { error: "Bad request" }); }

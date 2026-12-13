@@ -6,14 +6,13 @@ Track movies, rate and review them, build a taste profile, share with friends, a
 - **Mark it**: save a movie for later (your **Marked** list)
 - **Friends**: see each other's taste. Reviews unlock only once you've watched that movie too.
 - **Movie nights**: pick a movie and a time, invite friends, and chat about the night. Only the host and the invited see it.
-- **Challenges**: goals with a deadline, like 10 Horror movies in October, alone or against friends, with a leaderboard. Movies count when you mark them Watched. Finishing one earns a badge.
 - **Movie diary**: every watch by month, with rewatches and the date you can change (`#diary`)
 - **Custom lists**: your own named lists, like "Halloween night". Friends can see them.
 - **Reactions**: tap 🍿 😂 or 😱 on a friend's rating. Only friends can react.
 - **Movie notes**: reply under a movie a friend sent you (instead of messages)
 - **Public profile link**: off by default. Turning it on gives a link (`u.html#handle`) that shows your favourite four, top genres and badges to anyone. First name only, never reviews.
 - **Badges**: drawn metal pins in five tiers. Equip your favourites on Taste. Finishing a whole series gives a goofy badge and a gold star (**Mark series watched**).
-- **More pages**: Stats (`#stats`), Share card (`#share`), Tier list maker (`#tiers`), Watchlist bracket, Marathon planner (`#marathon`), Series tracker (`#series`), Actor and director pages (`#person/...`), Pick for tonight, Pick for the group, Year recap.
+- **More pages**: Stats (`#stats`), Share card (`#share`), Marathon planner (`#marathon`), Series tracker (`#series`), Actor and director pages (`#person/...`), Pick for tonight, Year recap.
 - **Cast awards**: wins like "Oscar · Best Supporting Actor" under Key cast, looked up in the browser from Wikidata (free, nothing about you is sent)
 - **Themes**: five looks in Settings (Marquee, Midnight, Noir, Neon, Emerald City), each with one small light effect on the header
 - **Offline mode**: the installed app opens with no internet and syncs your changes when it's back
@@ -66,13 +65,11 @@ src/
     share-card.js         what goes on the share card: the switches, and only the parts that are on (math only, saves nothing)
     recap.js              "Your year at the movies": the year's numbers (math only, saves nothing)
     nights.js             movie nights: which ones to show, the checks before saving, how the time reads
-    challenges.js         challenges: what counts, each person's count, the leaderboard, quick starts, the checks before saving
     inbox.js              the notification bell: one list of what friends did that involves you, and what counts as new
     person.js             actor and director pages: who is in the catalog, "7 of 12 seen", your average for them, who they work with
     swipe.js              swipe mode: which movies are in a round, when a drag counts, the round-up (math only)
     daily-game.js         "Guess the movie": which movie each day gets (date math), the six clues, what a guess shares, streaks, the share text
     tonight.js            "Pick for tonight": one movie from your Marked list that fits your time (math only)
-    bracket.js            the watchlist bracket: 4, 8 or 16 Marked movies face off until one wins (math only, saves nothing)
     franchises.js         the franchise tracker's math: progress through each series, up next, Home's "Finish the series" row
     letterboxd.js         Import from Letterboxd: reads the export's .csv files, matches films to the catalog, plans what changes
     unzip.js              opens a .zip in the browser, only the files asked for (the Letterboxd import uses it)
@@ -103,12 +100,7 @@ src/
     rails.js              the sideways rows on Home: arrows, no scrollbar
     billboard.js          Home's billboard: when the big pick moves to the next one, and when it waits
     recent-searches.js    your last 5 searches under the Search box, kept in this browser only
-    views/tiers.js        tier list maker (#tiers): rank watched movies S to D. With tiers-events.js (taps, keys,
-                          drags), tiers-state.js (kept in this browser only), tiers-picture.js (save as picture),
-                          logic/tiers.js (the rules) and styles/tiers.css
     nights.js             movie nights: the planner on a movie, the list and chat on Friends, the calendar button on cards
-    views/challenges.js   the Challenges page (#challenges) and the short list on Friends. With challenges.js
-                          (taps, the form, sending your count) and styles/challenges.css
     bell.js               the notification bell in the header: the list, its buttons, and the "read" note kept on this device
     push.js               phone pop-ups on this device: the Turn on / Turn off switch at the bottom of the bell
     series.js             franchise tracker pieces on other screens: Home's row, the strip on a movie's page, Library's button
@@ -132,11 +124,12 @@ src/
                           swipe.js: swipe mode's screen (not a tab: it covers the page), and its banner on Home
                           game.js: "Guess the movie" (#game, not a tab), and its card on Home
                           home.js: the big pick at the top (the hero), then rows of posters
-  v2/                     v2 only, not in the v1 page: server-side Markey, TMDB, v1 import, push-server.js (who gets a phone pop-up)
+  v2/                     v2 only, not in the v1 page: server-side Markey, TMDB, v1 import, push-server.js (who gets a phone pop-up), two-step.js (the 2FA check every server function makes)
 supabase/                 v2 only: the database (migrations/) and server functions (functions/)
 scripts/
   add-wave.mjs            checks a wave file and adds it (npm run movies:check / movies:add)
   sync-shared.mjs         v2: copies shared logic into the server functions
+  for-you-lab.mjs         grades For You on real MovieLens ratings (npm run lab; runs on GitHub as "For You lab")
 waves/                    wave files waiting to be checked and added (TEMPLATE.json shows the format)
 tests/
   logic.test.js           taste, privacy gate, recommendations, limits
@@ -144,7 +137,6 @@ tests/
   swipe.test.js           swipe mode: the deck, the drag math, and the real page driven by the keyboard
   daily-game.test.js      "Guess the movie": the date math and rules, a whole game played in the real page, the privacy wording
   tonight.test.js         "Pick for tonight": the math, and the button in the real page
-  bracket.test.js         the watchlist bracket: seeding, picks, Undo, and a whole bracket played in the real page
   letterboxd.test.js      Import from Letterboxd: the file reader, matching, the plan, the zip opener, and the real page
   rows.test.js            Home's "Because you loved" and genre rows, and how "More like this" picks
   more-like-this.test.js  the "More like this" row in the real page
@@ -154,11 +146,9 @@ tests/
   v2.test.js              v2 server logic, TMDB, import and the Supabase adapter, with fakes
   sql.test.js             v2 database rules in a real Postgres, as three different people
   nights.test.js          movie nights: the checks, saving, and the planner and list on the page
-  challenges.test.js      challenges: the counting, the leaderboard, saving, Copy my data, badges and the page
   franchises.test.js      the franchise tracker: every series checked against the catalog, the math, and the real page
   filter.test.js          the Search filters
   recent-searches.test.js recent searches: the list, the real page, and the privacy wording
-  tiers.test.js           tier list maker: the rules, the real page, and the privacy wording
   billboard.test.js       Home's billboard: five picks, when it moves, when it waits, with time faked
   friends.test.js         friend requests, Watch together, You vs them, activity feed
   stats.test.js           the Stats page: the math, and every chart on the real page
@@ -188,7 +178,7 @@ build.mjs                 joins src/ into one page: dist/index.html
 ## Database (supabase/migrations)
 
 0001-0007 the base (people, reviews, friends, triggers, TV links). Added later, all with row-level security:
-0008 movie note replies, 0009 movie nights (3 tables), 0010 diary (no table, uses your own record), 0011 custom lists (2 tables), 0012 reactions, 0013 challenges (2 tables), 0014 public profiles (opt-in, safe fields only).
+0008 movie note replies, 0009 movie nights (3 tables), 0010 diary (no table, uses your own record), 0011 custom lists (2 tables), 0012 reactions, 0013 challenges (2 tables; the feature was removed in Dec 2026, the tables wait to be dropped), 0014 public profiles (opt-in, safe fields only).
 
 ## Outside services
 

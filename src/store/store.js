@@ -9,8 +9,7 @@ import { cleanWatch } from "../v2/tmdb.js";
 import { validatePerson, validateMovie, validateReview, validateRec, validateReply, validateDetails, validateNight, isSafeId, validRating, text as cleanText } from "../logic/validate.js";
 import { checkNight } from "../logic/nights.js";
 import { validateList, checkName, cleanName, listsOf, MAX_LISTS, MAX_MOVIES } from "../logic/lists.js";
-import { checkChallenge, validateChallenge, NAME_MAX } from "../logic/challenges.js";
-import { mergePending } from "./offline.js";
+import { mergePending, diaryAfterPending } from "./offline.js";
 import { validateReaction, kindOf, tapResult, myReaction } from "../logic/reactions.js";
 import { validFeedback, validContact } from "../logic/feedback.js";
 import { validProfileLook } from "../logic/profile-look.js";
@@ -52,8 +51,6 @@ export function createStore(chooseAdapter) {
     canReact: false,    // reactions work here (v2 website only)
     blocked: [],        // people you blocked: [{ id, at }] (v2 website only, NOD-465)
     originalNo: null,   // my place among the first 100 members, 1..100 (v2 only; Certified Original)
-    challenges: [],     // challenges I'm in or invited to (v2 only, logic/challenges.js)
-    challengesOn: false, // can challenges be used here? (only once the database has them, 0013)
   };
   const listeners = new Set();
   // rev goes up with every change, so the screens can skip re-working-out things that
@@ -173,6 +170,21 @@ export function createStore(chooseAdapter) {
     }
   }
   const pendingReviews = {};
+  // Saves my review of a movie; empty text deletes it.
+  async function saveMyReview(movieId, text) {
+    if (!canChange() || !isSafeId(movieId)) return false;
+    const review = validateReview({ text, at: Date.now() });
+    const next = { ...state.myReviews };
+    if (review) next[movieId] = review; else delete next[movieId];
+    state.myReviews = next;
+    pendingReviews[movieId] = review || undefined;
+    emit();
+    try {
+      await retryOnce(() => adapter.saveReview(state.meId, movieId, review));
+      return true;
+    } catch (e) { problem(e); return false; }
+    finally { delete pendingReviews[movieId]; }
+  }
 
   // ---- posters (v2) ------------------------------------------------------
   let postersReady = false;   // the shared list has been read
@@ -205,6 +217,12 @@ export function createStore(chooseAdapter) {
 
   function onPeople(rows, { confirmed }) {
     let iExist = false;
+    // Your own reviews are read first, before anyone else's.
+    //
+    // If you do this: read them last (they used to be, after the loop below)
+    // Then this happens: with more than MAX_PEOPLE people on the page every slot is taken
+    // before your turn, and your own reviews never load.
+    if (state.meId) watchPerson(state.meId);
     for (const { id, data } of rows) {
       if (!isSafeId(id)) continue;
       if (id === state.meId) {
@@ -215,13 +233,24 @@ export function createStore(chooseAdapter) {
       }
       watchPerson(id);
     }
+    // Every confirmed read is the whole list. Someone who isn't in it any more (they
+    // removed or blocked you, or deleted their account) is emptied out here.
+    //
+    // If you do this: only ever add and update people, never take one away
+    // Then this happens: their old record stays until you reload, still saying "I added
+    // you", so someone who just removed you shows up as a brand-new friend request.
+    if (confirmed) {
+      const here = new Set(rows.map((r) => r.id));
+      for (const [id, p] of state.people) if (!here.has(id) && p.doc.joinedAt) p.doc = emptyMe();
+    }
     if (state.mode === "loading") {
       state.mode = adapter.kind;
-      watchPerson(state.meId);
       // Marks made while offline go on top of the record that just loaded, then save.
       const pending = adapter.pendingFor?.(state.meId) || {};
       if (iExist && Object.keys(pending).length) {
-        state.me = { ...state.me, entries: mergePending(state.me.entries, pending) };
+        // The diary follows along: offline only keeps marks, so a rating changed offline on
+        // a rewatched movie would otherwise disagree with the diary's newest watch.
+        state.me = { ...state.me, entries: mergePending(state.me.entries, pending), diary: diaryAfterPending(state.me.diary, state.me.entries, pending) };
         scheduleSave();
       }
       if (!iExist && state.canWrite && adapter.kind === "shared") {
@@ -306,13 +335,6 @@ export function createStore(chooseAdapter) {
           emit();
         });
       }
-      if (adapter.watchChallenges) {
-        adapter.watchChallenges((rows) => {
-          state.challengesOn = Boolean(rows);
-          state.challenges = (rows || []).map(({ id, data }) => validateChallenge(data, id)).filter(Boolean);
-          emit();
-        });
-      }
     },
 
     names: (ids) => (adapter ? adapter.names(ids) : Promise.resolve({})),
@@ -352,11 +374,25 @@ export function createStore(chooseAdapter) {
       if (!isSafeId(movieId) || (s && s !== "watched" && s !== "want")) return false;
       const entries = { ...state.me.entries };
       const old = entries[movieId];
+      // Already on that list: nothing changes, and it keeps the day it went on.
+      //
+      // If you do this: save it again with today's date
+      // Then this happens: pressing "Mark it" on a movie a friend sent, when you'd Marked it
+      // weeks ago, tells your friends you Marked it just now and restarts "Did you watch it?".
+      if (s && old?.s === s) return canChange();
       if (!s) delete entries[movieId];
       else entries[movieId] = { s, r: s === "watched" ? old?.r ?? null : null, at: Date.now() };
       if (s === "watched" && (old?.s === "want" || old?.l)) entries[movieId].l = true;
       const diary = s === "watched" ? state.me.diary : forget(state.me.diary, movieId); // no longer watched: no rewatches either
-      return changeMe(diary === state.me.diary ? { entries } : { entries, diary });
+      if (!changeMe(diary === state.me.diary ? { entries } : { entries, diary })) return false;
+      // No longer watched: your review goes too, as the "Confirm remove" box says it will.
+      //
+      // If you do this: only take the movie off the list (it used to)
+      // Then this happens: the review stays saved with nothing on the site showing it, and
+      // pops back up if you ever mark the movie Watched again. Offline it can't be deleted
+      // (reviews need the internet), so there it is left alone.
+      if (old?.s === "watched" && s !== "watched" && state.myReviews[movieId] && state.mode !== "offline") saveMyReview(movieId, "");
+      return true;
     },
 
     setRating(movieId, r) {
@@ -387,20 +423,7 @@ export function createStore(chooseAdapter) {
       return "";
     },
 
-    async setReview(movieId, text) {
-      if (!canChange() || !isSafeId(movieId)) return false;
-      const review = validateReview({ text, at: Date.now() });
-      const next = { ...state.myReviews };
-      if (review) next[movieId] = review; else delete next[movieId];
-      state.myReviews = next;
-      pendingReviews[movieId] = review || undefined;
-      emit();
-      try {
-        await retryOnce(() => adapter.saveReview(state.meId, movieId, review));
-        return true;
-      } catch (e) { problem(e); return false; }
-      finally { delete pendingReviews[movieId]; }
-    },
+    setReview: (movieId, text) => saveMyReview(movieId, text),
 
     setSeen(recId, value) { return changeMe({ seen: { ...state.me.seen, [recId]: value } }); },
     patchMe(patch) { return changeMe(patch); },
@@ -591,70 +614,6 @@ export function createStore(chooseAdapter) {
         return true;
       } catch (e) { state.lists = before; problem(e); return false; }
     },
-    // ---- challenges (v2) ----
-    // Start one: what counts, how many, the first and last day, and which friends to
-    // invite. Returns "" when it's saved, or what went wrong in plain words.
-    //
-    // If you do this: send a refused challenge to problem() like other saves
-    // Then this happens: one refused challenge (a friend who just unfriended you) switches
-    // off ALL saving for the visit, because problem() reads a refusal as "you can't write".
-    async startChallenge({ kind, target, goal, start, end, name, invite }) {
-      if (!canChange() || !state.challengesOn) return "Challenges can't be saved right now.";
-      const friends = (state.me.friends || []).filter((id) => state.people.get(id)?.doc.friends?.includes(state.meId));
-      const list = [...new Set(invite || [])];
-      const cleanName = cleanText(String(name || ""), NAME_MAX).trim();
-      const wrong = checkChallenge({ kind, target, goal, start, end, invite: list, friends, name: cleanName });
-      if (wrong) return wrong;
-      const c = { id: crypto.randomUUID(), name: cleanName, kind, target: kind === "any" ? "" : target, goal, start, end, invite: list };
-      try {
-        await retryOnce(() => adapter.startChallenge(state.meId, c));
-        return "";
-      } catch (e) {
-        if (e?.code === "invalid_argument") return "That challenge couldn't be saved. Check everyone you picked is still your friend, or delete an old challenge first.";
-        return "That challenge didn't save. Check your connection and try again.";
-      }
-    },
-    async joinChallenge(challengeId) {
-      if (!canChange() || !state.challenges.some((c) => c.id === challengeId)) return false;
-      const before = state.challenges;
-      // Shown straight away; put back if the save fails.
-      state.challenges = before.map((c) => (c.id !== challengeId ? c : { ...c, members: c.members.map((m) => (m.person === state.meId ? { ...m, status: "joined" } : m)) }));
-      emit();
-      try { await retryOnce(() => adapter.joinChallenge(state.meId, challengeId)); return true; }
-      catch { state.challenges = before; emit(); return false; }
-    },
-    // Saying no to an invite, or leaving one you joined. The host deletes instead.
-    async leaveChallenge(challengeId) {
-      if (!canChange() || !state.challenges.some((c) => c.id === challengeId && c.host !== state.meId)) return false;
-      const before = state.challenges;
-      state.challenges = before.filter((c) => c.id !== challengeId);
-      emit();
-      try { await retryOnce(() => adapter.leaveChallenge(state.meId, challengeId)); return true; }
-      catch { state.challenges = before; emit(); return false; }
-    },
-    async deleteChallenge(challengeId) {
-      if (!canChange() || !state.challenges.some((c) => c.id === challengeId && c.host === state.meId)) return false;
-      const before = state.challenges;
-      state.challenges = before.filter((c) => c.id !== challengeId);
-      emit();
-      try { await retryOnce(() => adapter.deleteChallenge(state.meId, challengeId)); return true; }
-      catch { state.challenges = before; emit(); return false; }
-    },
-    // My count in a challenge, so people who can't see my movies (a friend's friend in the
-    // same challenge) still see where I am. ui/challenges.js calls this when it changes.
-    async reportChallenge(challengeId, { progress, finishedAt }) {
-      const c = state.challenges.find((x) => x.id === challengeId);
-      const mine = c?.members.find((m) => m.person === state.meId);
-      if (!canChange() || mine?.status !== "joined" || !Number.isInteger(progress) || progress < 0) return false;
-      const p = Math.min(progress, 100);
-      const at = typeof finishedAt === "number" && finishedAt > 0 ? finishedAt : null;
-      try { await adapter.reportChallenge(state.meId, challengeId, { progress: p, finishedAt: at }); }
-      catch { return false; }
-      state.challenges = state.challenges.map((x) => (x.id !== challengeId ? x : { ...x, members: x.members.map((m) => (m.person === state.meId ? { ...m, progress: p, finishedAt: at } : m)) }));
-      emit();
-      return true;
-    },
-
     async addMovie(raw) {
       const movie = validateMovie(raw);
       if (!movie || !canChange()) return false;
@@ -714,7 +673,6 @@ export function createStore(chooseAdapter) {
       state.nights = [];
       state.lists = state.lists.filter((l) => l.owner !== state.meId);
       state.reactions = [];
-      state.challenges = [];
       emit();
       return true;
     },

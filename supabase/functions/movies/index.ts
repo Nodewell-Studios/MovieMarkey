@@ -19,8 +19,9 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { SUPABASE_URL, publishableKey, secretKey } from "../_lib/keys.ts";
 import { SITE, withSite } from "../_lib/site.ts";
-import { fromTmdbMovie, fromTmdbSearch, cleanPosterAsks, posterMatch, fromTmdbWatch } from "../_shared/src/v2/tmdb.js";
+import { fromTmdbMovie, fromTmdbSearch, cleanPosterAsks, posterMatch, posterJobs, fromTmdbWatch } from "../_shared/src/v2/tmdb.js";
 import { pickDtddItem, fromDtdd, needsTopicNames } from "../_shared/src/v2/triggers.js";
+import { twoStepOk } from "../_shared/src/v2/two-step.js";
 
 // DoesTheDogDie's free plan: 5,000 lookups a month, data kept only to make things faster.
 // Votes on older movies barely change, so a month is plenty.
@@ -67,6 +68,8 @@ async function handle(req: Request): Promise<Response> {
   });
   const { data: auth } = await asUser.auth.getUser();
   if (!auth?.user) return reply(401, { error: "Sign in first." });
+  // 2FA on and the code not typed: refused here too, like the database does (NOD-470).
+  if (!twoStepOk(auth.user, req.headers.get("Authorization"))) return reply(403, { error: "Type your 2FA code first." });
 
   let body: { search?: unknown; tmdbId?: unknown; posters?: unknown; deleteAccount?: unknown; triggers?: unknown; watch?: unknown };
   try { body = await req.json(); } catch { return reply(400, { error: "Bad request" }); }
@@ -138,8 +141,20 @@ async function handle(req: Request): Promise<Response> {
       const { data: known } = await admin.from("posters").select("movie_id, path, tmdb_id").in("movie_id", asks.map((a) => a.id));
       const out: Record<string, string | null> = Object.fromEntries((known ?? []).map((r) => [r.movie_id, r.path]));
       const ids: Record<string, number> = Object.fromEntries((known ?? []).filter((r) => r.tmdb_id).map((r) => [r.movie_id, r.tmdb_id]));
-      const todo = asks.filter((a) => !(a.id in out));
+      // Only movies someone really added get looked up, and by the title SAVED for them,
+      // never the title the page sends (NOD-470). Built-in movies get theirs from catalog-fill.
+      //
+      // If you do this: search TMDB with the page's own title again
+      // Then this happens: anyone signed in can ask for "heat-1995" with another film's
+      // title, and that wrong poster is saved for everyone, for good.
+      const missing = asks.filter((a) => !(a.id in out));
+      const { data: added } = missing.length
+        ? await admin.from("movies").select("id, doc").in("id", missing.map((a) => a.id))
+        : { data: [] };
+      const todo = posterJobs(missing, added ?? []);
+      for (const a of missing) if (!todo.some((t) => t.id === a.id)) out[a.id] = null; // not a movie here: answered, not saved
       await Promise.all(todo.map(async (a) => {
+        if (a.posterPath !== undefined) { out[a.id] = a.posterPath; if (a.tmdbId) ids[a.id] = a.tmdbId; return; }
         const raw = await tmdb("/search/movie", { query: a.title, include_adult: "false", ...(a.year ? { year: String(a.year) } : {}) });
         const match = posterMatch(raw, a.year);
         out[a.id] = match?.posterPath ?? null;

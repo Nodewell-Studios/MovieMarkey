@@ -5,3 +5,4 @@ supabase/functions/_shared/
 !.env.example
 /public/
 dist/
+.cache/

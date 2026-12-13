@@ -207,7 +207,7 @@ export function bindFeedback({ store, ui, render }) {
   }, true);
 
   // ---- asking by itself ----
-  // Something else has the person's attention: a panel, an overlay (bracket, Letterboxd,
+  // Something else has the person's attention: a panel, an overlay (Letterboxd,
   // swipe, the tour...), the sign-in screen, the quick start, or a box they're typing in.
   const busy = () => {
     if (fb.open || ui.signIn || ui.quick || panelOpen(ui)) return true;

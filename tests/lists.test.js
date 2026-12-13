@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import { validateList, checkName, cleanName, listsOf, listsWith, listSummary, listFromHash, NAME_MAX } from "../src/logic/lists.js";
 import { createSupabaseAdapter } from "../src/store/adapters/supabase.js";
 import { createStore } from "../src/store/store.js";
-import { listBlock, listsShelf } from "../src/ui/lists.js";
+import { listBlock, listButton, listsShelf } from "../src/ui/lists.js";
 import { listView } from "../src/ui/views/list.js";
 import { privacyView } from "../src/ui/privacy.js";
 
@@ -199,20 +199,26 @@ function ctxWith({ lists = [], ui = {}, names = {}, listsOn = true, mode = "shar
   };
 }
 
-test("lists on a movie: tick a list, start one, and nothing at all where lists don't exist", () => {
+test("lists on a movie: one button (Add to list or Create a list), its picker, and nothing where lists don't exist", () => {
   const two = [list({ movies: [{ id: HEAT.id, at: 1 }] }), list({ id: "l2", name: "Comfort", at: 5 })];
-  const block = listBlock(ctxWith({ lists: two }), HEAT.id);
+  const btn = listButton(ctxWith({ lists: two }), HEAT.id);
+  assert.match(btn, /data-list-act="pick" data-movie="heat-1995"/);
+  assert.match(btn, /On 1 list/, "says it's already on one");
+  assert.match(listButton(ctxWith({ lists: [list({ id: "l2", name: "Comfort" })] }), HEAT.id), /Add to list/);
+  assert.equal(listBlock(ctxWith({ lists: two }), HEAT.id), "", "the picker stays shut until the button is tapped");
+  const block = listBlock(ctxWith({ lists: two, ui: { listPick: HEAT.id } }), HEAT.id);
   assert.match(block, /data-list-act="toggle" data-list="l1"[^>]*aria-pressed="true"/);
   assert.match(block, /data-list-act="toggle" data-list="l2"[^>]*aria-pressed="false"/);
-  assert.match(block, /On 1 of 2/);
   assert.match(block, /data-list-act="new-open" data-from="heat-1995"/);
-  const first = listBlock(ctxWith(), HEAT.id);
-  assert.match(first, /Start a list with this/);
+  const first = listButton(ctxWith(), HEAT.id);
+  assert.match(first, /Create a list/);
+  assert.match(first, /data-list-act="new-open" data-from="heat-1995"/);
   const typing = listBlock(ctxWith({ ui: { listNew: { from: HEAT.id, name: "Heists", error: "You already have a list called “Heists”.", saving: false } } }), HEAT.id);
   assert.match(typing, /aria-invalid="true"/);
   assert.match(typing, /role="alert"/);
-  assert.equal(listBlock(ctxWith({ listsOn: false }), HEAT.id), "", "the old Claude version has no lists");
-  assert.equal(listBlock(ctxWith({ mode: "offline" }), HEAT.id), "", "offline: lists need the internet");
+  assert.match(typing, /Make it and add this/, "a new list starts with this movie");
+  assert.equal(listButton(ctxWith({ listsOn: false }), HEAT.id), "", "the old Claude version has no lists");
+  assert.equal(listButton(ctxWith({ mode: "offline" }), HEAT.id), "", "offline: lists need the internet");
 });
 
 test("list cards: mine on Taste (with an empty state), a friend's only when they have some, attack text stays text", () => {
