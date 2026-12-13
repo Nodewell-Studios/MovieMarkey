@@ -4,7 +4,7 @@
 //   requests      Accept (or Accept all), straight away, or Block
 //   find box      near the top, like a social app's "Add friends" search (NOD-465)
 //   friends row   everyone's picture in a row you can swipe; tap one to open their profile
-//   movie nights, challenges, Pick for the group
+//   movie nights
 //   Lately        friends' activity
 //   your friends  cards with taste match
 //   add friends   the first few people, "Show all"
@@ -16,9 +16,7 @@ import { invitedBy } from "../../v2/friend-link.js";
 import { qrSvg } from "../../logic/qr.js";
 import { friendProfile, blockConfirm } from "./friend-profile.js";
 import { nightsSection } from "../nights.js";
-import { groupSection } from "../group-pick.js";
 import { reactBar } from "../reactions.js";
-import { challengesStrip } from "./challenges.js";
 
 const FEED_FIRST = 6;   // lines of Lately before "Show more"
 const FIRST_PEOPLE = 6; // people listed under Add friends before "Show all"
@@ -34,7 +32,7 @@ export function friendsView(ctx) {
   const { rel } = ctx;
   const web = ctx.state.platform === "web";
   const waiting = rel.outgoing.filter(notOnCard(ctx));
-  const nights = nightsSection(ctx), challenges = challengesStrip(ctx), group = groupSection(ctx);
+  const nights = nightsSection(ctx);
   return `<section class="sec">
     <div class="sec-h"><h2>Friends</h2></div>
     ${meCard(ctx, web)}
@@ -45,10 +43,7 @@ export function friendsView(ctx) {
     ${findBox(ctx)}
     ${foundByName(ctx)}
     ${friendsRow(ctx, web)}
-    ${jumpStrip(ctx, [nights, challenges, group])}
     ${nights}
-    ${challenges}
-    ${group}
     ${activity(ctx)}
     ${yourFriends(ctx)}
     ${waiting.length ? `<h3 class="h3">Waiting for them to accept</h3><ul class="people">${waiting.map((id) => personRow(ctx, id, `
@@ -92,16 +87,6 @@ function friendsRow(ctx, web) {
     return `<li><button class="fr-face${fresh ? " fr-fresh" : ""}" data-friend="${esc(f.id)}" aria-label="Open ${esc(p.name)}'s profile">
       ${avatar(p, true)}<span>${esc(p.name.split(" ")[0])}</span></button></li>`;
   }).join("")}</ul>`;
-}
-
-// A strip of shortcuts under your friends: Movie nights, Challenges and Pick for the group are
-// further down the page, so each gets a chip that glides to it (NOD-464). A chip only shows
-// when its section is on the page, found by the id inside the section's own HTML.
-function jumpStrip(ctx, [nights, challenges, group]) {
-  const chips = [["#nights", "Movie nights", nights, 'id="nights"'], ["#challenges", "Challenges", challenges, 'id="challenges"'], ["#group-pick", "Pick for the group", group, 'id="group-pick"']]
-    .filter(([, , html, mark]) => html.includes(mark));
-  if (chips.length < 2) return "";
-  return `<nav class="fr-jump" aria-label="Jump to">${chips.map(([to, name]) => `<button type="button" class="chip" data-home="scroll" data-to="${to}">${name}</button>`).join("")}</nav>`;
 }
 
 // One box for both: your friends and people you could add. On the website it also looks

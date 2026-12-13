@@ -1,0 +1,38 @@
+# For You test lab (NOD-469): scores the picks against real MovieLens ratings.
+# It runs here, not on a laptop or in Claude's sandbox, because GitHub's machines can download
+# MovieLens. The data is downloaded fresh each run and never saved or committed (research license).
+# The scores are in the "Score For You" step's log. This check is for information: it never
+# blocks a merge.
+name: For You lab
+
+on:
+  pull_request:
+    paths:
+      - src/logic/recommend.js
+      - src/logic/quality.js
+      - scripts/for-you-lab.mjs
+  workflow_dispatch:
+    inputs:
+      tune:
+        description: "Also try other numbers and print the best ones (takes a few minutes)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Score For You
+        run: node scripts/for-you-lab.mjs ${{ inputs.tune && '--tune' || '' }}

@@ -129,6 +129,11 @@ body.signed-out .tabs,body.signed-out .gear{display:none}
 .cap{font-size:13.5px;color:var(--muted);margin:8px 0 0;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fit{color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}
 .cap .fit + span{margin-left:4px}
+/* A movie's TMDB rating under a Home poster (shelves.js publicStars): white, not gold, so it
+   never reads as Markey's guess. */
+.tm-rate{display:inline-flex;align-items:baseline;gap:5px}
+.tm-rate b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.tm-rate small{font-size:10.5px;font-weight:700;letter-spacing:.06em;color:var(--muted)}
 
 /* ---- Home, streaming-site style ----------------------------------------------------- */
 /* The hero: Markey's #1 pick, full width under the header. The poster, blurred, is the
@@ -964,15 +969,3 @@ button.bdg-pick:hover .bdg-medal,button.bdg-pick:focus-visible .bdg-medal{transf
   .night-t{font-size:22px}
   .night .btns .btn{flex:1 1 auto}
 }
-
-/* "Pick for the group" on the Friends tab (ui/group-pick.js) */
-.gp{margin-top:8px}
-.gp-who{margin:10px 0 4px}
-.gp-chip{gap:8px;padding-left:6px}
-.gp-chip .av{width:24px;height:24px;font-size:12px}
-.gp-chip:disabled{opacity:.45;cursor:not-allowed}
-.gp-me{padding-left:14px;cursor:default}
-.gp-h{margin:16px 0 0;font-size:15px;color:var(--muted);font-weight:600}
-.gp-card{width:150px}
-.gp-why{margin:8px 0 2px;font-size:13px;font-weight:600;color:var(--ink);line-height:1.3}
-.gp-each{margin:0;font-size:12px;line-height:1.35}

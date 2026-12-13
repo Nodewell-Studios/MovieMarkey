@@ -144,7 +144,12 @@ export function computeTaste(entries, moviesById, now = Date.now()) {
   const shares = catalogShares(moviesById);
   const opts = { avg: avg ?? 3, now, totalWatched: watched.length };
   const genres = rankGroups(watched, (x) => x.movie.genres, { ...opts, base: shares.genre });
-  const decades = rankGroups(watched, (x) => [decadeOf(x.movie.year)], { ...opts, base: shares.decade });
+  // A movie with no year saved (one you added by hand) has no decade.
+  //
+  // If you do this: let decadeOf() file those under "Unknown"
+  // Then this happens: add three movies without a year and "Unknown" shows under Favourite
+  // decades, and can even rank first, since the catalog has almost none to compare with.
+  const decades = rankGroups(watched.filter((x) => x.movie.year), (x) => [decadeOf(x.movie.year)], { ...opts, base: shares.decade });
   const directors = rankGroups(watched, (x) => [x.movie.director], opts).filter((d) => d.count >= 2 && d.name !== "Unknown");
   const actors = rankGroups(watched, (x) => (x.movie.cast || []).slice(0, 3), opts).filter((d) => d.count >= 2);
 

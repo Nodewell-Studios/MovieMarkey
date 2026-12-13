@@ -218,7 +218,8 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
     },
     hide: (d) => {
       if (did(store.patchMe({ hidden: { ...store.state.me.hidden, [d.id]: Date.now() } }), "Got it. Fewer like that.")) {
-        if (ui.sheet === d.id) close();
+        if (ui.sheet === d.id && !d.stay) close(); // the movie's own thumbs-down keeps it open (lit)
+        else if (d.stay) render();
       }
     },
     unhide: (d) => {
@@ -499,13 +500,19 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
       render();
     }
     if (form.dataset.form === "send") {
-      const id = form.dataset.id;
-      if (!getCtx().rel.friends.includes($("#send-to").value)) { toast("You can only send to friends"); return; }
-      ui.send = { sending: true, sentFor: null };
+      // One friend's Recommend box in a movie's Friends section (sheet.js friendsBlock).
+      const { id, to } = form.dataset;
+      if (!getCtx().rel.friends.includes(to)) { toast("You can only send to friends"); return; }
+      if (ui.recTo?.sending) return;
+      const note = $("#send-note")?.value || "";
+      ui.recTo = { id, to, sending: true };
       render();
-      const ok = await store.sendRec($("#send-to").value, id, $("#send-note").value);
-      ui.send = { sending: false, sentFor: ok ? id : null };
-      toast(ok ? "Recommendation sent" : "That didn't send. Try again.");
+      const ok = await store.sendRec(to, id, note);
+      if (ok) {
+        ui.recSent = { ...ui.recSent, [id]: [...(ui.recSent?.[id] || []), to] };
+        ui.recTo = null;
+      } else ui.recTo = { id, to, sending: false };
+      toast(ok ? `Recommended to ${getCtx().nameOf(to)}` : "That didn't send. Try again.");
       render();
     }
   });

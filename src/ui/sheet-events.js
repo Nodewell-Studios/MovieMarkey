@@ -129,13 +129,17 @@ export function bindSheetEvents({ ui, render, getCtx, closeNow, toast = () => {}
       catch { toast("Couldn't copy the link"); }
       return;
     }
-    if (d.sheet === "remove") { ui.removeAsk = d.id; render(); return; }
-    if (d.sheet === "remove-cancel") { ui.removeAsk = null; render(); return; }
-    if (d.sheet === "watch") { // "Where to watch": the list is on this page, so go to it
-      const here = document.getElementById("watch-here");
-      if (here) { ev.preventDefault(); here.scrollIntoView({ block: "center", behavior: "smooth" }); }
+    // Friends section: Recommend opens a small note box under that friend; View all shows everyone.
+    if (d.sheet === "rec") {
+      ui.recTo = ui.recTo?.id === d.id && ui.recTo.to === d.v ? null : { id: d.id, to: d.v, sending: false };
+      render();
+      if (ui.recTo) setTimeout(() => document.getElementById("send-note")?.focus(), 30);
       return;
     }
+    if (d.sheet === "rec-cancel") { ui.recTo = null; render(); return; }
+    if (d.sheet === "friends-all") { ui.friendsAll = ui.friendsAll === d.id ? null : d.id; render(); return; }
+    if (d.sheet === "remove") { ui.removeAsk = d.id; render(); return; }
+    if (d.sheet === "remove-cancel") { ui.removeAsk = null; render(); return; }
     // A name: close the movie and open that person's own page (ui/views/person.js).
     if (d.sheet === "person") {
       closeNow();
@@ -156,11 +160,6 @@ export function bindSheetEvents({ ui, render, getCtx, closeNow, toast = () => {}
   // ---- the review box --------------------------------------------------------
   document.addEventListener("input", (ev) => {
     const box = ev.target;
-    if (box.id === "send-note" && slot.contains(box)) { // the note to a friend counts its letters too
-      const n = document.getElementById("send-count");
-      if (n) { n.hidden = !box.value.length; n.textContent = `${box.value.length} / 280`; }
-      return;
-    }
     if (!box.dataset?.draft || !slot.contains(box)) return;
     fitBox(box);
     const count = document.getElementById("rv-count");

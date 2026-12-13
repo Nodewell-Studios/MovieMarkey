@@ -72,17 +72,6 @@ export function withInfo(html, key = "v") {
     h.insertAdjacentHTML("beforeend", `<button type="button" class="info-i" data-info="${id}" aria-controls="${id}" aria-expanded="${isOpen}" aria-label="More about ${words(h).replace(/"/g, "")}">${ICONS.info}</button>`);
     btnOf.set(h, h.lastElementChild);
   }
-  // A poster's "why" caption on Home ("Because you loved Heat", cut off at "Because you lo…"
-  // on a phone): the ⓘ takes its place, and the words pop up over the poster.
-  for (const w of t.content.querySelectorAll("p.cap > span.why:only-child")) {
-    if (!words(w)) continue;
-    const id = `info-${key}${++n}`;
-    const isOpen = open.has(words(w));
-    w.id = id;
-    w.className = `why info-say cap-say${isOpen ? "" : " info-shut"}`;
-    w.parentElement.classList.add("cap-why", "info-host");
-    w.insertAdjacentHTML("beforebegin", `<button type="button" class="info-i" data-info="${id}" aria-controls="${id}" aria-expanded="${isOpen}" aria-label="Why this pick?">${ICONS.info}<span class="cap-why-t">Why?</span></button>`);
-  }
   return t.innerHTML;
 }
 
