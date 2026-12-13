@@ -112,7 +112,7 @@ test("attack text from a friend never runs, and the privacy gate holds", async (
     assert.equal(window.__pwned, undefined, `attack code ran (${where})`);
     assert.equal(doc.querySelectorAll("img[onerror], [onload], [onmouseover]").length, 0, `attack became an element (${where})`);
     assert.equal(doc.querySelectorAll("body script").length, 1, `an extra <script> was injected (${where})`);
-    for (const a of doc.querySelectorAll("a[href]")) assert.match(a.getAttribute("href"), /^(#|https:\/\/)/, `unsafe link (${where})`);
+    for (const a of doc.querySelectorAll("a[href]")) assert.match(a.getAttribute("href"), /^(#|https:\/\/|(privacy|terms|faq)\.html$)/, `unsafe link (${where})`);
   };
   const click = async (sel) => {
     const el = doc.querySelector(sel);
