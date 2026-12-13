@@ -109,3 +109,35 @@ test("unblock: only your own, and then a request works again", async () => {
   await as(db, STRANGER, "insert into friendships (requester, addressee) values ($1, $2)", [STRANGER, SAM]);
   assert.equal((await db.query("select * from friendships where requester = $1", [STRANGER])).rows.length, 1);
 });
+
+// ---- 0024_tighten.sql (NOD-470): a block also clears nights and sent movies ----
+test("blocking also removes sent movies and each other from movie nights", async () => {
+  const db = await setup();
+  await as(db, TITUS, "insert into recs (from_id, to_id, movie_id, at) values ($1, $2, 'heat-1995', 1)", [TITUS, SAM]);
+  await as(db, SAM, "insert into recs (from_id, to_id, movie_id, at) values ($1, $2, 'heat-1995', 2)", [SAM, TITUS]);
+  const night = (await as(db, SAM, "insert into movie_nights (host_id, movie_id, starts_at) values ($1, 'heat-1995', now()) returning id", [SAM])).rows[0].id;
+  await as(db, SAM, "insert into movie_night_invites (night_id, person_id) values ($1, $2)", [night, TITUS]);
+  await as(db, TITUS, "insert into movie_night_comments (night_id, person_id, text) values ($1, $2, 'I am in')", [night, TITUS]);
+  await as(db, SAM, "insert into movie_night_comments (night_id, person_id, text) values ($1, $2, 'Great')", [night, SAM]);
+
+  await as(db, SAM, "insert into blocks (blocker, blocked) values ($1, $2)", [SAM, TITUS]);
+  assert.equal((await db.query("select * from recs")).rows.length, 0, "sent movies, both ways");
+  assert.equal((await db.query("select * from movie_night_invites")).rows.length, 0, "off the guest list");
+  assert.deepEqual((await db.query("select text from movie_night_comments")).rows, [{ text: "Great" }], "their chat lines go, the host's stay");
+  assert.equal((await as(db, TITUS, "select id from movie_nights")).rows.length, 0, "the blocked person no longer sees the night");
+  await fails(as(db, TITUS, "insert into movie_night_comments (night_id, person_id, text) values ($1, $2, 'still here?')", [night, TITUS]));
+});
+
+test("two guests at someone else's night: after a block neither sees the other's chat lines", async () => {
+  const db = await setup();
+  await db.query("insert into friendships values ($1, $2, 'accepted')", [TITUS, STRANGER]);
+  const night = (await as(db, TITUS, "insert into movie_nights (host_id, movie_id, starts_at) values ($1, 'heat-1995', now()) returning id", [TITUS])).rows[0].id;
+  await as(db, TITUS, "insert into movie_night_invites (night_id, person_id) values ($1, $2), ($1, $3)", [night, SAM, STRANGER]);
+  await as(db, SAM, "insert into movie_night_comments (night_id, person_id, text) values ($1, $2, 'from Sam')", [night, SAM]);
+  await as(db, STRANGER, "insert into movie_night_comments (night_id, person_id, text) values ($1, $2, 'from Stranger')", [night, STRANGER]);
+  await as(db, SAM, "insert into blocks (blocker, blocked) values ($1, $2)", [SAM, STRANGER]);
+  const seen = async (who) => (await as(db, who, "select text from movie_night_comments order by text")).rows.map((r) => r.text);
+  assert.deepEqual(await seen(SAM), ["from Sam"]);
+  assert.deepEqual(await seen(STRANGER), ["from Stranger"]);
+  assert.deepEqual(await seen(TITUS), ["from Sam", "from Stranger"], "the host, who blocked nobody, still sees both");
+});

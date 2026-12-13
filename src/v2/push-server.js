@@ -22,6 +22,13 @@ const TITLE_MAX = 100;
 const NOTE_MAX = 120;
 const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MOVIE_RE = /^[a-z0-9][a-z0-9:_-]{0,119}$/;
+// The only places a pop-up is ever sent: the real push services (Google, Mozilla, Apple,
+// Microsoft). The database checks the same list (push_subs_real_service, migration 0024).
+//
+// If you do this: send to whatever address a device row holds
+// Then this happens: someone saves their own website as a "device" and our server sends
+// requests to it whenever a friend does something.
+export const PUSH_HOST = /^https:\/\/(fcm\.googleapis\.com|android\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.push\.apple\.com|[a-z0-9.-]+\.notify\.windows\.com)\//;
 
 // Words from the page are only ever shown as plain text, but keep them short and tidy.
 const clip = (s, max) => {
@@ -57,7 +64,11 @@ export async function plan(ask, me, db, now = Date.now()) {
   if (ask.kind === "request") {
     const f = await db.friendship(me, ask.to);
     if (!f || f.status !== "pending" || !fresh(f.at)) return [];
-    return [out(ask.to, `request:${me}:${ask.to}`, `${name} wants to be friends`, "/#friends")];
+    // A name is words the sender chose. From a total stranger it could be anything, so it
+    // only pops up on your phone when the two of you already share a friend (NOD-470).
+    const [mine, theirs] = await Promise.all([db.friends(me), db.friends(ask.to)]);
+    const known = mine.some((id) => theirs.includes(id));
+    return [out(ask.to, `request:${me}:${ask.to}`, `${known ? name : "Someone"} wants to be friends`, "/#friends")];
   }
   if (ask.kind === "accepted") {
     const f = await db.friendship(ask.to, me);
@@ -99,6 +110,7 @@ export async function deliver(ask, list, db, send) {
     if (!subs.length) continue;
     if (!(await db.claim(p.key))) continue; // already sent once
     for (const s of subs) {
+      if (!PUSH_HOST.test(String(s.endpoint))) { await db.dropSub(s.endpoint); continue; } // not a real push service
       try { await send(s, p.msg); sent += 1; }
       catch (e) { if (e?.gone) await db.dropSub(s.endpoint); }
     }
