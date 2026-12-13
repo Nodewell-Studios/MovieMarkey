@@ -95,7 +95,7 @@ function calendarPanel(s) {
 // cols: [{ label, value, tip, dim (drawn faint), text (above the bar; default the value) }]
 function columns(cols, { label, colour = "var(--gold)", cls = "" }) {
   const most = Math.max(1, ...cols.map((c) => c.value));
-  return `<div class="st-cols ${cls}" style="--n:${cols.length}" role="img" aria-label="${esc(label)}">${cols.map((c) => `
+  return `<div class="st-cols ${cls}" style="--n:${cols.length}" role="group" aria-label="${esc(label)}">${cols.map((c) => `
     <div class="st-col${c.dim ? " dim" : ""}${c.value === most && c.value > 0 ? " peak" : ""}" ${c.tip ? tip(c.tip) : ""}>
       <span class="st-colbar"><em>${c.value ? esc(c.text ?? num(c.value)) : ""}</em><i style="--h:${c.value ? Math.max(0.02, c.value / most).toFixed(3) : 0};background:${c.colour || colour}"></i></span>
       <span class="st-x">${esc(c.label)}</span>
@@ -137,7 +137,7 @@ function genreTimePanel(s) {
   }).join("");
   const legend = `<ul class="st-legend">${series.map((sr) => `<li><i style="background:${sr.colour}"></i>${esc(sr.name)}</li>`).join("")}</ul>`;
   return panel("Genres over time", `${legend}
-    <div class="st-cols" style="--n:${g.periods.length}" role="img" aria-label="Each month's movies split by genre: ${esc(g.keys.join(", "))}${g.hasOther ? " and other genres" : ""}.">${cols}</div>
+    <div class="st-cols" style="--n:${g.periods.length}" role="group" aria-label="Each month's movies split by genre: ${esc(g.keys.join(", "))}${g.hasOther ? " and other genres" : ""}.">${cols}</div>
     ${table(["Month", ...series.map((x) => x.name)], g.periods.filter((p) => !p.future).map((p) => [p.name, ...series.map((x) => (p.total ? pct(x.of(p) / p.total) : "–"))]))}`,
   { wide: true, id: "st-genretime", sub: `Your ${g.keys.length} most watched genres, month by month. A movie with two genres counts half toward each, so a bar is as tall as that month's movies.` });
 }
