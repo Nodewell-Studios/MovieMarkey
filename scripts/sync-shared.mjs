@@ -12,6 +12,7 @@ const FILES = [
   "src/v2/markey-server.js",
   "src/v2/tmdb.js",
   "src/v2/triggers.js",
+  "src/v2/push-server.js",
 ];
 const OUT = "supabase/functions/_shared";
 

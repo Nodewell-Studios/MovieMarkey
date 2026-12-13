@@ -1,0 +1,116 @@
+// v2 server function: phone pop-ups (web push, NOD-467).
+// Deploy with: npm run v2:shared && supabase functions deploy push
+// Secret (set with `supabase secrets set`, NEVER in the repo):
+//   VAPID_KEYS   the server's key pair as JSON, made once by
+//                `deno run https://jsr.io/@negrel/webpush/0.5.0/cmd/generate-vapid-keys.ts`
+//
+// If you do this: make a new VAPID_KEYS after people have turned pop-ups on
+// Then this happens: every device that turned them on stops getting them until it's
+// turned off and on again (the push services only accept the key it signed up with).
+//
+//   POST { key: true }   -> { key }   the public half, so a device can sign up
+//   POST { kind, ... }   -> { sent }  "I just did this": check it, then pop up for friends
+// The checking and wording live in src/v2/push-server.js (tested in tests/push.test.js).
+import { createClient } from "npm:@supabase/supabase-js@2";
+import * as webpush from "jsr:@negrel/webpush@0.5.0";
+import { SUPABASE_URL, publishableKey, secretKey } from "../_lib/keys.ts";
+import { SITE, withSite } from "../_lib/site.ts";
+import { checkAsk, plan, deliver } from "../_shared/src/v2/push-server.js";
+
+const cors = {
+  "Access-Control-Allow-Origin": SITE,
+  "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const reply = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+// The key pair, read once per start-up. No secret set: pop-ups are off, the site hides the button.
+let server: Promise<{ app: webpush.ApplicationServer; publicKey: string } | null> | null = null;
+function appServer() {
+  server ??= (async () => {
+    const raw = Deno.env.get("VAPID_KEYS");
+    if (!raw) return null;
+    const keys = await webpush.importVapidKeys(JSON.parse(raw), { extractable: false });
+    const app = await webpush.ApplicationServer.new({ contactInformation: `${SITE}/privacy.html`, vapidKeys: keys });
+    return { app, publicKey: await webpush.exportApplicationServerKey(keys) };
+  })();
+  return server;
+}
+
+Deno.serve(async (req) => withSite(req, await handle(req)));
+
+async function handle(req: Request): Promise<Response> {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return reply(405, { error: "POST only" });
+  if (Number(req.headers.get("content-length") ?? 0) > 4_000) return reply(413, { error: "Too big" });
+
+  const asUser = createClient(SUPABASE_URL, publishableKey(), {
+    global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+  });
+  const { data: auth } = await asUser.auth.getUser();
+  if (!auth?.user) return reply(401, { error: "Sign in first." });
+
+  let body: Record<string, unknown>;
+  try { body = await req.json(); } catch { return reply(400, { error: "Bad request" }); }
+  const srv = await appServer();
+  if (body?.key === true) return srv ? reply(200, { key: srv.publicKey }) : reply(503, { error: "Pop-ups aren't set up yet." });
+  if (!srv) return reply(200, { sent: 0 });
+  const ask = checkAsk(body);
+  if (!ask) return reply(400, { error: "Bad request" });
+
+  const admin = createClient(SUPABASE_URL, secretKey());
+  const one = async (q: PromiseLike<{ data: unknown }>) => (await q).data as Record<string, unknown> | null;
+  const ms = (t: unknown) => (typeof t === "string" ? Date.parse(t) : Number(t));
+  const db = {
+    name: async (id: string) => (await one(admin.from("profiles").select("display_name").eq("id", id).maybeSingle()))?.display_name ?? "",
+    friendship: async (a: string, b: string) => {
+      const f = await one(admin.from("friendships").select("status, created_at").eq("requester", a).eq("addressee", b).maybeSingle());
+      return f ? { status: f.status, at: ms(f.created_at) } : null;
+    },
+    latestRec: async (from: string, to: string, movieId: string) => {
+      const r = await one(admin.from("recs").select("id, note, at").eq("from_id", from).eq("to_id", to).eq("movie_id", movieId).order("at", { ascending: false }).limit(1).maybeSingle());
+      return r ? { id: r.id, note: r.note, at: Number(r.at) } : null;
+    },
+    night: async (id: string) => {
+      const n = await one(admin.from("movie_nights").select("host_id, created_at").eq("id", id).maybeSingle());
+      return n ? { host: n.host_id, createdAt: ms(n.created_at) } : null;
+    },
+    nightInvited: async (id: string) =>
+      ((await admin.from("movie_night_invites").select("person_id").eq("night_id", id).eq("reply", "invited")).data ?? []).map((r) => r.person_id),
+    challenge: async (id: string) => {
+      const c = await one(admin.from("challenges").select("host_id, name, created_at").eq("id", id).maybeSingle());
+      return c ? { host: c.host_id, name: c.name, createdAt: ms(c.created_at) } : null;
+    },
+    challengeInvited: async (id: string) =>
+      ((await admin.from("challenge_members").select("person_id").eq("challenge_id", id).eq("status", "invited")).data ?? []).map((r) => r.person_id),
+    bellOff: async (id: string) => {
+      const p = await one(admin.from("people").select("doc").eq("id", id).maybeSingle());
+      return (p?.doc as { settings?: { bellOff?: string[] } } | undefined)?.settings?.bellOff ?? [];
+    },
+    subs: async (id: string) => (await admin.from("push_subs").select("endpoint, p256dh, auth").eq("person_id", id)).data ?? [],
+    // Inserts the "already sent" note; false when it was there already.
+    claim: async (key: string) => !(await admin.from("push_sent").insert({ key })).error,
+    dropSub: async (endpoint: string) => { await admin.from("push_subs").delete().eq("endpoint", endpoint); },
+  };
+
+  const send = async (s: { endpoint: string; p256dh: string; auth: string }, msg: unknown) => {
+    try {
+      await srv.app.subscribe({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } })
+        .pushTextMessage(JSON.stringify(msg), { ttl: 86400 });
+    } catch (e) {
+      if (e instanceof webpush.PushMessageError && e.isGone()) throw { gone: true };
+      throw e;
+    }
+  };
+
+  try {
+    const sent = await deliver(ask, await plan(ask, auth.user.id, db), db, send);
+    // Old "already sent" notes are no use after a month: tidy a few each time.
+    await admin.from("push_sent").delete().lt("at", new Date(Date.now() - 30 * 86400000).toISOString());
+    return reply(200, { sent });
+  } catch (e) {
+    console.error(e);
+    return reply(500, { error: "Couldn't send." });
+  }
+}
