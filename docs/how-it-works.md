@@ -74,7 +74,7 @@ Then this happens: The Dark Knight's row is all Christopher Nolan movies and not
 ## Friends' reviews (`logic/privacy.js`)
 
 Friends can read all of each other's reviews, watched or not (NOD-479, Dec 13). The database
-decides who is a friend: the reviews policy "read if friend" (migration 0024) refuses anyone
+decides who is a friend: the reviews policy "read if friend" (migration 0025) refuses anyone
 else, and anyone blocked. `friendView` only shapes the rows for the page.
 
 ## AI limits (`logic/limits.js`)
