@@ -1,13 +1,12 @@
 // "Taste" tab: your taste profile, your way. tasteBlock() is also used for a friend's profile.
 // What's on it: a header you write yourself (a short line, a few paragraphs, an accent
 // colour), your favourite four, then the numbers, each section of which you can hide,
-// and your equipped badges (views/achievements.js). Your own page starts with the year's
-// recap card (views/recap.js); a friend's page never shows it.
+// and your equipped badges (views/achievements.js). The year's recap card lives on the
+// Stats page now (views/stats.js), so this page opens straight on "Your taste".
 import { tileShelf } from "./tiles.js"; // "Your stuff": tiles for every extra feature (NOD-464)
 import { hasPage, personHash } from "../../logic/person.js";
 import { esc, poster, starText, genreColour, markeySays, ICONS, emptyState } from "../dom.js";
 import { badgeShelf } from "./achievements.js";
-import { recapBlock } from "./recap.js";
 import { GENRES } from "../../data/genres.js";
 import { lengthText, dateText } from "../../logic/library.js";
 import { nextMilestone, yearCompare, records, blindSpots } from "../../logic/taste-extras.js";
@@ -199,7 +198,6 @@ export function meView(ctx) {
        ${canAsk ? "" : `<p class="meta">Rate 5 movies to unlock this.</p>`}
        ${ui.summaryError ? `<p class="sub err">${esc(ui.summaryError)}</p>` : ""}`;
   return `<section class="sec taste-page" style="--accent:${ACCENT_COLOURS[profile.accent] || ACCENT_COLOURS.red}">
-    ${recapBlock(ctx)}
     <div class="sec-h"><h2>Your taste</h2>
       <span class="taste-btns">      <button class="btn sm" data-action="profile-edit">${ICONS.gear}<span>Customize</span></button></span></div>
     ${tileShelf({ title: "Your stuff", ids: ["stats", "share", "diary", "lists", "badges", "series"], state: { watched: taste.watchedCount, shared: ctx.state.mode === "shared", off: [ctx.state.listsOn ? "" : "lists"] }, id: "your-stuff" })}

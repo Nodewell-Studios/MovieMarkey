@@ -2,8 +2,7 @@
    Theme variables only, so every look (themes.css) applies. */
 .si-choices{display:grid;gap:10px;width:100%}
 .si-choices .btn.big{width:100%;justify-content:center}
-.signin-card .si-ms{background:var(--surface);border-color:var(--line);color:var(--ink);box-shadow:0 8px 24px #0006}
-.signin-card .si-ms:hover,.signin-card .si-mail:hover{border-color:var(--ink)}
+.signin-card .si-mail:hover{border-color:var(--ink)}
 .signin-card .si-mail{background:transparent;border-color:var(--line);color:var(--ink)}
 .si-or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.08em}
 .si-or::before,.si-or::after{content:"";flex:1;height:1px;background:var(--line)}

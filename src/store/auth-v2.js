@@ -1,4 +1,4 @@
-// v2: signing in with Google, Microsoft or email + password (store/auth-email.js), through Supabase.
+// v2: signing in with Google or email + password (store/auth-email.js), through Supabase.
 // The build uses this file in place of auth.js for the website (build.mjs).
 //
 // If you do this: switch flowType back to "implicit"
@@ -19,7 +19,7 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { flowType: "pkce", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
 });
 
-// Where Google, Microsoft or an email link sends you back: this page, keeping ?friend= if
+// Where Google or an email link sends you back: this page, keeping ?friend= if
 // you came from a friend link. A password reset link adds ?reset=1 (connect-v2.js reads it).
 function backHere({ reset = false } = {}) {
   const u = new URL(location.href);
@@ -32,13 +32,10 @@ function backHere({ reset = false } = {}) {
 
 export const auth = {
   available: true,
-  // provider: "google" or "microsoft" (Supabase calls Microsoft "azure", and only hands
-  // back the email if it's asked for it by scope).
   async signIn(provider = "google") {
     rememberFriend(location.href, tabStorage());
     const name = PROVIDER[provider] || "google";
-    const options = { redirectTo: backHere(), ...(name === "azure" ? { scopes: "email" } : {}) };
-    const { error } = await supabase.auth.signInWithOAuth({ provider: name, options });
+    const { error } = await supabase.auth.signInWithOAuth({ provider: name, options: { redirectTo: backHere() } });
     if (error) throw error;
   },
   // Email + password and 2FA codes.

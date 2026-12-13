@@ -124,6 +124,7 @@ function fakeClaude(myIds) {
   return { use: async (name) => ({ db: { collection, doc }, user, sample }[name] ?? null) };
 }
 
+// The recap is the Stats page's top card (NOD-476), so the page opens at #stats.
 async function openTaste(myIds) {
   const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
   const errors = [];
@@ -131,7 +132,7 @@ async function openTaste(myIds) {
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   vc.on("error", (...a) => errors.push(a.join(" ")));
   const dom = new JSDOM(html, {
-    url: "https://moviemarkey.test/#taste", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
+    url: "https://moviemarkey.test/#stats", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(window) { window.claude = fakeClaude(myIds); },
   });
   await wait(400);
@@ -144,7 +145,7 @@ test("the page: 10+ movies shows every card with real numbers, and a friend's na
   // (a slow test machine can take longer than the 400ms openTaste waits).
   for (let t = 0; t < 60 && !doc.querySelector("#recap .recap-vs")?.textContent.includes("__pwned"); t++) await wait(50);
   const card = doc.querySelector("#recap");
-  assert.ok(card, "the recap card should be on the Taste tab");
+  assert.ok(card, "the recap card should be on the Stats page");
   assert.equal(card.querySelectorAll(".recap-card").length, 4);
   assert.equal(card.querySelector(".recap-big").textContent, String(YEAR_IDS.length));
   assert.match(card.querySelector(".recap-t").textContent, new RegExp(`Your ${recapYear()} at the movies`));
