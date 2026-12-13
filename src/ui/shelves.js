@@ -74,7 +74,7 @@ export function hero(ctx, { movie: m, score = null, why = "", eyebrow = "Markey'
         <p class="eyebrow">${markey("happy", 22)}<span>${esc(eyebrow)}</span></p>
         <h1 id="${id}" class="hero-t ${size}">${esc(m.title)}</h1>
         <p class="hero-meta">${score != null ? fit(score) : ""}<span>${[m.year, runtimeText(m.runtime), m.genres.join(", ")].filter(Boolean).map(esc).join(" · ")}</span></p>
-        <p class="hero-by">Directed by ${nameLinks(ctx.movies, m.director)}${cast.length ? ` · With ${cast.map((c) => nameLinks(ctx.movies, c)).join(", ")}` : ""}</p>
+        <p class="hero-by">Directed by <span class="by-dir">${nameLinks(ctx.movies, m.director)}</span>${cast.length ? ` · With <span class="by-cast">${cast.map((c) => nameLinks(ctx.movies, c)).join(", ")}</span>` : ""}</p>
         ${why ? `<p class="hero-why">${esc(why)}</p>` : ""}
         <div class="hero-btns">
           ${status}

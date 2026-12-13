@@ -995,3 +995,8 @@ button.bdg-pick:hover .bdg-medal,button.bdg-pick:focus-visible .bdg-medal{transf
 .ffoot .btns{margin:0;display:flex;gap:8px}
 /* Sign-in slogan: a quiet tagline under the logo */
 .si-slogan{margin:-2px 0 4px;font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+/* Billboard credits by type: the director is gold, the stars are bright; "Directed by" and "With" stay muted */
+.hero-by{font-size:15px}
+.hero-by .by-dir .pname{color:var(--gold);font-weight:600}
+.hero-by .by-cast .pname{color:var(--ink);font-weight:500}
+.hero-by .pname:hover,.hero-by .pname:focus-visible{color:#fff}
