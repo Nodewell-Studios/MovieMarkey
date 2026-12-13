@@ -135,6 +135,7 @@ supabase/                 v2 only: the database (migrations/) and server functio
 scripts/
   add-wave.mjs            checks a wave file and adds it (npm run movies:check / movies:add)
   sync-shared.mjs         v2: copies shared logic into the server functions
+  for-you-lab.mjs         grades For You on real MovieLens ratings (npm run lab; runs on GitHub as "For You lab")
 waves/                    wave files waiting to be checked and added (TEMPLATE.json shows the format)
 tests/
   logic.test.js           taste, privacy gate, recommendations, limits
