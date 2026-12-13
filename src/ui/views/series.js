@@ -9,7 +9,7 @@
 // If you do this: keep a "series progress" number in the database
 // Then this happens: it can disagree with your Watched list (un-watch a movie and the bar
 // stays full). Counting fresh on every draw can never be wrong.
-import { esc, poster, starText, avatar, markeySays, ICONS } from "../dom.js";
+import { esc, poster, starText, avatar, markeySays, ICONS, emptyState, oopsPage } from "../dom.js";
 import { runtimeText, fit } from "../shelves.js";
 import { seriesData, bar, seriesHref, hasMarked } from "../series.js";
 import { franchiseById, seriesProgress, seriesTotals, findSeries, friendProgress, lengthOf, ORDERS } from "../../logic/franchises.js";
@@ -29,8 +29,7 @@ export function seriesView(ctx) {
 }
 
 function notFound() {
-  return `<section class="sec oops">${markeySays("I don't know that series. It may have been renamed.", "think", 64)}
-    <div class="btns"><a class="btn pri" href="#series">See all series</a></div></section>`;
+  return oopsPage({ mood: "think", title: "I don't know that series", text: "It may have been renamed, or the link is old.", actions: `<a class="btn pri" href="#series">See all series</a>` });
 }
 
 // ---- the list -----------------------------------------------------------------
@@ -98,8 +97,8 @@ function listView(ctx) {
         `<button class="chip${k === filter ? " on" : ""}" id="sr-f-${k}" data-series="filter" data-v="${k}" aria-pressed="${k === filter}">${label} <b>${counts[k]}</b></button>`).join("")}</div>
     </div>
   </section>
-  ${none ? `<section class="sec sr-none">${markeySays(q ? `No series matches “${esc(q)}”. I only know series that have two or more movies here.` : "Nothing in this list yet.", "think", 56)}
-    ${q || filter !== "all" ? `<div class="btns"><button class="btn" data-series="clear">Show every series</button></div>` : ""}</section>` : ""}
+  ${none ? `<section class="sec sr-none">${emptyState({ mood: "think", ...(q ? { title: "No match", text: `No series matches <em>“${esc(q)}”</em>. I only know series that have two or more movies here.` } : { title: "Nothing in this list yet", text: "Watch a movie from a series and it shows up here." }),
+    actions: q || filter !== "all" ? `<button class="btn pri" data-series="clear">Show every series</button>` : "" })}</section>` : ""}
   ${group("sr-going", "Keep going", "Series you've started. The one you watched from last comes first.", going)}
   ${group("sr-done", "Finished", "Every movie watched. Nice work.", done)}
   ${group("sr-fresh", going.length || done.length || filter === "marked" ? "Start a series" : "Every series", "The best-known ones come first.", fresh,
@@ -126,7 +125,7 @@ function movieRow(ctx, p, x) {
   // Story order shows the release number too, so "Episode IV" being 7th isn't a puzzle.
   const part = p.order === "story" && x.part !== x.n ? ` · released ${ordinal(x.part)}` : "";
   const actions = x.status === "watched" ? `<span class="sr-did">${ICONS.check}<span>Watched</span></span>`
-    : `<button class="btn sm${isNext ? " pri" : ""}" data-status="watched" data-id="${id}" aria-label="Mark ${esc(m.title)} as watched">${ICONS.check}<span>Watched</span></button>
+    : `<button class="btn sm${isNext ? " pri" : ""}" data-status="watched" data-id="${id}" aria-label="Mark ${esc(m.title)} as watched">${ICONS.check}<span>I've seen it</span></button>
        ${x.status === "want" ? `<span class="sr-did marked">Marked</span>`
     : `<button class="btn sm ghost" data-status="want" data-id="${id}" aria-label="Mark ${esc(m.title)} to watch later">${ICONS.plus}<span>Mark it</span></button>`}`;
   return `<li class="sr-row${cls}" id="sr-row-${id}">

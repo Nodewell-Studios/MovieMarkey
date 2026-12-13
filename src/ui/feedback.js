@@ -147,7 +147,7 @@ export function bindFeedback({ store, ui, render }) {
     }
     Object.assign(fb, { step: "form", error: r.code === "limit"
       ? "That's 5 notes today, which is the most we take in a day. Try again tomorrow."
-      : "Couldn't send it. Check your internet and try again." });
+      : "Couldn't send it. Check your connection and try again." });
     draw();
   }
 
@@ -207,7 +207,7 @@ export function bindFeedback({ store, ui, render }) {
   }, true);
 
   // ---- asking by itself ----
-  // Something else has the person's attention: a panel, an overlay (bracket, Letterboxd,
+  // Something else has the person's attention: a panel, an overlay (Letterboxd,
   // swipe, the tour...), the sign-in screen, the quick start, or a box they're typing in.
   const busy = () => {
     if (fb.open || ui.signIn || ui.quick || panelOpen(ui)) return true;

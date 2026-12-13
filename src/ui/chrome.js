@@ -6,7 +6,7 @@ import { isTyping } from "./shortcuts.js";
 import { panelOpen } from "./closing.js";
 import { bindPanelFocus } from "./panel-focus.js";
 
-const TAB_NAMES = { home: "Home", search: "Search", library: "Library", friends: "Friends", taste: "Taste", series: "Series", game: "Guess the movie", stats: "Stats", share: "Share card", tiers: "Tier list", marathon: "Plan a marathon", diary: "Diary", challenges: "Challenges" };
+const TAB_NAMES = { home: "Home", search: "Search", library: "Library", friends: "Friends", taste: "Taste", series: "Series", game: "Guess the movie", stats: "Stats", share: "Share card", marathon: "Plan a marathon", diary: "Diary" };
 
 // What the browser tab says: "Search · MovieMarkey". With several tabs open, or in your
 // history, you can tell which MovieMarkey page is which.
@@ -135,6 +135,7 @@ export function bindChrome({ ui, toast }) {
   };
   try { if (view) new MutationObserver(nameTab).observe(view, { childList: true }); } catch { /* very old browser: plain names */ }
   document.addEventListener("bell-count", nameTab); // the bell's number changed
+  document.addEventListener("mm-drawn", nameTab); // a redraw that left #view as it was (app.js)
 
   bindPanelFocus({ ui });
 }

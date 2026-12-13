@@ -1,6 +1,7 @@
 // Custom lists on the page (NOD-393). The thinking is logic/lists.js, the saving is
 // store/store.js, the page for one list is views/list.js.
-//   listBlock     "Your lists" on a movie: tick the lists it's on, or start a new one
+//   listButton    "Add to list" / "Create a list" in a movie's button row
+//   listBlock     what that button opens: tick the lists it's on, or name a new one
 //   listsShelf    a row of list cards: yours on Taste, a friend's on their page
 //   bindLists     the taps and typing for all of the above, and for the list page
 //
@@ -32,19 +33,32 @@ function newListForm(ctx, from) {
 }
 
 // ---- on a movie --------------------------------------------------------------
-export function listBlock(ctx, movieId) {
+// One button in the movie's button row (Titus: no "Your lists" box). With lists:
+// "Add to list", which opens a picker of your lists just below the row. With none:
+// "Create a list", which opens the name box; the new list starts with this movie.
+export function listButton(ctx, movieId) {
   if (!listsOn(ctx)) return "";
   const mine = listsOf(ctx.state.lists, ctx.state.meId);
   const on = listsWith(ctx.state.lists, ctx.state.meId, movieId);
+  if (!mine.length) {
+    return `<button class="btn" data-list-act="new-open" data-from="${esc(movieId)}" aria-expanded="${ctx.ui.listNew?.from === movieId}">${LIST_ICON}<span>Create a list</span></button>`;
+  }
+  const open = ctx.ui.listPick === movieId || ctx.ui.listNew?.from === movieId;
+  return `<button class="btn${on.size ? " pri" : ""}" data-list-act="pick" data-movie="${esc(movieId)}" aria-expanded="${open}" title="${on.size ? `On ${on.size} of your lists` : "Add it to one of your lists"}">${on.size ? ICONS.check : LIST_ICON}<span>${on.size ? (on.size === 1 ? "On 1 list" : `On ${on.size} lists`) : "Add to list"}</span></button>`;
+}
+// What "Add to list" / "Create a list" opens, under the button row.
+export function listBlock(ctx, movieId) {
+  if (!listsOn(ctx)) return "";
   const adding = ctx.ui.listNew?.from === movieId;
+  if (ctx.ui.listPick !== movieId && !adding) return "";
+  const mine = listsOf(ctx.state.lists, ctx.state.meId);
+  const on = listsWith(ctx.state.lists, ctx.state.meId, movieId);
   const chips = mine.map((l) => {
     const has = on.has(l.id);
     return `<button class="lst-chip${has ? " on" : ""}" data-list-act="toggle" data-list="${esc(l.id)}" data-movie="${esc(movieId)}" aria-pressed="${has}" title="${has ? `Take it off ${esc(l.name)}` : `Add it to ${esc(l.name)}`}">${has ? ICONS.check : ICONS.plus}<span>${esc(l.name)}</span></button>`;
   }).join("");
-  return `<div class="blk lst-blk"><div class="lst-blk-h"><h3>Your lists</h3>${on.size ? `<span class="meta">On ${on.size} of ${mine.length}</span>` : ""}</div>
-    ${mine.length ? `<div class="lst-chips" role="group" aria-label="Your lists">${chips}${adding || mine.length >= MAX_LISTS ? "" : `<button class="lst-chip add" data-list-act="new-open" data-from="${esc(movieId)}">${ICONS.plus}<span>New list</span></button>`}</div>`
-      : adding ? "" : `<p class="sub">Group movies your way, like <i>Best heists</i> or <i>Halloween night</i>. Friends see your lists on your Taste page.</p>
-        <button class="btn sm" data-list-act="new-open" data-from="${esc(movieId)}">${LIST_ICON}<span>Start a list with this</span></button>`}
+  return `<div class="lst-pick">
+    ${mine.length ? `<div class="lst-chips" role="group" aria-label="Your lists">${chips}${adding || mine.length >= MAX_LISTS ? "" : `<button class="lst-chip add" data-list-act="new-open" data-from="${esc(movieId)}">${ICONS.plus}<span>New list</span></button>`}</div>` : ""}
     ${newListForm(ctx, movieId)}
   </div>`;
 }
@@ -58,7 +72,7 @@ export function listsShelf(ctx, ownerId, { isMe = false, name = "" } = {}) {
   const title = isMe ? "Your lists" : `${esc(name)}'s lists`;
   const adding = isMe && ctx.ui.listNew?.from === "shelf";
   const empty = isMe && !lists.length && !adding
-    ? `<p class="sub">Make lists of your own, like <i>Best heists</i> or <i>Comfort movies</i>. Add movies from any movie's page.</p>` : "";
+    ? `<p class="mm-none">Make lists of your own, like <i>Best heists</i> or <i>Comfort movies</i>. Add movies from any movie's page.</p>` : "";
   return `<section class="lst-shelf" aria-labelledby="lst-h-${esc(ownerId)}">
     <div class="sec-h"><h3 class="h3" id="lst-h-${esc(ownerId)}">${title}${lists.length ? ` <span class="count">${lists.length}</span>` : ""}</h3>
       ${isMe && !adding && lists.length < MAX_LISTS ? `<button class="btn sm" data-list-act="new-open" data-from="shelf">${ICONS.plus}<span>New list</span></button>` : ""}</div>
@@ -91,6 +105,7 @@ export function collage(covers, big = false) {
 // ---- taps and typing -------------------------------------------------------------
 export function bindLists({ store, ui, render, toast }) {
   ui.list = listFromHash(location.hash);
+  ui.listPick = null;   // the movie whose "Add to list" picker is open
   ui.listNew = null;    // the New list box: { from: movie id or "shelf", name, error, saving }
   ui.listEdit = null;   // the list page's rename box: { id, name, error, saving }
   ui.listDelete = null; // the list page: id of the list whose "Delete it?" question is showing
@@ -114,7 +129,8 @@ export function bindLists({ store, ui, render, toast }) {
     if (!t) return;
     const d = t.dataset;
     play("click");
-    if (d.listAct === "new-open") { ui.listNew = { from: d.from, name: "", error: "", saving: false }; render(); focusSoon("lst-new-name"); }
+    if (d.listAct === "pick") { ui.listPick = ui.listPick === d.movie ? null : d.movie; ui.listNew = null; render(); }
+    else if (d.listAct === "new-open") { ui.listNew = { from: d.from, name: "", error: "", saving: false }; render(); focusSoon("lst-new-name"); }
     else if (d.listAct === "new-close") { ui.listNew = null; render(); }
     else if (d.listAct === "toggle") {
       const list = store.state.lists.find((l) => l.id === d.list);

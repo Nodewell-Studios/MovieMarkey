@@ -1,13 +1,13 @@
 // The notification bell in the header: one place for everything friends did that involves
 // you. Friend requests, movies sent to you, replies to movie notes, movie night invites and
-// answers, challenge invites, and reviews you're allowed to read. The bell's number is the
+// answers, and reviews you're allowed to read. The bell's number is the
 // ONLY "something's waiting" number on the site (the browser tab's "(3)" is the same one).
 //   what goes in the list    logic/inbox.js (worked out from data the site already has)
 //   what you've read         kept on THIS device only (localStorage), never in the database
 //
 // A line counts as read when you tap it or press one of its buttons, not when you open the
 // bell, so a quick peek doesn't wipe what you haven't looked at. "Mark all read" clears the
-// lot. Things that need an answer (a friend request, a movie night or challenge invite) keep
+// lot. Things that need an answer (a friend request or a movie night invite) keep
 // their buttons until you answer them.
 //
 // If you do this: go back to reading everything when the bell opens
@@ -41,7 +41,6 @@ export function forgetBell() {
 //   a movie     (sent, watched, review, reaction, or a reply whose thread has left Home)
 //   Home        a reply whose thread is on Home, so you can answer it
 //   Friends     requests, a new friend's page, movie nights
-//   Challenges  a challenge invite
 function lineView(ctx, item) {
   const isNew = item.unread;
   const m = item.movieId ? ctx.byId.get(item.movieId) : null;
@@ -63,8 +62,6 @@ function lineView(ctx, item) {
     ? `<button class="btn xs pri" data-action="friend-add" data-id="${esc(item.who)}">Accept</button><button class="btn xs" data-action="friend-ignore" data-id="${esc(item.who)}">Ignore</button>`
     : item.kind === "invite"
       ? `<button class="btn xs pri" data-night-act="reply" data-reply="going" data-night="${esc(item.nightId)}">Going</button><button class="btn xs" data-night-act="reply" data-reply="no" data-night="${esc(item.nightId)}">Can't make it</button>`
-      : item.kind === "challenge"
-        ? `<button class="btn xs pri" data-ch="join" data-id="${esc(item.challengeId)}">Join</button><button class="btn xs" data-ch="leave" data-id="${esc(item.challengeId)}">Not now</button>`
       : item.kind === "sent" && item.canMark
         ? `<button class="btn xs pri" data-action="inbox-add" data-rec="${esc(item.recId)}" data-id="${esc(item.movieId)}">Mark it</button>`
         : "";
@@ -146,7 +143,7 @@ export function bindBell({ store, ui, render, getCtx, toast: showToast }) {
     const built = buildInbox({
       meId: state.meId, me: state.me, rel: ctx.rel, people: state.people,
       mySent: state.mySent, replies: state.replies, nights: state.nights,
-      reactions: state.reactions, myReviews: state.myReviews, challenges: state.challenges,
+      reactions: state.reactions, myReviews: state.myReviews,
       knows: (id) => ctx.byId.has(id) && !ctx.isExcluded(ctx.byId.get(id)),
       memory, firstRun, off: state.me.settings?.bellOff || [],
     });
@@ -228,8 +225,7 @@ export function bindBell({ store, ui, render, getCtx, toast: showToast }) {
   }
 
   function go(item) {
-    if (item.kind === "challenge") goTab("challenges");
-    else if (item.kind === "request") { ui.friend = null; goTab("friends"); }
+    if (item.kind === "request") { ui.friend = null; goTab("friends"); }
     else if (item.kind === "accepted") { Object.assign(ui, { friend: item.who, friendTab: "all", unfriend: null }); goTab("friends"); }
     else if (item.kind === "reply") {
       goTab("home");
@@ -298,5 +294,8 @@ export function bindBell({ store, ui, render, getCtx, toast: showToast }) {
   };
   const view = $("#view");
   try { if (view) new MutationObserver(later).observe(view, { childList: true }); } catch { /* very old browser: no bell number */ }
+  // A redraw that changed nothing on screen leaves #view alone (app.js), so app.js also says
+  // "mm-drawn" after every redraw.
+  document.addEventListener("mm-drawn", later);
   return { refresh, isOpen: () => open };
 }

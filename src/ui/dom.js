@@ -182,6 +182,30 @@ export function markeySays(text, mood = "happy", size = 64) {
   return `<div class="says">${markey(mood, size)}<p class="bubble">${text}</p></div>`;
 }
 
+// The one look for every "nothing here" spot: Markey, a short headline, one line that
+// says what to do, and (when there is one) the button that does it.
+//   title, text   HTML: pass only our own fixed wording, or run anything else through esc() first
+//   actions       the buttons, as HTML. The first one is the next step, so make it "btn pri"
+//   small         true inside a section that already has a heading (Lately, Movie nights)
+//   cls           an extra class of the spot's own, for its tests and any spacing it needs
+//
+// If you do this: write an empty message as a plain grey line (<p class="sub">) under a heading
+// Then this happens: ui/info.js folds it away behind a small ⓘ, so an empty section looks
+// broken instead of saying "nothing yet, here's what to do".
+export function emptyState({ title, text = "", mood = "sleepy", actions = "", small = false, cls = "" }) {
+  return `<div class="mm-empty${small ? " sm" : ""}${cls ? ` ${cls}` : ""}">${markey(mood, small ? 40 : 60)}
+    <div class="mm-empty-t"><b class="mm-empty-h">${title}</b>${text ? `<p>${text}</p>` : ""}${actions ? `<div class="btns">${actions}</div>` : ""}</div></div>`;
+}
+
+// The one look for a whole page that can't show: a link to something that isn't there, or a
+// tab that broke. Bigger than emptyState and centred, because it IS the page.
+//   title, text   HTML: our own fixed wording only
+//   actions       the buttons, as HTML: the way out comes first, as "btn pri"
+export function oopsPage({ title, text = "", mood = "sleepy", actions = "", cls = "" }) {
+  return `<section class="sec oops${cls ? ` ${cls}` : ""}">${markey(mood, 88)}<h2>${title}</h2>
+    ${text ? `<p class="oops-t">${text}</p>` : ""}${actions ? `<div class="btns">${actions}</div>` : ""}</section>`;
+}
+
 // A profile photo, or the first letter of the name when there's no photo.
 // A friend's picture and name that open their profile (#friends/<id>). Anyone without a
 // page you can open (not a friend, profile not open to everyone) stays plain.
@@ -224,6 +248,7 @@ export const ICONS = {
   lock: P('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
   play: P('<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/>'),
   send: P('<path d="M4 12l16-8-6 16-2.5-6.5z"/>'),
+  thumbDown: P('<path d="M17 14V3"/><path d="M9 18.1 10 14H4.2a2 2 0 0 1-1.9-2.5l2.3-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.8a2 2 0 0 0-1.8 1.1L12 22a3.1 3.1 0 0 1-3-3.9z"/>'),
   share: P('<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/>'),
   close: P('<path d="M6 6l12 12M18 6L6 18"/>'),
   gear: P('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),

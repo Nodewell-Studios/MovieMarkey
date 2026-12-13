@@ -8,7 +8,7 @@
 // saved to your Library, so no badges, no friend sees it, the bell stays quiet. The one
 // thing saved is `toured: true` when you finish, so it doesn't come back.
 //
-// It draws into its own box (#tut) on top of the page, like the bracket (ui/bracket-events.js).
+// It draws into its own box (#tut) on top of the page.
 //
 // If you do this: let taps inside #tut reach the page's own tap handler (ui/events.js)
 // Then this happens: the posters and stars here carry data-open and data-rate, so tapping
@@ -47,7 +47,7 @@ export function lines(st, title = "") {
     case "hi": return { mood: "wow", text: `Hey, I'm <b>Markey</b>! Welcome to MovieMarkey. Before your account goes live, let's do a quick practice run. It takes under a minute, and nothing you do here is saved.` };
     case "find": return { mood: "happy", text: `First up: <b>find a movie</b>. Type one you know, or tap one of these.` };
     case "mark": return { mood: "happy", text: `${t}! Want to see it someday? Tap <b>Mark it</b>. Marked movies wait for you in your Library.` };
-    case "watched": return { mood: "wow", text: `Marked! Now pretend you've already seen ${t}. Tap <b>Watched</b>.` };
+    case "watched": return { mood: "wow", text: `Marked! Now pretend you've already seen ${t}. Tap <b>I've seen it</b>.` };
     case "rate": return { mood: "think", text: `So, how was it? <b>Tap the stars.</b> Tap the left half of a star for a half star.` };
     case "picks": return st.r <= 2
       ? { mood: "think", text: `${esc(RATING_WORDS[st.r] || "Not for me")}? Noted. I'll steer away from movies like it. From that <b>one rating</b>, here's what I'd pick for you instead:` }
@@ -82,7 +82,7 @@ function stage(st, ctx) {
           <input id="tut-q" type="search" autocomplete="off" placeholder="Try “Toy Story”" value="${esc(st.q)}" enterkeyhint="go"></label>
         <div class="tut-grid" role="list">${found.length
           ? found.map((x) => `<div role="listitem" class="tut-card">${poster(x)}</div>`).join("")
-          : `<p class="sub">Nothing called that. Try another title.</p>`}</div>`;
+          : `<p class="mm-none">Nothing called that. Try another title.</p>`}</div>`;
     }
     case "mark": case "watched": case "rate": {
       const marked = st.step !== "mark";
@@ -90,7 +90,7 @@ function stage(st, ctx) {
       return `<div class="tut-movie">${m ? poster(m, { size: "feat" }) : ""}
         <div class="tut-movie-in"><h3>${esc(m?.title || "")}</h3><p class="meta">${esc([m?.year, m?.genres?.slice(0, 2).join(", ")].filter(Boolean).join(" · "))}</p>
           <div class="status tut-status">
-            <button class="btn ${watched ? "pri" : ""} ${st.step === "watched" ? "tut-glow" : ""}" data-tut="watched" aria-pressed="${watched}" ${st.step === "watched" ? "" : "disabled"}>${watched ? "✓ Watched" : "Watched"}</button>
+            <button class="btn ${watched ? "pri" : ""} ${st.step === "watched" ? "tut-glow" : ""}" data-tut="watched" aria-pressed="${watched}" ${st.step === "watched" ? "" : "disabled"}>${watched ? "✓ Watched" : "I've seen it"}</button>
             ${watched ? "" : `<button class="btn ${marked ? "pri" : ""} ${st.step === "mark" ? "tut-glow" : ""}" data-tut="mark" aria-pressed="${marked}" ${st.step === "mark" ? "" : "disabled"}>${marked ? "✓ Marked" : "Mark it"}</button>`}
           </div>
           ${watched ? `<div class="tut-stars">${starInput(st.r, st.pick)}</div>` : ""}

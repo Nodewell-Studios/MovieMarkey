@@ -23,8 +23,6 @@
 .dy-find{flex:1 1 280px;max-width:460px}
 .dy-tools select{flex:0 0 auto;width:auto;max-width:100%}
 .dy-count{margin:10px 0 0}
-.dy-empty{display:flex;align-items:flex-end;gap:12px 16px;flex-wrap:wrap;padding:24px 0}
-.dy-empty .says,.dy-empty .bubble{margin-bottom:0}
 
 /* A month: a big title with a red rule, like a row heading on Home */
 .dy-month{margin-top:28px}

@@ -6,6 +6,7 @@
 // Then this happens: an existing member gets dozens of toasts at once for things they did
 // weeks ago. So the first check saves what's already earned quietly (badgesSince marks it).
 import { newlyEarned } from "../logic/achievements.js";
+import { unlockToast } from "../logic/first-moments.js";
 import { popcorn } from "./confetti.js";
 import { play } from "./sound.js";
 import { motionOff } from "./prefs.js";
@@ -41,8 +42,10 @@ export function checkAchievements({ store, ctx, toast }) {
     const rest = fresh.filter((a) => a.group !== "series");
     if (series.length) seriesParty(series);
     if (!rest.length) return;
-    const best = rest[rest.length - 1];
-    toast(rest.length === 1 ? `Badge unlocked: ${best.name}` : `${rest.length} badges unlocked, including ${best.name}`);
+    // A first (first Watched, rating, Mark, friend) also says what it just unlocked
+    // (logic/first-moments.js), and its toast gets the gold-edged "win" look.
+    const say = unlockToast(rest);
+    toast(say.text, say.first ? "win" : "");
     if (series.length) return; // the series moment already has its own sound and confetti
     play("mark");
     if (!motionOff()) popcorn();

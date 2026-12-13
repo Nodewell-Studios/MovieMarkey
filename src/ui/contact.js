@@ -121,7 +121,7 @@ export function bindContact({ store, ui, render }) {
     }
     Object.assign(c, { step: "form", error: r.code === "limit"
       ? "That's 5 messages today, which is the most we take in a day. Try again tomorrow."
-      : "Couldn't send it. Check your internet and try again." });
+      : "Couldn't send it. Check your connection and try again." });
     draw();
   }
 

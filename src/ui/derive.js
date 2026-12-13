@@ -13,7 +13,6 @@ import { BILLBOARD_PICKS } from "./billboard.js";
 import { pickRows, watchedRows } from "../logic/home-extra.js";
 import { noteThreads, recOwnId } from "../logic/notes.js";
 import { allSeries, finishRow } from "../logic/franchises.js";
-import { challengeStats, sortChallenges } from "../logic/challenges.js";
 
 const catalogIds = new Set(CATALOG.map((m) => m.id));
 // A movie's place in the catalog, 0 = best known. The Hidden gems row uses it (logic/rows.js).
@@ -33,13 +32,31 @@ export function buildCtx({ store, ui, profiles }) {
   return ctx;
 }
 
-function work({ store, ui, profiles }) {
-  const state = store.state;
+// The full movie list, the id lookup and the "allowed" list are kept between changes unless
+// the movies people added, your Ask Markey picks or your exclude settings changed.
+//
+// If you do this: build a new movies list on every change (a mark, a rating)
+// Then this happens: everything remembered per list (the people directory behind every name
+// link, ~10,000 movies) is thrown away, and each mark takes a beat longer on a phone.
+let lists = null;
+const NO_PICKS = [];
+function movieLists(state) {
   const added = [...state.added.values()].filter((m) => !catalogIds.has(m.id));
+  const picks = state.me.picks?.items || NO_PICKS;
+  const settings = state.me.settings;
+  if (lists && lists.picks === picks && lists.settings === settings && lists.added.length === added.length && lists.added.every((m, i) => m === added[i])) return lists;
   const movies = [...CATALOG, ...added];
   const byId = new Map(movies.map((m) => [m.id, m]));
   // Ask Markey picks can be movies nobody has added yet: findable by id, not in search.
-  for (const p of state.me.picks?.items || []) if (!byId.has(p.movie.id)) byId.set(p.movie.id, p.movie);
+  for (const p of picks) if (!byId.has(p.movie.id)) byId.set(p.movie.id, p.movie);
+  const allowed = movies.filter((m) => !isExcluded(m, settings));
+  lists = { added, picks, settings, movies, byId, allowed };
+  return lists;
+}
+
+function work({ store, ui, profiles }) {
+  const state = store.state;
+  const { movies, byId, allowed } = movieLists(state);
 
   const taste = computeTaste(state.me.entries, byId);
   // Only people you've BOTH added count as friends: they see your taste, send you
@@ -69,7 +86,6 @@ function work({ store, ui, profiles }) {
 
   // Your exclude settings: these movies never appear in picks (and in Search if you chose).
   const settings = state.me.settings;
-  const allowed = movies.filter((m) => !isExcluded(m, settings));
 
   const inbox = friends
     .flatMap((f) => state.people.get(f.id)?.sentToMe || [])
@@ -92,15 +108,8 @@ function work({ store, ui, profiles }) {
   const upNext = recommend({ ...base, from: "want", limit: 1e6 });
   const guesses = new Map([...unwatched, ...upNext].map((r) => [r.movie.id, r.score]));
 
-  // Challenges (logic/challenges.js): counts come straight from your movies and your
-  // friends'; anyone else in a challenge shows the count their own app reported.
-  const challengeFriends = new Set(rel.friends);
-  const entriesOf = (id) => (id === state.meId ? state.me.entries : challengeFriends.has(id) ? state.people.get(id)?.doc.entries || null : null);
-  const challenges = { ...sortChallenges(state.challenges || [], state.meId), entriesOf };
-  const challengeTotals = challengeStats(state.challenges || [], { meId: state.meId, entriesOf, byId });
-
   // Your achievements, with progress on each (logic/achievements.js).
-  const achievements = evaluateAchievements(achievementStats(state.me, byId, { reviews: Object.keys(state.myReviews || {}).length, friends, challenges: challengeTotals, originalNo: state.originalNo }));
+  const achievements = evaluateAchievements(achievementStats(state.me, byId, { reviews: Object.keys(state.myReviews || {}).length, friends, originalNo: state.originalNo }));
 
   // For you: 5 big picks at the top of Home (the billboard) + a row of 14 more.
   // A blank-canvas person with no ratings gets well-known movies until they rate some.
@@ -142,7 +151,7 @@ function work({ store, ui, profiles }) {
   const friendIds = new Set(rel.friends);
   const nameOf = (id) => profiles.get(id)?.name || (friendIds.has(id) ? "A friend" : "Someone");
   return {
-    store, state, ui, byId, taste, friends, inbox, notes, repliesFor, starter, rel, publicPeople, settings, achievements, challenges,
+    store, state, ui, byId, taste, friends, inbox, notes, repliesFor, starter, rel, publicPeople, settings, achievements,
     movies: settings.excludeInSearch ? allowed : movies,
     allMovies: movies,
     isExcluded: (m) => isExcluded(m, settings),

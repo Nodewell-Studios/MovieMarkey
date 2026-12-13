@@ -232,3 +232,14 @@ test("taste: actors, hours by genre, this year's hours and taste words", async (
   assert.ok(t.tags.includes("Horror hound"), t.tags.join(", "));
   assert.deepEqual(computeTaste({ "heat-1995": w(5) }, byId, NOW).tags, [], "too few movies for taste words");
 });
+
+// NOD-472: a movie added by hand with no year has no decade.
+test("taste: movies with no year never form an 'Unknown' decade", () => {
+  const mine = new Map([
+    ...["a", "b", "c"].map((id) => [id, { id, title: id, genres: ["Drama"], director: "Unknown", year: null }]),
+    ["heat-1995", byId.get("heat-1995")],
+  ]);
+  const t = computeTaste({ a: w(5), b: w(5), c: w(5), "heat-1995": w(4) }, mine);
+  assert.deepEqual(t.decades.map((d) => d.name), ["1990s"]);
+  assert.equal(t.watchedCount, 4, "they still count as watched");
+});

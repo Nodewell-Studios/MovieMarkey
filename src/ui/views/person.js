@@ -9,7 +9,7 @@
 // The counting is logic/person.js; the taps are ui/person-events.js.
 // There's no photo: MovieMarkey's movie list has names only, so the top is built from
 // their posters instead.
-import { esc, avatar, poster, posterUrl, starText, genreColour, markey, ICONS } from "../dom.js";
+import { esc, avatar, poster, posterUrl, starText, genreColour, ICONS, emptyState, oopsPage } from "../dom.js";
 import { card, fit, runtimeText } from "../shelves.js";
 import { findPerson, personPage, filmography, byDecade, progressText, versusUsual, roleOf, peopleDirectory, personHash } from "../../logic/person.js";
 
@@ -30,9 +30,8 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 // The page for a slug nobody has: a mistyped or old link.
 function notFound() {
-  return `<section class="sec oops pp-none">${markey("sleepy", 88)}<h2>Nobody here by that name</h2>
-    <p class="sub">MovieMarkey doesn't have any movies for this person. The link may be old or mistyped.</p>
-    <div class="btns"><a class="btn pri" href="#search">Search for someone</a><a class="btn" href="#home">Go to Home</a></div></section>`;
+  return oopsPage({ cls: "pp-none", title: "Nobody here by that name", text: "MovieMarkey doesn't have any movies for this person. The link may be old or mistyped.",
+    actions: `<a class="btn pri" href="#search">Search for someone</a><a class="btn" href="#home">Go to Home</a>` });
 }
 
 // The ring: how much of their work you've seen. Drawn as two circles; the gold one is
@@ -154,7 +153,7 @@ function movies(ctx, page, st) {
   const sorts = ["newest", "oldest", ...(page.ratedCount ? ["rating"] : []), ...(page.films.some((f) => f.guess != null) ? ["match"] : [])];
   const timeline = st.sort === "newest" || st.sort === "oldest";
   const body = !list.length
-    ? `<p class="empty">Nothing fits those choices. <button class="link" data-pp="reset">Show all ${page.total}</button></p>`
+    ? emptyState({ small: true, title: "Nothing fits those choices", actions: `<button class="btn sm pri" data-pp="reset">Show all ${page.total}</button>` })
     : timeline && list.length > 8
       ? byDecade(list).map((d) => `<div class="pp-decade"><h3><span>${esc(d.decade)}</span><i>${d.films.length}</i></h3>${grid(d.films)}</div>`).join("")
       : grid(list);

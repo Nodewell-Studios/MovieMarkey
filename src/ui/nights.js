@@ -7,7 +7,7 @@
 //
 // Everything here uses its own data-night-* attributes and its own listeners, so the big
 // events file (ui/events.js) doesn't need to know movie nights exist.
-import { esc, avatar, poster, ICONS, whoLink } from "./dom.js";
+import { esc, avatar, poster, ICONS, whoLink, emptyState } from "./dom.js";
 import { upcomingNights, defaultNightTime, fromLocalInput, toLocalInput, whenText, checkNight, MAX_GUESTS, NOTE_MAX, COMMENT_MAX } from "../logic/nights.js";
 import { play } from "./sound.js";
 
@@ -20,6 +20,12 @@ const mine = (ctx) => upcomingNights(ctx.state.nights, ctx.state.meId);
 export function nightQuick(ctx, movie) {
   if (!on(ctx) || !ctx.friends.length) return "";
   return `<button class="qbtn" data-open="${esc(movie.id)}" data-night-plan="${esc(movie.id)}" aria-label="Plan a movie night for ${esc(movie.title)}" data-tip="Plan a movie night">${ICONS.calendar}</button>`;
+}
+
+// The "Plan a movie night" button in a movie's Friends section: opens the planner below.
+export function nightButton(ctx, id) {
+  if (!on(ctx) || !ctx.friends.length || ctx.ui.night?.id === id) return "";
+  return `<button class="btn sm" data-night-plan="${esc(id)}">${ICONS.calendar}<span>Plan a movie night</span></button>`;
 }
 
 // ---- on a movie: plan a night ---------------------------------------------------
@@ -53,7 +59,7 @@ export function nightBlock(ctx, id) {
     </fieldset>
     ${form.error ? `<p class="sub err" role="alert">${esc(form.error)}</p>` : ""}
     <div class="btns"><button class="btn sm pri" type="submit"${form.saving ? " disabled" : ""}>${ICONS.calendar}<span>${form.saving ? "Saving…" : "Save movie night"}</span></button>
-      <button class="btn sm" type="button" data-night-act="form-close">Never mind</button></div>
+      <button class="btn sm" type="button" data-night-act="form-close">Cancel</button></div>
     <p class="meta">Only you and the friends you invite can see this night. They'll find it on their Friends tab.</p>
   </form>`;
 }
@@ -64,7 +70,7 @@ export function nightsSection(ctx) {
   const list = mine(ctx);
   if (!list.length) {
     return ctx.friends.length ? `<h3 class="h3" id="nights">Movie nights</h3>
-      <p class="sub">Nothing planned yet. Open any movie and tap <b>Plan a movie night</b> to pick a time and invite friends.</p>` : "";
+      ${emptyState({ small: true, mood: "happy", title: "Nothing planned yet", text: "Open any movie and tap <b>Plan a movie night</b> to pick a time and invite friends.", actions: `<a class="btn sm" href="#library">Pick from my Library</a>` })}` : "";
   }
   return `<h3 class="h3" id="nights">Movie nights</h3><ul class="nights">${list.map((n) => nightCard(ctx, n)).join("")}</ul>`;
 }

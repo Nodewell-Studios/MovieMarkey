@@ -8,6 +8,7 @@
 import { createStore } from "../store/store.js";
 import { chooseAdapter } from "../store/connect.js";
 import { buildCtx } from "./derive.js";
+import { takePaintFirst } from "./snappy.js";
 import { bindEvents } from "./events.js";
 import { createMarkeyActions } from "./markey-actions.js";
 import { aiAvailable } from "../ai/claude.js";
@@ -29,7 +30,7 @@ import { checkAchievements } from "./achievement-sync.js";
 import { settingsView } from "./settings.js";
 import { applyMotion, applyTheme, motionOff, getPrefs } from "./prefs.js";
 import { signInView, signInAction } from "./signin.js";
-import { usePosters, posterAsk, markey as markeyArt } from "./dom.js";
+import { usePosters, posterAsk, oopsPage } from "./dom.js";
 import { bindRails, updateRails } from "./rails.js";
 import { bindBillboard } from "./billboard.js";
 import { bindHome } from "./home-events.js";
@@ -37,11 +38,9 @@ import { bindRecentSearches } from "./recent-searches.js";
 import { bindSearchEvents } from "./search-events.js";
 import { syncBack, panelOpen } from "./closing.js";
 import { bindNights } from "./nights.js";
-import { bindGroupPick } from "./group-pick.js";
 import { bindChrome, pageTitle, toTop, toastTime } from "./chrome.js";
 import { bindFriendsEvents } from "./friends-events.js";
 import { bindBell } from "./bell.js";
-import { bindBracket } from "./bracket-events.js"; // the watchlist bracket: its own full-screen stage
 import { personView } from "./views/person.js";
 import { bindPerson, openPerson } from "./person-events.js";
 import { seriesView } from "./views/series.js";
@@ -55,14 +54,10 @@ import { bindLetterboxd } from "./letterboxd.js";
 import { bindContact } from "./contact.js"; // "Contact us" form (NOD-468)
 import { bindFeedback } from "./feedback.js"; // "How's MovieMarkey treating you?" (NOD-458)
 import { bindHoverPreview } from "./hover-preview.js";
-import { tiersView } from "./views/tiers.js"; // the tier list maker (#tiers)
-import { bindTiers } from "./tiers-events.js";
 import { registerOffline } from "../store/offline.js";
 import { statsView } from "./views/stats.js";
 import { bindStats } from "./stats-events.js";
 import { shareCardView } from "./views/share-card.js";
-import { challengesView } from "./views/challenges.js"; // challenges with friends (#challenges, NOD-442)
-import { bindChallenges, syncChallenges } from "./challenges.js";
 import { bindShareCard } from "./share-card-events.js";
 import { listView } from "./views/list.js"; // one custom list (#list/<id>), NOD-393
 import { bindLists } from "./lists.js";
@@ -76,20 +71,26 @@ import { bindTutorial } from "./tutorial.js"; // Markey's tutorial: brand-new ac
 import { withInfo, bindInfo } from "./info.js"; // ⓘ icons instead of grey subtitle lines
 import { bindTips } from "./tips.js"; // starter tips: one per main tab, the first time you open it
 
-// series, game, person, stats, marathon, share and tiers aren't in the tab bar: they open from links on other screens.
-const VIEWS = { home: homeView, search: searchView, library: libraryView, friends: friendsView, taste: meView, series: seriesView, game: gameView, person: personView, tiers: tiersView, marathon: marathonView };
+// series, game, person, stats, marathon and share aren't in the tab bar: they open from links on other screens.
+const VIEWS = { home: homeView, search: searchView, library: libraryView, friends: friendsView, taste: meView, series: seriesView, game: gameView, person: personView, marathon: marathonView };
 VIEWS.stats = statsView; // #stats: opened from the Taste tab, so Taste stays lit in the tab bar (NAV_TAB)
 // Pages that light up another tab in the tab bar: Stats lives under Taste, Series and Marathon under Library.
 const NAV_TAB = { stats: "taste", series: "library", marathon: "library" };
 VIEWS.share = shareCardView; // #share: the share card (NOD-435), also opened from Taste
 NAV_TAB.share = "taste";
-NAV_TAB.tiers = "taste"; // the tier list maker opens from Taste too
 VIEWS.list = listView; // a custom list: your lists live on Taste
 NAV_TAB.list = "taste";
 VIEWS.diary = diaryView; // #diary: every watch by month, rewatches too. Lives under Library
 NAV_TAB.diary = "library";
-VIEWS.challenges = challengesView; // #challenges: opened from the Friends tab, so Friends stays lit
-NAV_TAB.challenges = "friends";
+// Pages that were removed (Dec 2026, NOD-474): an old link to one lands on the tab it lived
+// under instead of a blank Home.
+//
+// If you do this: delete a page without adding it here
+// Then this happens: someone's saved link to it quietly drops them on Home, with no clue why.
+const RETIRED = { tiers: "taste", challenges: "friends", bracket: "library" };
+
+// The tier list maker (removed Dec 2026) kept its lists in this browser. Forget them.
+try { localStorage.removeItem("moviemarkey:tiers"); } catch { /* storage is blocked: nothing was kept */ }
 
 const store = createStore(chooseAdapter);
 
@@ -110,7 +111,6 @@ const ui = {
   night: null,          // the movie night being planned: { id (movie), when, note, invite, saving, error } (ui/nights.js)
   nightCancel: null,    // Friends: the movie night whose "Cancel it?" question is showing
   nightDrafts: {},      // Friends: half-typed chat lines, by night
-  groupWho: [],         // Friends: who's picked in "Pick for the group" (ui/group-pick.js)
   inviteHidden: false,  // Friends: "Not now" on the "<name> invited you" card
   lib: "watched",
   sorts: { watched: "recent", want: "recent", ...getPrefs().sorts }, // Library: each list keeps its own order (logic/library.js)
@@ -153,7 +153,7 @@ const ui = {
   detailsError: "",
   summaryLoading: false,
   summaryError: "",
-  send: { sending: false, sentFor: null },
+  recTo: null, recSent: {}, friendsAll: null, // a movie's Friends section: the open Recommend box, who you recommended it to this visit, "View all"
   signIn: false,      // v2: not signed in, so show the sign-in screen
   signingIn: false,
   signInError: "",
@@ -183,7 +183,9 @@ let searchReady = false;
 function render() {
   if (queued) return;
   queued = true;
-  requestAnimationFrame(() => { queued = false; draw(); });
+  // After a tap that lit its button (ui/snappy.js), the screen shows that first, then redraws.
+  const run = () => { queued = false; draw(); };
+  requestAnimationFrame(() => { if (takePaintFirst()) setTimeout(run, 0); else run(); });
 }
 
 // Redrawing replaces HTML, so keep the text box you're typing in, and scroll spots.
@@ -204,45 +206,36 @@ function replaceKeeping(container, html) {
   }
 }
 
-function draw() {
-  if (document.title !== pageTitle(ui)) document.title = pageTitle(ui); // the browser tab's name follows the tab you're on
-  if (ui.signIn) {
-    document.body.classList.add("signed-out");
-    const act = $("#view .si-act"); // already showing: swap only the button, so the poster wall keeps drifting
-    if (act) replaceKeeping(act, signInAction(ui)); // keeps your cursor in the email box
-    else replaceKeeping($("#view"), signInView(ui));
-    syncTips(null); // no tips on the sign-in screen
-    return;
-  }
-  const ctx = getCtx();
-  if ((ctx.state.mode === "shared" || ctx.state.mode === "offline") && !postersAsked) { postersAsked = true; store.loadPosters(); }
-  const { state } = ctx;
-  // Names for friends, and for anyone in a movie night with me (a host's other guests
-  // might not be my friends).
-  const inNights = state.nights.flatMap((n) => [n.host, ...n.invites.map((i) => i.person)]);
-  const inChallenges = state.challenges.flatMap((c) => [c.host, ...c.members.map((m) => m.person)]); // the same for challenges
-  // You too: your own name and picture head the Friends tab (NOD-461).
-  lookUpNames([...new Set([state.meId, ...state.people.keys(), ...inNights, ...inChallenges])].filter(Boolean));
-  ui.ai.picks = state.me.picks?.items || [];
-
-  $("#mode").textContent = state.mode === "local" ? "Saved on this device only" : state.mode === "offline" ? "Offline copy" : state.mode === "loading" ? "Loading…" : "";
-  $("#note").hidden = !state.note;
-  $("#note-text").textContent = state.note;
-  $("#note-reload").hidden = !/reload/i.test(state.note); // when the fix is "reload", the button is right there
-  for (const a of document.querySelectorAll("nav [data-tab]")) a.setAttribute("aria-current", a.dataset.tab === (NAV_TAB[ui.tab] || ui.tab) ? "page" : "false");
-  // The bell (ui/bell.js) is the only "something's waiting" number: Home and Friends used to
-  // have their own red numbers, which counted the same friend request twice.
-
+// Draws the tab itself (Home, Library, ...) into #view. See draw() for when it's skipped.
+let lastMain = null;     // the tab's HTML last put on the page
+let lastFirst = null;    // and the first element it made, so we know nothing else replaced it
+let viewBehind = false;  // the tab missed a redraw while a panel covered it
+let viewCatchUp = false; // this draw is the catch-up: draw the tab even with a panel open
+let catchUpTimer = null;
+let lastSheet = null;    // the same for the panel (#sheet)
+let lastSheetFirst = null;
+const CATCH_UP_AFTER = 1500; // ms with no taps before the hidden tab catches up
+function catchUpSoon() {
+  clearTimeout(catchUpTimer);
+  catchUpTimer = setTimeout(() => (window.requestIdleCallback || setTimeout)(() => {
+    if (!viewBehind) return;
+    viewCatchUp = true;
+    render();
+  }), CATCH_UP_AFTER);
+}
+function drawView(ctx, key) {
   let main;
   try { main = VIEWS[ui.tab](ctx); } catch (e) {
     console.error(e);
-    main = `<section class="sec oops">${markeyArt("sleepy", 88)}<h2>This tab tripped over something</h2>
-      <p class="sub">Your movies are safe. Reloading usually fixes it.</p>
-      <div class="btns"><button class="btn pri" data-reload>Reload</button>${ui.tab === "home" ? "" : `<a class="btn" href="#home">Go to Home</a>`}</div></section>`;
+    main = oopsPage({ title: "This tab tripped over something", text: "Your movies are safe. Reloading usually fixes it.",
+      actions: `<button class="btn pri" data-reload>Reload</button>${ui.tab === "home" ? "" : `<a class="btn" href="#home">Go to Home</a>`}` });
   }
   const view = $("#view");
   view.dataset.tab = ui.tab; // the page width and layout follow the tab (base.css)
-  replaceKeeping(view, withInfo(main));
+  if (main !== lastMain || view.firstElementChild !== lastFirst) replaceKeeping(view, withInfo(main));
+  lastMain = main;
+  lastFirst = view.firstElementChild;
+  viewBehind = false;
   if (ui.focusSearch && ui.tab === "search") {
     ui.focusSearch = false;
     const q = $("#q");
@@ -250,7 +243,6 @@ function draw() {
   }
   updateRails();
   // Slide the page in when the tab (or the friend you're looking at) changes.
-  const key = `${ui.tab}:${ui.friend || ""}:${ui.tab === "person" ? ui.person?.slug : ui.tab === "series" ? ui.series || "" : ui.tab === "list" ? ui.list : ""}`;
   if (key !== lastViewKey && lastViewKey !== null && !motionOff()) {
     view.classList.remove("enter");
     void view.offsetWidth;
@@ -262,6 +254,52 @@ function draw() {
     searchReady = true;
     (window.requestIdleCallback || setTimeout)(() => prepareSearch(ctx.movies));
   }
+}
+
+function draw() {
+  if (document.title !== pageTitle(ui)) document.title = pageTitle(ui); // the browser tab's name follows the tab you're on
+  if (ui.signIn) {
+    document.body.classList.add("signed-out");
+    lastMain = null; // the sign-in screen took over #view: the tab is drawn afresh after
+    const act = $("#view .si-act"); // already showing: swap only the button, so the poster wall keeps drifting
+    if (act) replaceKeeping(act, signInAction(ui)); // keeps your cursor in the email box
+    else replaceKeeping($("#view"), signInView(ui));
+    syncTips(null); // no tips on the sign-in screen
+    drawn();
+    return;
+  }
+  const ctx = getCtx();
+  if ((ctx.state.mode === "shared" || ctx.state.mode === "offline") && !postersAsked) { postersAsked = true; store.loadPosters(); }
+  const { state } = ctx;
+  // Names for friends, and for anyone in a movie night with me (a host's other guests
+  // might not be my friends).
+  const inNights = state.nights.flatMap((n) => [n.host, ...n.invites.map((i) => i.person)]);
+  // You too: your own name and picture head the Friends tab (NOD-461).
+  lookUpNames([...new Set([state.meId, ...state.people.keys(), ...inNights])].filter(Boolean));
+  ui.ai.picks = state.me.picks?.items || [];
+
+  $("#mode").textContent = state.mode === "local" ? "Saved on this device only" : state.mode === "offline" ? "Offline copy" : state.mode === "loading" ? "Loading…" : "";
+  $("#note").hidden = !state.note;
+  $("#note-text").textContent = state.note;
+  $("#note-reload").hidden = !/reload/i.test(state.note); // when the fix is "reload", the button is right there
+  for (const a of document.querySelectorAll("nav [data-tab]")) a.setAttribute("aria-current", a.dataset.tab === (NAV_TAB[ui.tab] || ui.tab) ? "page" : "false");
+  // The bell (ui/bell.js) is the only "something's waiting" number: Home and Friends used to
+  // have their own red numbers, which counted the same friend request twice.
+
+  // The tab under an open movie page is hidden behind it, so while that page is up only the
+  // page is redrawn. The tab catches up once you stop tapping, or when the
+  // panel closes. And a tab whose HTML came out the same as last time isn't put back at all.
+  //
+  // If you do this: redraw the whole tab under the movie page on every tap
+  // Then this happens: tapping Mark it rebuilds all of Home (a few thousand elements) before
+  // the button can light up, which took over a second on a mid-range phone.
+  const key = `${ui.tab}:${ui.friend || ""}:${ui.tab === "person" ? ui.person?.slug : ui.tab === "series" ? ui.series || "" : ui.tab === "list" ? ui.list : ""}`;
+  const covered = Boolean(ui.sheet) && !ui.settings && key === lastViewKey && !viewCatchUp; // a movie's page; Settings changes show beside it
+  if (covered) viewBehind = true;
+  else drawView(ctx, key);
+  viewCatchUp = false;
+  if (covered) catchUpSoon();
+  else clearTimeout(catchUpTimer);
 
   let sheet = "";
   try {
@@ -269,7 +307,9 @@ function draw() {
   } catch (e) { console.error(e); ui.sheet = null; ui.settings = false; }
   const slot = $("#sheet");
   if (!ui.justOpened) slot.classList.remove("in"); // the open animation plays once, not on every redraw
-  replaceKeeping(slot, withInfo(sheet, "s")); // the panel's grey lines fold into ⓘ too
+  if (sheet !== lastSheet || slot.firstElementChild !== lastSheetFirst) replaceKeeping(slot, withInfo(sheet, "s")); // the panel's grey lines fold into ⓘ too
+  lastSheet = sheet;
+  lastSheetFirst = slot.firstElementChild;
   document.body.classList.toggle("no-scroll", Boolean(sheet)); // not "locked": that name is the 🔒 review line's style
   if (ui.justOpened && sheet) {
     const panel = slot.querySelector(".sheet, .side");
@@ -282,13 +322,20 @@ function draw() {
   syncBack(() => panelOpen(ui)); // the phone's Back button closes an open panel (ui/closing.js)
   if (store.state.platform === "web") watchPosters();
   checkAchievements({ store, ctx, toast });
-  syncChallenges({ store, ctx, toast }); // keeps your count in each challenge up to date (ui/challenges.js)
   syncTutorial(ctx); // opens Markey's tutorial for a brand-new account, or a replay from Settings
   syncTips(ctx); // after the tutorial: a tip waits until it's finished (ui/tips.js)
   // One-shot effects: shown in this draw only.
   ui.pop = null;
   ui.flip = null;
+  drawn();
 }
+
+// Tells the bell (ui/bell.js) and the browser tab's name (ui/chrome.js) that a redraw happened.
+//
+// If you do this: leave this out
+// Then this happens: they only hear about redraws that replaced #view, and a redraw that
+// changed nothing there (draw() skips those) leaves the bell's number and the tab name stale.
+const drawn = () => document.dispatchEvent(new CustomEvent("mm-drawn"));
 
 // ---- posters (v2): only the ones you can see ------------------------------
 // A poster is looked up only once it's on screen (or about to scroll on), so opening the
@@ -329,7 +376,11 @@ function route() {
   routed = true;
   // "#person/christopher-nolan": the part after the slash says whose page (ui/person-events.js).
   // "#series/the-matrix" is the series tab (ui/series-events.js reads the rest).
-  const [h, who = ""] = location.hash.slice(1).split("/");
+  let [h, who = ""] = location.hash.slice(1).split("/");
+  if (Object.hasOwn(RETIRED, h)) {
+    [h, who] = [RETIRED[h], ""];
+    try { history.replaceState(null, "", `#${h}`); } catch { /* the address can't change: the tab still opens */ }
+  }
   const before = ui.tab;
   const personBefore = ui.person?.slug;
   ui.tab = Object.hasOwn(VIEWS, h) ? h : "home";
@@ -355,9 +406,12 @@ function route() {
 }
 
 let toastTimer;
-function toast(text) {
+// kind "win": a first moment (your first Watched, rating, Mark or friend). Same toast, with a
+// gold edge and one quick pop, so it reads as a reward and not as a plain "saved" note.
+function toast(text, kind = "") {
   const t = $("#toast");
   t.textContent = text;
+  t.className = kind === "win" ? "toast-win" : "";
   t.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { t.hidden = true; }, toastTime(text)); // longer messages stay up longer
@@ -373,13 +427,11 @@ bindBillboard(ui);
 bindHome({ store, ui, render, toast });
 bindRecentSearches({ ui, render });
 bindNights({ store, ui, render, toast, getCtx });
-bindGroupPick({ ui, render });
 bindSearchEvents({ ui, render, getCtx });
 bindChrome({ ui, toast });
 bindFriendsEvents({ ui, render });
 bindBell({ store, ui, render, getCtx, toast }); // the notification bell in the header (ui/bell.js)
 store.setTitles((id) => getCtx().byId.get(id)?.title); // movie names for friends' phone pop-ups (ui/push.js)
-bindBracket({ store, ui, render, getCtx });
 bindPerson({ store, ui, render, toast, getCtx });
 bindSeries({ store, ui, render, toast, getCtx }); // before the hashchange line below: it reads which series the address names
 bindLists({ store, ui, render, toast }); // the same, for which list the address names (ui/lists.js)
@@ -388,12 +440,10 @@ bindSwipe({ store, ui, render, toast, getCtx }); // swipe mode, at #swipe (ui/sw
 bindGame({ store, ui, render, toast, getCtx });
 bindLetterboxd({ store, ui, render, toast, getCtx }); // Import from Letterboxd: its own full screen (ui/letterboxd.js)
 bindHoverPreview({ store, ui, getCtx }); // point at a poster on a computer: it grows into a preview card
-bindTiers({ ui, render, toast, getCtx });
 bindStats({ ui, render });
 bindShareCard({ ui, render, toast, getCtx });
 bindReactions({ store, toast });
 bindDiary({ store, ui, render, toast, getCtx });
-bindChallenges({ store, ui, render, toast, getCtx });
 bindPublicProfile({ store, ui, render, toast, getCtx });
 bindSignIn({ ui, render });
 bindTwoStep({ store, ui, render, toast });

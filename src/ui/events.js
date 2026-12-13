@@ -1,5 +1,6 @@
 // Every tap, form and keypress. Buttons say what they do with data-* attributes
 // (data-open, data-status, data-action, ...); this file reads them and acts.
+import { lightUp } from "./snappy.js";
 import { watchPosters } from "./dom.js";
 import { loadLook } from "./look.js";
 import { onAwards } from "./awards.js";
@@ -89,8 +90,9 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
   bindSwipeClose({ close });                         // and so does dragging a movie down
   const ratedCount = () => Object.values(store.state.me.entries).filter((e) => e.s === "watched" && e.r).length;
   // Putting a movie on a list: "watched", "want" (Marked) or "" (neither).
-  const setStatus = (id, status, msg = status === "want" ? "Marked it!" : status === "watched" ? "Nice. Now rate it." : "") => {
+  const setStatus = (id, status, msg = status === "want" ? "Marked it!" : status === "watched" ? "Nice. Now rate it." : "", tapped = null) => {
     if (!did(store.setStatus(id, status || null), msg)) return;
+    if (status) lightUp(tapped); // the button lights up before the page redraws (ui/snappy.js)
     if (status === "want") { ui.flip = id; play("mark"); hop(); } else play(status === "watched" ? "star" : "click");
   };
 
@@ -216,7 +218,8 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
     },
     hide: (d) => {
       if (did(store.patchMe({ hidden: { ...store.state.me.hidden, [d.id]: Date.now() } }), "Got it. Fewer like that.")) {
-        if (ui.sheet === d.id) close();
+        if (ui.sheet === d.id && !d.stay) close(); // the movie's own thumbs-down keeps it open (lit)
+        else if (d.stay) render();
       }
     },
     unhide: (d) => {
@@ -263,11 +266,11 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
       if (await store.block(d.id)) {
         if (ui.friend === d.id) ui.friend = null;
         toast(`${name} is blocked`);
-      } else toast("Couldn't block right now. Try again in a moment.");
+      } else toast("Couldn't block right now. Try again.");
       render();
     },
     unblock: async (d) => {
-      if (await store.unblock(d.id)) toast("Unblocked"); else toast("Couldn't unblock right now. Try again in a moment.");
+      if (await store.unblock(d.id)) toast("Unblocked"); else toast("Couldn't unblock right now. Try again.");
       render();
     },
     "feed-more": () => { ui.feedAll = true; render(); },
@@ -366,7 +369,7 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
         if (d.status === "watched") { ui.removeAsk = d.id; render(); } else setStatus(d.id, "");
         return;
       }
-      setStatus(d.id, d.status); return;
+      setStatus(d.id, d.status, undefined, t); return;
     }
     // One tap on the quick start: Loved it / Liked it / Not for me, saved as 5, 4 or 2 stars.
     // Tapping the lit button again takes the movie back off your Watched list.
@@ -377,6 +380,7 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
       const cur = store.state.me.entries[d.id];
       const undo = cur?.s === "watched" && cur.r === r;
       if (did(undo ? store.setStatus(d.id, null) : store.setRating(d.id, r))) {
+        if (!undo) lightUp(t);
         ui.quick = true;
         const now = ratedCount();
         if (before === 2 && now === 3) { play("chime"); popcorn(center(t)); toast("Your picks are ready! Keep going to sharpen them."); }
@@ -390,6 +394,7 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
       const before = ratedCount();
       const next = store.state.me.entries[d.id]?.r === r ? null : r;
       if (did(store.setRating(d.id, next))) {
+        if (next) lightUp(t);
         ui.pop = next ? { id: d.id, r: next } : null;
         // Big moments get popcorn: a 5-star rating, and your 3rd rating (onboarding done).
         if (next === 5) { play("chime"); popcorn(center(t)); }
@@ -495,13 +500,19 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
       render();
     }
     if (form.dataset.form === "send") {
-      const id = form.dataset.id;
-      if (!getCtx().rel.friends.includes($("#send-to").value)) { toast("You can only send to friends"); return; }
-      ui.send = { sending: true, sentFor: null };
+      // One friend's Recommend box in a movie's Friends section (sheet.js friendsBlock).
+      const { id, to } = form.dataset;
+      if (!getCtx().rel.friends.includes(to)) { toast("You can only send to friends"); return; }
+      if (ui.recTo?.sending) return;
+      const note = $("#send-note")?.value || "";
+      ui.recTo = { id, to, sending: true };
       render();
-      const ok = await store.sendRec($("#send-to").value, id, $("#send-note").value);
-      ui.send = { sending: false, sentFor: ok ? id : null };
-      toast(ok ? "Recommendation sent" : "That didn't send. Try again.");
+      const ok = await store.sendRec(to, id, note);
+      if (ok) {
+        ui.recSent = { ...ui.recSent, [id]: [...(ui.recSent?.[id] || []), to] };
+        ui.recTo = null;
+      } else ui.recTo = { id, to, sending: false };
+      toast(ok ? `Recommended to ${getCtx().nameOf(to)}` : "That didn't send. Try again.");
       render();
     }
   });

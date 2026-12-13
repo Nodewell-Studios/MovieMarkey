@@ -11,8 +11,8 @@
 //                   stays up until 8 so each tap sharpens them (NOD-412)
 // The billboard, rows and cards live in ui/shelves.js (Search uses them too). Rows scroll
 // sideways with arrows (ui/rails.js).
-import { esc, poster, reasonText, markeySays, starText, timeAgo, ICONS } from "../dom.js";
-import { billboard, shelf, card, fit, runtimeText } from "../shelves.js";
+import { esc, poster, reasonText, markeySays, starText, timeAgo, ICONS, emptyState } from "../dom.js";
+import { billboard, shelf, card, fit, runtimeText, publicStars } from "../shelves.js";
 import { BILLBOARD_PICKS, billboardSpot } from "../billboard.js";
 import { bestReason } from "../../logic/rows.js";
 import { nameLinks } from "../person-link.js";
@@ -51,7 +51,7 @@ export function homeView(ctx) {
   }
   // You've run Markey dry (rare: usually a lot of genres are switched off in Settings).
   if (ready && !ctx.recs.length) {
-    parts.push(`<section class="sec">${markeySays(`You've been through every movie I'd pick for you. Rate a few more so I can dig deeper, or have a look around in <a href="#search">Search</a>.`, "think", 56)}</section>`);
+    parts.push(`<section class="sec">${emptyState({ mood: "think", title: "You've been through every pick", text: "You've been through every movie I'd pick for you. Rate a few more so I can dig deeper.", actions: `<a class="btn pri" href="#search">Look around in Search</a>` })}</section>`);
   }
   // The way into swipe mode (views/swipe.js), right under the billboard.
   if (ready && ctx.recs.length) parts.push(swipeEntry());
@@ -67,7 +67,7 @@ export function homeView(ctx) {
   if (ctx.inbox.length) parts.push(inboxSection(ctx));
   // The daily game. New people get it once the quick start is out of the way.
   if (ready) parts.push(gameCard(ctx));
-  if (ready) parts.push(tileShelf({ title: "Play and plan", ids: ["tonight", "bracket", "marathon", "series", "tiers", "diary"], state: { watched: ctx.taste.watchedCount, shared: ctx.state.mode === "shared" }, id: "play-plan" }));
+  if (ready) parts.push(tileShelf({ title: "Play and plan", ids: ["tonight", "marathon", "series", "diary"], state: { watched: ctx.taste.watchedCount, shared: ctx.state.mode === "shared" }, id: "play-plan" }));
   if (ctx.notes?.length) parts.push(notesSection(ctx));
 
   const rows = ctx.homeRows();
@@ -85,14 +85,8 @@ export function homeView(ctx) {
   const picks = fresh.length >= 6 ? fresh : usual;
   const shuffled = picks === fresh;
   if (picks.length) {
-    // The same reason 5 times in a row says nothing, so after twice it shows Markey's guess instead.
-    const said = new Map();
-    const caption = (r) => {
-      const w = why(r);
-      const n = (said.get(w) || 0) + 1;
-      said.set(w, n);
-      return w && n <= 2 ? `<span class="why">${esc(w)}</span>` : fit(r.score); // .why: ui/info.js folds it into an ⓘ
-    };
+    // Under each poster: the movie's rating out of 5 (TMDB). No trusted rating: Markey's guess.
+    const caption = (r) => publicStars(r.movie) || fit(r.score);
     const n = taste.ratedCount;
     parts.push(shelf({ id: "row-recs", title: shuffled ? "More picks for you" : "Top picks for you", recs: true,
       note: shuffled ? `Batch ${page + 1} of ${SHUFFLE_PAGES}. Still good guesses, just further down Markey's list.`
@@ -109,7 +103,7 @@ export function homeView(ctx) {
     cards: row.items.map((r) => card(ctx, r.movie, fit(r.score), { quick: true })) })));
   if (rows.friendsLoved.length) {
     parts.push(shelf({ id: "row-friends", title: "Your friends loved these", more: `<a class="more" href="#friends">See friends</a>`,
-      cards: rows.friendsLoved.map((r) => card(ctx, r.movie, why(r) ? `<span class="why">${esc(why(r))}</span>` : "", { quick: true })) }));
+      cards: rows.friendsLoved.map((r) => card(ctx, r.movie, publicStars(r.movie), { quick: true })) }));
   }
   rows.genres.forEach((row, i) => parts.push(shelf({ id: `row-genre-${i}`, title: `Your top ${esc(row.genre)} picks`,
     more: `<a class="more" href="#search" data-home="genre" data-genre="${esc(row.genre)}" aria-label="See all ${esc(row.genre)} movies in Search">See all</a>`,
@@ -187,7 +181,7 @@ function welcome() {
   return `<section class="sec welcome">
     ${markeySays("Hi, I'm <b>Markey</b>! I help you keep track of movies and find new ones. Here's how it works:", "happy", 72)}
     <ol class="steps">
-      <li><b>Watched</b><span>Rate it from ½ to 5 stars and write what you thought.</span></li>
+      <li><b>I've seen it</b><span>Rate it from ½ to 5 stars and write what you thought.</span></li>
       <li><b>Mark it</b><span>Save a movie to watch later. Your Marked list is your watchlist.</span></li>
       <li><b>Friends</b><span>See each other's taste. Reviews only unlock once you've seen the movie too, so no spoilers.</span></li>
     </ol>

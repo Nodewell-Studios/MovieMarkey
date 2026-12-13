@@ -6,7 +6,7 @@
 // redrawing underneath (which saving the badge does) can't wipe it away.
 //
 // If you do this: give .sp a z-index of 50 or more
-// Then this happens: it covers an open movie, which sits at 50 (theme-picker / bracket rule).
+// Then this happens: it covers an open movie, which sits at 50 (theme-picker rule).
 import { esc } from "./dom.js";
 import { popcorn } from "./confetti.js";
 import { play } from "./sound.js";

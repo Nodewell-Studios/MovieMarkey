@@ -211,7 +211,7 @@ export function bindSwipe({ store, ui, render, toast, getCtx }) {
         ok = store.patchMe({ hidden });
       } else ok = store.setStatus(entry.id, null);
     } finally { writing = false; }
-    if (ok === false) { st.history.push(entry); toast("That couldn't be undone. Try again in a second."); return; }
+    if (ok === false) { st.history.push(entry); toast("That couldn't be undone. Try again."); return; }
     putBack(entry);
     play("whoosh");
     draw({ force: true, focus: '[data-sw="undo"]' });
@@ -371,8 +371,8 @@ export function bindSwipe({ store, ui, render, toast, getCtx }) {
     const key = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
     const st = s();
     if (!st) {
-      // "S" opens swipe mode from any tab (not the tier list, where S sends a movie to row S).
-      if (key === "s" && ui.tab !== "tiers" && !ev.repeat && !isTyping(ev.target) && !ui.signIn && !overMe()) { ev.preventDefault(); location.hash = HASH; }
+      // "S" opens swipe mode from any tab.
+      if (key === "s" && !ev.repeat && !isTyping(ev.target) && !ui.signIn && !overMe()) { ev.preventDefault(); location.hash = HASH; }
       return;
     }
     if (overMe()) return;

@@ -15,6 +15,8 @@
 //   - the TMDB credit (.credit): TMDB's rules say it must be shown
 //   - anything in a movie's header (.sh-head): "Directed by" is a fact, not a helper line
 //   - lines with no heading above them (empty-state text, card text)
+//   - anything inside an empty state or a "this page can't show" page (.mm-empty, .oops):
+//     that line is the whole point of the spot, so it must be seen
 //
 // If you do this: build the ⓘ after the HTML is on the page, instead of in withInfo()
 // Then this happens: every redraw (a rating, a new friend) rebuilds the tab and the bubble
@@ -38,7 +40,7 @@ export function withInfo(html, key = "v") {
   let n = 0;
   const btnOf = new Map(); // heading -> its ⓘ, so two lines under one heading share one ⓘ
   for (const el of t.content.querySelectorAll(NOTE)) {
-    if (el.id || el.closest(".credit, .info-say, .sh-head") || DATA_P.test(el.className)) continue; // .sh-head: a movie's own facts ("Directed by")
+    if (el.id || el.closest(".credit, .info-say, .oops, .mm-empty, .sh-head") || DATA_P.test(el.className)) continue; // .sh-head: a movie's own facts ("Directed by")
     if (el.querySelector("a, button, input, select, textarea, label")) continue;
     if (!words(el)) continue;
     // Find the heading this line belongs to: the <b> of a settings row, or a heading above.
@@ -71,17 +73,6 @@ export function withInfo(html, key = "v") {
     if (el.matches("p") && host.nextElementSibling !== el && host.parentElement === el.parentElement) host.after(el); // the bubble opens right under its heading
     h.insertAdjacentHTML("beforeend", `<button type="button" class="info-i" data-info="${id}" aria-controls="${id}" aria-expanded="${isOpen}" aria-label="More about ${words(h).replace(/"/g, "")}">${ICONS.info}</button>`);
     btnOf.set(h, h.lastElementChild);
-  }
-  // A poster's "why" caption on Home ("Because you loved Heat", cut off at "Because you lo…"
-  // on a phone): the ⓘ takes its place, and the words pop up over the poster.
-  for (const w of t.content.querySelectorAll("p.cap > span.why:only-child")) {
-    if (!words(w)) continue;
-    const id = `info-${key}${++n}`;
-    const isOpen = open.has(words(w));
-    w.id = id;
-    w.className = `why info-say cap-say${isOpen ? "" : " info-shut"}`;
-    w.parentElement.classList.add("cap-why", "info-host");
-    w.insertAdjacentHTML("beforebegin", `<button type="button" class="info-i" data-info="${id}" aria-controls="${id}" aria-expanded="${isOpen}" aria-label="Why this pick?">${ICONS.info}<span class="cap-why-t">Why?</span></button>`);
   }
   return t.innerHTML;
 }

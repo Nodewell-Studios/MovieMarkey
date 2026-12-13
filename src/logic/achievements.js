@@ -23,7 +23,6 @@ export const GROUPS = [
   ["explorer", "Explorer", "🧭"],
   ["habits", "Habits", "🍿"],
   ["social", "Friends and profile", "🤝"],
-  ["challenges", "Challenges", "🏆"],
   ["series", "Series finished", "🏆"],
   ["original", "Certified Original", "🎟️"],
 ];
@@ -135,11 +134,6 @@ ladder("social", "bio", (s) => s.bio, "", [[1, "About Me"]], () => "Write someth
 ladder("social", "favs", (s) => s.favs, "favourites", [[4, "Favourite Four"]], () => "Pick your four favourite movies");
 ladder("social", "showcase", (s) => s.showcase, "equipped", [[1, "Show Off"]], () => "Equip a badge on your Taste page");
 
-// ---- Challenges (NOD-442): earned by finishing challenges (logic/challenges.js) ----
-ladder("challenges", "challenges-done", (s) => s.challengesDone, "challenges", [[1, "Goal Getter"], [3, "Overachiever"], [5, "Challenge Hunter"], [10, "Relentless"]],
-  (n) => `Finish ${n === 1 ? "a challenge" : `${n} challenges`}`);
-ladder("challenges", "challenges-won", (s) => s.challengesWon, "wins", [[1, "Front Runner"], [3, "Champion"], [5, "Undisputed"]],
-  (n) => `Be first to finish ${n === 1 ? "a challenge" : `${n} challenges`} against friends`);
 // ---- Series finished: one goofy badge per series (logic/series-badges.js) ----
 defs.push(...seriesAchievements());
 
@@ -160,8 +154,7 @@ const dayKey = (at) => {
 };
 
 // me: your validated record. reviews: number written. friends: [{ id, entries, match }].
-// challenges: { done, won } from logic/challenges.js challengeStats (0 where there are none).
-export function achievementStats(me, moviesById, { reviews = 0, friends = [], challenges = {}, originalNo = null, now = Date.now() } = {}) {
+export function achievementStats(me, moviesById, { reviews = 0, friends = [], originalNo = null, now = Date.now() } = {}) {
   const entries = Object.entries(me?.entries || {});
   const watched = entries.filter(([, e]) => e?.s === "watched").map(([id, e]) => ({ id, e, m: moviesById.get(id) }));
   const known = watched.filter((x) => x.m);
@@ -222,8 +215,6 @@ export function achievementStats(me, moviesById, { reviews = 0, friends = [], ch
     bio: profile.bio ? 1 : 0,
     favs: (profile.favs || []).length,
     showcase: (profile.showcase || []).length,
-    challengesDone: challenges.done || 0,
-    challengesWon: challenges.won || 0,
     series: seriesCounts(me?.entries || {}),
     originalNo: Number(originalNo) || 0,
   };

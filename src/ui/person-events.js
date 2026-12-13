@@ -44,7 +44,7 @@ export function bindPerson({ store, ui, render, toast, getCtx }) {
       if (ids.length > 1 && !ui.person.markAsk) { set({ markAsk: true }); return; }
       const done = ids.filter((id) => store.setStatus(id, "want")).length;
       set({});
-      toast(done ? `Marked ${done} ${done === 1 ? "movie" : "movies"} from ${page.name}` : "Couldn't Mark them. Try again in a moment.");
+      toast(done ? `Marked ${done} ${done === 1 ? "movie" : "movies"} from ${page.name}` : "Couldn't Mark them. Try again.");
       return;
     }
 

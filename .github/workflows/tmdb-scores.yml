@@ -1,0 +1,56 @@
+# Fetches TMDB's score for every built-in movie (NOD-414) and saves it to src/data/scores.js
+# on the branch "tmdb-scores-data". Claude then copies that file into a pull request.
+# Free on GitHub Actions. Takes about 15 minutes for the whole catalog.
+#
+# It needs one repository secret, TMDB_TOKEN: TMDB's "API Read Access Token"
+# (themoviedb.org -> Settings -> API). Without it, it does nothing. The key never goes in the repo.
+#
+# Runs when this file or the script changes, or by hand: Actions tab -> "TMDB scores" ->
+# Run workflow. Tick "all" to refresh every movie, not just ones without a score yet.
+name: TMDB scores
+
+on:
+  workflow_dispatch:
+    inputs:
+      all:
+        description: "Refresh every movie (not just ones with no score yet)"
+        type: boolean
+        default: false
+  push:
+    branches-ignore: [tmdb-scores-data]
+    paths:
+      - .github/workflows/tmdb-scores.yml
+      - scripts/tmdb-scores.mjs
+
+permissions:
+  contents: write # only to push the "tmdb-scores-data" branch
+
+concurrency:
+  group: tmdb-scores
+  cancel-in-progress: true
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Fetch the scores
+        env:
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+        run: node scripts/tmdb-scores.mjs ${{ inputs.all && '--all' || '' }}
+      - name: Save them to the tmdb-scores-data branch
+        run: |
+          if git diff --quiet -- src/data/scores.js; then
+            echo "No new scores."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B tmdb-scores-data
+          git add src/data/scores.js
+          git commit -m "TMDB scores for the catalog (from ${GITHUB_SHA::7})"
+          git push --force origin tmdb-scores-data

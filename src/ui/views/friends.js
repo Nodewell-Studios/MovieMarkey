@@ -4,11 +4,11 @@
 //   requests      Accept (or Accept all), straight away, or Block
 //   find box      near the top, like a social app's "Add friends" search (NOD-465)
 //   friends row   everyone's picture in a row you can swipe; tap one to open their profile
-//   movie nights, challenges, Pick for the group
+//   movie nights
 //   Lately        friends' activity
 //   your friends  cards with taste match
 //   add friends   the first few people, "Show all"
-import { esc, avatar, starText, timeAgo, ICONS, whoTap } from "../dom.js";
+import { esc, avatar, starText, timeAgo, ICONS, whoTap, emptyState } from "../dom.js";
 import { activityFeed, matchWord, watchTogether } from "../../logic/friends.js";
 import { friendView } from "../../logic/privacy.js";
 import { sortFriends, bestMatch, lastActive, feedOfKind, FEED_KINDS, snippet } from "../../logic/friend-lists.js";
@@ -16,9 +16,7 @@ import { invitedBy } from "../../v2/friend-link.js";
 import { qrSvg } from "../../logic/qr.js";
 import { friendProfile, blockConfirm } from "./friend-profile.js";
 import { nightsSection } from "../nights.js";
-import { groupSection } from "../group-pick.js";
 import { reactBar } from "../reactions.js";
-import { challengesStrip } from "./challenges.js";
 
 const FEED_FIRST = 6;   // lines of Lately before "Show more"
 const FIRST_PEOPLE = 6; // people listed under Add friends before "Show all"
@@ -29,12 +27,12 @@ export function friendsView(ctx) {
   if (open) return friendProfile(ctx, open);
   if (ctx.state.mode === "local") {
     return `<section class="sec"><div class="sec-h"><h2>Friends</h2></div>
-      <p class="empty">Friends work on the published page when you're signed in. Right now your movies are saved on this device only.</p></section>`;
+      ${emptyState({ title: "Friends need the real site", text: "Friends work on the published page when you're signed in. Right now your movies are saved on this device only.", mood: "think" })}</section>`;
   }
   const { rel } = ctx;
   const web = ctx.state.platform === "web";
   const waiting = rel.outgoing.filter(notOnCard(ctx));
-  const nights = nightsSection(ctx), challenges = challengesStrip(ctx), group = groupSection(ctx);
+  const nights = nightsSection(ctx);
   return `<section class="sec">
     <div class="sec-h"><h2>Friends</h2></div>
     ${meCard(ctx, web)}
@@ -45,10 +43,7 @@ export function friendsView(ctx) {
     ${findBox(ctx)}
     ${foundByName(ctx)}
     ${friendsRow(ctx, web)}
-    ${jumpStrip(ctx, [nights, challenges, group])}
     ${nights}
-    ${challenges}
-    ${group}
     ${activity(ctx)}
     ${yourFriends(ctx)}
     ${waiting.length ? `<h3 class="h3">Waiting for them to accept</h3><ul class="people">${waiting.map((id) => personRow(ctx, id, `
@@ -82,7 +77,7 @@ function meCard(ctx, web) {
 // they've been active in the last 3 days. One tap opens their profile.
 function friendsRow(ctx, web) {
   if (!ctx.friends.length) {
-    return web ? `<p class="fr-none">No friends yet. Share your friend link, or show your QR code to someone next to you.</p>` : "";
+    return web ? emptyState({ cls: "fr-none", small: true, mood: "happy", title: "No friends yet", text: "Share your friend link, or show your QR code to someone next to you." }) : "";
   }
   const now = Date.now();
   const list = sortFriends(ctx.friends, "active", ctx.nameOf);
@@ -92,16 +87,6 @@ function friendsRow(ctx, web) {
     return `<li><button class="fr-face${fresh ? " fr-fresh" : ""}" data-friend="${esc(f.id)}" aria-label="Open ${esc(p.name)}'s profile">
       ${avatar(p, true)}<span>${esc(p.name.split(" ")[0])}</span></button></li>`;
   }).join("")}</ul>`;
-}
-
-// A strip of shortcuts under your friends: Movie nights, Challenges and Pick for the group are
-// further down the page, so each gets a chip that glides to it (NOD-464). A chip only shows
-// when its section is on the page, found by the id inside the section's own HTML.
-function jumpStrip(ctx, [nights, challenges, group]) {
-  const chips = [["#nights", "Movie nights", nights, 'id="nights"'], ["#challenges", "Challenges", challenges, 'id="challenges"'], ["#group-pick", "Pick for the group", group, 'id="group-pick"']]
-    .filter(([, , html, mark]) => html.includes(mark));
-  if (chips.length < 2) return "";
-  return `<nav class="fr-jump" aria-label="Jump to">${chips.map(([to, name]) => `<button type="button" class="chip" data-home="scroll" data-to="${to}">${name}</button>`).join("")}</nav>`;
 }
 
 // One box for both: your friends and people you could add. On the website it also looks
@@ -198,7 +183,7 @@ const noOne = (q, ctx) => {
   const f = ctx?.ui.peopleFound;
   if (ctx && canFind(ctx) && q.length >= 3 && (!f || f.q !== q.trim() || foundByName(ctx))) return "";
   const why = ctx && canFind(ctx) ? " Only people who turned on “Let people find me by name” show up." : "";
-  return `<p class="empty">No one called “${esc(q)}” here yet.${why} Send them your friend link instead.</p>`;
+  return emptyState({ cls: "fr-noone", small: true, mood: "think", title: `No one called “${esc(q)}” here yet.`, text: `${why} Send them your friend link instead.`.trim() });
 };
 
 // Only the Claude version (v1) needs this: the website's friend link sits in your card at the top.
@@ -289,7 +274,7 @@ function activity(ctx) {
   const people = ctx.friends.map((f) => ({ id: f.id, entries: f.entries, reviews: ctx.state.people.get(f.id)?.reviews }));
   const everything = activityFeed(people, ctx.state.me.entries, { limit: 30 }).filter((e) => ctx.byId.has(e.movieId));
   // Friends, but nothing from them in the last 30 days: say so instead of leaving a gap.
-  if (!everything.length) return ctx.friends.length ? `<h3 class="h3">Lately</h3><p class="sub">Quiet lately. Nothing new from your friends in the last 30 days.</p>` : "";
+  if (!everything.length) return ctx.friends.length ? `<h3 class="h3">Lately</h3>${emptyState({ small: true, title: "Quiet lately", text: "Nothing new from your friends in the last 30 days. Send one of them a movie to get things going." })}` : "";
   const kind = FEED_KINDS.some(([k]) => k === ctx.ui.feedKind) ? ctx.ui.feedKind : "all";
   const all = feedOfKind(everything, kind);
   const feed = ctx.ui.feedAll ? all : all.slice(0, FEED_FIRST);
@@ -310,7 +295,7 @@ function activity(ctx) {
     return row && !row.locked && row.review ? snippet(row.review) : "";
   };
   const chips = everything.length >= FILTER_FROM ? `<div class="fchips fr-kinds" role="group" aria-label="Kind of news">${FEED_KINDS.map(([k, v]) => `<button class="chip${kind === k ? " on" : ""}" data-fr-feed="${k}" aria-pressed="${kind === k}">${v}</button>`).join("")}</div>` : "";
-  if (!feed.length) return `<h3 class="h3">Lately</h3>${chips}<p class="sub">Nothing of that kind in the last 30 days.</p>`;
+  if (!feed.length) return `<h3 class="h3">Lately</h3>${chips}${emptyState({ small: true, title: "Nothing of that kind in the last 30 days", actions: `<button class="btn sm" data-fr-feed="all">Show all news</button>` })}`;
   return `<h3 class="h3">Lately</h3>${chips}<ul class="feed">${feed.map((e) => {
     const m = ctx.byId.get(e.movieId);
     const mine = ctx.state.me.entries[e.movieId];
