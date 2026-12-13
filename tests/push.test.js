@@ -100,7 +100,10 @@ test("the pieces are wired: table, service worker, privacy pages, and nothing se
   assert.match(await read("site/privacy.html"), /Phone pop-ups \(only if you turn them on\)/);
   assert.match(await read("src/ui/privacy.js"), /Phone pop-ups, only on devices you turn them on for/);
   const fn = await read("supabase/functions/push/index.ts");
-  assert.match(fn, /Deno\.env\.get\("VAPID_KEYS"\)/, "the key pair comes from a Supabase secret");
+  assert.match(fn, /from\("push_keys"\)/, "the key pair is kept in the database, where only the server can read it");
+  const keysSql = await read("supabase/migrations/0020_push_keys.sql");
+  assert.match(keysSql, /revoke all on public\.push_keys from anon, authenticated/);
+  assert.equal(/grant [^;]*push_keys/i.test(keysSql), false, "the website gets no access to the key pair");
   assert.equal(/"d"\s*:\s*"/.test(fn + sql + sw), false, "no private key written in the code");
   assert.match(await read("scripts/sync-shared.mjs"), /src\/v2\/push-server\.js/);
   // Sign out: this device stops getting the pop-ups of whoever was signed in.

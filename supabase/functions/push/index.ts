@@ -1,10 +1,10 @@
 // v2 server function: phone pop-ups (web push, NOD-467).
 // Deploy with: npm run v2:shared && supabase functions deploy push
-// Secret (set with `supabase secrets set`, NEVER in the repo):
-//   VAPID_KEYS   the server's key pair as JSON, made once by
-//                `deno run https://jsr.io/@negrel/webpush/0.5.0/cmd/generate-vapid-keys.ts`
+// The server's key pair: the VAPID_KEYS secret if one is set, otherwise the one saved in
+// the push_keys table (0020), which this function makes itself the first time it runs.
+// Never in the repo.
 //
-// If you do this: make a new VAPID_KEYS after people have turned pop-ups on
+// If you do this: make a new key pair after people have turned pop-ups on
 // Then this happens: every device that turned them on stops getting them until it's
 // turned off and on again (the push services only accept the key it signed up with).
 //
@@ -25,13 +25,27 @@ const cors = {
 const reply = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
-// The key pair, read once per start-up. No secret set: pop-ups are off, the site hides the button.
+// The key pair, read once per start-up. No pair at all (no table yet): pop-ups are off,
+// and the site hides the button.
 let server: Promise<{ app: webpush.ApplicationServer; publicKey: string } | null> | null = null;
+async function savedKeys(): Promise<webpush.ExportedVapidKeys | null> {
+  const env = Deno.env.get("VAPID_KEYS");
+  if (env) return JSON.parse(env);
+  const admin = createClient(SUPABASE_URL, secretKey());
+  const found = await admin.from("push_keys").select("keys").eq("id", 1).maybeSingle();
+  if (found.error) return null; // no table yet
+  if (found.data?.keys) return found.data.keys as webpush.ExportedVapidKeys;
+  // First run: make a pair and save it. If two start-ups race, the first one saved wins.
+  const made = await webpush.exportVapidKeys(await webpush.generateVapidKeys({ extractable: true }));
+  await admin.from("push_keys").insert({ id: 1, keys: made });
+  const again = await admin.from("push_keys").select("keys").eq("id", 1).maybeSingle();
+  return (again.data?.keys as webpush.ExportedVapidKeys) ?? null;
+}
 function appServer() {
   server ??= (async () => {
-    const raw = Deno.env.get("VAPID_KEYS");
-    if (!raw) return null;
-    const keys = await webpush.importVapidKeys(JSON.parse(raw), { extractable: false });
+    const raw = await savedKeys().catch(() => null);
+    if (!raw) { server = null; return null; } // try again on the next ask
+    const keys = await webpush.importVapidKeys(raw, { extractable: false });
     const app = await webpush.ApplicationServer.new({ contactInformation: `${SITE}/privacy.html`, vapidKeys: keys });
     return { app, publicKey: await webpush.exportApplicationServerKey(keys) };
   })();
