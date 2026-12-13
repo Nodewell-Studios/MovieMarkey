@@ -38,6 +38,6 @@ body.fb-on{overflow:hidden}
 .calm .fb-card,.calm .fb-bg{animation:none}
 @media (min-width:760px){
   .fb{align-items:center}
-  .fb-card{width:min(520px,calc(100vw - 48px));padding:28px 30px 26px;border:1px solid var(--line);border-radius:20px;box-shadow:0 30px 90px #000c;animation-name:fb-pop}
+  .fb-card{width:min(520px,calc(var(--vw100,100vw) - 48px));padding:28px 30px 26px;border:1px solid var(--line);border-radius:20px;box-shadow:0 30px 90px #000c;animation-name:fb-pop}
   @keyframes fb-pop{from{opacity:0;transform:translateY(14px) scale(.97)}}
 }

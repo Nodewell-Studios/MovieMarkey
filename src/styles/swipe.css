@@ -10,7 +10,7 @@ body.swiping{position:fixed;left:0;right:0;width:100%;overflow:hidden;overscroll
 /* Pop-up messages move to the top, clear of the five buttons. */
 body.swiping #toast{bottom:auto;top:calc(72px + env(safe-area-inset-top,0px))}
 html:has(body.swiping){overscroll-behavior:none}
-.swipe{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);overflow:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);--card-h:min(calc(100svh - 268px),720px);--card-w:min(calc(var(--card-h) * 2 / 3),calc(100vw - 40px))}
+.swipe{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);overflow:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);--card-h:min(calc(100svh - 268px),720px);--card-w:min(calc(var(--card-h) * 2 / 3),calc(var(--vw100,100vw) - 40px))}
 .swipe[hidden]{display:none}
 .swipe:focus{outline:none}
 .swipe.in{animation:sw-in .22s ease-out}
