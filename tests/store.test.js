@@ -160,3 +160,54 @@ test("watching or rating a marked movie remembers it came from your list", async
   await wait(700);
   assert.equal(a.saved.at(-1).doc.entries["heat-1995"].l, true);
 });
+
+// ---- NOD-472: the logic audit ---------------------------------------------------------
+test("someone who vanishes from the people list is emptied out, not left as a ghost request", async () => {
+  const { relationships } = await import("../src/logic/friends.js");
+  const { a, store } = await started();
+  const sam = { joinedAt: 1, friends: ["u_me"], entries: { "heat-1995": { s: "watched", r: 5, at: 1 } } };
+  a.push([{ id: "u_me", data: { joinedAt: 1, friends: ["u_sam"] } }, { id: "u_sam", data: sam }]);
+  assert.deepEqual(relationships("u_me", store.state.me, store.state.people).friends, ["u_sam"]);
+  // Sam removed you (or blocked you, or deleted their account): the next read has no Sam.
+  a.push([{ id: "u_me", data: { joinedAt: 1, friends: [] } }]);
+  const rel = relationships("u_me", store.state.me, store.state.people);
+  assert.deepEqual([rel.friends, rel.incoming, rel.outgoing, rel.others], [[], [], [], []]);
+  assert.deepEqual(Object.keys(store.state.people.get("u_sam").doc.entries), [], "their movies are gone from the page too");
+  // Sam comes back: shown again.
+  a.push([{ id: "u_me", data: { joinedAt: 1, friends: ["u_sam"] } }, { id: "u_sam", data: sam }]);
+  assert.deepEqual(relationships("u_me", store.state.me, store.state.people).friends, ["u_sam"]);
+});
+
+test("an unconfirmed (cached, maybe partial) read never empties anyone out", async () => {
+  const { a, store } = await started();
+  a.push([{ id: "u_me", data: { joinedAt: 1, friends: ["u_sam"] } }, { id: "u_sam", data: { joinedAt: 1, friends: ["u_me"] } }]);
+  a.push([{ id: "u_me", data: { joinedAt: 1, friends: ["u_sam"] } }], false);
+  assert.equal(store.state.people.get("u_sam").doc.joinedAt, 1);
+});
+
+test("your own reviews are read even when the page is full of other people", async () => {
+  const a = fakeAdapter();
+  const asked = [];
+  a.watchReviews = (id) => asked.push(id);
+  const store = createStore(async () => a);
+  await store.start();
+  const crowd = Array.from({ length: 40 }, (_, i) => ({ id: `u_p${i}`, data: { joinedAt: 1 } }));
+  a.push([...crowd, { id: "u_me", data: { joinedAt: 1 } }]);
+  assert.equal(asked[0], "u_me");
+  assert.equal(asked.length, 30, "still at most 30 people watched");
+});
+
+test("marking a movie that's already Marked (or Watched) keeps its date, stars and all", async () => {
+  const { a, store } = await started();
+  a.push([{ id: "u_me", data: { joinedAt: 1, entries: { "up-2009": { s: "want", r: null, at: 5 }, "heat-1995": { s: "watched", r: 4, at: 7 } } } }]);
+  const before = store.state.me;
+  assert.equal(store.setStatus("up-2009", "want"), true);
+  assert.equal(store.setStatus("heat-1995", "watched"), true);
+  assert.equal(store.state.me, before, "nothing changed, so nothing is saved");
+  await wait(700);
+  assert.equal(a.saved.length, 0);
+  // A real change still works.
+  store.setStatus("up-2009", "watched");
+  assert.equal(store.state.me.entries["up-2009"].s, "watched");
+  assert.ok(store.state.me.entries["up-2009"].at > 5);
+});

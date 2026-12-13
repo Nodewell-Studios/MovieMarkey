@@ -10,7 +10,7 @@ import { validatePerson, validateMovie, validateReview, validateRec, validateRep
 import { checkNight } from "../logic/nights.js";
 import { validateList, checkName, cleanName, listsOf, MAX_LISTS, MAX_MOVIES } from "../logic/lists.js";
 import { checkChallenge, validateChallenge, NAME_MAX } from "../logic/challenges.js";
-import { mergePending } from "./offline.js";
+import { mergePending, diaryAfterPending } from "./offline.js";
 import { validateReaction, kindOf, tapResult, myReaction } from "../logic/reactions.js";
 import { validFeedback, validContact } from "../logic/feedback.js";
 import { validProfileLook } from "../logic/profile-look.js";
@@ -205,6 +205,12 @@ export function createStore(chooseAdapter) {
 
   function onPeople(rows, { confirmed }) {
     let iExist = false;
+    // Your own reviews are read first, before anyone else's.
+    //
+    // If you do this: read them last (they used to be, after the loop below)
+    // Then this happens: with more than MAX_PEOPLE people on the page every slot is taken
+    // before your turn, and your own reviews never load.
+    if (state.meId) watchPerson(state.meId);
     for (const { id, data } of rows) {
       if (!isSafeId(id)) continue;
       if (id === state.meId) {
@@ -215,13 +221,24 @@ export function createStore(chooseAdapter) {
       }
       watchPerson(id);
     }
+    // Every confirmed read is the whole list. Someone who isn't in it any more (they
+    // removed or blocked you, or deleted their account) is emptied out here.
+    //
+    // If you do this: only ever add and update people, never take one away
+    // Then this happens: their old record stays until you reload, still saying "I added
+    // you", so someone who just removed you shows up as a brand-new friend request.
+    if (confirmed) {
+      const here = new Set(rows.map((r) => r.id));
+      for (const [id, p] of state.people) if (!here.has(id) && p.doc.joinedAt) p.doc = emptyMe();
+    }
     if (state.mode === "loading") {
       state.mode = adapter.kind;
-      watchPerson(state.meId);
       // Marks made while offline go on top of the record that just loaded, then save.
       const pending = adapter.pendingFor?.(state.meId) || {};
       if (iExist && Object.keys(pending).length) {
-        state.me = { ...state.me, entries: mergePending(state.me.entries, pending) };
+        // The diary follows along: offline only keeps marks, so a rating changed offline on
+        // a rewatched movie would otherwise disagree with the diary's newest watch.
+        state.me = { ...state.me, entries: mergePending(state.me.entries, pending), diary: diaryAfterPending(state.me.diary, state.me.entries, pending) };
         scheduleSave();
       }
       if (!iExist && state.canWrite && adapter.kind === "shared") {
@@ -352,6 +369,12 @@ export function createStore(chooseAdapter) {
       if (!isSafeId(movieId) || (s && s !== "watched" && s !== "want")) return false;
       const entries = { ...state.me.entries };
       const old = entries[movieId];
+      // Already on that list: nothing changes, and it keeps the day it went on.
+      //
+      // If you do this: save it again with today's date
+      // Then this happens: pressing "Mark it" on a movie a friend sent, when you'd Marked it
+      // weeks ago, tells your friends you Marked it just now and restarts "Did you watch it?".
+      if (s && old?.s === s) return canChange();
       if (!s) delete entries[movieId];
       else entries[movieId] = { s, r: s === "watched" ? old?.r ?? null : null, at: Date.now() };
       if (s === "watched" && (old?.s === "want" || old?.l)) entries[movieId].l = true;
