@@ -17,6 +17,7 @@
 //   POST { "deleteAccount": true } -> deletes the signed-in person's account. Every table
 //        points at the account with "on delete cascade", so all their data goes with it.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { tmdb } from "../_lib/tmdb.ts";
 import { SUPABASE_URL, publishableKey, secretKey } from "../_lib/keys.ts";
 import { SITE, withSite } from "../_lib/site.ts";
 import { fromTmdbMovie, fromTmdbSearch, cleanPosterAsks, posterMatch, posterJobs, fromTmdbWatch } from "../_shared/src/v2/tmdb.js";
@@ -58,15 +59,6 @@ async function dtdd(path: string) {
   });
   if (res.status === 429) throw new Error(BUSY);
   if (!res.ok) throw new Error(`DTDD ${res.status}`);
-  return res.json();
-}
-
-async function tmdb(path: string, params: Record<string, string>) {
-  // Fixed host and paths only: the page never chooses the URL (no SSRF).
-  const url = new URL(`https://api.themoviedb.org/3${path}`);
-  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-  const res = await fetch(url, { headers: { Authorization: `Bearer ${Deno.env.get("TMDB_TOKEN")}` }, redirect: "error" });
-  if (!res.ok) throw new Error(`TMDB ${res.status}`);
   return res.json();
 }
 

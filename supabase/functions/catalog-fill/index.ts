@@ -9,20 +9,13 @@
 // again just finds nothing to do.
 // Secrets: TMDB_TOKEN.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { tmdb } from "../_lib/tmdb.ts";
 import { SUPABASE_URL, secretKey } from "../_lib/keys.ts";
 import { CATALOG } from "./catalog.js";
 import { candidates, fillFromTmdb } from "../_shared/src/v2/tmdb.js";
 
 const PER_CALL = 30; // movies per call: keeps each call well inside the time limit
 const AT_ONCE = 5;   // TMDB requests in flight at a time
-
-async function tmdb(path: string, params: Record<string, string>) {
-  const url = new URL(`https://api.themoviedb.org/3${path}`);
-  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-  const res = await fetch(url, { headers: { Authorization: `Bearer ${Deno.env.get("TMDB_TOKEN")}` }, redirect: "error" });
-  if (!res.ok) throw new Error(`TMDB ${res.status}`);
-  return res.json();
-}
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
