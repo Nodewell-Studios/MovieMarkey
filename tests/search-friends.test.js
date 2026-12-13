@@ -44,11 +44,11 @@ test("Search: an empty box shows Home-style rows, not every movie", async () => 
   const { window, doc, errors } = await page();
   window.location.hash = "#search";
   // Wait for Search to draw instead of guessing a time (slow test machines need longer).
-  for (let t = 0; t < 60 && !doc.querySelector("#view .grail [data-fgenre]"); t++) await wait(50);
+  for (let t = 0; t < 60 && !doc.querySelector('#view [data-action="filters-toggle"]'); t++) await wait(50);
   const posters = doc.querySelectorAll("#view .poster").length;
   assert.ok(posters > 20 && posters < 500, `an empty Search should draw a few rows, not the whole catalog (drew ${posters})`);
   assert.ok(doc.querySelector("#view .shelf .rail .row"), "browse rows use Home's shelves");
-  assert.ok(doc.querySelector("#view .grail [data-fgenre]"), "a sideways row of genres to tap");
+  assert.ok(doc.querySelector("#view [data-action=\"filters-toggle\"]"), "Filters button is there (genres live inside it)");
 
   // "More genres" adds rows.
   const rowsBefore = doc.querySelectorAll("#view .shelf").length;
@@ -57,10 +57,12 @@ test("Search: an empty box shows Home-style rows, not every movie", async () => 
   assert.ok(doc.querySelectorAll("#view .shelf").length > rowsBefore, "More genres shows more rows");
 
   // A genre chip switches to results for that genre.
-  doc.querySelector("#view .grail [data-fgenre]").click();
+  doc.querySelector('#view [data-action="filters-toggle"]').click();
+  await wait(60);
+  doc.querySelector("#view .fpanel [data-fgenre]").click();
   await wait(60);
   assert.ok(doc.querySelector("#view .grid.cards .card"), "tapping a genre shows result cards");
-  doc.querySelector('[data-action="genres-clear"]').click();
+  doc.querySelector("#view .fpanel [data-fgenre].on").click(); // tap it again to turn it off
   await wait(60);
   assert.ok(doc.querySelector("#view .shelf"), "All goes back to browsing");
   assert.deepEqual(errors, []);

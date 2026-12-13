@@ -576,13 +576,13 @@ li.mm-empty{list-style:none}
 .sbar{padding-top:18px}
 .sbar-top{display:flex;gap:10px;align-items:center;max-width:980px}
 .sbar-top .search{flex:1}
-.sbar-top .btn{min-height:56px;border-radius:999px;padding-inline:22px;flex:none}
-.sbar .search input{border-radius:999px;min-height:56px;background-color:var(--surface)}
+.sbar-top .btn{min-height:48px;border-radius:999px;padding-inline:22px;flex:none}
+.sbar .search input{border-radius:999px;min-height:48px;background-color:var(--surface);border-color:transparent}
 /* Genres to tap, in one sideways row that runs off the screen edge like Home's rows */
 .grail{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:14px calc(-1 * var(--g)) 0;padding:2px var(--g) 4px;scroll-padding-inline:var(--g)}
 .grail::-webkit-scrollbar{display:none}
 .grail .chip{flex:none}
-.sbar + .fpanel{max-width:1240px}
+
 /* Search box: our own clear button (the browser's is hidden so there's never two) */
 .sbar .search{position:relative}
 .sbar .search input{padding-right:52px}
@@ -640,7 +640,7 @@ li.mm-empty{list-style:none}
 .ftools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
 .ftools select{width:auto;min-height:40px;padding:6px 10px}
 .fcount{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:11px;background:var(--gold);color:#1b0b10;font-size:13px;padding:0 6px}
-.fpanel{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:4px 16px 16px}
+.fpanel{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:2px 14px 12px;max-width:640px}
 .fhead2{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .fchips{display:flex;flex-wrap:wrap;gap:8px}
 .fchips.active{margin-top:12px}
@@ -983,3 +983,15 @@ button.bdg-pick:hover .bdg-medal,button.bdg-pick:focus-visible .bdg-medal{transf
   .night-t{font-size:22px}
   .night .btns .btn{flex:1 1 auto}
 }
+
+/* Filters panel, made compact: small headings, one scrolling row for Decade and Quick picks, Status beside the Show button */
+.fpanel h3{font-size:14px;margin:12px 0 6px}
+.fpanel .chip{padding:5px 12px;min-height:34px;font-size:14px}
+.fchips.frow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.fchips.frow::-webkit-scrollbar{display:none}
+.fchips.frow .chip{flex:none}
+.fpanel .padd input{max-width:none;min-height:40px;padding:6px 12px}
+.ffoot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.ffoot .btns{margin:0;display:flex;gap:8px}
+/* Sign-in slogan: a quiet tagline under the logo */
+.si-slogan{margin:-2px 0 4px;font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}

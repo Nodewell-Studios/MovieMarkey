@@ -62,6 +62,7 @@ export function signInView(ui) {
     <div class="signin-card">
       ${markey("happy", 72)}
       <h1>MovieMarkey</h1>
+      <p class="si-slogan">True enthusiasts mark shit down.</p>
       <p class="sub">Track what you've watched, mark what you want to see, and swap picks with friends.</p>
       ${showcase()}
       <div class="si-act">${signInAction(ui)}</div>
