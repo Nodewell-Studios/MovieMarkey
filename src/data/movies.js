@@ -6,6 +6,8 @@ import { makeMovieId } from "../logic/catalog.js";
 import { CAST } from "./cast.js";
 import { RATINGS } from "./ratings.js";
 import { WAVES } from "./waves/index.js";
+import { SCORES } from "./scores.js";
+import { unpackScore } from "../logic/quality.js";
 
 const ROWS = [
   ["The Godfather", 1972, "Crime|Drama", "Francis Ford Coppola", 175],
@@ -173,7 +175,9 @@ const STARTER = ROWS.map(([title, year, genres, director, runtime]) => {
 });
 
 // The starter list plus every wave (src/data/waves/), checked by tests/waves.test.js.
-export const CATALOG = [...STARTER, ...WAVES.flatMap((w) => w.movies.map((m) => ({ ...m, source: "catalog" })))];
+// Each movie also gets TMDB's score (tmdbScore, tmdbVotes) when src/data/scores.js has one.
+export const CATALOG = [...STARTER, ...WAVES.flatMap((w) => w.movies.map((m) => ({ ...m, source: "catalog" })))]
+  .map((m) => (SCORES[m.id] ? { ...m, ...unpackScore(SCORES[m.id]) } : m));
 
 // Shown on the quick-start screen for brand new people: famous movies picked to SPLIT
 // tastes, about 3 for each kind (horror, Pixar, arthouse, action, sci-fi, comedy, romance,
