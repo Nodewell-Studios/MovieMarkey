@@ -155,7 +155,7 @@ function buildPeople(dir) {
 
 // Stand-in "TMDB scores" until the real ones land (NOD-414): every movie's average from the
 // ratings people still show (never the hidden ones), on TMDB's 0-10 scale. MovieLens has far
-// fewer voters than TMDB, so each counts as 60 votes. Only used with --stand-in-scores.
+// fewer voters than TMDB, so each counts as 60 votes. A movie that has a real TMDB score keeps it.
 function withStandInScores(people) {
   const sum = new Map();
   for (const p of people) for (const [id, e] of Object.entries(p.entries)) {
@@ -164,7 +164,7 @@ function withStandInScores(people) {
   }
   return CATALOG.map((m) => {
     const s = sum.get(m.id);
-    return s ? { ...m, tmdbScore: (2 * s.t) / s.n, tmdbVotes: 60 * s.n } : m;
+    return s && m.tmdbScore == null ? { ...m, tmdbScore: (2 * s.t) / s.n, tmdbVotes: 60 * s.n } : m;
   });
 }
 
@@ -214,16 +214,22 @@ function report(label, s) {
 // ---------- 5. Tune ----------
 // Plain "try a few values for one number at a time, keep what scores better" (coordinate
 // search). It only changes the WEIGHTS numbers; the math stays the same plain math.
+//
+// wellKnown is left alone on purpose: the first run showed that cutting it only helps once
+// every movie has a TMDB score, and the scores aren't live yet. Re-run with --fame to try it.
+// Each try is graded with AND without the stand-in scores, so the numbers we pick work today
+// and keep working when the real scores arrive.
 const KNOBS = [
-  ["genre"], ["genreMix"], ["director"], ["actor"], ["decade"], ["ageRating"], ["wellKnown"], ["quality"],
+  ["genre"], ["genreMix"], ["director"], ["actor"], ["decade"], ["ageRating"], ...(flag("--fame") ? [["wellKnown"]] : []), ["quality"],
   ["neutralFor"], ["proof", "genre"], ["proof", "genreMix"], ["proof", "director"], ["proof", "actor"],
   ["proof", "decade"], ["proof", "ageRating"],
 ];
 const getW = (path) => path.reduce((o, k) => o?.[k], WEIGHTS);
 const setW = (path, v) => { const last = path.at(-1); path.slice(0, -1).reduce((o, k) => o[k], WEIGHTS)[last] = v; };
 
-function tune(study, movies, rounds = 2) {
-  let best = score(study, movies).order;
+function tune(study, lists, rounds = 2) {
+  const grade = () => lists.reduce((sum, movies) => sum + score(study, movies).order, 0) / lists.length;
+  let best = grade();
   for (let round = 1; round <= rounds; round++) {
     for (const path of KNOBS) {
       const start = getW(path);
@@ -235,7 +241,7 @@ function tune(study, movies, rounds = 2) {
       for (const v of tries) {
         if (v === start) continue;
         setW(path, v);
-        const s = score(study, movies).order;
+        const s = grade();
         if (s > best + 0.0005) { best = s; keep = v; }
       }
       setW(path, keep);
@@ -257,8 +263,8 @@ report("Today's numbers", score(exam, CATALOG, { picks: true }));
 report("Today's numbers + stand-in scores", score(exam, scored, { picks: true }));
 
 if (flag("--tune")) {
-  console.log("\nTuning on study people (with stand-in scores) ...");
-  tune(study, scored);
+  console.log("\nTuning on study people (graded with and without stand-in scores) ...");
+  tune(study, [CATALOG, scored]);
   console.log("\nExam people, tuned numbers:");
   report("Tuned numbers", score(exam, CATALOG, { picks: true }));
   report("Tuned numbers + stand-in scores", score(exam, scored, { picks: true }));
