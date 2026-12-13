@@ -26,19 +26,19 @@ export const WEIGHTS = {
   starterLove: 1.0,     // a genre you said you love counts like one movie rated 1 star above your average
   starterSkip: -1.5,    // a genre you said you skip counts like one movie rated 1.5 stars below
   starterEra: 0.8,      // same idea for "newer movies" or "classics"
-  genre: 0.6,
+  genre: 0.85,
   genreMix: 0.25,       // the exact mix counts too: "Animation + Family + Comedy" beats plain "Comedy" for a Pixar fan
   director: 0.8,
-  actor: 0.5,
-  decade: 0.3,
-  ageRating: 0.3,       // G, PG, PG-13, R: love mostly PG movies and R-rated ones sink a little
+  actor: 0.6,
+  decade: 0.45,
+  ageRating: 0.4,       // G, PG, PG-13, R: love mostly PG movies and R-rated ones sink a little
   wellKnown: 1.0,       // up to this many stars for a famous movie (earlier in the catalog = better known)
   quality: 0.5,         // stars per TMDB point above or below a typical 6.5 (logic/quality.js): 8.5 -> +1, 5.5 -> -0.5
   neutral: 3,           // a new person's ratings are compared with 3 stars...
   neutralFor: 6,        // ...which counts like 6 ratings, so it fades as your own average takes over
   // "Proof needed": how many average-rated movies each group is assumed to already have.
   // Higher = one lucky movie counts less.
-  proof: { genre: 1, genreMix: 1, director: 2, actor: 3, decade: 4, ageRating: 3 },
+  proof: { genre: 1, genreMix: 1.5, director: 2, actor: 3, decade: 4, ageRating: 3 },
   social: 1.6,
   sentByFriend: 0.5,
   notInterested: -1.0,  // a Not interested movie counts like a rating 1 star below your average...
