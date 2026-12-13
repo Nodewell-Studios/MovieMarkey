@@ -15,7 +15,7 @@ async function page() {
   const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
   const errors = [];
   const vc = new VirtualConsole();
-  vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
+  vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented: HTMLCanvasElement/.test(e.message)) errors.push(e.message); });
   const dom = new JSDOM(html, { url: "https://moviemarkey.test/", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc });
   await wait(200);
   return { window: dom.window, doc: dom.window.document, errors };
@@ -174,4 +174,14 @@ test("/ then landing on another tab: the search box doesn't grab the cursor late
   assert.notEqual(doc.activeElement?.id, "q", "the cursor is not pulled into the search box");
   assert.deepEqual(errors, []);
   window.close();
+});
+
+// If you do this: take the ":not([contenteditable=false])" part out of isTyping
+// Then this happens: a block marked contenteditable="false" counts as typing, so / and M go dead there.
+test("isTyping: contenteditable=false is not typing, contenteditable=true is", async () => {
+  const { window } = new JSDOM(`<div id="a" contenteditable="false"><b id="x">x</b></div><div id="b" contenteditable="true"><b id="y">y</b></div><div id="c" contenteditable><b id="z">z</b></div>`);
+  const d = window.document;
+  assert.equal(isTyping(d.getElementById("x")), false);
+  assert.equal(isTyping(d.getElementById("y")), true);
+  assert.equal(isTyping(d.getElementById("z")), true);
 });
