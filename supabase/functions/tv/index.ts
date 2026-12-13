@@ -18,12 +18,21 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { SUPABASE_URL, publishableKey, secretKey } from "../_lib/keys.ts";
 import { SITE, withSite } from "../_lib/site.ts";
 import { twoStepOk } from "../_shared/src/v2/two-step.js";
+import { makeLimiter } from "../_shared/src/v2/rate.js";
 import { tvHome, tvLibrary, tvSearch, tvTaste, tvFriends, markFromTv, makeCode, cleanCode } from "./logic.js";
 
 const CATALOG_URL = Deno.env.get("TV_CATALOG_URL") ?? "https://moviemarkey.com/catalog.json";
 // The same file at the old address, tried only if the new address can't be read.
 const CATALOG_OLD_URL = "https://titusmacphee7-debug.github.io/MovieMarkey/catalog.json";
 const CODE_MINUTES = 15;
+// A TV that hasn't been opened for this long is unlinked by itself (NOD-470). Link it
+// again with a new code. If you do this: take the check out of tvOwner
+// Then this happens: a TV you sold or gave away years ago can still read your movies.
+const TV_IDLE_DAYS = 90;
+// "Give me a code" is open to anyone (a TV can't sign in), so it gets two brakes:
+// 10 codes per 10 minutes from one internet address, and 300 codes waiting at once.
+const startOk = makeLimiter(10, 10 * 60_000);
+const CODES_WAITING_MAX = 300;
 const ID = /^[a-z0-9][a-z0-9:_-]{0,119}$/;
 
 const cors = {
@@ -56,8 +65,13 @@ const admin = () => createClient(SUPABASE_URL, secretKey(), { auth: { persistSes
 async function tvOwner(db: ReturnType<typeof admin>, token: unknown) {
   if (typeof token !== "string" || token.length !== 64) return null;
   const hash = await sha256(token);
-  const { data } = await db.from("tv_devices").select("user_id").eq("token_hash", hash).maybeSingle();
+  const { data } = await db.from("tv_devices").select("user_id, created_at, last_seen").eq("token_hash", hash).maybeSingle();
   if (!data) return null;
+  const used = Date.parse(data.last_seen ?? data.created_at);
+  if (Number.isFinite(used) && Date.now() - used > TV_IDLE_DAYS * 86400000) {
+    await db.from("tv_devices").delete().eq("token_hash", hash);
+    return null;
+  }
   await db.from("tv_devices").update({ last_seen: new Date().toISOString() }).eq("token_hash", hash);
   return data.user_id as string;
 }
@@ -144,7 +158,12 @@ async function handle(req: Request): Promise<Response> {
     switch (body?.action) {
       // ---- the TV, before it's linked ----
       case "start": {
+        const from = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+        if (!startOk(from, Date.now())) return reply(429, { error: "Try again in a few minutes" });
         await db.from("tv_links").delete().lt("created_at", new Date(Date.now() - CODE_MINUTES * 60_000).toISOString());
+        const { count, error: countError } = await db.from("tv_links").select("code", { count: "exact", head: true });
+        // Can't count: say no, so a database hiccup never switches the cap off.
+        if (countError || (count ?? 0) >= CODES_WAITING_MAX) return reply(503, { error: "Try again" });
         const secret = hex(random(32));
         for (let tries = 0; tries < 5; tries++) {
           const code = makeCode(random(6));

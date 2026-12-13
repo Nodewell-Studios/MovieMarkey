@@ -564,16 +564,16 @@ test("public profile: off until you turn it on, and only you can change yours", 
 
 test("public profile: strangers get exactly the safe fields, one handle at a time", async () => {
   const db = await setup();
-  await db.query("insert into posters (movie_id, path) values ('heat-1995', '/heat.jpg')");
+  await db.query("insert into posters (movie_id, path) values ('heat-1995', '/heat.jpg'), ('nope', null)");
   await db.query("update profiles set display_name = 'Titus Kenobi Smith' where id = $1", [TITUS]);
   await as(db, TITUS, "insert into public_profiles (owner_id, handle, favs, genres, badges, accent, watched) values ($1, 'titus-k', $2, '{Crime}', '{favs-1}', 'teal', 12)",
-    [TITUS, JSON.stringify([{ id: "heat-1995", title: "Heat", year: 1995 }, { id: "nope-2022", title: "Nope", year: null }])]);
+    [TITUS, JSON.stringify([{ id: "heat-1995", title: "Heat", year: 1995 }, { id: "nope", title: "Nope", year: null }])]);
 
   // A signed-out visitor with the link (any capitals or spaces) gets the page.
   const p = (await as(db, null, "select public.public_profile(' Titus-K ') as p", [], "anon")).rows[0].p;
   assert.deepEqual(p, {
     handle: "titus-k", name: "Titus", accent: "teal", watched: 12, genres: ["Crime"], badges: ["favs-1"],
-    favs: [{ id: "heat-1995", title: "Heat", year: 1995, poster: "/heat.jpg" }, { id: "nope-2022", title: "Nope", year: null, poster: null }],
+    favs: [{ id: "heat-1995", title: "Heat", year: 1995, poster: "/heat.jpg" }, { id: "nope", title: "Nope", year: null, poster: null }],
   });
   // First name only: never the full name, photo, email, ratings or reviews.
   assert.doesNotMatch(JSON.stringify(p), /Kenobi|Smith|avatar|email|That diner scene|"r"/);
@@ -645,14 +645,14 @@ test("certified original: you hear only your own place, and only if you're in th
 test("pop-ups: you add, see and remove only your own devices; nobody reads the sent notes", async () => {
   const db = await setup();
   const add = "insert into push_subs (endpoint, person_id, p256dh, auth) values ($1, $2, 'BOr5-key_abcdefghijklmnopqrstuvwxyz', 'auth_secret_123')";
-  await as(db, TITUS, add, ["https://push.example/titus", TITUS]);
+  await as(db, TITUS, add, ["https://fcm.googleapis.com/fcm/send/titus", TITUS]);
   // Not as someone else, and not with a junk address.
-  await fails(as(db, SAM, add, ["https://push.example/fake", TITUS]));
+  await fails(as(db, SAM, add, ["https://fcm.googleapis.com/fcm/send/fake", TITUS]));
   await fails(as(db, TITUS, add, ["javascript:alert(1)", TITUS]));
   // Sam can't see or remove Titus's device.
   assert.equal((await as(db, SAM, "select * from push_subs")).rows.length, 0);
   assert.equal((await as(db, SAM, "delete from push_subs")).affectedRows, 0);
-  assert.equal((await as(db, TITUS, "select endpoint from push_subs")).rows[0].endpoint, "https://push.example/titus");
+  assert.equal((await as(db, TITUS, "select endpoint from push_subs")).rows[0].endpoint, "https://fcm.googleapis.com/fcm/send/titus");
   // Nobody changes a device row, and the website can't touch the "already sent" notes.
   await fails(as(db, TITUS, "update push_subs set person_id = $1", [SAM]));
   await fails(as(db, TITUS, "select * from push_sent"));
@@ -662,8 +662,8 @@ test("pop-ups: you add, see and remove only your own devices; nobody reads the s
   await fails(as(db, TITUS, "select * from push_keys"));
   await fails(as(db, null, "select * from push_keys", [], "anon"));
   // At most 10 devices each.
-  for (let i = 0; i < 9; i += 1) await as(db, TITUS, add, [`https://push.example/t${i}`, TITUS]);
-  await fails(as(db, TITUS, add, ["https://push.example/one-too-many", TITUS]));
+  for (let i = 0; i < 9; i += 1) await as(db, TITUS, add, [`https://fcm.googleapis.com/fcm/send/t${i}`, TITUS]);
+  await fails(as(db, TITUS, add, ["https://fcm.googleapis.com/fcm/send/one-too-many", TITUS]));
   assert.equal((await as(db, TITUS, "delete from push_subs")).affectedRows, 10);
   // Signed out: nothing.
   await fails(as(db, null, "select * from push_subs", [], "anon"));
@@ -702,4 +702,42 @@ test("limits: the daily budget counts for the whole site and only the server can
   await fails(as(db, TITUS, "select public.spend_budget('triggers', 2)"));
   await fails(as(db, TITUS, "select * from fn_budget"));
   await fails(as(db, null, "select public.spend_budget('triggers', 2)", [], "anon"));
+});
+
+// ---- the last loose ends from the hack test (0024_tighten.sql, NOD-470) ----
+test("public profile: made-up words can't ride along as a favourite's title", async () => {
+  const db = await setup();
+  await db.query("insert into posters (movie_id, path) values ('heat-1995', '/heat.jpg'), ('amelie-2001', null)");
+  await db.query("insert into movies (id, doc, added_by) values ('my-home-movie-2020', $1, $2)", [{ id: "my-home-movie-2020", title: "My Home Movie", year: 2020 }, TITUS]);
+  await as(db, TITUS, "insert into public_profiles (owner_id, handle, favs) values ($1, 'titus-k', $2)", [TITUS, JSON.stringify([
+    { id: "heat-1995", title: "Call 555-0199 for a good time", year: 1995 }, // real movie, made-up title
+    { id: "call-me-now", title: "Call me now", year: null },                  // made-up movie
+    { id: "amelie-2001", title: "Amélie", year: 2001 },                       // real, with an accent
+    { id: "my-home-movie-2020", title: "Anything at all", year: 2020 },       // added movie: its own title is used
+  ])]);
+  // An id keeps only 80 letters of a title, so words tacked on after them must not pass.
+  const long = "a".repeat(80);
+  await db.query("insert into posters (movie_id, path) values ($1, null)", [`${long}-1999`]);
+  await as(db, TITUS, "update public_profiles set favs = (favs - 0) || $2::jsonb where owner_id = $1", [TITUS, JSON.stringify([{ id: `${long}-1999`, title: `${long} call 555-0199 for a good time tonight`, year: 1999 }])]);
+  const p = (await as(db, null, "select public.public_profile('titus-k') as p", [], "anon")).rows[0].p;
+  assert.deepEqual(p.favs.map((f) => [f.id, f.title]), [["amelie-2001", "Amélie"], ["my-home-movie-2020", "My Home Movie"]]);
+});
+
+test("the database makes a movie's id from its title the same way the site does", async () => {
+  const db = await setup();
+  const { makeMovieId } = await import("../src/logic/catalog.js");
+  const { CATALOG } = await import("../src/data/movies.js");
+  const odd = [["Spider-Man: Into the Spider-Verse", 2018], ["Amélie", 2001], ["WALL·E", 2008], ["  ¡Three Amigos!  ", 1986], ["8½", 1963], ["No Year", null], ["x".repeat(120), 1999]];
+  const sample = [...odd, ...CATALOG.filter((_, i) => i % 40 === 0).map((m) => [m.title, m.year])];
+  const { rows } = await db.query("select t.title, t.year, private.movie_slug(t.title, t.year) as slug from jsonb_to_recordset($1::jsonb) as t(title text, year numeric)",
+    [JSON.stringify(sample.map(([title, year]) => ({ title, year })))]);
+  assert.ok(rows.length > 200);
+  for (const r of rows) assert.equal(r.slug, makeMovieId(r.title, r.year === null ? null : Number(r.year)), r.title);
+});
+
+test("a pop-up device must be a real push service address", async () => {
+  const db = await setup();
+  const add = "insert into push_subs (endpoint, person_id, p256dh, auth) values ($1, $2, 'BKq1x1x1x1x1x1x1x1x1x1x1', 'abcdefgh1234')";
+  for (const ok of ["https://web.push.apple.com/abc", "https://updates.push.services.mozilla.com/wpush/v2/abc", "https://wns2-by3p.notify.windows.com/w/?token=abc"]) await as(db, TITUS, add, [ok, TITUS]);
+  for (const bad of ["https://attacker.example/hook", "https://fcm.googleapis.com.evil.example/x", "https://evil.example/fcm.googleapis.com/"]) await fails(as(db, TITUS, add, [bad, TITUS]));
 });
