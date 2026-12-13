@@ -1,5 +1,5 @@
 // Contact us + FAQ (NOD-468): the rules (logic/feedback.js), the form (ui/contact.js), the
-// database (supabase/migrations/0020_contact.sql, in a real Postgres), and the FAQ page.
+// database (supabase/migrations/0021_contact.sql, in a real Postgres), and the FAQ page.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";

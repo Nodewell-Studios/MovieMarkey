@@ -1,6 +1,6 @@
 // Contact us (NOD-468): a message to the MovieMarkey team about a bug, a suggestion, a
 // question, or anything else. It goes into the same table as the star-rating card
-// (supabase/migrations/0016_feedback.sql, plus 0020_contact.sql for the "kind").
+// (supabase/migrations/0016_feedback.sql, plus 0021_contact.sql for the "kind").
 //
 // It borrows the feedback card's look (the fb-* styles) but has its own box (#ct) and its
 // own taps and keys, so the two never get in each other's way.
