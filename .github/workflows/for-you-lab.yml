@@ -35,4 +35,4 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Score For You
-        run: node scripts/for-you-lab.mjs ${{ inputs.tune && '--tune' || '' }}
+        run: node scripts/for-you-lab.mjs --tune
