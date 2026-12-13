@@ -173,6 +173,21 @@ export function createStore(chooseAdapter) {
     }
   }
   const pendingReviews = {};
+  // Saves my review of a movie; empty text deletes it.
+  async function saveMyReview(movieId, text) {
+    if (!canChange() || !isSafeId(movieId)) return false;
+    const review = validateReview({ text, at: Date.now() });
+    const next = { ...state.myReviews };
+    if (review) next[movieId] = review; else delete next[movieId];
+    state.myReviews = next;
+    pendingReviews[movieId] = review || undefined;
+    emit();
+    try {
+      await retryOnce(() => adapter.saveReview(state.meId, movieId, review));
+      return true;
+    } catch (e) { problem(e); return false; }
+    finally { delete pendingReviews[movieId]; }
+  }
 
   // ---- posters (v2) ------------------------------------------------------
   let postersReady = false;   // the shared list has been read
@@ -379,7 +394,15 @@ export function createStore(chooseAdapter) {
       else entries[movieId] = { s, r: s === "watched" ? old?.r ?? null : null, at: Date.now() };
       if (s === "watched" && (old?.s === "want" || old?.l)) entries[movieId].l = true;
       const diary = s === "watched" ? state.me.diary : forget(state.me.diary, movieId); // no longer watched: no rewatches either
-      return changeMe(diary === state.me.diary ? { entries } : { entries, diary });
+      if (!changeMe(diary === state.me.diary ? { entries } : { entries, diary })) return false;
+      // No longer watched: your review goes too, as the "Confirm remove" box says it will.
+      //
+      // If you do this: only take the movie off the list (it used to)
+      // Then this happens: the review stays saved with nothing on the site showing it, and
+      // pops back up if you ever mark the movie Watched again. Offline it can't be deleted
+      // (reviews need the internet), so there it is left alone.
+      if (old?.s === "watched" && s !== "watched" && state.myReviews[movieId] && state.mode !== "offline") saveMyReview(movieId, "");
+      return true;
     },
 
     setRating(movieId, r) {
@@ -410,20 +433,7 @@ export function createStore(chooseAdapter) {
       return "";
     },
 
-    async setReview(movieId, text) {
-      if (!canChange() || !isSafeId(movieId)) return false;
-      const review = validateReview({ text, at: Date.now() });
-      const next = { ...state.myReviews };
-      if (review) next[movieId] = review; else delete next[movieId];
-      state.myReviews = next;
-      pendingReviews[movieId] = review || undefined;
-      emit();
-      try {
-        await retryOnce(() => adapter.saveReview(state.meId, movieId, review));
-        return true;
-      } catch (e) { problem(e); return false; }
-      finally { delete pendingReviews[movieId]; }
-    },
+    setReview: (movieId, text) => saveMyReview(movieId, text),
 
     setSeen(recId, value) { return changeMe({ seen: { ...state.me.seen, [recId]: value } }); },
     patchMe(patch) { return changeMe(patch); },

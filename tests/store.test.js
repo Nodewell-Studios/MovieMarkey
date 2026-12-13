@@ -211,3 +211,24 @@ test("marking a movie that's already Marked (or Watched) keeps its date, stars a
   assert.equal(store.state.me.entries["up-2009"].s, "watched");
   assert.ok(store.state.me.entries["up-2009"].at > 5);
 });
+
+test("taking a movie off Watched deletes its review too, as the confirm box promises", async () => {
+  const a = fakeAdapter();
+  const reviewSaves = [];
+  let reviewsCb = null;
+  a.watchReviews = (id, cb) => { if (id === "u_me") reviewsCb = cb; };
+  a.saveReview = async (id, movieId, review) => { reviewSaves.push({ movieId, review }); };
+  const store = createStore(async () => a);
+  await store.start();
+  a.push([{ id: "u_me", data: { joinedAt: 1, entries: { "heat-1995": { s: "watched", r: 5, at: 1 }, "up-2009": { s: "watched", r: 4, at: 2 }, "jaws-1975": { s: "want", r: null, at: 3 } } } }]);
+  reviewsCb([{ id: "heat-1995", data: { text: "Loved it", at: 2 } }, { id: "up-2009", data: { text: "Cried", at: 3 } }]);
+  assert.equal(store.setStatus("heat-1995", null), true);
+  assert.equal(store.state.myReviews["heat-1995"], undefined, "gone from the page at once");
+  await wait(20);
+  assert.deepEqual(reviewSaves, [{ movieId: "heat-1995", review: null }], "and deleted from the database");
+  // Watched -> Marked loses it as well; unmarking a Marked movie has no review to delete.
+  store.setStatus("up-2009", "want");
+  store.setStatus("jaws-1975", null);
+  await wait(20);
+  assert.deepEqual(reviewSaves.map((r) => r.movieId), ["heat-1995", "up-2009"]);
+});
