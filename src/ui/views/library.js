@@ -13,7 +13,6 @@
 import { esc, markeySays, poster, starInput, ICONS } from "../dom.js";
 import { card, fit } from "../shelves.js";
 import { PAGE } from "./search.js"; // one page size, so Library and Search feel the same
-import { tiersLink } from "./tiers.js"; // "Tier list": rank your watched movies S to D (#tiers)
 import { diaryLink } from "./diary.js"; // the diary: every watch by month, rewatches too (#diary)
 import { seriesButton } from "../series.js"; // the way into the Series page (ui/views/series.js)
 import { tonightButton, tonightView } from "../tonight.js"; // "Pick for tonight" (ui/tonight.js)
@@ -136,7 +135,6 @@ export function libraryView(ctx) {
         .map(([k, v]) => `<option value="${k}" ${k === sort ? "selected" : ""}>${v}</option>`).join("")}</select>
     </div>` : ""}
     ${tab === "watched" && all.length ? diaryLink() : ""}
-    ${tab === "watched" && all.length >= 3 ? tiersLink("btn") : ""}
     ${seriesButton(ctx, tab, slid)}
     ${tonightButton(ui)}
   </section>

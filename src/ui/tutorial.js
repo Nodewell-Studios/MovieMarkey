@@ -8,7 +8,7 @@
 // saved to your Library, so no badges, no friend sees it, the bell stays quiet. The one
 // thing saved is `toured: true` when you finish, so it doesn't come back.
 //
-// It draws into its own box (#tut) on top of the page, like the bracket (ui/bracket-events.js).
+// It draws into its own box (#tut) on top of the page.
 //
 // If you do this: let taps inside #tut reach the page's own tap handler (ui/events.js)
 // Then this happens: the posters and stars here carry data-open and data-rate, so tapping

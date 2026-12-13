@@ -162,7 +162,7 @@ function lookupsFor(movies) {
 }
 
 // pool (optional): a Set of movie ids to guess for, whatever you've done with them. The group
-// picker (logic/group-pick.js) uses it to guess every person's stars for the same movies.
+// picker used it to guess every person's stars for the same movies.
 export function recommend({ myEntries, friends = [], movies, inbox = [], limit = 12, from = "unwatched", starter = null, hidden = {}, pool = null, reviews = {} }) {
   const { byId, place } = lookupsFor(movies);
   const mine = rated(myEntries)

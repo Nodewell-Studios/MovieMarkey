@@ -13,7 +13,6 @@ import { BILLBOARD_PICKS } from "./billboard.js";
 import { pickRows, watchedRows } from "../logic/home-extra.js";
 import { noteThreads, recOwnId } from "../logic/notes.js";
 import { allSeries, finishRow } from "../logic/franchises.js";
-import { challengeStats, sortChallenges } from "../logic/challenges.js";
 
 const catalogIds = new Set(CATALOG.map((m) => m.id));
 // A movie's place in the catalog, 0 = best known. The Hidden gems row uses it (logic/rows.js).
@@ -92,15 +91,8 @@ function work({ store, ui, profiles }) {
   const upNext = recommend({ ...base, from: "want", limit: 1e6 });
   const guesses = new Map([...unwatched, ...upNext].map((r) => [r.movie.id, r.score]));
 
-  // Challenges (logic/challenges.js): counts come straight from your movies and your
-  // friends'; anyone else in a challenge shows the count their own app reported.
-  const challengeFriends = new Set(rel.friends);
-  const entriesOf = (id) => (id === state.meId ? state.me.entries : challengeFriends.has(id) ? state.people.get(id)?.doc.entries || null : null);
-  const challenges = { ...sortChallenges(state.challenges || [], state.meId), entriesOf };
-  const challengeTotals = challengeStats(state.challenges || [], { meId: state.meId, entriesOf, byId });
-
   // Your achievements, with progress on each (logic/achievements.js).
-  const achievements = evaluateAchievements(achievementStats(state.me, byId, { reviews: Object.keys(state.myReviews || {}).length, friends, challenges: challengeTotals, originalNo: state.originalNo }));
+  const achievements = evaluateAchievements(achievementStats(state.me, byId, { reviews: Object.keys(state.myReviews || {}).length, friends, originalNo: state.originalNo }));
 
   // For you: 5 big picks at the top of Home (the billboard) + a row of 14 more.
   // A blank-canvas person with no ratings gets well-known movies until they rate some.
@@ -142,7 +134,7 @@ function work({ store, ui, profiles }) {
   const friendIds = new Set(rel.friends);
   const nameOf = (id) => profiles.get(id)?.name || (friendIds.has(id) ? "A friend" : "Someone");
   return {
-    store, state, ui, byId, taste, friends, inbox, notes, repliesFor, starter, rel, publicPeople, settings, achievements, challenges,
+    store, state, ui, byId, taste, friends, inbox, notes, repliesFor, starter, rel, publicPeople, settings, achievements,
     movies: settings.excludeInSearch ? allowed : movies,
     allMovies: movies,
     isExcluded: (m) => isExcluded(m, settings),

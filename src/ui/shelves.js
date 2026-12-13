@@ -19,6 +19,28 @@ export function runtimeText(mins) {
   return h ? `${h}h${m ? ` ${m}m` : ""}` : `${m}m`;
 }
 
+// What everyone thinks of a movie: TMDB's average score (0 to 10, src/data/scores.js)
+// turned into stars out of 5, one decimal. 7.8 -> 3.9. Under Home's posters (NOD-474).
+// Rotten Tomatoes has no free way to get its scores, so it's TMDB's (free, and already ours).
+//
+// If you do this: show it for a movie only a handful of people voted on
+// Then this happens: an obscure movie with 3 votes shows ★ 5 and looks like a classic.
+export const RATING_MIN_VOTES = 100;
+export function outOfFive(movie) {
+  const s = movie?.tmdbScore;
+  if (typeof s !== "number" || !(s > 0) || !(movie.tmdbVotes >= RATING_MIN_VOTES)) return null;
+  return Math.round(s * 5) / 10;
+}
+
+// The caption: "★ 3.9 TMDB" in white, so it never looks like Markey's gold guess.
+// "" when the movie has no trusted score.
+export function publicStars(movie) {
+  const n = outOfFive(movie);
+  if (n === null) return "";
+  const t = n.toFixed(1);
+  return `<span class="tm-rate" aria-label="Rated ${t} out of 5 on TMDB"><b aria-hidden="true">★ ${t}</b><small aria-hidden="true">TMDB</small></span>`;
+}
+
 // Markey's guess as a small gold rating: "★ 4.5"
 export function fit(score) {
   return `<b class="fit">★ ${half(score).toFixed(1).replace(".0", "")}</b>`;
