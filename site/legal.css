@@ -30,3 +30,10 @@ html{scrollbar-color:#6b4254 var(--bg)}
 .lbtn{display:inline-block;margin:14px 4px 0;padding:11px 20px;border-radius:10px;background:var(--red);color:#fff;font-weight:700;text-decoration:none}
 .lbtn.ghost{background:none;border:1px solid #ffffff40;color:var(--text)}
 .lost-more{margin-top:14px}.lost-more a:not(.lbtn){font-weight:700}
+/* The FAQ page: one tappable question per row (44px or taller), answer opens below it. */
+.faq details{background:var(--surface);border-radius:12px;margin:10px 0;padding:0 18px}
+.faq summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:700;list-style:none;padding:10px 0}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";margin-left:auto;padding-left:12px;font-size:24px;color:var(--gold)}
+.faq details[open] summary::after{content:"–"}
+.faq details p{margin:0 0 14px;color:var(--text)}

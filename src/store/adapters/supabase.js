@@ -132,11 +132,20 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
   let links = [];
   let refreshPeople = () => {};
   let visibility = null; // last "who can see my profile" sent to the profiles table
+  let findable = null;   // last "let people find me by name" sent to the profiles table
   let refreshNights = () => {};
   let refreshChallenges = () => {};
   let challengesHere = false; // the challenges tables answered once
   let tidied = false; // my old movie nights are erased once per visit
   let refreshLists = () => {};
+
+  // Phone pop-ups (NOD-467): after something a friend should hear about has saved, ask the
+  // push server function to tell their devices. It checks the database itself, so a ping
+  // can't make anything up. Never waits and never fails anything: a missed pop-up is fine,
+  // the bell still has it.
+  function ping(ask) {
+    try { supabase.functions.invoke("push", { body: ask }).catch(() => {}); } catch { /* no functions here */ }
+  }
 
   async function readLinks() {
     const [out, inc] = await Promise.all([
@@ -156,7 +165,11 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
     if (!jobs.length) return;
     // A failed request (say, that person deleted their account) must not stop your movies
     // saving, so it's logged, not thrown.
-    for (const r of await Promise.all(jobs)) if (r?.error) console.warn("Friend change not saved:", r.error.message);
+    const done = await Promise.all(jobs);
+    for (const r of done) if (r?.error) console.warn("Friend change not saved:", r.error.message);
+    // Phone pop-ups for the people asked or said yes to (only the ones that saved).
+    c.send.forEach((id, i) => { if (!done[i]?.error) ping({ kind: "request", to: id }); });
+    c.accept.forEach((id, i) => { if (!done[c.send.length + i]?.error) ping({ kind: "accepted", to: id }); });
     refreshPeople();
   }
 
@@ -274,6 +287,13 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
         const r = await supabase.from("profiles").update({ profile_visibility: want }).eq("id", id);
         if (!r?.error) visibility = want;
       }
+      // "Let people find me by name" (NOD-465) lives in profiles too: find_people reads it.
+      // Before migration 0018 the column doesn't exist; that error is ignored.
+      const findMe = rest.settings?.findable === true;
+      if (findMe !== findable) {
+        const r = await supabase.from("profiles").update({ findable: findMe }).eq("id", id);
+        if (!r?.error) findable = findMe;
+      }
       await syncFriends(friends);
     },
 
@@ -284,9 +304,10 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
       fail(error);
     },
 
-    async sendRec(id, rec) {
+    async sendRec(id, rec, { title = "" } = {}) {
       const { error } = await supabase.from("recs").insert({ from_id: id, to_id: rec.to, movie_id: rec.movieId, note: rec.note, at: rec.at });
       fail(error);
+      ping({ kind: "sent", to: rec.to, movieId: rec.movieId, title });
     },
 
     // ---- movie nights (migration 0009) ----
@@ -330,7 +351,7 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
     // If you do this: save the invites before the night
     // Then this happens: the database refuses them, because only a night's host may invite
     // and the night doesn't exist yet.
-    async planNight(id, night) {
+    async planNight(id, night, { title = "" } = {}) {
       const made = await supabase.from("movie_nights").insert({ id: night.id, host_id: id, movie_id: night.movieId, starts_at: new Date(night.at).toISOString(), note: night.note || "" });
       fail(made.error);
       const { error } = await supabase.from("movie_night_invites").insert(night.invite.map((person) => ({ night_id: night.id, person_id: person })));
@@ -339,6 +360,7 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
         await supabase.from("movie_nights").delete().eq("id", night.id);
         fail(error);
       }
+      ping({ kind: "invite", nightId: night.id, title });
       refreshNights();
     },
     async replyNight(id, nightId, reply) {
@@ -426,6 +448,7 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
         await supabase.from("challenges").delete().eq("id", c.id);
         fail(error);
       }
+      if (c.invite.length) ping({ kind: "challenge", challengeId: c.id });
       refreshChallenges();
     },
     async joinChallenge(id, challengeId) {
@@ -489,8 +512,32 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
     // ---- feedback (migration 0016) ----
     // Goes to the MovieMarkey team. The database allows 5 a day; past that it says
     // "feedback_limit", which comes back as { code: "limit" }.
+    // ---- phone pop-ups (migration 0019, supabase/functions/push) ----
+    // The server's public key, so this device can sign up with its push service.
+    // null = pop-ups aren't set up on the server (no function or no key yet).
+    async pushKey() {
+      try {
+        const { data, error } = await supabase.functions.invoke("push", { body: { key: true } });
+        return !error && typeof data?.key === "string" ? data.key : null;
+      } catch { return null; }
+    },
+    async savePushDevice(id, { endpoint, p256dh, auth }) {
+      fail((await supabase.from("push_subs").upsert({ endpoint, person_id: id, p256dh, auth }, { onConflict: "endpoint", ignoreDuplicates: true })).error);
+    },
+    async forgetPushDevice(id, endpoint) {
+      const { error } = await supabase.from("push_subs").delete().eq("person_id", id).eq("endpoint", endpoint);
+      if (!noTable(error)) fail(error);
+    },
+
     async sendFeedback(id, { stars, text }) {
       const { error } = await supabase.from("feedback").insert({ person_id: id, stars, text, app_version: "web" });
+      if (error && /feedback_limit/.test(error.message || "")) throw { code: "limit" };
+      fail(error);
+    },
+
+    // Contact us (migration 0021): same table, kind says what it is, no stars.
+    async sendContact(id, { kind, text }) {
+      const { error } = await supabase.from("feedback").insert({ person_id: id, kind, text, app_version: "web" });
       if (error && /feedback_limit/.test(error.message || "")) throw { code: "limit" };
       fail(error);
     },
@@ -519,8 +566,12 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
         if (!noTable(error)) fail(error);
       }
       fail((await supabase.from("public_profiles").delete().eq("owner_id", id)).error); // the public link stops working
+      // Devices you turned phone pop-ups on for. Before 0019 is applied there are none.
+      { const { error } = await supabase.from("push_subs").delete().eq("person_id", id); if (!noTable(error)) fail(error); }
       // Feedback you sent the team. Before 0016 is applied there's none to erase.
       { const { error } = await supabase.from("feedback").delete().eq("person_id", id); if (!noTable(error)) fail(error); }
+      // People I blocked. Before 0018 is applied there's no list to erase.
+      { const { error } = await supabase.from("blocks").delete().eq("blocker", id); if (!noTable(error)) fail(error); }
       fail((await supabase.from("people").update({ doc: {} }).eq("id", id)).error);
       for (const l of links) await supabase.from("friendships").delete().eq("requester", l.requester).eq("addressee", l.addressee);
       links = [];
@@ -545,7 +596,7 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
         part("account", async () => {
           const [{ data, error }, profile] = await Promise.all([
             supabase.auth.getUser(),
-            supabase.from("profiles").select("display_name, avatar_url, profile_visibility, created_at").eq("id", id).maybeSingle(),
+            supabase.from("profiles").select("*").eq("id", id).maybeSingle(),
           ]);
           if (error || !data?.user || profile.error) throw error || profile.error || new Error("no account");
           const u = data.user;
@@ -556,6 +607,7 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
             photo: profile.data?.avatar_url || "",
             signedInWith: (u.identities || []).map((i) => ({ service: i.provider, id: i.id })),
             whoCanSeeMyProfile: profile.data?.profile_visibility || "friends",
+            findMeByName: profile.data?.findable === true,
             createdAt: profile.data?.created_at || u.created_at || null,
           };
         }),
@@ -647,11 +699,11 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
           if (error) throw error;
           return data ? { on: true, link: publicLink(data.handle), ...data } : { on: false };
         }),
-        // Feedback you sent the MovieMarkey team: the stars, what you wrote, and when.
+        // Feedback and Contact us messages you sent the MovieMarkey team: the kind, stars (feedback only), what you wrote, and when.
         part("feedbackSent", async () => {
           try {
-            return (await rows(() => supabase.from("feedback").select("id, stars, text, created_at").eq("person_id", id), "id"))
-              .map((f) => ({ stars: f.stars, text: f.text || "", at: f.created_at }));
+            return (await rows(() => supabase.from("feedback").select("*").eq("person_id", id), "id")) // * so it works before 0021 adds "kind"
+              .map((f) => ({ kind: f.kind || "feedback", stars: f.stars ?? null, text: f.text || "", at: f.created_at }));
           } catch (e) {
             if (noTable(e)) return []; // no feedback table here yet, so none is held
             throw e;
@@ -659,6 +711,16 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
         }),
         part("moviesAdded", async () =>
           (await rows(() => supabase.from("movies").select("id, doc").eq("added_by", id), "id")).map((r) => r.doc ?? { id: r.id })),
+        part("blocked", async () => {
+          const { data, error } = await supabase.from("blocks").select("blocked, at").eq("blocker", id);
+          if (noTable(error)) return [];
+          if (error) throw error;
+          return (data || []).map((b) => ({ person: b.blocked, at: b.at ?? null }));
+        }),
+        part("popUpDevices", async () => {
+          try { return (await rows(() => supabase.from("push_subs").select("endpoint, created_at").eq("person_id", id), "endpoint")); }
+          catch (e) { if (noTable(e)) return []; throw e; }
+        }),
         part("markeyUsage", async () => rows(() => supabase.from("markey_usage").select("*").eq("user_id", id), "user_id")),
         // Only the tv server function can read the TV table, so it's asked. An older copy
         // of that function answers with just the count; the newer one adds the dates.
@@ -726,11 +788,50 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
       return typeof url === "string" && url.startsWith("https://") ? url : "";
     },
 
+    // Find people by name (NOD-465): the database answers with up to 10 people who turned
+    // "Let people find me by name" on, never anyone blocked either way.
+    async findPeople(q) {
+      const { data, error } = await supabase.rpc("find_people", { q });
+      if (error) throw { code: noTable(error) || error.code === "PGRST202" ? "not_ready" : "unavailable" };
+      return (data || []).map((p) => ({ id: p.id, name: p.display_name || "", avatarUrl: p.avatar_url || "" }));
+    },
+
+    // Blocking (NOD-465). Only you can read your own list; the database does the rest
+    // (supabase/migrations/0018_block_and_find.sql): the friendship ends, and they can't
+    // see you, find you or send you a request.
+    async blockedList() {
+      const { data, error } = await supabase.from("blocks").select("blocked, at").eq("blocker", meId);
+      if (error) throw { code: noTable(error) ? "not_ready" : "unavailable" };
+      return (data || []).map((b) => ({ id: b.blocked, at: Date.parse(b.at) || 0 }));
+    },
+    async block(id) {
+      fail((await supabase.from("blocks").insert({ blocker: meId, blocked: id })).error);
+      links = links.filter((l) => l.requester !== id && l.addressee !== id);
+      refreshPeople();
+    },
+    async unblock(id) {
+      fail((await supabase.from("blocks").delete().eq("blocker", meId).eq("blocked", id)).error);
+      refreshPeople();
+    },
+
+    // Names and pictures for ids you already hold (friends, requests, a friend link).
+    // They come from the database's profile_cards function (migration 0022), 200 ids at a
+    // time: the profiles table itself only shows you your own row, so nobody can list everyone.
+    //
+    // If you do this: go back to reading the profiles table here
+    // Then this happens: after migration 0022 every name but your own shows as "Someone".
     async names(ids) {
       if (!ids.length) return {};
-      const { data, error } = await supabase.from("profiles").select("id, display_name, avatar_url").in("id", ids);
-      if (error) return {};
-      return Object.fromEntries((data || []).map((p) => [p.id, { id: p.id, name: p.display_name || "", avatarUrl: p.avatar_url || "" }]));
+      const rows = [];
+      for (let i = 0; i < ids.length; i += 200) {
+        const part = ids.slice(i, i + 200);
+        let { data, error } = await supabase.rpc("profile_cards", { ids: part });
+        // Before migration 0022 the function doesn't exist yet: read the table the old way.
+        if (error) ({ data, error } = await supabase.from("profiles").select("id, display_name, avatar_url").in("id", part));
+        if (error) return {};
+        rows.push(...(data || []));
+      }
+      return Object.fromEntries(rows.map((p) => [p.id, { id: p.id, name: p.display_name || "", avatarUrl: p.avatar_url || "" }]));
     },
   };
 }

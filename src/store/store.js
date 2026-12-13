@@ -12,7 +12,7 @@ import { validateList, checkName, cleanName, listsOf, MAX_LISTS, MAX_MOVIES } fr
 import { checkChallenge, validateChallenge, NAME_MAX } from "../logic/challenges.js";
 import { mergePending } from "./offline.js";
 import { validateReaction, kindOf, tapResult, myReaction } from "../logic/reactions.js";
-import { validFeedback } from "../logic/feedback.js";
+import { validFeedback, validContact } from "../logic/feedback.js";
 import { validProfileLook } from "../logic/profile-look.js";
 import { rerate, forget, dayOf, setWatchDay, addRewatch, setWatchStars, removeRewatch, newRewatchId } from "../logic/diary.js";
 
@@ -50,6 +50,7 @@ export function createStore(chooseAdapter) {
     listsReady: false,  // have the lists arrived yet? (so a list page can say "loading")
     reactions: [],      // 🍿😂😱 I left on friends' updates, and ones left on mine (v2 only)
     canReact: false,    // reactions work here (v2 website only)
+    blocked: [],        // people you blocked: [{ id, at }] (v2 website only, NOD-465)
     originalNo: null,   // my place among the first 100 members, 1..100 (v2 only; Certified Original)
     challenges: [],     // challenges I'm in or invited to (v2 only, logic/challenges.js)
     challengesOn: false, // can challenges be used here? (only once the database has them, 0013)
@@ -63,6 +64,9 @@ export function createStore(chooseAdapter) {
   state.rev = 0;
   const emit = () => { state.rev += 1; listeners.forEach((fn) => fn(state)); copySoon(); };
   let adapter = null;
+  // A movie's name for phone pop-ups ("Sam sent you Heat"). The page sets it (setTitles);
+  // the store itself doesn't hold the catalog.
+  let titleOf = () => "";
 
   // ---- offline copy (v2 website, store/offline.js) ---------------------------
   // A second after things settle, your movies are copied to this device so the app can
@@ -124,6 +128,10 @@ export function createStore(chooseAdapter) {
 
   // Changes are refused while loading (they'd be overwritten by the saved copy)
   // and when this person can't write.
+  async function loadBlocked() {
+    try { state.blocked = await adapter.blockedList(); emit(); } catch { state.blocked = []; }
+  }
+
   function canChange() {
     return state.mode !== "loading" && state.canWrite;
   }
@@ -281,6 +289,8 @@ export function createStore(chooseAdapter) {
           emit();
         }, () => { state.listsReady = true; emit(); });
       }
+      // People I blocked (v2 only). Read once; block and unblock keep it up to date.
+      if (adapter.blockedList) loadBlocked();
       // Reactions (v2 only): the database hands over mine and the ones on my updates.
       if (adapter.watchReactions) {
         state.canReact = true;
@@ -306,6 +316,36 @@ export function createStore(chooseAdapter) {
     },
 
     names: (ids) => (adapter ? adapter.names(ids) : Promise.resolve({})),
+
+    // Find by name and Block (NOD-465), website only.
+    // findPeople answers { ok, people, code }; code "not_ready" = migration 0018 isn't live yet.
+    canBlock: () => Boolean(adapter?.block) && state.mode === "shared",
+    async findPeople(q) {
+      const text = String(q || "").trim().slice(0, 60);
+      if (!adapter?.findPeople || text.length < 3) return { ok: true, people: [] };
+      try {
+        const blocked = new Set(state.blocked.map((b) => b.id));
+        const people = (await adapter.findPeople(text)).filter((p) => p.id !== state.meId && !blocked.has(p.id));
+        return { ok: true, people };
+      } catch (e) { return { ok: false, people: [], code: e?.code || "unavailable" }; }
+    },
+    // Blocking also takes them off your friends list, so the next save doesn't ask again.
+    async block(id) {
+      if (!canChange() || !adapter?.block || !id || id === state.meId) return false;
+      try { await adapter.block(id); } catch { return false; }
+      state.blocked = [...state.blocked.filter((b) => b.id !== id), { id, at: Date.now() }];
+      const me = state.me;
+      if (me.friends.includes(id) || me.ignored.includes(id)) changeMe({ friends: me.friends.filter((x) => x !== id), ignored: me.ignored.filter((x) => x !== id) });
+      emit();
+      return true;
+    },
+    async unblock(id) {
+      if (!canChange() || !adapter?.unblock) return false;
+      try { await adapter.unblock(id); } catch { return false; }
+      state.blocked = state.blocked.filter((b) => b.id !== id);
+      emit();
+      return true;
+    },
 
     // Each change returns false if it couldn't be made (still loading, or read-only).
     setStatus(movieId, s) {
@@ -368,7 +408,7 @@ export function createStore(chooseAdapter) {
     async sendRec(to, movieId, note) {
       if (!canChange() || state.mode !== "shared" || !isSafeId(movieId) || !state.people.has(to)) return false;
       try {
-        await retryOnce(() => adapter.sendRec(state.meId, { to, movieId, note: String(note || "").slice(0, 280), at: Date.now() }));
+        await retryOnce(() => adapter.sendRec(state.meId, { to, movieId, note: String(note || "").slice(0, 280), at: Date.now() }, { title: titleOf(movieId) }));
         return true;
       } catch (e) { problem(e); return false; }
     },
@@ -439,7 +479,7 @@ export function createStore(chooseAdapter) {
       if (wrong) return wrong;
       const night = { id: crypto.randomUUID(), movieId, at, note: cleanText(String(note || ""), 280).trim(), invite: list };
       try {
-        await retryOnce(() => adapter.planNight(state.meId, night));
+        await retryOnce(() => adapter.planNight(state.meId, night, { title: titleOf(movieId) }));
         return "";
       } catch (e) {
         if (e?.code === "invalid_argument") return "That night couldn't be saved. Check everyone you picked is still your friend.";
@@ -725,11 +765,36 @@ export function createStore(chooseAdapter) {
     // Feedback for the MovieMarkey team (NOD-458), website only. Answers { ok, code }:
     // code "limit" = 5 already sent today, "invalid" = no stars picked.
     canFeedback: () => Boolean(adapter?.sendFeedback) && state.platform === "web",
+    setTitles(fn) { if (typeof fn === "function") titleOf = (id) => String(fn(id) || ""); },
+
+    // ---- phone pop-ups on this device (ui/push.js, migration 0019) ----
+    async pushKey() {
+      if (state.mode !== "shared" || !adapter?.pushKey) return null;
+      return adapter.pushKey();
+    },
+    async savePushDevice(sub) {
+      if (!canChange() || state.mode !== "shared" || !adapter?.savePushDevice) return false;
+      try { await adapter.savePushDevice(state.meId, sub); return true; } catch { return false; }
+    },
+    async forgetPushDevice(endpoint) {
+      if (!state.meId || !adapter?.forgetPushDevice) return;
+      try { await adapter.forgetPushDevice(state.meId, endpoint); } catch { /* gone already, or offline: the server drops dead devices itself */ }
+    },
+
     async sendFeedback(raw) {
       const fb = validFeedback(raw);
       if (!fb) return { ok: false, code: "invalid" };
       if (!canChange() || !adapter?.sendFeedback || !state.meId) return { ok: false, code: "unavailable" };
       try { await adapter.sendFeedback(state.meId, fb); return { ok: true }; } catch (e) { return { ok: false, code: e?.code === "limit" ? "limit" : "unavailable" }; }
+    },
+
+    // Contact us (NOD-468): a bug, suggestion or question for the team. Same answers as sendFeedback.
+    canContact: () => Boolean(adapter?.sendContact) && state.platform === "web",
+    async sendContact(raw) {
+      const c = validContact(raw);
+      if (!c) return { ok: false, code: "invalid" };
+      if (!canChange() || !adapter?.sendContact || !state.meId) return { ok: false, code: "unavailable" };
+      try { await adapter.sendContact(state.meId, c); return { ok: true }; } catch (e) { return { ok: false, code: e?.code === "limit" ? "limit" : "unavailable" }; }
     },
 
     // Import from Letterboxd (logic/letterboxd.js made the plan; this saves it).
