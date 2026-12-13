@@ -1,6 +1,6 @@
 // One friend's page: match, Watch together, You vs them, their taste, and their
 // movies with reviews through the privacy gate.
-import { esc, avatar, poster, starText, timeAgo, ICONS } from "../dom.js";
+import { esc, avatar, poster, starText, timeAgo, ICONS, emptyState } from "../dom.js";
 import { friendView } from "../../logic/privacy.js";
 import { watchTogether, youVsThem, matchWord, bothWatched, onTheirList } from "../../logic/friends.js";
 import { tasteBlock, ACCENT_COLOURS } from "./profile.js";
@@ -38,9 +38,9 @@ export function friendProfile(ctx, f) {
     <h3 class="h3">Watch together</h3>
     ${together.length ? `<p class="sub">You've both marked ${together.length === 1 ? "this" : `these ${together.length}`}. Movie night sorted.</p>
       <div class="row" id="row-together">${together.map((mid) => `<div class="card">${poster(ctx.byId.get(mid), { badge: "Both" })}</div>`).join("")}</div>`
-      : theirList.length ? `<p class="sub">Nothing you've both marked yet. These are on ${esc(name)}'s list: mark one and it's a movie night.</p>
+      : theirList.length ? `<p class="mm-none">Nothing you've both marked yet. These are on ${esc(name)}'s list: mark one and it's a movie night.</p>
       <div class="row" id="row-their-list">${theirList.map((mid) => `<div class="card">${poster(ctx.byId.get(mid), { badge: "Their list" })}</div>`).join("")}</div>`
-        : `<p class="sub">Nothing you've both marked yet. Mark a few of their favourites below.</p>`}
+        : emptyState({ small: true, mood: "think", title: "Nothing you've both marked yet", text: "Mark a few of their favourites below and you have a movie night." })}
 
     <h3 class="h3">You vs ${esc(name)}</h3>
     <div class="panels">
@@ -74,7 +74,7 @@ export function friendProfile(ctx, f) {
             : r.review ? `<p>${esc(r.review)}</p>` : ""}
           ${isFriend ? rowReact(ctx, id, name, m, r) : ""}
         </div></li>`;
-    }).join("") || `<li class="empty">${ctx.ui.friendTab === "reviews" ? `${esc(name)} hasn't written a review yet.` : `${esc(name)} hasn't marked a movie Watched yet.`}</li>`}</ul>
+    }).join("") || `<li class="mm-none">${ctx.ui.friendTab === "reviews" ? `${esc(name)} hasn't written a review yet.` : `${esc(name)} hasn't marked a movie Watched yet.`}</li>`}</ul>
     ${shown.length > upTo ? `<button class="link" data-fr-more>Show ${Math.min(PAGE, shown.length - upTo)} more</button> <span class="meta">Showing ${upTo} of ${shown.length}.</span>` : ""}
     ${isFriend && ctx.ui.unfriend === id ? `<div class="unfriend" role="group" aria-label="Remove friend">
         <p class="sub">Remove ${esc(name)}? You'll stop seeing each other's taste. You can add them again later.</p>
@@ -101,7 +101,7 @@ function vsList(ctx, title, items, line, empty) {
   return `<div class="panel"><h3>${title}</h3>${list.length
     ? `<ul class="vs">${list.map((x) => `<li><button class="feed-i" data-open="${esc(x.id)}">
         <b>${esc(ctx.byId.get(x.id).title)}</b><span class="meta gold">${esc(line(x))}</span></button></li>`).join("")}</ul>`
-    : `<p class="sub">${empty}</p>`}</div>`;
+    : `<p class="mm-none">${empty}</p>`}</div>`;
 }
 
 // "Block Sam?" asked once, in place, before it happens. Also used by Friend requests.

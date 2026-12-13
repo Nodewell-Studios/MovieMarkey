@@ -58,7 +58,7 @@ export function listsShelf(ctx, ownerId, { isMe = false, name = "" } = {}) {
   const title = isMe ? "Your lists" : `${esc(name)}'s lists`;
   const adding = isMe && ctx.ui.listNew?.from === "shelf";
   const empty = isMe && !lists.length && !adding
-    ? `<p class="sub">Make lists of your own, like <i>Best heists</i> or <i>Comfort movies</i>. Add movies from any movie's page.</p>` : "";
+    ? `<p class="mm-none">Make lists of your own, like <i>Best heists</i> or <i>Comfort movies</i>. Add movies from any movie's page.</p>` : "";
   return `<section class="lst-shelf" aria-labelledby="lst-h-${esc(ownerId)}">
     <div class="sec-h"><h3 class="h3" id="lst-h-${esc(ownerId)}">${title}${lists.length ? ` <span class="count">${lists.length}</span>` : ""}</h3>
       ${isMe && !adding && lists.length < MAX_LISTS ? `<button class="btn sm" data-list-act="new-open" data-from="shelf">${ICONS.plus}<span>New list</span></button>` : ""}</div>

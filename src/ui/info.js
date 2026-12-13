@@ -15,6 +15,8 @@
 //   - the TMDB credit (.credit): TMDB's rules say it must be shown
 //   - anything in a movie's header (.sh-head): "Directed by" is a fact, not a helper line
 //   - lines with no heading above them (empty-state text, card text)
+//   - anything inside an empty state or a "this page can't show" page (.mm-empty, .oops):
+//     that line is the whole point of the spot, so it must be seen
 //
 // If you do this: build the ⓘ after the HTML is on the page, instead of in withInfo()
 // Then this happens: every redraw (a rating, a new friend) rebuilds the tab and the bubble
@@ -38,7 +40,7 @@ export function withInfo(html, key = "v") {
   let n = 0;
   const btnOf = new Map(); // heading -> its ⓘ, so two lines under one heading share one ⓘ
   for (const el of t.content.querySelectorAll(NOTE)) {
-    if (el.id || el.closest(".credit, .info-say, .sh-head") || DATA_P.test(el.className)) continue; // .sh-head: a movie's own facts ("Directed by")
+    if (el.id || el.closest(".credit, .info-say, .oops, .mm-empty, .sh-head") || DATA_P.test(el.className)) continue; // .sh-head: a movie's own facts ("Directed by")
     if (el.querySelector("a, button, input, select, textarea, label")) continue;
     if (!words(el)) continue;
     // Find the heading this line belongs to: the <b> of a settings row, or a heading above.

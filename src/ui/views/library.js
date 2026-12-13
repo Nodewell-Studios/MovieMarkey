@@ -10,7 +10,7 @@
 // If you do this: draw the whole list at once (it used to)
 // Then this happens: a library of 500 movies builds 500 posters before the tab opens,
 // so the tab gets slower with every movie you add.
-import { esc, markeySays, poster, starInput, ICONS } from "../dom.js";
+import { esc, markeySays, poster, starInput, ICONS, emptyState } from "../dom.js";
 import { card, fit } from "../shelves.js";
 import { PAGE } from "./search.js"; // one page size, so Library and Search feel the same
 import { tiersLink } from "./tiers.js"; // "Tier list": rank your watched movies S to D (#tiers)
@@ -103,8 +103,8 @@ export function libraryView(ctx) {
   const badge = (m) => (tab === "watched" ? ctx.badge(m.id) : "");
 
   const empty = tab === "watched"
-    ? `Nothing here yet. Open any movie and tap <b>Watched</b>.`
-    : `Nothing marked yet. Open any movie and tap <b>Mark it</b>.`;
+    ? { title: "Nothing here yet", text: "Open any movie and tap <b>Watched</b>. Your stars and reviews are kept here." }
+    : { title: "Nothing marked yet", text: "Open any movie and tap <b>Mark it</b> to save it for later." };
   const name = tab === "watched" ? "Watched" : "Marked";
   const chips = Object.entries(FILTERS).filter(([k]) => k === "all" || counts[k]);
   const plainList = !q && !genre && filter === "all";
@@ -115,8 +115,9 @@ export function libraryView(ctx) {
   const body = list.length
     ? `<div class="grid cards">${page.map((x) => card(ctx, x.movie, caption(ctx, x, tab, sort, now), { badge: badge(x.movie) })).join("")}</div>`
     : all.length
-      ? `<div class="lib-empty">${markeySays(q ? `No movie in your ${name} list matches “${esc(q)}”${genre || filter !== "all" ? " with those filters" : ""}.` : "Nothing fits that filter.", "sleepy", 64)}<button class="btn pri" data-lib-reset>Show all ${all.length}</button></div>`
-      : `<div class="lib-empty">${markeySays(empty, "sleepy", 64)}<a class="btn pri" href="#search">Find a movie</a>${tab === "watched" ? `<button class="btn" data-lb="open">Import from Letterboxd</button>` : ""}</div>
+      ? emptyState({ cls: "lib-empty", title: q ? "No match" : "Nothing fits that filter", text: q ? `No movie in your ${name} list matches <em>“${esc(q)}”</em>${genre || filter !== "all" ? " with those filters" : ""}.` : `Your ${name} list has ${all.length} ${all.length === 1 ? "movie" : "movies"} without it.`,
+        actions: `<button class="btn pri" data-lib-reset>Show all ${all.length}</button>` })
+      : `${emptyState({ cls: "lib-empty", ...empty, actions: `<a class="btn pri" href="#search">Find a movie</a>${tab === "watched" ? `<button class="btn" data-lb="open">Import from Letterboxd</button>` : ""}` })}
         ${starters.length ? `<h2 class="h3 lib-start-h">Markey would start with these</h2>
         <p class="meta">Picked from your ratings. Tap the + on one to Mark it.</p>
         <div class="grid cards lib-start">${starters.map((r) => card(ctx, r.movie, `<span>${esc(String(r.movie.year || ""))}</span>`, { quick: "mark" })).join("")}</div>` : ""}`;

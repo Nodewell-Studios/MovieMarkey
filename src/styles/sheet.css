@@ -92,7 +92,6 @@
 .sheet .cast li.won{align-items:flex-start}
 .sheet .rm-confirm{margin:10px 0;padding:12px 14px;border:1px solid #ff8a8f;border-radius:10px;background:rgba(255,138,143,.08)}
 .sheet .rm-confirm p{margin:0 0 10px}
-.sheet .rm-confirm .btn.warn{background:#ff8a8f;color:#1a0a0b;border-color:#ff8a8f}
 .sheet .sh-tools{position:sticky;top:-10px;z-index:3;display:flex;justify-content:flex-end;gap:8px;width:max-content;max-width:100%;margin:-10px -8px -34px auto;pointer-events:none}
 .sheet .sh-tools .x{position:static;margin:0;pointer-events:auto}
 .sheet .nt-ask{margin:6px 0}

@@ -82,7 +82,7 @@ function stage(st, ctx) {
           <input id="tut-q" type="search" autocomplete="off" placeholder="Try “Toy Story”" value="${esc(st.q)}" enterkeyhint="go"></label>
         <div class="tut-grid" role="list">${found.length
           ? found.map((x) => `<div role="listitem" class="tut-card">${poster(x)}</div>`).join("")
-          : `<p class="sub">Nothing called that. Try another title.</p>`}</div>`;
+          : `<p class="mm-none">Nothing called that. Try another title.</p>`}</div>`;
     }
     case "mark": case "watched": case "rate": {
       const marked = st.step !== "mark";

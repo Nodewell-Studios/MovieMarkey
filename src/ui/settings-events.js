@@ -134,7 +134,7 @@ export function bindSettingsEvents({ store, ui, render, toast, getCtx, did }) {
       setPrefs({ textSize: d.textpick }); // prefs.js puts data-textsize on the page; base.css grows it
       render();
     } else if (d.unblock !== undefined) {
-      store.unblock(d.unblock).then((ok) => { toast(ok ? "Unblocked" : "Couldn't unblock right now. Try again in a moment."); render(); });
+      store.unblock(d.unblock).then((ok) => { toast(ok ? "Unblocked" : "Couldn't unblock right now. Try again."); render(); });
     } else if (d.visibility !== undefined) {
       patchSettings({ profileVisibility: d.visibility === "everyone" ? "everyone" : "friends" });
     } else if (Object.hasOwn(actions, d.action)) {

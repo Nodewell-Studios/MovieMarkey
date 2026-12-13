@@ -11,7 +11,7 @@
 //                   stays up until 8 so each tap sharpens them (NOD-412)
 // The billboard, rows and cards live in ui/shelves.js (Search uses them too). Rows scroll
 // sideways with arrows (ui/rails.js).
-import { esc, poster, reasonText, markeySays, starText, timeAgo, ICONS } from "../dom.js";
+import { esc, poster, reasonText, markeySays, starText, timeAgo, ICONS, emptyState } from "../dom.js";
 import { billboard, shelf, card, fit, runtimeText } from "../shelves.js";
 import { BILLBOARD_PICKS, billboardSpot } from "../billboard.js";
 import { bestReason } from "../../logic/rows.js";
@@ -51,7 +51,7 @@ export function homeView(ctx) {
   }
   // You've run Markey dry (rare: usually a lot of genres are switched off in Settings).
   if (ready && !ctx.recs.length) {
-    parts.push(`<section class="sec">${markeySays(`You've been through every movie I'd pick for you. Rate a few more so I can dig deeper, or have a look around in <a href="#search">Search</a>.`, "think", 56)}</section>`);
+    parts.push(`<section class="sec">${emptyState({ mood: "think", title: "You've been through every pick", text: "You've been through every movie I'd pick for you. Rate a few more so I can dig deeper.", actions: `<a class="btn pri" href="#search">Look around in Search</a>` })}</section>`);
   }
   // The way into swipe mode (views/swipe.js), right under the billboard.
   if (ready && ctx.recs.length) parts.push(swipeEntry());
