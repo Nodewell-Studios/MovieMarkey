@@ -1,6 +1,6 @@
 // Settings kept on THIS device only: sound, motion, the theme (the look you picked), the tab
-// MovieMarkey opens on, poster previews, the billboard, keyboard shortcuts and how you sort
-// your Library. (Exclude lists and privacy are saved to your account instead, in your
+// MovieMarkey opens on, poster previews, the billboard, keyboard shortcuts, how you sort
+// your Library, the text size, and the starter tips (on or off, and which ones you've seen). (Exclude lists and privacy are saved to your account instead, in your
 // record's `settings`.)
 //
 // If you do this: add a new setting to DEFAULTS but not to the cleaning below
@@ -9,6 +9,8 @@
 import { cleanTheme, themeById, DEFAULT_THEME } from "../logic/themes.js";
 
 const KEY = "moviemarkey:device";
+// Text size: how much bigger the whole page is drawn (styles/base.css does the drawing).
+export const TEXT_SIZES = [["normal", "Normal"], ["large", "Large"], ["xl", "Extra large"]];
 export const START_TABS = [["home", "Home"], ["search", "Search"], ["library", "Library"], ["friends", "Friends"], ["taste", "Taste"]];
 const DEFAULTS = {
   volume: 0.35, muted: false, reduceMotion: false, theme: DEFAULT_THEME,
@@ -18,11 +20,19 @@ const DEFAULTS = {
   shortcuts: true,        // the keyboard shortcuts (/ , M and 1 to 5)
   rememberSort: true,     // the Library keeps the order you picked after a reload
   sorts: {},              // that order, per list ({ watched: "rating" }); only kept while rememberSort is on
+  textSize: "normal",     // Normal, Large or Extra large (TEXT_SIZES)
+  tips: true,             // starter tips: one short tip the first time you open each main tab (ui/tips.js)
+  tipsSeen: {},           // which tabs' tips you've put away ({ home: true })
 };
 const on = (v, d) => (typeof v === "boolean" ? v : d);
 const cleanSorts = (v) => {
   const out = {};
   if (v && typeof v === "object") for (const k of ["watched", "want"]) if (typeof v[k] === "string" && v[k].length < 20) out[k] = v[k];
+  return out;
+};
+const cleanSeen = (v) => {
+  const out = {};
+  if (v && typeof v === "object") for (const [k] of START_TABS) if (v[k] === true) out[k] = true;
   return out;
 };
 
@@ -41,6 +51,9 @@ try {
       shortcuts: on(saved.shortcuts, DEFAULTS.shortcuts),
       rememberSort: on(saved.rememberSort, DEFAULTS.rememberSort),
       sorts: saved.rememberSort === false ? {} : cleanSorts(saved.sorts),
+      textSize: TEXT_SIZES.some(([k]) => k === saved.textSize) ? saved.textSize : DEFAULTS.textSize,
+      tips: on(saved.tips, DEFAULTS.tips),
+      tipsSeen: cleanSeen(saved.tipsSeen),
     };
   }
 } catch { /* storage blocked: defaults */ }
@@ -61,6 +74,10 @@ export function motionOff() {
 
 export function applyMotion() {
   document.documentElement.classList.toggle("calm", motionOff());
+  // Text size rides along here because setPrefs() already calls this on every change.
+  // Normal = no attribute at all, so the page is exactly as before (like the classic theme).
+  if (prefs.textSize === "normal") document.documentElement.removeAttribute("data-textsize");
+  else document.documentElement.setAttribute("data-textsize", prefs.textSize);
 }
 
 // The theme: puts the chosen look's name on the page (styles/themes.css does the rest) and

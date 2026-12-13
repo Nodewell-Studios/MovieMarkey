@@ -86,10 +86,14 @@
    phones). Reduce animations / the device's reduce-motion setting stop them all, and every
    one rests invisible, so "off" is just the plain strip. Nothing flashes: lights glide.
    If you do this: give a moving light a fixed width in % of the page
-   Then this happens: on a wide screen it becomes a slab of light. Keep widths in px. */
+   Then this happens: on a wide screen it becomes a slab of light. Keep widths in px.
+   If you do this: slide a light all the way to 100vw, past the right edge
+   Then this happens: the page gets wider than the screen, and iPhones let you scroll it
+   sideways and zoom out to the empty strip. So a light stops with its right side ON the edge:
+   calc(100vw - 100%), where 100% is the light's own width. */
 :root[data-skin] .top::before{left:0;width:220px;height:3px;border-radius:0;opacity:0;animation:mm-sweep 10s ease-in-out infinite}
 /* A light that slides from off the left edge to off the right, then rests for the rest of the cycle. */
-@keyframes mm-sweep{0%{opacity:0;transform:translateX(-240px)}3%{opacity:1}24%{opacity:1}27%,100%{opacity:0;transform:translateX(100vw)}}
+@keyframes mm-sweep{0%{opacity:0;transform:translateX(-240px)}3%{opacity:1}24%{opacity:1}27%,100%{opacity:0;transform:translateX(calc(100vw - 100%))}}
 
 /* Midnight: a thin streak of white-hot light runs along the red line every 10 seconds. */
 :root[data-skin=midnight] .top::before{height:2px;background:linear-gradient(90deg,transparent,#ff6a70 35%,#fff 50%,#ff6a70 65%,transparent);box-shadow:0 0 8px #e50914aa}
