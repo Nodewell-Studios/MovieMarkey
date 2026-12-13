@@ -134,7 +134,7 @@ test("movie nights: invites need an answer; hosts hear answers; chat and 'starts
   assert.deepEqual(buildInbox(world({ nights: [night({ at: NOW - 6 * HOUR })] })).items, []);
 });
 
-test("PRIVACY: a friend's review reaches the bell only for a movie I've watched too", () => {
+test("a friend's review reaches the bell, watched or not, and only from friends (NOD-479)", () => {
   const w = world();
   const sam = w.people.get("sam");
   sam.doc.entries = { "heat-1995": { s: "watched", r: 5, at: NOW - DAY }, "nope-2022": { s: "watched", r: 4, at: NOW - DAY } };

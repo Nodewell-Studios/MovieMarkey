@@ -201,7 +201,7 @@ export function meView(ctx) {
     <div class="sec-h"><h2>Your taste</h2>
       <span class="taste-btns">      <button class="btn sm" data-action="profile-edit">${ICONS.gear}<span>Customize</span></button></span></div>
     ${tileShelf({ title: "Your stuff", ids: ["stats", "share", "diary", "lists", "badges", "series"], state: { watched: taste.watchedCount, shared: ctx.state.mode === "shared", off: [ctx.state.listsOn ? "" : "lists"] }, id: "your-stuff" })}
-    <p class="sub">Friends see this page, plus your reviews of movies they've watched too.</p>
+    <p class="sub">Friends see this page, plus all your reviews.</p>
     ${profile.hide.length ? `<p class="meta hidden-note">Hidden on your page right now: ${profile.hide.map((k) => esc(sectionLabel(k))).join(", ")}. <button class="link" data-action="profile-edit">Change</button></p>` : ""}
     ${progressLine(taste, state.me.entries, now)}
     ${!taste.watchedCount ? emptyState({ cls: "taste-empty", mood: "think", title: "Your taste page is blank for now", text: "Mark a movie <b>Watched</b>, give it some stars, and this page fills itself in.", actions: `<a class="btn pri" href="#search">Find a movie</a>` }) : ""}
