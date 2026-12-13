@@ -8,6 +8,7 @@ import { whereToWatchUrl } from "../logic/links.js";
 import { tmdbPage, posterUrl as tmdbImage } from "../v2/tmdb.js";
 import { tidyWatch, serviceLink, opensSearch } from "../logic/watch-links.js";
 import TMDB_LOGO from "../assets/tmdb-logo.svg";
+import JUSTWATCH_LOGO from "../assets/justwatch-logo.svg";
 import { titleStyle } from "../logic/look.js";
 import { lookOf } from "./look.js";
 import { triggersView } from "./triggers.js";
@@ -164,11 +165,10 @@ function watchBlock(ctx, m) {
       <ul class="wt-list" aria-label="${g.label}">${pick(g).map(tile).join("")}</ul></div>`).join("");
   const more = groups.reduce((n, g) => n + g.more.length, 0);
   return `<div class="blk watch" id="watch-here">
-    <h3>Where to watch</h3>
+    <h3 class="wt-head">Where to watch <a class="wt-jw" href="${esc(w.link || "https://www.justwatch.com/")}" target="_blank" rel="noopener noreferrer" title="Streaming data from JustWatch (opens in a new tab)">${JUSTWATCH_LOGO}</a></h3>
     ${rows((g) => g.top)}
     ${more ? `<details class="wt-more"><summary><span>View more</span> <span class="meta">${more}</span><span class="wt-arrow" aria-hidden="true"></span></summary>
       ${rows((g) => g.more)}</details>` : ""}
-    <p class="meta">In the US. Streaming data from <a href="https://www.justwatch.com/" target="_blank" rel="noopener noreferrer">JustWatch</a>${w.link ? `. <a href="${esc(w.link)}" target="_blank" rel="noopener noreferrer">Prices and links</a>` : ""}</p>
   </div>`;
 }
 

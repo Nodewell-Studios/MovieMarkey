@@ -60,7 +60,6 @@ const found = (ctx, q, filters) => filterMovies(ctx.movies, {
 function bar(ctx, q, n) {
   const { ui } = ctx;
   const f = ui.filters;
-  const shown = genresShown(ctx);
   return `<section class="sbar">
     <div class="sbar-top">
       <label class="search" for="q">
@@ -72,10 +71,6 @@ function bar(ctx, q, n) {
         Filters${n ? ` <b class="fcount" aria-hidden="true">${n}</b>` : ""}</button>
     </div>
     ${q ? "" : recentRow()}
-    <div class="grail" role="group" aria-label="Genres">
-      <button class="chip ${f.genres.length ? "" : "on"}" data-action="genres-clear" aria-pressed="${!f.genres.length}">All</button>
-      ${shown.map((g) => `<button class="chip ${f.genres.includes(g) ? "on" : ""}" data-fgenre="${g}" aria-pressed="${f.genres.includes(g)}">${g}</button>`).join("")}
-    </div>
     ${q || n ? `<div class="ftools">
       <label class="sortl" for="search-sort">Sort by</label>
       <select id="search-sort">${sortsShown(ctx).map(([k, v]) => `<option value="${k}" ${k === ui.searchSort ? "selected" : ""}>${q && k === "newest" ? "Best match" : v}</option>`).join("")}</select>
@@ -274,13 +269,14 @@ function panel(ctx, total) {
   const on = (cond) => (cond ? "on" : "");
   const extras = f.extras || [];
   // "Any of these / All of these" only means something once 2 genres are picked.
+  // Genres sit in the panel (one scrolling row), not in a permanent row under the search bar.
   return `<div class="fpanel">
     <div class="fhead2"><h3>Genres${hn(f.genres.length)}</h3>
       ${f.genres.length > 1 ? `<div class="seg small" role="group" aria-label="Genre match">
         <button data-gmode="any" aria-pressed="${f.genreMode === "any"}">Any of these</button>
         <button data-gmode="all" aria-pressed="${f.genreMode === "all"}">All of these</button>
       </div>` : ""}</div>
-    <div class="fchips">${GENRES.filter((g) => ctx.movies.some((m) => m.genres.includes(g)))
+    <div class="fchips frow" role="group" aria-label="Genres">${genresShown(ctx)
       .map((g) => `<button class="chip ${on(f.genres.includes(g))}" data-fgenre="${g}" aria-pressed="${f.genres.includes(g)}">${g}</button>`).join("")}</div>
 
     <h3>Actor or director${hn(f.people.length)}</h3>
@@ -291,17 +287,17 @@ function panel(ctx, total) {
     ${f.people.length ? `<div class="fchips">${f.people.map((p) => `<button class="chip on" data-fremove="person" data-v="${esc(p)}">${esc(p)} ✕</button>`).join("")}</div>` : ""}
 
     <h3>Decade${hn(f.decades.length)}</h3>
-    <div class="fchips">${decadesIn(ctx.movies).map((d) => `<button class="chip ${on(f.decades.includes(d))}" data-fdecade="${d}" aria-pressed="${f.decades.includes(d)}">${d}</button>`).join("")}</div>
+    <div class="fchips frow">${decadesIn(ctx.movies).map((d) => `<button class="chip ${on(f.decades.includes(d))}" data-fdecade="${d}" aria-pressed="${f.decades.includes(d)}">${d}</button>`).join("")}</div>
 
     <h3>Quick picks${hn(extras.length)}</h3>
-    <div class="fchips">${Object.entries(EXTRAS).map(([k, v]) => `<button class="chip ${on(extras.includes(k))}" data-s="extra" data-v="${k}" aria-pressed="${extras.includes(k)}">${v}</button>`).join("")}</div>
+    <div class="fchips frow">${Object.entries(EXTRAS).map(([k, v]) => `<button class="chip ${on(extras.includes(k))}" data-s="extra" data-v="${k}" aria-pressed="${extras.includes(k)}">${v}</button>`).join("")}</div>
     ${extras.includes("gems") ? `<p class="meta fnote">Hidden gems are the less famous movies: not the ones everybody knows, not the ones nobody rated. Sort by Markey's guess to see yours first.</p>` : ""}
 
-    <h3>Status</h3>
-    <div class="seg small" role="group" aria-label="Status">${STATUSES.map(([k, v]) => `<button data-fstatus="${k}" aria-pressed="${f.status === k}">${v}</button>`).join("")}</div>
-
-    <div class="btns"><button class="btn sm pri" data-action="filters-toggle">${total ? `Show ${movieCount(total)}` : "Done (no movies fit)"}</button>
-      ${activeCount(f) ? `<button class="btn sm" data-action="filters-clear">Clear all</button>` : ""}</div>
+    <div class="ffoot">
+      <div class="seg small" role="group" aria-label="Status">${STATUSES.map(([k, v]) => `<button data-fstatus="${k}" aria-pressed="${f.status === k}">${v}</button>`).join("")}</div>
+      <div class="btns"><button class="btn sm pri" data-action="filters-toggle">${total ? `Show ${movieCount(total)}` : "Done (no movies fit)"}</button>
+        ${activeCount(f) ? `<button class="btn sm" data-action="filters-clear">Clear all</button>` : ""}</div>
+    </div>
   </div>`;
 }
 
