@@ -53,7 +53,7 @@ test("billboard: arrows and arrow keys change the pick, and the dot fills as tim
   assert.equal(showing(), 4, "going back from the first pick wraps to the last");
 
   // The keyboard: focus stays on the same button, on the pick that's now showing.
-  const info = doc.querySelector(".bb-slide.on .hero-btns [data-open]");
+  const info = doc.querySelector(".bb-slide.on .hero-t-go");
   info.focus();
   key(info, "ArrowRight");
   assert.equal(showing(), 0);

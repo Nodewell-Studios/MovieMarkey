@@ -193,7 +193,7 @@ test("billboard: pause stops it, Next names the coming pick, number keys jump", 
   pause.click();
   pass(9);
   assert.equal(showing(), 2, "playing again: it moves on");
-  const info = doc.querySelector(".bb-slide.on .hero-btns [data-open]");
+  const info = doc.querySelector(".bb-slide.on .hero-t-go");
   info.focus();
   key(info, "4");
   assert.equal(showing(), 3);

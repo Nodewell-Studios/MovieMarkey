@@ -4,7 +4,7 @@
 // Then this happens: it shows up there, with its lock text when it is not unlocked yet.
 // If you do this: draw a tile for a feature that is "off" (friends-only for a signed-out person).
 // Then this happens: a dead tile; so shelf() drops "off" ones.
-import { esc } from "../dom.js";
+import { esc, posterUrl, genreColour } from "../dom.js";
 import { featureById, featureState, lockText } from "../../logic/features.js";
 
 // Plain drawn icons, one per feature (24x24, stroke).
@@ -32,9 +32,21 @@ function attrs(f, me) {
   return { tag: "a", at: `href="#home"` };
 }
 
-export function tile(f, state, me) {
+// rich: the big card (Home's "Play and plan", Taste's "Your stuff"). Search's small tiles stay plain.
+// pic: a movie for the card's picture ({ id, genres }); its poster fills the card, darkened.
+export function tile(f, state, me, rich = false, pic = null) {
   const { tag, at } = attrs(f, me);
   const locked = featureState(f, state) === "locked";
+  if (rich) {
+    const url = pic ? posterUrl(pic.id, "w500") : "";
+    const cols = pic ? ` style="--a:${genreColour(pic.genres?.[0])};--b:${genreColour(pic.genres?.[1] || pic.genres?.[0])}"` : "";
+    // onerror: a picture that won't load just disappears, leaving the genre colours.
+    const art = `<span class="ft-pic" aria-hidden="true">${url ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}</span><span class="ft-neon" aria-hidden="true">${ICON[f.id] || ""}</span>`;
+    const words = `<span class="ft-tx"><b>${esc(f.name)}</b><span>${esc(locked ? lockText(f) : f.sub)}</span></span>`;
+    return locked
+      ? `<span class="ft ft-rich ft-lock ft-${esc(f.id)}"${cols} role="group" aria-label="${esc(f.name)}, locked. ${esc(lockText(f))}">${art}${words}</span>`
+      : `<${tag} class="ft ft-rich ft-${esc(f.id)}"${cols} ${at} data-ft="${esc(f.id)}">${art}${words}</${tag}>`;
+  }
   if (locked) {
     return `<span class="ft ft-lock" role="group" aria-label="${esc(f.name)}, locked. ${esc(lockText(f))}"><span class="ft-ic">${ICON[f.id] || ""}</span>
       <span class="ft-tx"><b>${esc(f.name)}</b><span>${esc(lockText(f))}</span></span></span>`;
@@ -43,13 +55,22 @@ export function tile(f, state, me) {
     <span class="ft-tx"><b>${esc(f.name)}</b><span>${esc(f.sub)}</span></span></${tag}>`;
 }
 
-// A titled shelf. ids: feature ids in order. state: { watched, shared }.
-export function tileShelf({ title, ids, state, id = "", me = "" }) {
-  const tiles = ids.map(featureById).filter((f) => f && featureState(f, state) !== "off").map((f) => tile(f, state, me));
+// Movies for the cards' pictures: yours first (newest marks and watches), then the catalog, so there is always one per card.
+export function tilePics(ctx, n = 6) {
+  const mine = Object.entries(ctx.state?.me?.entries || {}).sort((x, y) => (y[1].at || 0) - (x[1].at || 0)).map(([id]) => ctx.byId?.get(id)).filter(Boolean);
+  const withPic = mine.filter((m) => posterUrl(m.id));
+  const pool = [...withPic, ...mine.filter((m) => !withPic.includes(m)), ...(ctx.movies || []).slice(0, n)];
+  return [...new Set(pool)].slice(0, n);
+}
+
+// A titled shelf. ids: feature ids in order. state: { watched, shared }. pics: movies for the cards' pictures (tilePics).
+export function tileShelf({ title, ids, state, id = "", me = "", pics = [] }) {
+  const tiles = ids.map(featureById).filter((f) => f && featureState(f, state) !== "off").map((f, i) => tile(f, state, me, true, pics.length ? pics[i % pics.length] : null));
   if (!tiles.length) return "";
+  // ft-n6 / ft-n5: the grid is laid out by tile count so no tile ever sits alone on a row (styles/tiles.css)
   return `<section class="sec ft-shelf"${id ? ` id="${esc(id)}"` : ""} aria-label="${esc(title)}">
     <div class="sec-h"><h3 class="h3">${esc(title)}</h3></div>
-    <div class="ft-grid">${tiles.join("")}</div></section>`;
+    <div class="ft-grid ft-n${tiles.length}">${tiles.join("")}</div></section>`;
 }
 
 // Search: the tiles for features that match what was typed.

@@ -79,7 +79,9 @@ test("billboard: five picks, one showing, and the row below carries on from the 
   for (const s of slides()) {
     const id = s.dataset.pick;
     assert.equal(s.querySelector("[data-status='want']").dataset.id, id);
-    assert.equal(s.querySelector(".hero-btns [data-open]").dataset.open, id);
+    assert.equal(s.querySelector(".hero-t-go").dataset.open, id);
+    assert.equal(s.querySelector(".hero-btns .bb-seen").dataset.status, "watched", "Watched it marks this pick watched");
+    assert.equal(s.querySelector(".hero-btns .bb-seen").dataset.id, id);
     assert.equal(s.querySelector("[data-action='hide']").dataset.id, id);
   }
   const dots = [...doc.querySelectorAll(".bb-dot")];
@@ -117,9 +119,9 @@ test("billboard: moves after 8 quiet seconds, wraps around, and waits when it sh
   assert.equal(showing(), 1);
 
   // A movie open on top: the billboard waits behind it.
-  doc.querySelector(".bb-slide.on .hero-btns [data-open]").click();
+  doc.querySelector(".bb-slide.on .hero-t-go").click();
   await wait(50);
-  assert.ok(doc.querySelector("#sheet .sheet"), "More info opened the movie");
+  assert.ok(doc.querySelector("#sheet .sheet"), "the title opens the movie");
   pass(20);
   assert.equal(showing(), 1, "waits while a movie is open");
   assert.deepEqual(errors, []);

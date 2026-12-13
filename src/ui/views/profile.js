@@ -3,7 +3,7 @@
 // colour), your favourite four, then the numbers, each section of which you can hide,
 // and your equipped badges (views/achievements.js). The year's recap card lives on the
 // Stats page now (views/stats.js), so this page opens straight on "Your taste".
-import { tileShelf } from "./tiles.js"; // "Your stuff": tiles for every extra feature (NOD-464)
+import { tileShelf, tilePics } from "./tiles.js"; // "Your stuff": tiles for every extra feature (NOD-464)
 import { hasPage, personHash } from "../../logic/person.js";
 import { esc, poster, starText, genreColour, markeySays, ICONS, emptyState } from "../dom.js";
 import { badgeShelf } from "./achievements.js";
@@ -200,7 +200,7 @@ export function meView(ctx) {
   return `<section class="sec taste-page" style="--accent:${ACCENT_COLOURS[profile.accent] || ACCENT_COLOURS.red}">
     <div class="sec-h"><h2>Your taste</h2>
       <span class="taste-btns">      <button class="btn sm" data-action="profile-edit">${ICONS.gear}<span>Customize</span></button></span></div>
-    ${tileShelf({ title: "Your stuff", ids: ["stats", "share", "diary", "lists", "badges", "series"], state: { watched: taste.watchedCount, shared: ctx.state.mode === "shared", off: [ctx.state.listsOn ? "" : "lists"] }, id: "your-stuff" })}
+    ${tileShelf({ title: "Your stuff", ids: ["stats", "share", "diary", "lists", "badges", "series"], state: { watched: taste.watchedCount, shared: ctx.state.mode === "shared", off: [ctx.state.listsOn ? "" : "lists"] }, id: "your-stuff", pics: tilePics(ctx) })}
     <p class="sub">Friends see this page, plus all your reviews.</p>
     ${profile.hide.length ? `<p class="meta hidden-note">Hidden on your page right now: ${profile.hide.map((k) => esc(sectionLabel(k))).join(", ")}. <button class="link" data-action="profile-edit">Change</button></p>` : ""}
     ${progressLine(taste, state.me.entries, now)}
