@@ -3,7 +3,7 @@
 // colour), your favourite four, then the numbers, each section of which you can hide,
 // and your equipped badges (views/achievements.js). Your own page starts with the year's
 // recap card (views/recap.js); a friend's page never shows it.
-import { tiersLink } from "./tiers.js"; // "Tier list": rank your watched movies S to D (#tiers)
+import { tileShelf } from "./tiles.js"; // "Your stuff": tiles for every extra feature (NOD-464)
 import { hasPage, personHash } from "../../logic/person.js";
 import { esc, poster, starText, genreColour, markeySays, ICONS } from "../dom.js";
 import { badgeShelf } from "./achievements.js";
@@ -15,7 +15,6 @@ import { STATS_MIN } from "../../logic/stats.js";
 import { listsShelf } from "../lists.js"; // "Your lists" (NOD-393)
 
 // The Share card button's icon (the page is views/share-card.js).
-const SHARE_ICON = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg>`;
 
 export const ACCENT_COLOURS = {
   red: "#e0313f", gold: "#f5b83d", orange: "#ff8a3d", green: "#3ecf7a",
@@ -202,9 +201,8 @@ export function meView(ctx) {
   return `<section class="sec taste-page" style="--accent:${ACCENT_COLOURS[profile.accent] || ACCENT_COLOURS.red}">
     ${recapBlock(ctx)}
     <div class="sec-h"><h2>Your taste</h2>
-      <span class="taste-btns">${taste.watchedCount >= 3 ? tiersLink() : ""}<a class="btn sm" href="#stats" title="Charts of your hours, months, genres and more">${ICONS.me}<span>Stats</span></a>
-      ${taste.watchedCount >= STATS_MIN ? `<a class="btn sm" href="#share" title="A picture of your taste to save or send">${SHARE_ICON}<span>Share card</span></a>` : ""}
-      <button class="btn sm" data-action="profile-edit">${ICONS.gear}<span>Customize</span></button></span></div>
+      <span class="taste-btns">      <button class="btn sm" data-action="profile-edit">${ICONS.gear}<span>Customize</span></button></span></div>
+    ${tileShelf({ title: "Your stuff", ids: ["tiers", "stats", "share", "diary", "lists", "badges", "series", "challenges"], state: { watched: taste.watchedCount, shared: ctx.state.mode === "shared", off: [ctx.state.listsOn ? "" : "lists", ctx.state.challengesOn ? "" : "challenges"] }, id: "your-stuff" })}
     <p class="sub">Friends see this page, plus your reviews of movies they've watched too.</p>
     ${profile.hide.length ? `<p class="meta hidden-note">Hidden on your page right now: ${profile.hide.map((k) => esc(sectionLabel(k))).join(", ")}. <button class="link" data-action="profile-edit">Change</button></p>` : ""}
     ${progressLine(taste, state.me.entries, now)}

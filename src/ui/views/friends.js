@@ -34,6 +34,7 @@ export function friendsView(ctx) {
   const { rel } = ctx;
   const web = ctx.state.platform === "web";
   const waiting = rel.outgoing.filter(notOnCard(ctx));
+  const nights = nightsSection(ctx), challenges = challengesStrip(ctx), group = groupSection(ctx);
   return `<section class="sec">
     <div class="sec-h"><h2>Friends</h2></div>
     ${meCard(ctx, web)}
@@ -44,9 +45,10 @@ export function friendsView(ctx) {
     ${findBox(ctx)}
     ${foundByName(ctx)}
     ${friendsRow(ctx, web)}
-    ${nightsSection(ctx)}
-    ${challengesStrip(ctx)}
-    ${groupSection(ctx)}
+    ${jumpStrip(ctx, [nights, challenges, group])}
+    ${nights}
+    ${challenges}
+    ${group}
     ${activity(ctx)}
     ${yourFriends(ctx)}
     ${waiting.length ? `<h3 class="h3">Waiting for them to accept</h3><ul class="people">${waiting.map((id) => personRow(ctx, id, `
@@ -90,6 +92,16 @@ function friendsRow(ctx, web) {
     return `<li><button class="fr-face${fresh ? " fr-fresh" : ""}" data-friend="${esc(f.id)}" aria-label="Open ${esc(p.name)}'s profile">
       ${avatar(p, true)}<span>${esc(p.name.split(" ")[0])}</span></button></li>`;
   }).join("")}</ul>`;
+}
+
+// A strip of shortcuts under your friends: Movie nights, Challenges and Pick for the group are
+// further down the page, so each gets a chip that glides to it (NOD-464). A chip only shows
+// when its section is on the page, found by the id inside the section's own HTML.
+function jumpStrip(ctx, [nights, challenges, group]) {
+  const chips = [["#nights", "Movie nights", nights, 'id="nights"'], ["#challenges", "Challenges", challenges, 'id="challenges"'], ["#group-pick", "Pick for the group", group, 'id="group-pick"']]
+    .filter(([, , html, mark]) => html.includes(mark));
+  if (chips.length < 2) return "";
+  return `<nav class="fr-jump" aria-label="Jump to">${chips.map(([to, name]) => `<button type="button" class="chip" data-home="scroll" data-to="${to}">${name}</button>`).join("")}</nav>`;
 }
 
 // One box for both: your friends and people you could add. On the website it also looks
