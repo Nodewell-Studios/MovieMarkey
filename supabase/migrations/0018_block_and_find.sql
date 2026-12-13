@@ -34,6 +34,9 @@ create policy "block someone" on public.blocks for insert to authenticated
   with check (blocker = (select auth.uid()));
 create policy "unblock" on public.blocks for delete to authenticated
   using (blocker = (select auth.uid()));
+-- Two-step sign-in (0015): every table needs this, or a half-signed-in session could use it.
+create policy two_step on public.blocks as restrictive for all to authenticated
+  using ((select private.two_step_ok())) with check ((select private.two_step_ok()));
 
 -- Did either of these two block the other?
 -- security definer: the blocked person can't read the blocks table, but the rules must.
