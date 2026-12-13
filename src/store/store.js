@@ -63,6 +63,9 @@ export function createStore(chooseAdapter) {
   state.rev = 0;
   const emit = () => { state.rev += 1; listeners.forEach((fn) => fn(state)); copySoon(); };
   let adapter = null;
+  // A movie's name for phone pop-ups ("Sam sent you Heat"). The page sets it (setTitles);
+  // the store itself doesn't hold the catalog.
+  let titleOf = () => "";
 
   // ---- offline copy (v2 website, store/offline.js) ---------------------------
   // A second after things settle, your movies are copied to this device so the app can
@@ -368,7 +371,7 @@ export function createStore(chooseAdapter) {
     async sendRec(to, movieId, note) {
       if (!canChange() || state.mode !== "shared" || !isSafeId(movieId) || !state.people.has(to)) return false;
       try {
-        await retryOnce(() => adapter.sendRec(state.meId, { to, movieId, note: String(note || "").slice(0, 280), at: Date.now() }));
+        await retryOnce(() => adapter.sendRec(state.meId, { to, movieId, note: String(note || "").slice(0, 280), at: Date.now() }, { title: titleOf(movieId) }));
         return true;
       } catch (e) { problem(e); return false; }
     },
@@ -439,7 +442,7 @@ export function createStore(chooseAdapter) {
       if (wrong) return wrong;
       const night = { id: crypto.randomUUID(), movieId, at, note: cleanText(String(note || ""), 280).trim(), invite: list };
       try {
-        await retryOnce(() => adapter.planNight(state.meId, night));
+        await retryOnce(() => adapter.planNight(state.meId, night, { title: titleOf(movieId) }));
         return "";
       } catch (e) {
         if (e?.code === "invalid_argument") return "That night couldn't be saved. Check everyone you picked is still your friend.";
@@ -725,6 +728,22 @@ export function createStore(chooseAdapter) {
     // Feedback for the MovieMarkey team (NOD-458), website only. Answers { ok, code }:
     // code "limit" = 5 already sent today, "invalid" = no stars picked.
     canFeedback: () => Boolean(adapter?.sendFeedback) && state.platform === "web",
+    setTitles(fn) { if (typeof fn === "function") titleOf = (id) => String(fn(id) || ""); },
+
+    // ---- phone pop-ups on this device (ui/push.js, migration 0019) ----
+    async pushKey() {
+      if (state.mode !== "shared" || !adapter?.pushKey) return null;
+      return adapter.pushKey();
+    },
+    async savePushDevice(sub) {
+      if (!canChange() || state.mode !== "shared" || !adapter?.savePushDevice) return false;
+      try { await adapter.savePushDevice(state.meId, sub); return true; } catch { return false; }
+    },
+    async forgetPushDevice(endpoint) {
+      if (!state.meId || !adapter?.forgetPushDevice) return;
+      try { await adapter.forgetPushDevice(state.meId, endpoint); } catch { /* gone already, or offline: the server drops dead devices itself */ }
+    },
+
     async sendFeedback(raw) {
       const fb = validFeedback(raw);
       if (!fb) return { ok: false, code: "invalid" };

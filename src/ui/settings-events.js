@@ -9,6 +9,7 @@ import { forgetBell } from "./bell.js";
 import { bindThemePicker } from "./theme-picker.js";
 import { forgetTiers } from "./tiers-state.js"; // tier lists live in this browser too
 import { forgetCopy } from "../store/offline.js";
+import { forgetPush } from "./push.js";
 
 export function bindSettingsEvents({ store, ui, render, toast, getCtx, did }) {
   const patchSettings = (patch) => did(store.patchMe({ settings: { ...store.state.me.settings, ...patch } }));
@@ -39,7 +40,8 @@ export function bindSettingsEvents({ store, ui, render, toast, getCtx, did }) {
     // ---- v2 only ----
     // Recent searches live in this browser, not your account, so leaving forgets them:
     // the next person to sign in on this device shouldn't see what you searched.
-    "sign-out": () => { clearRecent(); forgetBell(); forgetTiers(); forgetCopy(); return auth.signOut(); }, // forgetCopy: the offline copy of your movies
+    // forgetCopy: the offline copy of your movies. forgetPush: this device stops getting your pop-ups.
+    "sign-out": () => { clearRecent(); forgetBell(); forgetTiers(); forgetCopy(); return forgetPush(store).then(() => auth.signOut()); },
     "delete-account": async () => {
       ui.confirmDelete = false;
       try { await auth.deleteAccount(); clearRecent(); forgetBell(); forgetTiers(); forgetCopy(); location.reload(); }

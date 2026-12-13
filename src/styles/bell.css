@@ -24,8 +24,13 @@
 .bell-h{flex:none;display:flex;align-items:center;gap:10px;padding:12px 8px 8px 18px}
 .bell-h h2{font:800 25px/1 var(--disp);letter-spacing:.02em;text-transform:uppercase}
 .bell-count{padding:2px 9px;border-radius:999px;background:var(--gold);color:#1b0b10;font-size:12px;font-weight:700;white-space:nowrap}
-.bell-x{margin-left:auto;width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer}
+.bell-x{flex:none;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer}
 .bell-x:hover{background:#ffffff14;color:#fff}
+/* "Mark all read": a quiet text button, but still a full 44px tap. */
+.bell-all{margin-left:auto;min-height:44px;padding:0 12px;border:0;border-radius:999px;background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}
+.bell-all:hover{background:#ffffff14;color:var(--ink)}
+.bell-all:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+.bell-count+.bell-x,.bell-h h2+.bell-x{margin-left:auto}
 .bell-x svg{width:18px;height:18px}
 .bell-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .bell-sec{margin:0;padding:10px 18px 7px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
@@ -57,7 +62,12 @@
 .bell-night svg{width:13px;height:13px}
 .bell-dot{grid-column:3;grid-row:1;width:9px;height:9px;margin-top:6px;border-radius:50%;background:var(--red);box-shadow:0 0 8px #e8343ecc}
 .bell-acts{position:relative;z-index:1;grid-column:2;display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
-.bell-acts .btn.xs{min-height:34px;padding:4px 14px}
+.bell-acts .btn.xs{min-height:44px;padding:4px 16px}
+/* This device's pop-ups switch (ui/push.js), just above the footer. */
+.bell-push{flex:none;display:flex;align-items:center;gap:12px;padding:10px 14px 10px 18px;border-top:1px solid #ffffff12;font-size:13px;line-height:1.35;color:var(--muted)}
+.bell-push>span{flex:1;display:flex;align-items:center;gap:8px}
+.bell-push svg{flex:none;width:16px;height:16px;color:var(--gold)}
+.bell-push .btn.xs{flex:none;min-height:44px;padding:4px 16px}
 .bell-foot{flex:none;margin:0;padding:9px 18px 11px;border-top:1px solid #ffffff12;font-size:12px;text-align:center;color:#ac8d9a}
 .bell-empty{padding:30px 26px 24px;text-align:center}
 .bell-empty .markey{margin-bottom:6px}
@@ -76,3 +86,5 @@
   body.bell-open.top-away .top{top:0}
 }
 @media (forced-colors:active){.bell-panel{border:1px solid CanvasText}.bell-dot{background:Highlight}}
+/* Small phones: a smaller title so "8 new" and "Mark all read" fit beside it. */
+@media (max-width:420px){.bell-h{gap:6px;padding-left:14px}.bell-h h2{font-size:21px}.bell-all{padding:0 8px}}
