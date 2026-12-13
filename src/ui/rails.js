@@ -59,8 +59,20 @@ function arrowKeys(ev) {
   next?.focus();
 }
 
+// Each row's arrows are worked out when the row comes near the screen, not all at once.
+//
+// If you do this: measure every row on the page after each redraw
+// Then this happens: the browser has to lay out all ~15 Home rows straight away, even the
+// ones far below (snappy.css lets it skip those until you scroll), so Home opens slower.
+let near = null;
 export function updateRails() {
-  for (const row of document.querySelectorAll(".rail .row")) mark(row);
+  const rows = document.querySelectorAll(".rail .row");
+  if (!("IntersectionObserver" in window)) { rows.forEach(mark); return; }
+  near?.disconnect();
+  near = new IntersectionObserver((hits) => {
+    for (const h of hits) if (h.isIntersecting) { near.unobserve(h.target); mark(h.target); }
+  }, { rootMargin: "300px 0px" });
+  rows.forEach((row) => near.observe(row));
 }
 
 export function bindRails() {
