@@ -66,7 +66,6 @@ html{scrollbar-color:var(--t-edge,#6b4254) var(--bg);-webkit-tap-highlight-color
 /* Phones: a small lit strip on the top edge of the bar, above the tab you're on. */
 @media (max-width:759px){.tabs a[aria-current=page]::before{content:"";position:absolute;top:-5px;left:50%;width:28px;height:3px;margin-left:-14px;border-radius:0 0 3px 3px;background:var(--gold);box-shadow:0 0 10px var(--t-g-glow,#ffd23f99)}}
 .tabs a[aria-current=page] svg{stroke:var(--gold)}
-.nbadge{position:absolute;top:2px;left:calc(50% + 6px);min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;line-height:18px;text-align:center;padding:0 5px}
 @media (min-width:760px){
   body{padding-bottom:24px}
   .tabs{position:static;display:flex;gap:2px;background:none;border:0;backdrop-filter:none;padding:0;margin-left:12px}
@@ -74,7 +73,6 @@ html{scrollbar-color:var(--t-edge,#6b4254) var(--bg);-webkit-tap-highlight-color
   .tabs a svg{width:18px;height:18px}
   .tabs a:hover{background:var(--t-tab-h,#0000001f);color:#fff}
   .tabs a[aria-current=page]{background:var(--t-tab-on,#0003);color:#fff}
-  .nbadge{position:static}
 }
 @media (max-width:420px){.mode{display:none}}
 /* Phones: the header slides away while you scroll down and comes back the moment you scroll

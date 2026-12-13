@@ -1,12 +1,17 @@
 // The notification bell in the header: one place for everything friends did that involves
 // you. Friend requests, movies sent to you, replies to movie notes, movie night invites and
-// answers, and reviews you're allowed to read.
+// answers, challenge invites, and reviews you're allowed to read. The bell's number is the
+// ONLY "something's waiting" number on the site (the browser tab's "(3)" is the same one).
 //   what goes in the list    logic/inbox.js (worked out from data the site already has)
 //   what you've read         kept on THIS device only (localStorage), never in the database
 //
-// Opening the bell counts as reading it: the red number clears, and the lines that were
-// new stay under "New" until you close it. Things that need an answer (a friend request,
-// a movie night invite) keep their buttons until you answer them.
+// A line counts as read when you tap it or press one of its buttons, not when you open the
+// bell, so a quick peek doesn't wipe what you haven't looked at. "Mark all read" clears the
+// lot. Things that need an answer (a friend request, a movie night or challenge invite) keep
+// their buttons until you answer them.
+//
+// If you do this: go back to reading everything when the bell opens
+// Then this happens: one accidental tap on the bell and every new line looks old.
 //
 // The buttons inside a line reuse the site's own actions (data-action, data-night-act,
 // data-open), so "Accept" here does exactly what "Accept" on the Friends tab does.
@@ -15,7 +20,7 @@
 // Then this happens: it becomes stored data about you, which needs a database change and a
 // new row in the Privacy Policy and "What we store".
 import { esc, avatar, poster, starText, markey, ICONS } from "./dom.js";
-import { buildInbox, cleanMemory, markRead, unreadCount, agoShort, lineWords } from "../logic/inbox.js";
+import { buildInbox, cleanMemory, markRead, unreadCount, agoShort, lineWords, bellSections } from "../logic/inbox.js";
 import { whenText } from "../logic/nights.js";
 import { snippet } from "../logic/friend-lists.js";
 import { motionOff } from "./prefs.js";
@@ -35,7 +40,9 @@ export function forgetBell() {
 //   a movie     (sent, watched, review, reaction, or a reply whose thread has left Home)
 //   Home        a reply whose thread is on Home, so you can answer it
 //   Friends     requests, a new friend's page, movie nights
-function lineView(ctx, item, isNew) {
+//   Challenges  a challenge invite
+function lineView(ctx, item) {
+  const isNew = item.unread;
   const m = item.movieId ? ctx.byId.get(item.movieId) : null;
   const name = item.who ? ctx.nameOf(item.who) : "";
   const w = lineWords(item, name, m?.title);
@@ -55,10 +62,12 @@ function lineView(ctx, item, isNew) {
     ? `<button class="btn xs pri" data-action="friend-add" data-id="${esc(item.who)}">Accept</button><button class="btn xs" data-action="friend-ignore" data-id="${esc(item.who)}">Ignore</button>`
     : item.kind === "invite"
       ? `<button class="btn xs pri" data-night-act="reply" data-reply="going" data-night="${esc(item.nightId)}">Going</button><button class="btn xs" data-night-act="reply" data-reply="no" data-night="${esc(item.nightId)}">Can't make it</button>`
+      : item.kind === "challenge"
+        ? `<button class="btn xs pri" data-ch="join" data-id="${esc(item.challengeId)}">Join</button><button class="btn xs" data-ch="leave" data-id="${esc(item.challengeId)}">Not now</button>`
       : item.kind === "sent" && item.canMark
         ? `<button class="btn xs pri" data-action="inbox-add" data-rec="${esc(item.recId)}" data-id="${esc(item.movieId)}">Mark it</button>`
         : "";
-  return `<li class="bell-i${isNew ? " new" : ""}" data-kind="${esc(item.kind)}">
+  return `<li class="bell-i${isNew ? " new" : ""}" data-kind="${esc(item.kind)}" data-key="${key}">
     <span class="bell-th">${thumb}</span>
     <button class="bell-main" id="bell-go-${key.replace(/[^a-z0-9-]/gi, "-")}" data-bell-go="${key}"${opensMovie ? ` data-open="${esc(m.id)}"` : ""}>
       <span class="bell-t">${words}</span>${quote}${when}
@@ -68,16 +77,15 @@ function lineView(ctx, item, isNew) {
   </li>`;
 }
 
-// The whole panel. `fresh` = keys that were new when the bell was opened.
-export function bellView(ctx, items, fresh = new Set()) {
-  const isNew = (i) => i.unread || fresh.has(i.key);
-  const newOnes = items.filter(isNew);
-  const earlier = items.filter((i) => !isNew(i));
-  const list = (title, rows) => (rows.length ? `<h3 class="bell-sec">${title}</h3><ul class="bell-list">${rows.map((i) => lineView(ctx, i, isNew(i))).join("")}</ul>` : "");
-  const body = items.length ? `${list("New", newOnes)}${list(newOnes.length ? "Earlier" : "Latest", earlier)}`
+// The whole panel: New first, then Today, This week and Earlier.
+export function bellView(ctx, items, now = Date.now()) {
+  const n = unreadCount(items);
+  const body = items.length
+    ? bellSections(items, now).map((sec) => `<h3 class="bell-sec">${sec.title}</h3><ul class="bell-list">${sec.items.map((i) => lineView(ctx, i)).join("")}</ul>`).join("")
     : `<div class="bell-empty">${markey("sleepy", 56)}<p><b>All quiet</b></p>
         <p class="sub">${ctx.friends.length ? "When a friend sends you a movie, replies to a note or plans a movie night, it lands here." : `Friend requests, movies friends send you and movie night invites land here. <a href="#friends" data-bell-close>Add a friend</a> to get started.`}</p></div>`;
-  return `<div class="bell-h"><h2 id="bell-title">Notifications</h2>${newOnes.length ? `<span class="bell-count">${newOnes.length} new</span>` : ""}
+  return `<div class="bell-h"><h2 id="bell-title">Notifications</h2>${n ? `<span class="bell-count">${n} new</span>` : ""}
+      ${n ? `<button class="bell-all" id="bell-all" data-bell-all>Mark all read</button>` : ""}
       <button class="bell-x" data-bell-close aria-label="Close notifications">${ICONS.close}</button></div>
     <div class="bell-scroll" id="bell-scroll">${body}</div>
     <p class="bell-foot">What you've read is remembered on this device only.</p>`;
@@ -93,7 +101,6 @@ export function bindBell({ store, ui, render, getCtx }) {
   if (!wrap || !btn || !panel || !badge) return;
 
   let open = false;
-  let fresh = new Set();   // lines that were new when the bell was opened
   let memory = null;       // what this device remembers, for `memoryOf`
   let memoryOf = null;     // whose memory it is
   let firstRun = false;    // nothing was remembered when the page opened
@@ -123,27 +130,19 @@ export function bindBell({ store, ui, render, getCtx }) {
     const built = buildInbox({
       meId: state.meId, me: state.me, rel: ctx.rel, people: state.people,
       mySent: state.mySent, replies: state.replies, nights: state.nights,
-      reactions: state.reactions, myReviews: state.myReviews,
+      reactions: state.reactions, myReviews: state.myReviews, challenges: state.challenges,
       knows: (id) => ctx.byId.has(id) && !ctx.isExcluded(ctx.byId.get(id)),
       memory, firstRun,
     });
     items = built.items;
-    let dirty = built.changed;
     memory = built.memory;
-    // While the bell is open, whatever arrives is read as it lands (and stays under "New").
-    if (open) {
-      const unread = items.filter((i) => i.unread);
-      if (unread.length) {
-        unread.forEach((i) => { fresh.add(i.key); i.unread = false; });
-        memory = markRead(memory, unread.map((i) => i.key));
-        dirty = true;
-      }
-    }
-    if (dirty) save();
+    if (built.changed) save();
 
     const n = unreadCount(items);
     badge.hidden = !n;
     badge.textContent = n > 9 ? "9+" : String(n);
+    // The browser tab's "(3)" uses this number too (ui/chrome.js listens for it).
+    if (badge.dataset.n !== String(n)) { badge.dataset.n = String(n); document.dispatchEvent(new CustomEvent("bell-count")); }
     btn.setAttribute("aria-label", n ? `Notifications, ${n} new` : "Notifications");
     btn.title = n ? `${n} new notification${n === 1 ? "" : "s"}` : "Notifications";
     // Something new arrived while you were looking at the page: the bell gives a small ring.
@@ -155,7 +154,7 @@ export function bindBell({ store, ui, render, getCtx }) {
     lastCount = n;
 
     if (open) {
-      const html = bellView(ctx, items, fresh);
+      const html = bellView(ctx, items);
       if (html !== lastHtml) {
         const focusId = panel.contains(document.activeElement) ? document.activeElement.id : null;
         const hadFocus = panel.contains(document.activeElement) || document.activeElement === panel;
@@ -172,7 +171,6 @@ export function bindBell({ store, ui, render, getCtx }) {
   function show() {
     if (open) return;
     open = true;
-    fresh = new Set();
     lastHtml = "";
     panel.hidden = false;
     btn.setAttribute("aria-expanded", "true");
@@ -183,7 +181,6 @@ export function bindBell({ store, ui, render, getCtx }) {
   function close(refocus = true) {
     if (!open) return;
     open = false;
-    fresh = new Set();
     panel.hidden = true;
     panel.innerHTML = "";
     lastHtml = "";
@@ -204,8 +201,18 @@ export function bindBell({ store, ui, render, getCtx }) {
     if (window.location.hash === `#${tab}`) render(); else window.location.hash = `#${tab}`;
   };
 
+  // Marks lines as read on this device and redraws the number.
+  function read(keys) {
+    const fresh = keys.filter((k) => items.some((i) => i.key === k && i.unread));
+    if (!fresh.length) return;
+    memory = markRead(memory, fresh);
+    save();
+    later(); // after the click has finished, so the site's own button handlers still see the button
+  }
+
   function go(item) {
-    if (item.kind === "request") { ui.friend = null; goTab("friends"); }
+    if (item.kind === "challenge") goTab("challenges");
+    else if (item.kind === "request") { ui.friend = null; goTab("friends"); }
     else if (item.kind === "accepted") { Object.assign(ui, { friend: item.who, friendTab: "all", unfriend: null }); goTab("friends"); }
     else if (item.kind === "reply") {
       goTab("home");
@@ -223,7 +230,13 @@ export function bindBell({ store, ui, render, getCtx }) {
     if (!open) return;
     if (!t.closest?.("#bell-wrap")) { close(false); return; } // a tap anywhere else puts it away
     if (t.closest("[data-bell-close]")) { close(!t.closest("a")); return; }
+    if (t.closest("[data-bell-all]")) { read(items.map((i) => i.key)); panel.focus({ preventScroll: true }); return; }
+    // Accept, Going, Join, Mark it: answering a line reads it. The site's own actions do
+    // the rest, and the list redraws itself.
+    const acted = t.closest(".bell-acts button");
+    if (acted) { read([acted.closest(".bell-i")?.dataset.key].filter(Boolean)); return; }
     const line = t.closest("[data-bell-go]");
+    if (line) read([line.dataset.bellGo]);
     // A poster or a line that opens a movie: the movie page takes over (ui/events.js opens it).
     if (t.closest(".bell-th [data-open]") || line?.dataset.open !== undefined) { close(false); return; }
     if (line) {
@@ -231,7 +244,6 @@ export function bindBell({ store, ui, render, getCtx }) {
       close(false);
       if (item) go(item);
     }
-    // Accept, Going, Mark it: handled by the site's own actions; the list redraws itself.
   });
 
   document.addEventListener("keydown", (ev) => {

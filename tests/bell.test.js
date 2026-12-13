@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
-import { buildInbox, cleanMemory, markRead, unreadCount, agoShort, lineWords, INBOX_MAX } from "../src/logic/inbox.js";
+import { buildInbox, cleanMemory, markRead, unreadCount, agoShort, lineWords, bellSections, INBOX_MAX } from "../src/logic/inbox.js";
 
 const DAY = 86400000;
 const HOUR = 3600000;
@@ -193,6 +193,34 @@ test("times and wording read naturally", () => {
   assert.equal(lineWords({ kind: "invite" }, "Sam", "").title, "a movie");
 });
 
+test("a challenge invite shows, needs an answer, and leaves once you've joined", () => {
+  const ch = (status) => ({ id: "c1", host: "sam", name: "Spooky month", kind: "genre", target: "Horror", goal: 5, start: "2026-12-01", end: "2026-12-31",
+    members: [{ person: "sam", status: "joined", progress: 0 }, { person: "me", status, progress: 0 }] });
+  const invited = buildInbox(world({ challenges: [ch("invited")] }));
+  assert.deepEqual(kinds(invited), ["challenge"]);
+  const line = invited.items[0];
+  assert.equal(line.needsAnswer, true);
+  assert.equal(line.unread, true);
+  assert.equal(line.who, "sam");
+  const w = lineWords(line, "Sam", "");
+  assert.equal(`${w.who} ${w.did} ${w.title}`, "Sam challenged you: Spooky month");
+  assert.deepEqual(kinds(buildInbox(world({ challenges: [ch("joined")] }))), []);
+});
+
+test("the panel's sections: New first, then Today, This week and Earlier", () => {
+  const noon = new Date(2026, 11, 11, 12).getTime();
+  const items = [
+    { key: "a", at: noon - 3 * DAY, unread: true },
+    { key: "b", at: noon - HOUR, unread: false },
+    { key: "c", at: noon - 3 * DAY, unread: false },
+    { key: "d", at: noon - 20 * DAY, unread: false },
+  ];
+  const secs = bellSections(items, noon);
+  assert.deepEqual(secs.map((x) => x.title), ["New", "Today", "This week", "Earlier"]);
+  assert.deepEqual(secs.map((x) => x.items.map((i) => i.key).join()), ["a", "b", "c", "d"]);
+  assert.deepEqual(bellSections([{ key: "b", at: noon, unread: false }], noon).map((x) => x.title), ["Today"], "empty sections are left out");
+});
+
 // ---- the real page ---------------------------------------------------------------
 const ATTACK = `<img src=x onerror="window.__pwned=1"><script>window.__pwned=1</script>`;
 function fakeClaude() {
@@ -237,7 +265,7 @@ async function openPage({ claude = true, url = "https://moviemarkey.test/#home" 
   return { dom, window: dom.window, doc: dom.window.document, errors };
 }
 
-test("real page: the bell counts what's new, lists it, and opening it reads it", async () => {
+test("real page: the bell counts what's new, opening it reads nothing, tapping a line reads that line", async () => {
   const { window, doc, errors } = await openPage();
   try {
     const wrap = doc.querySelector("#bell-wrap");
@@ -257,9 +285,12 @@ test("real page: the bell counts what's new, lists it, and opening it reads it",
     assert.equal(doc.activeElement, panel, "the keyboard's cursor moves into the list");
     const lines = [...panel.querySelectorAll(".bell-i")];
     assert.deepEqual(lines.map((l) => l.dataset.kind).sort(), ["request", "review", "sent"]);
-    assert.ok(lines.every((l) => l.classList.contains("new")), "they stay under New while it's open");
+    assert.ok(lines.every((l) => l.classList.contains("new")));
     assert.equal(panel.querySelector(".bell-count").textContent, "3 new");
-    assert.equal(badge.hidden, true, "opening the bell reads it");
+    assert.equal(badge.textContent, "3", "a quick peek doesn't read anything");
+    assert.equal(doc.title.startsWith("(3) "), true, "the browser tab counts the bell");
+    // The old Home and Friends numbers are gone: the bell is the only count.
+    assert.equal(doc.querySelector("#inbox-badge, #friends-badge, .nbadge"), null);
     const text = panel.textContent;
     assert.match(text, /Sam sent you Up/);
     assert.match(text, /You'll love it/);
@@ -276,7 +307,13 @@ test("real page: the bell counts what's new, lists it, and opening it reads it",
     assert.ok(panel.querySelector('[data-kind="request"] [data-action="friend-ignore"][data-id="u_ask"]'));
     assert.ok(panel.querySelector('[data-kind="sent"] [data-action="inbox-add"][data-id="up-2009"]'));
 
-    // What was read is remembered on this device, per person.
+    // Mark all read: the number clears, and what was read is remembered on this device.
+    panel.querySelector("[data-bell-all]").click();
+    await wait(60);
+    assert.equal(badge.hidden, true);
+    assert.equal(panel.querySelectorAll(".bell-i.new").length, 0);
+    assert.equal(panel.querySelector("[data-bell-all]"), null, "nothing left to mark");
+    assert.equal(doc.title.startsWith("("), false);
     const kept = JSON.parse(window.localStorage.getItem("moviemarkey:bell:u_me"));
     assert.equal(Object.keys(kept.read).length, 3);
 
@@ -286,11 +323,11 @@ test("real page: the bell counts what's new, lists it, and opening it reads it",
     assert.equal(doc.activeElement, bell);
     assert.equal(bell.getAttribute("aria-expanded"), "false");
 
-    // Open again: nothing is new now, everything sits under "Latest".
+    // Open again: nothing is new now, everything sits under when it happened.
     bell.click();
     await wait(60);
     assert.equal(panel.querySelectorAll(".bell-i.new").length, 0);
-    assert.equal(panel.querySelector(".bell-sec").textContent, "Latest");
+    assert.match(panel.querySelector(".bell-sec").textContent, /^(Today|This week)$/);
 
     // Ignore the request: its line leaves.
     panel.querySelector('[data-action="friend-ignore"]').click();
@@ -327,6 +364,10 @@ test("real page: a tap outside closes the bell, and changing tab does too", asyn
     panel.querySelector('[data-kind="request"] .bell-main').click();
     await wait(150);
     assert.equal(window.location.hash, "#friends");
+    // Only the line you tapped is read; the other two are still new.
+    const kept = JSON.parse(window.localStorage.getItem("moviemarkey:bell:u_me"));
+    assert.deepEqual(Object.keys(kept.read), ["request:u_ask"]);
+    assert.equal(doc.querySelector("#bell-badge").textContent, "2");
     assert.deepEqual(errors, []);
   } finally { window.close(); }
 });

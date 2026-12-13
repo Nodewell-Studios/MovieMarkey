@@ -115,18 +115,20 @@ export function bindChrome({ ui, toast }) {
 
   // ---- the browser tab's name: what's waiting, and whose page is open ---------
   // app.js names the browser tab on every draw. Right after each draw this adds the
-  // count from the two red badges and the open friend's name. With a movie open the
+  // bell's number (ui/bell.js) and the open friend's name. With a movie open the
   // movie's own name is left alone.
   const view = $("#view");
   const nameTab = () => {
     if (ui.sheet || ui.signIn) return;
-    const n = (id) => { const b = $(id); return b && !b.hidden ? Number(b.textContent) || 0 : 0; };
+    const bell = $("#bell-badge");
+    const waiting = bell && !bell.hidden && !$("#bell-wrap")?.hidden ? Number(bell.dataset.n) || 0 : 0;
     const friend = ui.friend ? $("#view .fhead h2")?.textContent || "" : "";
     const person = ui.tab === "person" ? $("#pp-name")?.textContent || "" : ""; // an actor's or director's page is named after them
-    const title = pageTitle(ui, { waiting: n("#inbox-badge") + n("#friends-badge"), friend, person });
+    const title = pageTitle(ui, { waiting, friend, person });
     if (document.title !== title) document.title = title;
   };
   try { if (view) new MutationObserver(nameTab).observe(view, { childList: true }); } catch { /* very old browser: plain names */ }
+  document.addEventListener("bell-count", nameTab); // the bell's number changed
 
   bindPanelFocus({ ui });
 }

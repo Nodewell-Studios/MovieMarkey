@@ -38,7 +38,6 @@ import { bindSearchEvents } from "./search-events.js";
 import { syncBack, panelOpen } from "./closing.js";
 import { bindNights } from "./nights.js";
 import { bindGroupPick } from "./group-pick.js";
-import { waitingOnMe } from "../logic/nights.js";
 import { bindChrome, pageTitle, toTop, toastTime } from "./chrome.js";
 import { bindFriendsEvents } from "./friends-events.js";
 import { bindBell } from "./bell.js";
@@ -225,22 +224,8 @@ function draw() {
   $("#note-text").textContent = state.note;
   $("#note-reload").hidden = !/reload/i.test(state.note); // when the fix is "reload", the button is right there
   for (const a of document.querySelectorAll("nav [data-tab]")) a.setAttribute("aria-current", a.dataset.tab === (NAV_TAB[ui.tab] || ui.tab) ? "page" : "false");
-  const badge = $("#inbox-badge");
-  badge.hidden = !ctx.inbox.length;
-  badge.textContent = String(ctx.inbox.length);
-  badge.setAttribute("aria-label", `${ctx.inbox.length} new in your inbox`); // read out as more than a bare number
-  const fbadge = $("#friends-badge");
-  // Friend requests plus movie night and challenge invites you haven't answered.
-  const nightsWaiting = waitingOnMe(state.nights, state.meId);
-  const challengesWaiting = ctx.challenges.invites.length;
-  const waiting = ctx.rel.incoming.length + nightsWaiting + challengesWaiting;
-  fbadge.hidden = !waiting;
-  fbadge.textContent = String(waiting);
-  fbadge.setAttribute("aria-label", [
-    ctx.rel.incoming.length ? `${ctx.rel.incoming.length} friend request${ctx.rel.incoming.length === 1 ? "" : "s"}` : "",
-    nightsWaiting ? `${nightsWaiting} movie night invite${nightsWaiting === 1 ? "" : "s"}` : "",
-    challengesWaiting ? `${challengesWaiting} challenge invite${challengesWaiting === 1 ? "" : "s"}` : "",
-  ].filter(Boolean).join(", "));
+  // The bell (ui/bell.js) is the only "something's waiting" number: Home and Friends used to
+  // have their own red numbers, which counted the same friend request twice.
 
   let main;
   try { main = VIEWS[ui.tab](ctx); } catch (e) {
