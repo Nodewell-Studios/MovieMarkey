@@ -9,12 +9,15 @@
    If you do this: set --glass-tint to transparent
    Then this happens: pop-outs look prettier but text over a bright poster gets hard to read, and a11y checks can fail. */
 :root{
-  --glass-tint:color-mix(in srgb,var(--bg) 66%,transparent);
-  --glass-tint-text:color-mix(in srgb,var(--bg) 78%,transparent); /* panels that are mostly words */
+  --glass-tint:#0b0b0ba8;      /* plain fallback for browsers without color-mix() */
+  --glass-tint-text:#0b0b0bc7; /* panels that are mostly words */
   --glass-line:#ffffff59;
   --glass-hi:#ffffff59;
   --glass-blur:blur(16px) saturate(150%);
   --glass-shadow:0 18px 48px #0009;
+}
+@supports (color:color-mix(in srgb,red 50%,blue)){
+  :root{--glass-tint:color-mix(in srgb,var(--bg) 66%,transparent);--glass-tint-text:color-mix(in srgb,var(--bg) 78%,transparent)}
 }
 .glass,.fpanel,.bell-panel,.tip-card,#toast,#toast.toast-win,.hp,.info-say{
   background:var(--glass-tint);
