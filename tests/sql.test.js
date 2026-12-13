@@ -707,6 +707,10 @@ test("public profile: made-up words can't ride along as a favourite's title", as
     { id: "amelie-2001", title: "Amélie", year: 2001 },                       // real, with an accent
     { id: "my-home-movie-2020", title: "Anything at all", year: 2020 },       // added movie: its own title is used
   ])]);
+  // An id keeps only 80 letters of a title, so words tacked on after them must not pass.
+  const long = "a".repeat(80);
+  await db.query("insert into posters (movie_id, path) values ($1, null)", [`${long}-1999`]);
+  await as(db, TITUS, "update public_profiles set favs = (favs - 0) || $2::jsonb where owner_id = $1", [TITUS, JSON.stringify([{ id: `${long}-1999`, title: `${long} call 555-0199 for a good time tonight`, year: 1999 }])]);
   const p = (await as(db, null, "select public.public_profile('titus-k') as p", [], "anon")).rows[0].p;
   assert.deepEqual(p.favs.map((f) => [f.id, f.title]), [["amelie-2001", "Amélie"], ["my-home-movie-2020", "My Home Movie"]]);
 });

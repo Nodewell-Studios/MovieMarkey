@@ -161,8 +161,9 @@ async function handle(req: Request): Promise<Response> {
         const from = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
         if (!startOk(from, Date.now())) return reply(429, { error: "Try again in a few minutes" });
         await db.from("tv_links").delete().lt("created_at", new Date(Date.now() - CODE_MINUTES * 60_000).toISOString());
-        const { count } = await db.from("tv_links").select("code", { count: "exact", head: true });
-        if ((count ?? 0) >= CODES_WAITING_MAX) return reply(503, { error: "Try again" });
+        const { count, error: countError } = await db.from("tv_links").select("code", { count: "exact", head: true });
+        // Can't count: say no, so a database hiccup never switches the cap off.
+        if (countError || (count ?? 0) >= CODES_WAITING_MAX) return reply(503, { error: "Try again" });
         const secret = hex(random(32));
         for (let tries = 0; tries < 5; tries++) {
           const code = makeCode(random(6));

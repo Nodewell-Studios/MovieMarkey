@@ -82,6 +82,9 @@ language sql stable security definer set search_path = '' as $$
       left join public.movies mv on mv.id = f ->> 'id'
       where mv.id is not null
          or (po.movie_id is not null
+             -- the id only holds the first 80 letters of a title, so a longer "title"
+             -- could carry extra words after them: nothing much longer than that passes
+             and char_length(f ->> 'title') <= 100
              and private.movie_slug(f ->> 'title', case when jsonb_typeof(f -> 'year') = 'number' then (f ->> 'year')::numeric end) = f ->> 'id')
     ), '[]'::jsonb),
     'genres', to_jsonb(p.genres),
