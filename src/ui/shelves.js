@@ -62,8 +62,10 @@ export function hero(ctx, { movie: m, score = null, why = "", eyebrow = "Markey'
   const cast = (m.cast || []).slice(0, 3);
   const s = ctx.state.me.entries[m.id]?.s;
   const status = s === "want" ? `<span class="btn big pri done">${ICONS.check}<span>Marked</span></span>`
-    : s === "watched" ? `<span class="btn big pri done">${ICONS.check}<span>Watched</span></span>`
+    : s === "watched" ? ""
     : `<button class="btn big pri" data-status="want" data-id="${esc(m.id)}">${ICONS.plus}<span>Mark it</span></button>`;
+  // "Watched it": clear glass, same action as "I've seen it" on the movie page (tap again to take it off). The title and the poster open the movie page.
+  const seen = `<button class="btn big bb-seen${s === "watched" ? " on" : ""}" data-status="watched" data-id="${esc(m.id)}" aria-pressed="${s === "watched"}" title="${s === "watched" ? "Tap to take it off Watched" : "Tap once you've seen it"}">${ICONS.check}<span>${s === "watched" ? "Watched" : "Watched it"}</span></button>`;
   // A billboard pick that isn't showing is "inert": it can't be tabbed to, tapped or read out.
   const cls = `hero${compact ? " compact" : ""}${slide ? ` bb-slide${slide.on ? " on" : ""}` : ""}`;
   const asSlide = slide ? ` role="group" aria-roledescription="slide" data-pick="${esc(m.id)}"${slide.on ? "" : " inert"}` : "";
@@ -72,13 +74,13 @@ export function hero(ctx, { movie: m, score = null, why = "", eyebrow = "Markey'
     <div class="hero-in">
       <div class="hero-txt">
         <p class="eyebrow">${markey("happy", 22)}<span>${esc(eyebrow)}</span></p>
-        <h1 id="${id}" class="hero-t ${size}">${esc(m.title)}</h1>
+        <h1 id="${id}" class="hero-t ${size}"><button type="button" class="hero-t-go" data-open="${esc(m.id)}" title="Open ${esc(m.title)}">${esc(m.title)}</button></h1>
         <p class="hero-meta">${score != null ? fit(score) : ""}<span>${[m.year, runtimeText(m.runtime), m.genres.join(", ")].filter(Boolean).map(esc).join(" · ")}</span></p>
         <p class="hero-by">Directed by ${nameLinks(ctx.movies, m.director)}${cast.length ? ` · With ${cast.map((c) => nameLinks(ctx.movies, c)).join(", ")}` : ""}</p>
         ${why ? `<p class="hero-why">${esc(why)}</p>` : ""}
         <div class="hero-btns">
           ${status}
-          <button class="btn big glass" data-open="${esc(m.id)}">${ICONS.info}<span>More info</span></button>
+          ${seen}
           ${compact ? "" : `<button class="btn big ghost icon" data-action="hide" data-id="${esc(m.id)}" aria-label="Not interested in ${esc(m.title)}" title="Not interested">${ICONS.nope}</button>`}
         </div>
       </div>
