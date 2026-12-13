@@ -33,7 +33,8 @@ function attrs(f, me) {
 }
 
 // rich: the big card (Home's "Play and plan", Taste's "Your stuff"). Search's small tiles stay plain.
-// pic: a movie for the card's picture ({ id, genres }); its poster fills the card, darkened.
+// pic: a movie for the card's picture ({ id, genres }); its poster fills the card, under a wine tint.
+// The icon sits in a small dark box, like the "?" on the Guess the movie banner (no glow: Titus, Dec 13).
 export function tile(f, state, me, rich = false, pic = null) {
   const { tag, at } = attrs(f, me);
   const locked = featureState(f, state) === "locked";
@@ -41,7 +42,7 @@ export function tile(f, state, me, rich = false, pic = null) {
     const url = pic ? posterUrl(pic.id, "w500") : "";
     const cols = pic ? ` style="--a:${genreColour(pic.genres?.[0])};--b:${genreColour(pic.genres?.[1] || pic.genres?.[0])}"` : "";
     // onerror: a picture that won't load just disappears, leaving the genre colours.
-    const art = `<span class="ft-pic" aria-hidden="true">${url ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}</span><span class="ft-neon" aria-hidden="true">${ICON[f.id] || ""}</span>`;
+    const art = `<span class="ft-pic" aria-hidden="true">${url ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}</span><span class="ft-box" aria-hidden="true">${ICON[f.id] || ""}</span>`;
     const words = `<span class="ft-tx"><b>${esc(f.name)}</b><span>${esc(locked ? lockText(f) : f.sub)}</span></span>`;
     return locked
       ? `<span class="ft ft-rich ft-lock ft-${esc(f.id)}"${cols} role="group" aria-label="${esc(f.name)}, locked. ${esc(lockText(f))}">${art}${words}</span>`

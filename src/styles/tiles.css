@@ -18,10 +18,9 @@
 @media (max-width:379px){#play-plan .ft-grid{grid-template-columns:minmax(0,1fr)}}
 
 /* Shelves with 5 or 6 tiles ("Your stuff"): fill every row evenly at every width, no tile alone on a row.
-   6 tiles: 6 across on wide screens, 3 x 2 on mid screens, 2 x 3 on phones.
-   5 tiles (one feature is off): 5 across on wide screens; on mid screens a row of 3 over a row of 2 that share the full width; on phones the last one stretches. */
-@media (min-width:1180px){.ft-n6{grid-template-columns:repeat(6,minmax(0,1fr))}.ft-n5{grid-template-columns:repeat(5,minmax(0,1fr))}}
-@media (min-width:760px) and (max-width:1179px){
+   6 tiles: 3 x 2 on computers (6 across was too narrow: titles wrapped), 2 x 3 on phones.
+   5 tiles (one feature is off): a row of 3 over a row of 2 that share the full width; on phones the last one stretches. */
+@media (min-width:760px){
   .ft-n6{grid-template-columns:repeat(3,minmax(0,1fr))}
   .ft-n5{grid-template-columns:repeat(6,minmax(0,1fr))}
   .ft-n5>.ft{grid-column:span 2}
@@ -30,34 +29,27 @@
 @media (max-width:759px){.ft-n5>.ft:last-child{grid-column:1/-1}}
 
 /* ---- Rich cards (Home "Play and plan", Taste "Your stuff") ----
-   A real movie picture fills the card (one of YOUR movies, darkened so words stay readable), the title sits
-   bottom left in the display font, and the feature's icon glows on the right like a neon sign.
-   No picture yet (or it fails to load)? The card shows that movie's two genre colours instead (--a, --b).
+   Built to match the Swipe mode and Guess the movie banners above them: the same edge, corners and wine tint,
+   a plain icon in a small dark box (like the banner's "?" box, no glow), the title in the display font.
+   A picture of one of YOUR movies sits behind, under the wine tint, so words stay readable.
+   No picture yet (or it fails to load)? The card is the banners' plain wine colour.
 
-   If you do this: take the dark layer (.ft-pic::after) away
+   If you do this: take the tint layer (.ft-pic::after) away
    Then this happens: white words sit on bright posters and can't be read; the a11y contrast rule breaks. */
-.ft-rich{position:relative;overflow:hidden;isolation:isolate;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:0;min-height:156px;padding:16px 18px 18px;border-radius:16px;
-  border:1px solid var(--glass-line,#ffffff40);box-shadow:inset 0 1px 0 var(--glass-hi,#ffffff40),0 10px 28px #0005;background:var(--surface);color:#fff}
-.ft-rich:hover{transform:translateY(-3px);border-color:#ffffffb3;box-shadow:inset 0 1px 0 var(--glass-hi,#ffffff40),0 16px 34px #0007}
-.ft-pic{position:absolute;inset:0;z-index:-2;background:linear-gradient(120deg,var(--a,var(--raised)),var(--b,var(--surface)))}
-.ft-pic img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 22%;transition:transform .5s ease}
-.ft-pic::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#000000d9 0%,#000000a6 48%,#00000059 100%),linear-gradient(0deg,#000000b3,transparent 60%)}
-.ft-rich:hover .ft-pic img{transform:scale(1.06)}
-.ft-rich .ft-tx{gap:4px;max-width:72%}
-.ft-rich .ft-tx b{font:800 27px/1 var(--disp);text-transform:uppercase;letter-spacing:.01em;text-shadow:0 2px 12px #000c}
-.ft-rich .ft-tx span{font-size:13.5px;line-height:1.35;color:#e8e8e8;text-shadow:0 1px 6px #000c}
+.ft-rich{position:relative;overflow:hidden;isolation:isolate;flex-direction:row;align-items:center;gap:16px;min-height:104px;padding:14px 18px;border-radius:16px;
+  border:1px solid var(--line);background:linear-gradient(100deg,#2a1822,#1f1119);color:#fff7e6}
+.ft-rich:hover{transform:translateY(-2px);border-color:#ffd23f80}
+.ft-pic{position:absolute;inset:0;z-index:-1}
+.ft-pic img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 32%;transition:transform .5s ease}
+.ft-pic::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#2a1822f7 0%,#2a1822eb 50%,#3a1420b8 100%)}
+.ft-rich:hover .ft-pic img{transform:scale(1.05)}
+.ft-box{flex:none;display:grid;place-items:center;width:46px;height:64px;border-radius:7px;background:radial-gradient(120% 80% at 50% 0%,#7a1a2e,#1b0b10);box-shadow:inset 0 0 0 1px #ffffff26;color:#fff7e6}
+.ft-box svg{width:26px;height:26px}
+.ft-rich .ft-tx{gap:3px;min-width:0}
+.ft-rich .ft-tx b{font:900 26px/1 var(--disp);text-transform:uppercase;color:#fff7e6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ft-rich .ft-tx span{font-size:14px;line-height:1.35;color:var(--muted)}
 .ft-rich.ft-lock{opacity:.6}
-/* the neon sign: thin clean tube lines, a white-hot core and two coloured glows (the second, offset one gives the holographic sheen) */
-.ft-neon{position:absolute;z-index:-1;right:18px;top:50%;translate:0 -50%;width:76px;height:76px;display:grid;place-items:center;color:#fff;pointer-events:none;
-  filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 7px var(--neon,#7df9ff)) drop-shadow(0 0 18px var(--neon,#7df9ff)) drop-shadow(3px 2px 12px var(--neon2,#ff5fd2));transition:filter .3s,transform .3s}
-.ft-neon svg{width:100%;height:100%;stroke-width:1.35}
-.ft-rich:hover .ft-neon{transform:scale(1.07);filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 10px var(--neon,#7df9ff)) drop-shadow(0 0 26px var(--neon,#7df9ff)) drop-shadow(4px 2px 16px var(--neon2,#ff5fd2))}
-.ft-tonight{--neon:#7df9ff;--neon2:#b79bff}
-.ft-series{--neon:#ff5fd2;--neon2:#7df9ff}
-.ft-diary{--neon:#ffd23f;--neon2:#ff7a59}
-.ft-stats{--neon:#6dffa8;--neon2:#7df9ff}
-.ft-share{--neon:#b79bff;--neon2:#ff5fd2}
-.ft-lists{--neon:#ffa64d;--neon2:#ffd23f}
-.ft-badges{--neon:#ffd23f;--neon2:#ff5fd2}
-@media (max-width:759px){.ft-rich{min-height:132px;padding:14px}.ft-rich .ft-tx{max-width:100%}.ft-rich .ft-tx b{font-size:22px}.ft-neon{width:48px;height:48px;top:12px;right:12px;translate:none}}
-@media (prefers-reduced-motion:reduce){.ft-neon,.ft-rich,.ft-pic img{transition:none}.ft-rich:hover .ft-neon,.ft-rich:hover .ft-pic img{transform:none}}
+.ft-rich.ft-lock:hover{transform:none;border-color:var(--line)}
+.ft-rich.ft-lock:hover .ft-pic img{transform:none}
+@media (max-width:759px){.ft-rich{min-height:88px;padding:12px;gap:12px}.ft-box{width:38px;height:52px}.ft-rich .ft-tx b{font-size:21px}.ft-rich .ft-tx span{font-size:13px}}
+@media (prefers-reduced-motion:reduce){.ft-rich,.ft-pic img{transition:none}.ft-rich:hover .ft-pic img{transform:none}}
