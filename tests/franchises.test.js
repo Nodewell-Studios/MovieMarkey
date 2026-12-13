@@ -443,3 +443,17 @@ test("page: a movie in a series shows its strip; other movies don't", async () =
     assert.deepEqual(errors, []);
   } finally { window.close(); }
 });
+
+test("page: the first movie in a series gets the big series card, not an empty \"Before it\"", async () => {
+  const { window, doc, errors } = await page(SOME, "#series/the-matrix");
+  try {
+    doc.querySelector(`#sr-row-${MATRIX.movies[0]} .sr-title`).click();
+    assert.ok(await until(() => doc.querySelector("#series-strip")));
+    const strip = doc.querySelector("#series-strip");
+    assert.ok(strip.querySelector("a.sr-all"), "the series card takes the empty spot");
+    assert.doesNotMatch(strip.textContent, /Before it|This is the first one/);
+    assert.match(strip.querySelector(".sr-steps").firstElementChild.className, /sr-all/, "it sits on the left, where Before it would be");
+    assert.equal(strip.querySelectorAll(".sr-steps > *").length, 2, "two equal cards");
+    assert.deepEqual(errors, []);
+  } finally { window.close(); }
+});

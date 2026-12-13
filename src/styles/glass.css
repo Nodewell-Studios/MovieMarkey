@@ -19,24 +19,27 @@
 @supports (color:color-mix(in srgb,red 50%,blue)){
   :root{--glass-tint:color-mix(in srgb,var(--bg) 66%,transparent);--glass-tint-text:color-mix(in srgb,var(--bg) 78%,transparent)}
 }
-.glass,.fpanel,.bell-panel,.tip-card,#toast,#toast.toast-win,.hp,.info-say{
+.glass,.fpanel,.bell-panel,.tip-card,#toast,#toast.toast-win,.hp,.info-say,.lst-pick{
   background:var(--glass-tint);
   -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
   border:1px solid var(--glass-line);
   box-shadow:inset 0 1px 0 var(--glass-hi),var(--glass-shadow);
   color:var(--ink);
 }
-.fpanel,.bell-panel,.tip-card,.hp,.info-say{background:var(--glass-tint-text)}
+.fpanel,.bell-panel,.tip-card,.hp,.info-say,.lst-pick{background:var(--glass-tint-text)}
 .bell-panel{border-top:1px solid var(--glass-line);border-radius:14px}
 .bell-panel::before{display:none} /* the little arrow had a solid edge; glass has none */
 #toast{font-weight:700;border-radius:999px}
 #toast.toast-win{border-radius:16px}
 #toast.toast-win::before{color:var(--gold)}
-.hp,.info-say{border-radius:12px}
+.hp,.info-say,.lst-pick{border-radius:12px}
 /* If the device asks for less transparency, or can't blur, go solid so nothing gets hard to read. */
 @media (prefers-reduced-transparency:reduce){
-  .glass,.fpanel,.bell-panel,.tip-card,#toast,#toast.toast-win,.hp,.info-say{background:var(--raised);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .glass,.fpanel,.bell-panel,.tip-card,#toast,#toast.toast-win,.hp,.info-say,.lst-pick{background:var(--raised);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  .glass,.fpanel,.bell-panel,.tip-card,#toast,#toast.toast-win,.hp,.info-say{background:var(--raised)}
+  .glass,.fpanel,.bell-panel,.tip-card,#toast,#toast.toast-win,.hp,.info-say,.lst-pick{background:var(--raised)}
 }
+/* "View more" under Where to watch: the clear kind of glass (like the nav bubble), since it's a button, not a panel */
+.sheet .wt-more > summary{background:transparent;border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.sheet .wt-more > summary:hover,.sheet .wt-more > summary:focus-visible{background:#ffffff14;border-color:#ffffffb3}

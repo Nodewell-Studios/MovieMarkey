@@ -55,17 +55,18 @@ export function seriesStrip(ctx, movieId) {
   const at = seriesOfMovie(movieId, { entries: ctx.state.me.entries, byId: ctx.byId, skip: ctx.isExcluded });
   if (!at) return "";
   const { series: p, part, prev, next } = at;
-  const step = (x, label) => (x
-    ? `<button class="sr-step" data-open="${esc(x.movie.id)}" title="${esc(x.movie.title)}"><span>${label}</span><b>${esc(x.movie.title)}</b>${x.status === "watched" ? `<i aria-label="Watched">✓</i>` : ""}</button>`
-    : `<span class="sr-step none"><span>${label}</span><b>${label === "Before it" ? "This is the first one" : "This is the last one, so far"}</b></span>`);
+  const step = (x, label) => `<button class="sr-step" data-open="${esc(x.movie.id)}" title="${esc(x.movie.title)}"><span>${label}</span><b>${esc(x.movie.title)}</b>${x.status === "watched" ? `<i aria-label="Watched">✓</i>` : ""}</button>`;
+  // First or last in the series: no empty "Before it" / "After it" card. The big series card takes that spot.
+  const all = `<a class="sr-all" href="${seriesHref(p.id)}" data-series-go><span class="sr-fan" aria-hidden="true"><s></s><s></s><s></s></span><span class="sr-all-t"><em>The whole series</em><b>${esc(p.name)} · ${p.total} movies</b></span></a>`;
+  const cards = prev && next ? [step(prev, "Before it"), step(next, "After it")] : prev ? [step(prev, "Before it"), all] : next ? [all, step(next, "After it")] : [all];
   return `<div class="blk sr-strip" id="series-strip">
     <div class="sr-strip-h">
       <h3>Part ${part} of ${p.total} in <a href="${seriesHref(p.id)}" data-series-go>${esc(p.name)}</a></h3>
       <span class="meta">${p.done ? "You've seen them all" : `${p.seen} of ${p.total} watched`}</span>
     </div>
     ${bar(p.seen, p.total)}
-    <div class="sr-steps">${step(prev, "Before it")}${step(next, "After it")}</div>
-    <a class="btn sm" href="${seriesHref(p.id)}" data-series-go>${ICONS.library}<span>See the whole series</span></a>
+    <div class="sr-steps">${cards.join("")}</div>
+    ${prev && next ? `<a class="btn sm" href="${seriesHref(p.id)}" data-series-go>${ICONS.library}<span>See the whole series</span></a>` : ""}
   </div>`;
 }
 
