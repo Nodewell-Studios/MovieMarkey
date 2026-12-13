@@ -8,6 +8,7 @@
 import { createStore } from "../store/store.js";
 import { chooseAdapter } from "../store/connect.js";
 import { buildCtx } from "./derive.js";
+import { takePaintFirst } from "./snappy.js";
 import { bindEvents } from "./events.js";
 import { createMarkeyActions } from "./markey-actions.js";
 import { aiAvailable } from "../ai/claude.js";
@@ -182,7 +183,9 @@ let searchReady = false;
 function render() {
   if (queued) return;
   queued = true;
-  requestAnimationFrame(() => { queued = false; draw(); });
+  // After a tap that lit its button (ui/snappy.js), the screen shows that first, then redraws.
+  const run = () => { queued = false; draw(); };
+  requestAnimationFrame(() => { if (takePaintFirst()) setTimeout(run, 0); else run(); });
 }
 
 // Redrawing replaces HTML, so keep the text box you're typing in, and scroll spots.
@@ -203,14 +206,66 @@ function replaceKeeping(container, html) {
   }
 }
 
+// Draws the tab itself (Home, Library, ...) into #view. See draw() for when it's skipped.
+let lastMain = null;     // the tab's HTML last put on the page
+let lastFirst = null;    // and the first element it made, so we know nothing else replaced it
+let viewBehind = false;  // the tab missed a redraw while a panel covered it
+let viewCatchUp = false; // this draw is the catch-up: draw the tab even with a panel open
+let catchUpTimer = null;
+let lastSheet = null;    // the same for the panel (#sheet)
+let lastSheetFirst = null;
+const CATCH_UP_AFTER = 1500; // ms with no taps before the hidden tab catches up
+function catchUpSoon() {
+  clearTimeout(catchUpTimer);
+  catchUpTimer = setTimeout(() => (window.requestIdleCallback || setTimeout)(() => {
+    if (!viewBehind) return;
+    viewCatchUp = true;
+    render();
+  }), CATCH_UP_AFTER);
+}
+function drawView(ctx, key) {
+  let main;
+  try { main = VIEWS[ui.tab](ctx); } catch (e) {
+    console.error(e);
+    main = oopsPage({ title: "This tab tripped over something", text: "Your movies are safe. Reloading usually fixes it.",
+      actions: `<button class="btn pri" data-reload>Reload</button>${ui.tab === "home" ? "" : `<a class="btn" href="#home">Go to Home</a>`}` });
+  }
+  const view = $("#view");
+  view.dataset.tab = ui.tab; // the page width and layout follow the tab (base.css)
+  if (main !== lastMain || view.firstElementChild !== lastFirst) replaceKeeping(view, withInfo(main));
+  lastMain = main;
+  lastFirst = view.firstElementChild;
+  viewBehind = false;
+  if (ui.focusSearch && ui.tab === "search") {
+    ui.focusSearch = false;
+    const q = $("#q");
+    if (q) { q.focus(); q.select(); } // select: typing replaces the old search
+  }
+  updateRails();
+  // Slide the page in when the tab (or the friend you're looking at) changes.
+  if (key !== lastViewKey && lastViewKey !== null && !motionOff()) {
+    view.classList.remove("enter");
+    void view.offsetWidth;
+    view.classList.add("enter");
+  }
+  lastViewKey = key;
+  // Search: get its text ready while the page is idle, so the first letter typed is quick.
+  if (ui.tab === "search" && !searchReady) {
+    searchReady = true;
+    (window.requestIdleCallback || setTimeout)(() => prepareSearch(ctx.movies));
+  }
+}
+
 function draw() {
   if (document.title !== pageTitle(ui)) document.title = pageTitle(ui); // the browser tab's name follows the tab you're on
   if (ui.signIn) {
     document.body.classList.add("signed-out");
+    lastMain = null; // the sign-in screen took over #view: the tab is drawn afresh after
     const act = $("#view .si-act"); // already showing: swap only the button, so the poster wall keeps drifting
     if (act) replaceKeeping(act, signInAction(ui)); // keeps your cursor in the email box
     else replaceKeeping($("#view"), signInView(ui));
     syncTips(null); // no tips on the sign-in screen
+    drawn();
     return;
   }
   const ctx = getCtx();
@@ -231,34 +286,20 @@ function draw() {
   // The bell (ui/bell.js) is the only "something's waiting" number: Home and Friends used to
   // have their own red numbers, which counted the same friend request twice.
 
-  let main;
-  try { main = VIEWS[ui.tab](ctx); } catch (e) {
-    console.error(e);
-    main = oopsPage({ title: "This tab tripped over something", text: "Your movies are safe. Reloading usually fixes it.",
-      actions: `<button class="btn pri" data-reload>Reload</button>${ui.tab === "home" ? "" : `<a class="btn" href="#home">Go to Home</a>`}` });
-  }
-  const view = $("#view");
-  view.dataset.tab = ui.tab; // the page width and layout follow the tab (base.css)
-  replaceKeeping(view, withInfo(main));
-  if (ui.focusSearch && ui.tab === "search") {
-    ui.focusSearch = false;
-    const q = $("#q");
-    if (q) { q.focus(); q.select(); } // select: typing replaces the old search
-  }
-  updateRails();
-  // Slide the page in when the tab (or the friend you're looking at) changes.
+  // The tab under an open movie page is hidden behind it, so while that page is up only the
+  // page is redrawn. The tab catches up once you stop tapping, or when the
+  // panel closes. And a tab whose HTML came out the same as last time isn't put back at all.
+  //
+  // If you do this: redraw the whole tab under the movie page on every tap
+  // Then this happens: tapping Mark it rebuilds all of Home (a few thousand elements) before
+  // the button can light up, which took over a second on a mid-range phone.
   const key = `${ui.tab}:${ui.friend || ""}:${ui.tab === "person" ? ui.person?.slug : ui.tab === "series" ? ui.series || "" : ui.tab === "list" ? ui.list : ""}`;
-  if (key !== lastViewKey && lastViewKey !== null && !motionOff()) {
-    view.classList.remove("enter");
-    void view.offsetWidth;
-    view.classList.add("enter");
-  }
-  lastViewKey = key;
-  // Search: get its text ready while the page is idle, so the first letter typed is quick.
-  if (ui.tab === "search" && !searchReady) {
-    searchReady = true;
-    (window.requestIdleCallback || setTimeout)(() => prepareSearch(ctx.movies));
-  }
+  const covered = Boolean(ui.sheet) && !ui.settings && key === lastViewKey && !viewCatchUp; // a movie's page; Settings changes show beside it
+  if (covered) viewBehind = true;
+  else drawView(ctx, key);
+  viewCatchUp = false;
+  if (covered) catchUpSoon();
+  else clearTimeout(catchUpTimer);
 
   let sheet = "";
   try {
@@ -266,7 +307,9 @@ function draw() {
   } catch (e) { console.error(e); ui.sheet = null; ui.settings = false; }
   const slot = $("#sheet");
   if (!ui.justOpened) slot.classList.remove("in"); // the open animation plays once, not on every redraw
-  replaceKeeping(slot, withInfo(sheet, "s")); // the panel's grey lines fold into ⓘ too
+  if (sheet !== lastSheet || slot.firstElementChild !== lastSheetFirst) replaceKeeping(slot, withInfo(sheet, "s")); // the panel's grey lines fold into ⓘ too
+  lastSheet = sheet;
+  lastSheetFirst = slot.firstElementChild;
   document.body.classList.toggle("no-scroll", Boolean(sheet)); // not "locked": that name is the 🔒 review line's style
   if (ui.justOpened && sheet) {
     const panel = slot.querySelector(".sheet, .side");
@@ -284,7 +327,15 @@ function draw() {
   // One-shot effects: shown in this draw only.
   ui.pop = null;
   ui.flip = null;
+  drawn();
 }
+
+// Tells the bell (ui/bell.js) and the browser tab's name (ui/chrome.js) that a redraw happened.
+//
+// If you do this: leave this out
+// Then this happens: they only hear about redraws that replaced #view, and a redraw that
+// changed nothing there (draw() skips those) leaves the bell's number and the tab name stale.
+const drawn = () => document.dispatchEvent(new CustomEvent("mm-drawn"));
 
 // ---- posters (v2): only the ones you can see ------------------------------
 // A poster is looked up only once it's on screen (or about to scroll on), so opening the

@@ -98,6 +98,7 @@ src/
                           "nothing here" pieces: emptyState() for an empty spot, oopsPage() for a page that can't show
     sheet.js              the movie sheet (opens when you tap a poster), with its "More like this" row
     rails.js              the sideways rows on Home: arrows, no scrollbar
+    snappy.js             snappy taps: a tapped Mark it / Watched / star lights up before the redraw (NOD-477)
     billboard.js          Home's billboard: when the big pick moves to the next one, and when it waits
     recent-searches.js    your last 5 searches under the Search box, kept in this browser only
     nights.js             movie nights: the planner on a movie, the list and chat on Friends, the calendar button on cards

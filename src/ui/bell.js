@@ -294,5 +294,8 @@ export function bindBell({ store, ui, render, getCtx, toast: showToast }) {
   };
   const view = $("#view");
   try { if (view) new MutationObserver(later).observe(view, { childList: true }); } catch { /* very old browser: no bell number */ }
+  // A redraw that changed nothing on screen leaves #view alone (app.js), so app.js also says
+  // "mm-drawn" after every redraw.
+  document.addEventListener("mm-drawn", later);
   return { refresh, isOpen: () => open };
 }

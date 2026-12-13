@@ -135,6 +135,7 @@ export function bindChrome({ ui, toast }) {
   };
   try { if (view) new MutationObserver(nameTab).observe(view, { childList: true }); } catch { /* very old browser: plain names */ }
   document.addEventListener("bell-count", nameTab); // the bell's number changed
+  document.addEventListener("mm-drawn", nameTab); // a redraw that left #view as it was (app.js)
 
   bindPanelFocus({ ui });
 }
