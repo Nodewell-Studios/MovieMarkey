@@ -23,6 +23,7 @@ const DEFAULTS = {
   textSize: "normal",     // Normal, Large or Extra large (TEXT_SIZES)
   tips: true,             // starter tips: one short tip the first time you open each main tab (ui/tips.js)
   tipsSeen: {},           // which tabs' tips you've put away ({ home: true })
+  navOpen: true,          // computers: the top tabs start open; the little button at their end folds them into a bubble
 };
 const on = (v, d) => (typeof v === "boolean" ? v : d);
 const cleanSorts = (v) => {
@@ -54,6 +55,7 @@ try {
       textSize: TEXT_SIZES.some(([k]) => k === saved.textSize) ? saved.textSize : DEFAULTS.textSize,
       tips: on(saved.tips, DEFAULTS.tips),
       tipsSeen: cleanSeen(saved.tipsSeen),
+      navOpen: on(saved.navOpen, DEFAULTS.navOpen),
     };
   }
 } catch { /* storage blocked: defaults */ }

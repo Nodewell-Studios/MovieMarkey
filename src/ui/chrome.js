@@ -1,7 +1,7 @@
 // The parts of the page every tab shares: the browser tab's title, the "you're offline"
 // strip, Reload buttons, tapping the tab you're already on, the header that slides away
 // on phones, and "Skip to content" for keyboards.
-import { motionOff, getPrefs } from "./prefs.js";
+import { motionOff, getPrefs, setPrefs } from "./prefs.js";
 import { isTyping } from "./shortcuts.js";
 import { panelOpen } from "./closing.js";
 import { bindPanelFocus } from "./panel-focus.js";
@@ -61,6 +61,35 @@ export function bindChrome({ ui, toast }) {
   window.addEventListener("offline", showOffline);
   window.addEventListener("online", () => { showOffline(); toast("Back online"); });
   showOffline();
+
+  // ---- computers: the top tabs are an open glass pill you can fold into a bubble -----------------
+  // Starts open. The little button at the pill's end folds it; tapping the bubble opens it again.
+  // Remembered on this device only (prefs.navOpen). While folded, the tabs you're NOT on are
+  // `inert` (not reachable by Tab or a screen reader) and the fold button says "Show the menu".
+  const tabsNav = document.querySelector("nav.tabs");
+  const fold = document.getElementById("tabs-toggle");
+  const paintNav = () => {
+    if (!tabsNav || !fold) return;
+    const open = getPrefs().navOpen !== false;
+    tabsNav.classList.toggle("is-shut", !open);
+    fold.setAttribute("aria-expanded", String(open));
+    fold.setAttribute("aria-label", open ? "Fold the menu into a bubble" : "Show the menu");
+    fold.title = open ? "Fold the menu" : "Show the menu";
+    for (const a of tabsNav.querySelectorAll("[data-tab]")) a.inert = !open && a.getAttribute("aria-current") !== "page";
+  };
+  if (tabsNav && fold) {
+    paintNav();
+    new MutationObserver(paintNav).observe(tabsNav, { subtree: true, attributes: true, attributeFilter: ["aria-current"] });
+    fold.addEventListener("click", () => { setPrefs({ navOpen: getPrefs().navOpen === false }); paintNav(); });
+    // Folded: tapping the bubble (the tab you're on) opens the menu instead of going anywhere.
+    tabsNav.addEventListener("click", (ev) => {
+      if (getPrefs().navOpen !== false || !ev.target.closest("[data-tab]")) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      setPrefs({ navOpen: true });
+      paintNav();
+    }, true);
+  }
 
   document.addEventListener("click", (ev) => {
     // Any button marked data-reload loads the page again (the error screens use it).

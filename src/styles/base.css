@@ -185,21 +185,30 @@ html{touch-action:pan-x pan-y}
     transition:max-width .38s cubic-bezier(.3,1.25,.4,1),padding .38s cubic-bezier(.3,1.25,.4,1),opacity .25s,background .15s,color .15s}
   .tabs a>span{display:block;max-width:90px;transition:max-width .38s cubic-bezier(.3,1.25,.4,1),opacity .25s}
   /* at rest */
-  .tabs:not(:hover):not(:focus-within) a{max-width:80px}
-  .tabs:not(:hover):not(:focus-within) a:not([aria-current=page]){max-width:0;padding-inline:0;opacity:0;pointer-events:none}
-  .tabs:not(:hover):not(:focus-within) a[aria-current=page]{padding-inline:11px;gap:0}
-  .tabs:not(:hover):not(:focus-within) a[aria-current=page]>span{max-width:0;opacity:0}
+  .tabs.is-shut a{max-width:80px}
+  .tabs.is-shut a:not([aria-current=page]){max-width:0;padding-inline:0;opacity:0;pointer-events:none}
+  .tabs.is-shut a[aria-current=page]{padding-inline:11px;gap:0}
+  .tabs.is-shut a[aria-current=page]>span{max-width:0;opacity:0}
   /* stretched out */
-  .tabs:hover a,.tabs:focus-within a{max-width:150px}
+  .tabs:not(.is-shut) a{max-width:150px}
   .tabs a{border:1px solid transparent}
   .tabs a:hover{border-color:#ffffff59}
   .tabs a[aria-current=page]{background:transparent;border-color:#ffffffb3;box-shadow:inset 0 1px 0 #ffffff59}
   .tabs a:focus-visible{outline:2px solid #fff;outline-offset:-2px}
 }
-/* Touch tablets can't point: keep the full pill open */
-@media (min-width:760px) and (hover:none){
-  .tabs a,.tabs a>span{max-width:none !important;opacity:1 !important;pointer-events:auto !important}
-  .tabs a:not([aria-current=page]){padding-inline:12px !important}
-  .tabs a>span{max-width:none !important}
-}
 @media (min-width:760px) and (prefers-reduced-motion:reduce){.tabs,.tabs a,.tabs a>span{transition:none}}
+
+/* The fold button at the pill's end: on computers it appears when you point at the menu or Tab to it;
+   on touch screens it's always faintly there. Shut: it hides (but stays reachable by keyboard as "Show the menu"). */
+.tabs-toggle{display:none}
+@media (min-width:760px){
+  .tabs-toggle{display:grid;place-items:center;flex:none;width:34px;height:34px;align-self:center;margin-left:2px;padding:0;border-radius:50%;border:1px solid transparent;background:transparent;color:var(--t-head-ink,#ffe3e6);cursor:pointer;overflow:hidden;
+    transition:opacity .2s,max-width .38s cubic-bezier(.3,1.25,.4,1),margin .38s}
+  .tabs-toggle:hover,.tabs-toggle:focus-visible{border-color:#ffffff8c;background:#ffffff14}
+  .tabs-toggle:focus-visible{outline:2px solid #fff;outline-offset:1px}
+  .tabs-chev{width:8px;height:8px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;rotate:45deg;translate:2px 0}
+  @media (hover:hover){.tabs-toggle{opacity:.0}.tabs:hover .tabs-toggle,.tabs-toggle:focus-visible{opacity:1}}
+  .tabs.is-shut .tabs-toggle:not(:focus-visible){max-width:0;margin:0;border:0;opacity:0;pointer-events:none}
+  .tabs.is-shut .tabs-chev{rotate:-135deg;translate:-2px 0}
+}
+@media (min-width:760px) and (prefers-reduced-motion:reduce){.tabs-toggle{transition:none}}

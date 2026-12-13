@@ -107,3 +107,25 @@ test("long-pressing the installed app's icon offers Search, Library and Friends"
   assert.deepEqual(m.shortcuts.map((s) => s.url), ["./#search", "./#library", "./#friends"]);
   for (const s of m.shortcuts) assert.doesNotMatch(s.icons[0].src, /^\/|^[a-z]+:/i, "relative, like every path in this file");
 });
+
+test("the top tabs start open, fold into a bubble with the little button, and the choice is remembered", async () => {
+  const dom = new JSDOM(await read("dist/index.html"), { url: "https://example.test/#home", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: new VirtualConsole() });
+  const { window } = dom;
+  const doc = window.document;
+  try {
+    await wait(300);
+    const nav = doc.querySelector("nav.tabs");
+    const fold = doc.querySelector("#tabs-toggle");
+    assert.ok(fold, "the fold button exists");
+    assert.equal(fold.getAttribute("aria-expanded"), "true");
+    assert.ok(!nav.classList.contains("is-shut"), "open by default");
+    fold.click();
+    assert.ok(nav.classList.contains("is-shut"), "folded");
+    assert.equal(fold.getAttribute("aria-expanded"), "false");
+    assert.equal(JSON.parse(window.localStorage.getItem("moviemarkey:device")).navOpen, false, "remembered on this device");
+    const others = [...nav.querySelectorAll("[data-tab]")].filter((a) => a.getAttribute("aria-current") !== "page");
+    assert.ok(others.every((a) => a.inert), "folded: tabs you're not on can't be reached");
+    nav.querySelector("[aria-current=page]").click();
+    assert.ok(!nav.classList.contains("is-shut"), "tapping the bubble opens it again");
+  } finally { window.close(); }
+});
