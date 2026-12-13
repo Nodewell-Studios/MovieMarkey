@@ -73,6 +73,8 @@ export function paletteFromPixels(pixels) {
 }
 
 const DARK_INK = "#160b10";
+// How bright DARK_INK is, worked out from the colour itself so the two can't drift apart.
+const DARK_LUM = [1, 3, 5].map((i) => parseInt(DARK_INK.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
 // How bright a colour looks to the eye, 0 (black) to 1 (white): WCAG's "relative luminance".
 function luminance({ h, s, l }) {
   const a = s * Math.min(l, 1 - l);
@@ -84,7 +86,7 @@ const rounded = (c) => ({ h: Math.round(c.h), s: Math.round(c.s * 100) / 100, l:
 export function bestOn(colour) {
   const L = luminance(rounded(colour));
   const white = 1.05 / (L + 0.05);
-  const dark = (L + 0.05) / (0.0045 + 0.05); // 0.0045 is how bright #160b10 is
+  const dark = (L + 0.05) / (DARK_LUM + 0.05);
   return dark >= white ? { ink: DARK_INK, ratio: dark } : { ink: "#ffffff", ratio: white };
 }
 
