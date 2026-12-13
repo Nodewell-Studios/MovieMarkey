@@ -54,10 +54,11 @@ export function publicBlock(ctx) {
           <div class="btns"><button class="btn sm pri" type="submit" ${pub.busy ? "disabled" : ""}>${pub.busy ? "Saving…" : "Save"}</button><button class="btn sm" type="button" data-pub="cancel">Cancel</button></div>
         </form>`
         : `<button class="link" type="button" data-pub="edit">Change the link name</button>${pub.err ? `<p class="err">${esc(pub.err)}</p>` : ""}`}` : pub.err ? `<p class="err">${esc(pub.err)}</p>` : ""}
+    <details class="pub-what-d"${pub.whatOpen ? " open" : ""}><summary data-pub-what>${ICONS.info}<span>What does the link show?</span></summary>
     <div class="pub-what" id="pub-what">
       <div><b>${on ? "Anyone with the link sees" : "If you turn it on, anyone with the link sees"}</b><ul>${SEES.map((s) => `<li>${esc(s)}</li>`).join("")}</ul></div>
       <div><b>Never shown</b><ul class="no">${NEVER.map((s) => `<li>${esc(s)}</li>`).join("")}</ul></div>
-    </div>
+    </div></details>
   </div>`;
 }
 
@@ -148,6 +149,8 @@ export function bindPublicProfile({ store, ui, render, toast, getCtx }) {
     }
   }
 
+  // "What does the link show?" stays open (or shut) when Settings redraws.
+  document.addEventListener("toggle", (ev) => { if (ev.target.classList?.contains("pub-what-d")) ui.pub.whatOpen = ev.target.open; }, true);
   document.addEventListener("change", (ev) => {
     if (ev.target.id !== "set-public" || ui.pub.busy) return;
     if (ev.target.checked) turnOn(); else turnOff();

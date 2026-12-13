@@ -72,6 +72,14 @@ test("the built page: Home's tip shows once, Got it saves it on this device, Set
   assert.ok(await until(() => doc.querySelector("#set-tips")), "Settings has the Starter tips switch");
   assert.equal(doc.querySelector("#set-tips").checked, false);
 
+  // Settings: section notes and the grey line under each row fold into ⓘ; the TMDB credit stays
+  const side = doc.querySelector("#sheet");
+  assert.ok(side.querySelector(".set-note.info-shut"), "section notes are folded");
+  assert.ok(side.querySelector(".set-row > .meta.info-shut"), "a row's grey line is folded");
+  assert.ok(side.querySelector(".set-row .info-i"), "and its ⓘ sits by the row's name");
+  assert.notEqual(side.querySelector(".credit .meta")?.classList.contains("info-say"), true, "TMDB's credit must stay on show");
+  assert.equal(side.querySelectorAll(".info-say:not(.info-shut)").length, 0, "nothing folded is showing");
+
   // Text size: pick Large, the page gets data-textsize and it's saved on this device
   doc.querySelector("[data-textpick=large]").click();
   assert.equal(doc.documentElement.getAttribute("data-textsize"), "large");
@@ -102,6 +110,7 @@ test("CSS: on touch screens buttons, menus and text links are at least 44px to t
   assert.match(blocks, /\.link::after[^{]*\{content:"";position:absolute;inset:-12px -6px\}/);
   assert.doesNotMatch(blocks.split("easy phones")[1] || "", /\.bb-dot::after/, "the billboard dots draw with ::after");
   const tips = await readFile(new URL("../src/styles/easy-use.css", import.meta.url), "utf8");
+  assert.match(tips, /\.sheet \.sh-tools \.x\{width:52px;height:52px/, "a movie's Share and ✕ are big");
   assert.doesNotMatch(tips.replace(/box-shadow:[^;}]*/g, ""), /#[0-9a-f]{3,8}\b/i, "tips use the theme colours");
 });
 
