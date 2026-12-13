@@ -6,7 +6,7 @@ import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import vm from "node:vm";
 import { createStore } from "../src/store/store.js";
-import { COPY_KEY, readCopy, keepCopy, forgetCopy, diffEntries, mergePending, pendingFor, clearPending, createOfflineAdapter } from "../src/store/offline.js";
+import { COPY_KEY, readCopy, keepCopy, forgetCopy, diffEntries, mergePending, diaryAfterPending, pendingFor, clearPending, createOfflineAdapter } from "../src/store/offline.js";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -115,6 +115,25 @@ test("back online: offline marks go on top of the saved record, save, then clear
   assert.deepEqual(pendingFor("u_me", box), {});
   // And the copy now matches what was saved.
   assert.ok(readCopy(box).me.entries["jaws-1975"]);
+});
+
+// NOD-472: offline keeps marks only, so the diary catches up when they reach the server.
+test("diaryAfterPending: offline stars land on the newest watch, an offline un-watch drops the rewatches", () => {
+  const diary = {
+    "heat-1995": { r1: 3, again: [{ id: "aaaa1111", d: "2026-11-02", r: 4 }] },
+    "jaws-1975": { r1: 5, again: [{ id: "bbbb2222", d: "2026-11-03", r: 5 }] },
+    "up-2009": { r1: 2, again: [{ id: "cccc3333", d: "2026-11-04", r: 2 }] },
+  };
+  const before = { "heat-1995": seen(4, 1), "jaws-1975": seen(5, 1), "up-2009": seen(2, 1) };
+  const out = diaryAfterPending(diary, before, { "heat-1995": seen(5, 1), "jaws-1975": null, "alien-1979": want(9) });
+  assert.equal(out["heat-1995"].again[0].r, 5, "the new stars belong to the newest watch");
+  assert.equal(out["heat-1995"].r1, 3, "the first watch keeps its own");
+  assert.equal(out["jaws-1975"], undefined);
+  assert.deepEqual(out["up-2009"], diary["up-2009"], "movies with no offline mark are left alone");
+  assert.equal(diary["heat-1995"].again[0].r, 4, "what was handed in is never changed");
+  // Nothing to do: the very same diary comes back.
+  assert.equal(diaryAfterPending(diary, before, { "alien-1979": want(9) }), diary);
+  assert.equal(diaryAfterPending(diary, before, { "heat-1995": seen(4, 1) }), diary);
 });
 
 test("another person's offline marks are never sent from your account", async () => {

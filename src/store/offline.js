@@ -16,6 +16,8 @@
 // If you do this: keep the copy after signing out
 // Then this happens: the next person on this device opens the app offline and sees your
 // movies. Signing out and deleting your data both call forgetCopy().
+import { rerate, forget } from "../logic/diary.js";
+
 export const COPY_KEY = "moviemarkey:offline";
 const VERSION = 1;
 
@@ -53,6 +55,25 @@ export function mergePending(entries = {}, pending = {}) {
   const out = { ...entries };
   for (const [id, e] of Object.entries(pending)) {
     if (e) out[id] = e; else delete out[id];
+  }
+  return out;
+}
+
+// Your diary (rewatches) after the offline marks are laid on top. Offline keeps marks
+// only, so the diary's own rules are applied here, when the marks reach the server:
+//   a movie that left Watched offline   its rewatches go too
+//   new stars on a rewatched movie      they belong to your newest watch
+// `before` is your entries as the server had them. Returns the same diary when nothing changes.
+//
+// If you do this: merge the marks and leave the diary alone
+// Then this happens: rate a rewatched movie on a plane, and back online the movie page
+// shows the new stars while the diary's newest watch still shows the old ones.
+export function diaryAfterPending(diary, before = {}, pending = {}) {
+  let out = diary;
+  for (const [id, e] of Object.entries(pending)) {
+    if (!out?.[id]) continue;
+    if (e?.s !== "watched") out = forget(out, id);
+    else if (before[id]?.s === "watched" && before[id].r !== e.r) out = rerate(out, e, id, e.r);
   }
   return out;
 }
