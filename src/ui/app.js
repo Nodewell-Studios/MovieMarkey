@@ -267,6 +267,7 @@ function draw() {
     if (act) replaceKeeping(act, signInAction(ui)); // keeps your cursor in the email box
     else replaceKeeping($("#view"), signInView(ui));
     syncTips(null); // no tips on the sign-in screen
+    drawn();
     return;
   }
   const ctx = getCtx();
@@ -330,7 +331,15 @@ function draw() {
   // One-shot effects: shown in this draw only.
   ui.pop = null;
   ui.flip = null;
+  drawn();
 }
+
+// Tells the bell (ui/bell.js) and the browser tab's name (ui/chrome.js) that a redraw happened.
+//
+// If you do this: leave this out
+// Then this happens: they only hear about redraws that replaced #view, and a redraw that
+// changed nothing there (draw() skips those) leaves the bell's number and the tab name stale.
+const drawn = () => document.dispatchEvent(new CustomEvent("mm-drawn"));
 
 // ---- posters (v2): only the ones you can see ------------------------------
 // A poster is looked up only once it's on screen (or about to scroll on), so opening the
