@@ -633,6 +633,10 @@ test("pop-ups: you add, see and remove only your own devices; nobody reads the s
   await fails(as(db, TITUS, "update push_subs set person_id = $1", [SAM]));
   await fails(as(db, TITUS, "select * from push_sent"));
   await fails(as(db, TITUS, "insert into push_sent (key) values ('x')"));
+  // Nor the server's key pair (0020).
+  await db.query(`insert into push_keys (keys) values ('{"privateKey":{"d":"secret"}}')`);
+  await fails(as(db, TITUS, "select * from push_keys"));
+  await fails(as(db, null, "select * from push_keys", [], "anon"));
   // At most 10 devices each.
   for (let i = 0; i < 9; i += 1) await as(db, TITUS, add, [`https://push.example/t${i}`, TITUS]);
   await fails(as(db, TITUS, add, ["https://push.example/one-too-many", TITUS]));
