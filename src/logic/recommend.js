@@ -6,6 +6,7 @@
 //         + how much more (or less) you like its genres, genre mix, director, actors,
 //           decade and age rating                                                       ("content")
 //         + a little for being well known, so a classic beats a forgotten movie         ("well known")
+//         - a little for a low TMDB score, so famous-but-bad sinks                     ("quality")
 //         + how much friends with similar taste liked it                                ("social")
 //         + a bonus if a friend sent it to you
 //
@@ -18,6 +19,7 @@
 // movie alone isn't enough to decide they like an actor or a decade.
 import { decadeOf } from "./catalog.js";
 import { rated, average } from "./taste.js";
+import { quality, typicalFor } from "./quality.js";
 
 // How much each signal counts. Change these to tune the recommendations.
 export const WEIGHTS = {
@@ -31,6 +33,7 @@ export const WEIGHTS = {
   decade: 0.3,
   ageRating: 0.3,       // G, PG, PG-13, R: love mostly PG movies and R-rated ones sink a little
   wellKnown: 1.0,       // up to this many stars for a famous movie (earlier in the catalog = better known)
+  quality: 0.3,         // stars lost per TMDB point BELOW the usual score for its genres, at most 2 points (logic/quality.js)
   neutral: 3,           // a new person's ratings are compared with 3 stars...
   neutralFor: 6,        // ...which counts like 6 ratings, so it fades as your own average takes over
   // "Proof needed": how many average-rated movies each group is assumed to already have.
@@ -160,6 +163,7 @@ export function recommend({ myEntries, friends = [], movies, inbox = [], limit =
   const decadeAff = affinity(mine, (m) => [decadeOf(m.year)], myAvg, seeds.decades, P.decade);
   const ageAff = affinity(signals, ageOf, myAvg, {}, P.ageRating);
   const place = new Map(movies.map((m, i) => [m.id, i]));
+  const typical = typicalFor(movies);
   const loved = mine.filter((x) => x.rating >= 4).sort((a, b) => b.rating - a.rating);
 
   const friendData = friends.map((f) => {
@@ -190,7 +194,7 @@ export function recommend({ myEntries, friends = [], movies, inbox = [], limit =
     const age = ageAff.get(movie.rating) || 0;
     const content = WEIGHTS.genre * g + WEIGHTS.genreMix * mixOf(movie.genres) + WEIGHTS.director * d
       + WEIGHTS.actor * a + WEIGHTS.decade * dec + WEIGHTS.ageRating * age;
-    const fame = WEIGHTS.wellKnown * wellKnown(place.get(movie.id), movies.length);
+    const fame = WEIGHTS.wellKnown * wellKnown(place.get(movie.id), movies.length) + WEIGHTS.quality * quality(movie, typical(movie));
 
     let num = 0;
     let den = 0;
