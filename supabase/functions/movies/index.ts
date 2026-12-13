@@ -86,8 +86,9 @@ async function handle(req: Request): Promise<Response> {
 
   let body: { search?: unknown; tmdbId?: unknown; posters?: unknown; deleteAccount?: unknown; triggers?: unknown; watch?: unknown };
   try { body = await req.json(); } catch { return reply(400, { error: "Bad request" }); }
-  // Slow down lookups only. Deleting your account is never held up by it.
-  if (body?.deleteAccount !== true && !allow(auth.user.id)) return reply(429, { error: "Slow down a little. Try again in a few minutes." });
+  // Slow down lookups only. Deleting your account (that ask alone, nothing tacked on) is never held up by it.
+  const justDeleting = body?.deleteAccount === true && Object.keys(body).length === 1;
+  if (!justDeleting && !allow(auth.user.id)) return reply(429, { error: "Slow down a little. Try again in a few minutes." });
 
   if (typeof body.triggers === "string") {
     const id = body.triggers;

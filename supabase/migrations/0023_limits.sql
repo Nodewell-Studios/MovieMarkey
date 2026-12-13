@@ -25,6 +25,8 @@ alter table public.people add constraint people_doc_check check (pg_column_size(
 
 -- ---- 2. row limits -------------------------------------------------------------
 -- One trigger for every table: create trigger ... execute function private.row_limit('<owner column>', '<most>').
+-- It runs AFTER the insert and counts the new row too, so saving over a row you already have
+-- (an upsert, like editing a review) is never refused: that isn't an insert at all.
 -- Rows with no owner (movies the server function saved) aren't counted.
 create function private.row_limit() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -37,7 +39,7 @@ begin
   perform pg_advisory_xact_lock(hashtextextended(tg_table_name || ':' || owner::text, 0));
   execute format('select count(*) from %I.%I where %I = $1', tg_table_schema, tg_table_name, tg_argv[0])
     into have using owner;
-  if have >= tg_argv[1]::bigint then
+  if have > tg_argv[1]::bigint then
     raise exception 'row_limit' using errcode = 'P0001', hint = format('At most %s in %s', tg_argv[1], tg_table_name);
   end if;
   return new;
@@ -45,21 +47,21 @@ end;
 $$;
 revoke all on function private.row_limit() from public, anon, authenticated;
 
-create trigger row_limit before insert on public.movies
+create trigger row_limit after insert on public.movies
   for each row execute function private.row_limit('added_by', '500');
-create trigger row_limit before insert on public.reviews
+create trigger row_limit after insert on public.reviews
   for each row execute function private.row_limit('person_id', '5000');
-create trigger row_limit before insert on public.recs
+create trigger row_limit after insert on public.recs
   for each row execute function private.row_limit('from_id', '2000');
-create trigger row_limit before insert on public.friendships
+create trigger row_limit after insert on public.friendships
   for each row execute function private.row_limit('requester', '1000');
-create trigger row_limit before insert on public.reactions
+create trigger row_limit after insert on public.reactions
   for each row execute function private.row_limit('from_id', '5000');
-create trigger row_limit before insert on public.movie_nights
+create trigger row_limit after insert on public.movie_nights
   for each row execute function private.row_limit('host_id', '200');
-create trigger row_limit before insert on public.movie_night_comments
+create trigger row_limit after insert on public.movie_night_comments
   for each row execute function private.row_limit('person_id', '5000');
-create trigger row_limit before insert on public.blocks
+create trigger row_limit after insert on public.blocks
   for each row execute function private.row_limit('blocker', '1000');
 
 -- ---- 3. the daily budget -------------------------------------------------------

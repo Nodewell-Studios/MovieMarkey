@@ -666,6 +666,7 @@ test("limits: a record with 5,000 movies saves, and a far bigger one is still re
   const db = await setup();
   const entries = Object.fromEntries(Array.from({ length: 5000 }, (_, i) => [`some-long-movie-title-number-${i}-1999`, { s: "watched", r: 4.5, at: 1765500000000 + i, l: true }]));
   await as(db, TITUS, "update people set doc = $2 where id = $1", [TITUS, { entries }]);
+  assert.equal((await db.query("select count(*)::int as n from people, jsonb_object_keys(doc -> 'entries') where id = $1", [TITUS])).rows[0].n, 5000);
   await fails(as(db, TITUS, "update people set doc = $2 where id = $1", [TITUS, { junk: "x".repeat(1100000) }]));
 });
 
@@ -675,6 +676,8 @@ test("limits: one person can't add rows without end, and it never stops anyone e
   await fails(as(db, TITUS, "insert into movies (id, doc, added_by) values ('one-too-many-2000', '{}', $1)", [TITUS]));
   await as(db, SAM, "insert into movies (id, doc, added_by) values ('sams-2000', '{}', $1)", [SAM]);
   await db.query("insert into movies (id, doc) values ('from-the-server-2000', '{}')"); // no owner: the server function's saves aren't counted
+  // At the limit you can still save over a movie you already added (an upsert), just not add a new one.
+  await as(db, TITUS, "insert into movies (id, doc, added_by) values ('m-1', '{}', $1) on conflict (id) do nothing", [TITUS]);
   await db.query("insert into movie_nights (host_id, movie_id, starts_at) select $1, 'heat-1995', now() + interval '1 day' from generate_series(1, 200)", [TITUS]);
   await fails(as(db, TITUS, "insert into movie_nights (host_id, movie_id, starts_at) values ($1, 'heat-1995', now() + interval '1 day')", [TITUS]));
 });
