@@ -48,7 +48,9 @@ html[data-textsize] .top{overflow-x:clip} /* the theme's header light runs to 10
 
 /* A movie's Share and ✕ in the top corner: big round buttons with room between them, so a
    thumb hits the one it means (Titus: "those buttons are hard to click on"). */
-.sheet .sh-tools{gap:14px;margin-bottom:-42px}
+/* Titus: "shitty button spacing". They sit 14px in from the top and right edges (clear of
+   the scrollbar), not jammed into the corner. */
+.sheet .sh-tools{gap:12px;top:-6px;margin:-6px 4px -46px auto}
 .sheet .sh-tools .x{width:52px;height:52px;border:1px solid var(--line)}
 .sheet .sh-tools .x svg{width:24px;height:24px}
 
@@ -62,3 +64,10 @@ html[data-textsize] .top{overflow-x:clip} /* the theme's header light runs to 10
    title's top right corner, so a long title wraps under it instead of running behind Share.
    (The header already keeps 40px clear on the right, so the box only needs the rest.) */
 .sheet .sh-info::before{content:"";float:right;width:84px;height:50px}
+.sheet .sh-tools.trio ~ .sh-head .sh-info::before{width:148px}
+
+/* The movie panel's corners: the scrollbar used to run flush to the right edge and square
+   off the top-right and bottom-right corners. Clipping the panel to its own rounded shape
+   rounds all four (the scrollbar included), and the scrollbar is thin with no track. */
+.sheet{clip-path:inset(0 round 20px 20px 0 0);scrollbar-width:thin;scrollbar-color:var(--t-edge,var(--line)) transparent}
+@media (min-width:760px){.sheet{clip-path:inset(0 round 20px)}}

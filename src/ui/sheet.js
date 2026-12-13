@@ -2,11 +2,11 @@
 // Status (Watched / Mark it), rating, review, details, where to watch,
 // friends' reviews (through the privacy gate), More like this, and
 // recommending to a friend.
-import { esc, avatar, poster, posterUrl, starInput, starText, genreColour, timeAgo, runtimeText, ICONS, whoLink } from "./dom.js";
-import { reactBar, reactedLine } from "./reactions.js";
-import { canReadReview } from "../logic/privacy.js";
+import { esc, poster, posterUrl, starInput, starText, genreColour, timeAgo, runtimeText, ICONS } from "./dom.js";
+import { reactedLine } from "./reactions.js";
 import { whereToWatchUrl } from "../logic/links.js";
 import { tmdbPage, posterUrl as tmdbImage } from "../v2/tmdb.js";
+import { tidyWatch, serviceLink, opensSearch } from "../logic/watch-links.js";
 import TMDB_LOGO from "../assets/tmdb-logo.svg";
 import { titleStyle } from "../logic/look.js";
 import { lookOf } from "./look.js";
@@ -14,7 +14,8 @@ import { triggersView } from "./triggers.js";
 import { shelf, card } from "./shelves.js";
 import { moreLikeThis } from "../logic/rows.js";
 import { nightBlock } from "./nights.js";
-import { listBlock } from "./lists.js";
+import { friendsBlock, sentLine } from "./sheet-friends.js";
+import { listBlock, listButton } from "./lists.js";
 import { isShort, isGem } from "../logic/filter.js";
 import { hasPage } from "../logic/person.js";
 import { decadeOf } from "../logic/catalog.js";
@@ -51,14 +52,6 @@ function friendsLine(ctx, id) {
   return `<p class="guess fr-avg">${n === 1 ? "1 friend rated it" : `${n} friends rate it`} <b>★ ${avg.toFixed(1)}</b>${n > 1 ? " on average" : ""}</p>`;
 }
 
-// A friend sent you this movie: say who, and what they wrote, at the top of its page.
-function sentLine(ctx, id) {
-  const sent = ctx.friends.flatMap((f) => (ctx.state.people.get(f.id)?.sentToMe || []).filter((r) => r.movieId === id).map((r) => ({ f, r })))
-    .sort((a, b) => (b.r.at || 0) - (a.r.at || 0));
-  if (!sent.length) return "";
-  const { f, r } = sent[0];
-  return `<p class="guess sent">${whoLink(ctx, f.id, avatar(ctx.profileOf(f.id)))}<span><b>${whoLink(ctx, f.id, esc(ctx.nameOf(f.id)))}</b> sent you this${r.note ? `: “${esc(r.note)}”` : ""}${sent.length > 1 ? ` <span class="meta">and ${sent.length - 1} more ${sent.length === 2 ? "friend" : "friends"} did too</span>` : ""}</span></p>`;
-}
 
 export function sheetView(ctx, id) {
   const m = ctx.byId.get(id);
@@ -69,7 +62,7 @@ export function sheetView(ctx, id) {
   return `<div class="sheet-bg" data-action="close"></div>
   <article id="movie-sheet" tabindex="-1" class="sheet t-${titleStyle(m.genres)}${look ? " themed" : ""}"${lookStyle} role="dialog" aria-modal="true" aria-labelledby="sheet-title">
     <div class="sh-bg" aria-hidden="true" style="--a:${genreColour(m.genres[0])};--b:${genreColour(m.genres[1] || m.genres[0])}">${posterUrl(id) ? `<img src="${posterUrl(id)}" alt="">` : ""}</div>
-    <div class="sh-tools">${ctx.state.platform === "web" ? `<button class="x" data-sheet="share" data-id="${esc(id)}" aria-label="Share this movie" title="Share this movie: a link that opens MovieMarkey on it">${ICONS.share}</button>` : ""}
+    <div class="sh-tools${notInterestedButton(ctx, id) ? " trio" : ""}">${notInterestedButton(ctx, id)}${ctx.state.platform === "web" ? `<button class="x" data-sheet="share" data-id="${esc(id)}" aria-label="Share this movie" title="Share this movie: a link that opens MovieMarkey on it">${ICONS.share}</button>` : ""}
     <button class="x" data-action="close" aria-label="Close" title="Close (Esc)">${ICONS.close}</button></div>
     ${ctx.ui.triggers?.id === id ? triggersView(ctx, m) : movieView(ctx, m)}
   </article>`;
@@ -109,22 +102,21 @@ function movieView(ctx, m) {
         ${sentLine(ctx, id)}
         ${friendsLine(ctx, id)}
         ${guess ? `<p class="guess">Markey thinks you'd give it about <b>${starText(guess)}</b></p>` : ""}
+        ${triggersButton(ctx, id)}
       </div>
     </header>
 
     <div class="status${trailer ? " duo" : ""}">
-      <button class="btn ${status === "watched" ? "pri" : ""}" data-status="watched" data-id="${esc(id)}" aria-pressed="${status === "watched"}" aria-keyshortcuts="W" title="${status === "watched" ? "Tap to take it off Watched" : "Shortcut: W"}">${status === "watched" ? "✓ Watched" : "Watched"}</button>
+      <button class="btn ${status === "watched" ? "pri" : ""}" data-status="watched" data-id="${esc(id)}" aria-pressed="${status === "watched"}" aria-keyshortcuts="W" title="${status === "watched" ? "Tap to take it off Watched" : "Tap once you've seen it. Shortcut: W"}">${status === "watched" ? "✓ Watched" : "I've seen it"}</button>
       ${status === "watched" ? "" : `<button class="btn ${status === "want" ? "pri" : ""} ${ui.flip === id ? "flip" : ""}" data-status="want" data-id="${esc(id)}" aria-pressed="${status === "want"}" aria-keyshortcuts="M" title="${status === "want" ? "Tap to unmark it" : "Shortcut: M"}">${status === "want" ? "✓ Marked" : "Mark it"}</button>`}
       ${trailer ? `<a class="btn ghost" href="https://www.youtube.com/watch?v=${esc(trailer)}" target="_blank" rel="noopener noreferrer" data-sheet="trailer" data-v="${esc(trailer)}" data-name="${esc(m.title)}" aria-keyshortcuts="T" title="Plays right here. Shortcut: T">${ICONS.play}<span>Watch trailer</span></a>` : ""}
-      <a class="btn ghost" href="${esc(whereToWatchUrl(m))}" target="_blank" rel="noopener noreferrer" ${state.watch?.get(id) ? `data-sheet="watch" title="See the list below"` : `title="Opens JustWatch in a new tab" aria-label="Where to watch (opens JustWatch in a new tab)"`}>${trailer ? "" : ICONS.play}<span>Where to watch</span><span class="ext" aria-hidden="true">${state.watch?.get(id) ? "↓" : "↗"}</span></a>
+      ${listButton(ctx, id)}
     </div>
+    ${listBlock(ctx, id)}
     ${removeConfirm(ctx, id, e)}
     ${status && e.at ? `<p class="meta when">${status === "watched" ? "You watched this" : "Marked"} ${esc(whenText(e.at))}</p>` : ""}
     ${status ? reactedLine(ctx, id) : ""}
     ${ends ? `<p class="meta when ends">Press play now and the credits roll around <b>${esc(ends)}</b></p>` : ""}
-    <div class="sh-links">${status ? ""
-      : ctx.state.me.hidden[id] ? `<button class="link" data-action="unhide" data-id="${esc(id)}">Marked Not interested. Undo</button>`
-      : `<button class="link" data-action="hide" data-id="${esc(id)}">Not interested</button>`}</div>
 
     ${status === "watched" ? `<div class="blk">
       <h3>Your rating</h3>
@@ -138,16 +130,13 @@ function movieView(ctx, m) {
       <span class="meta rv-count${review.length >= 3600 ? " near" : ""}" id="rv-count">${review.length} / 4000</span></div>
     </div>` : ""}
 
-    ${listBlock(ctx, id)}
     ${seriesStrip(ctx, id)}
     ${watchBlock(ctx, m)}
     ${details || ctx.ui.aiReady ? `<div class="blk">${detailsBlock(ctx, id, details)}</div>` : ""}
-    ${triggersBlock(ctx, id)}
     ${friendsBlock(ctx, id, status)}
-    ${nightBlock(ctx, id)}
+    ${ui.night?.id === id ? nightBlock(ctx, id) : ""}
     ${moreBlock(ctx, m)}
-    ${directorBlock(ctx, m)}
-    ${sendBlock(ctx, id)}`;
+    ${directorBlock(ctx, m)}`;
 }
 
 // Where to watch, right on the page (v2): the services showing this movie in the US, with
@@ -155,19 +144,40 @@ function movieView(ctx, m) {
 // line must stay. Asked fresh when the movie opens (events.js) and saved nowhere.
 // Until it arrives, or when there's nothing, the block isn't drawn and the
 // "Where to watch" button above still opens JustWatch.
-const WATCH_GROUPS = [["stream", "Stream"], ["free", "Free"], ["buy", "Rent or buy"]];
+// The big-name services show first; repeats ("with Ads") are folded away and the rest
+// wait under "View more" (logic/watch-links.js). Every logo is a link: the service's own
+// search for this title where it has one, otherwise TMDB's watch page for the movie.
 function watchBlock(ctx, m) {
   const w = ctx.state.watch?.get(m.id);
   if (!w) return "";
-  const logo = (p) => (tmdbImage(p.logo, "w92")
-    ? `<img src="${tmdbImage(p.logo, "w92")}" alt="" width="46" height="46" loading="lazy" decoding="async">`
-    : `<span class="wt-none" aria-hidden="true">${esc(p.name.slice(0, 1))}</span>`);
+  const groups = tidyWatch(w);
+  if (!groups.length) return "";
+  const fallback = w.link || whereToWatchUrl(m);
+  const tile = (p) => {
+    const img = tmdbImage(p.logo, "w92")
+      ? `<img src="${tmdbImage(p.logo, "w92")}" alt="" width="56" height="56" loading="lazy" decoding="async">`
+      : `<span class="wt-none" aria-hidden="true">${esc(p.name.slice(0, 1))}</span>`;
+    const how = opensSearch(p.name) ? `Search ${p.name} for ${m.title}` : `See ${m.title} on ${p.name} (through TMDB)`;
+    return `<li><a class="wt-go" href="${esc(serviceLink(p.name, m, fallback))}" target="_blank" rel="noopener noreferrer" title="${esc(how)}" aria-label="${esc(`${p.name} (opens in a new tab)`)}">${img}<span>${esc(p.name)}</span></a></li>`;
+  };
+  const rows = (pick) => groups.filter((g) => pick(g).length).map((g) => `<div class="wt-row"><span class="wt-kind">${g.label}</span>
+      <ul class="wt-list" aria-label="${g.label}">${pick(g).map(tile).join("")}</ul></div>`).join("");
+  const more = groups.reduce((n, g) => n + g.more.length, 0);
   return `<div class="blk watch" id="watch-here">
     <h3>Where to watch</h3>
-    ${WATCH_GROUPS.filter(([k]) => w[k].length).map(([k, label]) => `<div class="wt-row"><span class="wt-kind">${label}</span>
-      <ul class="wt-list" aria-label="${label}">${w[k].map((p) => `<li title="${esc(p.name)}">${logo(p)}<span>${esc(p.name)}</span></li>`).join("")}</ul></div>`).join("")}
+    ${rows((g) => g.top)}
+    ${more ? `<details class="wt-more"><summary><span>View more</span> <span class="meta">${more}</span><span class="wt-arrow" aria-hidden="true"></span></summary>
+      ${rows((g) => g.more)}</details>` : ""}
     <p class="meta">In the US. Streaming data from <a href="https://www.justwatch.com/" target="_blank" rel="noopener noreferrer">JustWatch</a>${w.link ? `. <a href="${esc(w.link)}" target="_blank" rel="noopener noreferrer">Prices and links</a>` : ""}</p>
   </div>`;
+}
+
+// Not interested: a thumbs-down beside Share and ✕, only before you've Watched or Marked it.
+// Lit once tapped; the movie stays open, and tapping it again undoes it.
+function notInterestedButton(ctx, id) {
+  if (ctx.state.me.entries[id]?.s) return "";
+  const on = Boolean(ctx.state.me.hidden?.[id]);
+  return `<button class="x sh-nope${on ? " on" : ""}" data-action="${on ? "unhide" : "hide"}" data-id="${esc(id)}" data-stay="1" aria-pressed="${on}" aria-label="Not interested" title="${on ? "Marked Not interested. Tap to undo" : "Not interested: Markey shows fewer like this"}">${ICONS.thumbDown}</button>`;
 }
 
 // Un-watching also wipes the rating and review, and there's no undo. Tapping the lit
@@ -232,13 +242,11 @@ function directorBlock(ctx, m) {
     cards: theirs.map((x) => card(ctx, x, esc(x.year || ""), { quick: "mark", badge: ctx.badge(x.id) })) });
 }
 
-// v2: the way into the Triggers view. The warning comes first, inside it.
-function triggersBlock(ctx, id) {
+// v2: the way into the Triggers view, a small button under Markey's guess. The warning
+// comes first, inside it.
+function triggersButton(ctx, id) {
   if (ctx.state.platform !== "web") return "";
-  return `<div class="blk"><h3>Triggers</h3>
-    <p class="sub">Check for things like animal deaths or self-harm before you watch.</p>
-    <button class="btn sm" data-action="triggers-open" data-id="${esc(id)}">${ICONS.alert}<span>See triggers</span></button>
-  </div>`;
+  return `<button class="btn sm sh-trig" data-action="triggers-open" data-id="${esc(id)}" title="Check for things like animal deaths or self-harm before you watch">${ICONS.alert}<span>Triggers</span></button>`;
 }
 
 function detailsBlock(ctx, id, d) {
@@ -265,69 +273,4 @@ function tmdbLink(ctx, id) {
   return url ? `<a class="tmdb-link" href="${esc(url)}" target="_blank" rel="noopener" aria-label="See this movie on TMDB">${TMDB_LOGO}</a>` : "";
 }
 
-// Reactions under a friend's line: on their review when you can read it, otherwise on
-// their rating. A review you can't read yet never gets a button (ui/reactions.js).
-function friendBar(ctx, f, id, onReview) {
-  const name = ctx.nameOf(f.id);
-  const title = ctx.byId.get(id)?.title || "this movie";
-  return onReview
-    ? reactBar(ctx, { owner: f.id, movieId: id, target: "review", about: `${name}'s review of ${title}` })
-    : reactBar(ctx, { owner: f.id, movieId: id, target: "mark", about: `${name}'s ${ctx.state.people.get(f.id)?.doc?.entries?.[id]?.r ? "rating" : "watch"} of ${title}` });
-}
 
-function friendsBlock(ctx, id, myStatus) {
-  const all = ctx.friends.map((f) => ({ f, e: ctx.state.people.get(f.id)?.doc?.entries?.[id], rv: ctx.state.people.get(f.id)?.reviews?.[id] }));
-  // Friends with something written come first, then the highest ratings.
-  const seen = all.filter((x) => x.e?.s === "watched")
-    .sort((a, b) => Boolean(b.rv?.text) - Boolean(a.rv?.text) || (b.e.r || 0) - (a.e.r || 0));
-  const want = all.filter((x) => x.e?.s === "want");
-  // Friends, but none of them have this movie yet: say so, right above "Recommend to a friend".
-  if (!seen.length && !want.length) {
-    return ctx.state.mode === "shared" && ctx.friends.length
-      ? `<div class="blk"><h3>Friends</h3><p class="sub none">None of your friends have watched or Marked this yet. You could be the one who tells them.</p></div>` : "";
-  }
-  const mine = ctx.state.me.entries[id];
-  const open = ctx.ui.sheetOpen;
-  // A long review shows its first lines with "Read more", so one essay doesn't bury the rest.
-  const reviewText = (f, rv) => {
-    const long = rv.text.length > 420;
-    const key = `${id}:${f.id}`;
-    const isOpen = Boolean(open?.has(key));
-    return `<p${long && !isOpen ? ` class="clamp"` : ""}>${esc(rv.text)}</p>${long ? `<button class="link more" data-sheet="more" data-v="${esc(key)}" aria-expanded="${isOpen}">${isOpen ? "Show less" : "Read more"}</button>` : ""}`;
-  };
-  const unlocked = canReadReview(ctx.state.me.entries, id);
-  const written = seen.filter((x) => x.rv?.text).length;
-  const names = want.map((x) => ctx.nameOf(x.f.id));
-  const wantLine = names.length
-    ? `<p class="also">${want.slice(0, 5).map((x) => whoLink(ctx, x.f.id, avatar(ctx.profileOf(x.f.id)))).join("")}<span>${esc(names.length > 2 ? `${names.slice(0, 2).join(", ")} and ${names.length - 2} more want` : names.length === 2 ? `${names.join(" and ")} want` : `${names[0]} wants`)} to watch this too</span></p>`
-    : "";
-  if (!seen.length) return `<div class="blk"><h3>Friends</h3>${wantLine}</div>`;
-  return `<div class="blk"><h3>Friends who've seen it <span class="h-n">${seen.length}</span></h3>
-    <ul class="reviews">${seen.map(({ f, e, rv }) => `<li>
-      ${whoLink(ctx, f.id, avatar(ctx.profileOf(f.id)))}
-      <div class="rv"><strong>${whoLink(ctx, f.id, esc(ctx.nameOf(f.id)))}</strong> <span class="gold">${esc(starText(e.r))}</span>${mine?.s === "watched" && mine.r && mine.r === e.r ? ` <span class="meta same">same as you</span>` : ""}${rv?.text && rv.at ? ` <span class="meta rv-when">${esc(timeAgo(rv.at))}</span>` : ""}
-        ${rv?.text ? (unlocked ? reviewText(f, rv) : `<p class="locked">${ICONS.lock}<span>Mark it Watched to read this review</span></p>`) : ""}
-        ${friendBar(ctx, f, id, rv?.text && unlocked)}
-      </div></li>`).join("")}</ul>
-    ${!unlocked && myStatus !== "watched" && written ? `<p class="meta">${written === 1 ? "1 review is" : `${written} reviews are`} waiting for you. Reviews stay hidden until you've seen it, so nothing gets spoiled.</p>` : ""}
-    ${wantLine}
-  </div>`;
-}
-
-function sendBlock(ctx, id) {
-  if (ctx.state.mode !== "shared" || !ctx.friends.length) return "";
-  const s = ctx.ui.send;
-  // Friends who don't have this movie yet come first. The rest say why they might not need it.
-  const has = (f) => ctx.state.people.get(f.id)?.doc?.entries?.[id]?.s || "";
-  const order = [...ctx.friends].sort((a, b) => Boolean(has(a)) - Boolean(has(b)));
-  const note = (f) => (has(f) === "watched" ? " (seen it)" : has(f) === "want" ? " (already Marked it)" : "");
-  return `<form class="blk form" data-form="send" data-id="${esc(id)}">
-    <h3>Recommend to a friend</h3>
-    <div class="two">
-      <label>Friend<select id="send-to">${order.map((f) => `<option value="${esc(f.id)}">${esc(ctx.nameOf(f.id) + note(f))}</option>`).join("")}</select></label>
-      <label>Note (optional) <span class="meta" id="send-count" hidden>0 / 280</span><input id="send-note" maxlength="280" placeholder="You'd love the ending"></label>
-    </div>
-    <div class="btns"><button class="btn sm pri" type="submit" ${s.sending ? "disabled" : ""}>${ICONS.send}<span>${s.sending ? "Sending…" : "Send"}</span></button>
-    ${s.sentFor === id ? `<span class="meta">Sent!</span>` : ""}</div>
-  </form>`;
-}

@@ -181,7 +181,7 @@ function welcome() {
   return `<section class="sec welcome">
     ${markeySays("Hi, I'm <b>Markey</b>! I help you keep track of movies and find new ones. Here's how it works:", "happy", 72)}
     <ol class="steps">
-      <li><b>Watched</b><span>Rate it from ½ to 5 stars and write what you thought.</span></li>
+      <li><b>I've seen it</b><span>Rate it from ½ to 5 stars and write what you thought.</span></li>
       <li><b>Mark it</b><span>Save a movie to watch later. Your Marked list is your watchlist.</span></li>
       <li><b>Friends</b><span>See each other's taste. Reviews only unlock once you've seen the movie too, so no spoilers.</span></li>
     </ol>

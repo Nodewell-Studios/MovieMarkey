@@ -152,7 +152,7 @@ const ui = {
   detailsError: "",
   summaryLoading: false,
   summaryError: "",
-  send: { sending: false, sentFor: null },
+  recTo: null, recSent: {}, friendsAll: null, // a movie's Friends section: the open Recommend box, who you recommended it to this visit, "View all"
   signIn: false,      // v2: not signed in, so show the sign-in screen
   signingIn: false,
   signInError: "",
