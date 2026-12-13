@@ -52,7 +52,7 @@ test("the new device settings are saved, and a tampered save falls back to the d
   const { doc, saved } = await open({ startTab: "<script>", hoverPreview: "yes", shortcuts: 0, sorts: { watched: 5, want: "rating" } }, "#home");
   doc.querySelector(".gear").click();
   await until(() => doc.querySelector("#settings-panel"), "Settings opened");
-  assert.equal(doc.querySelector('[data-starttab="home"]').getAttribute("aria-selected"), "true");
+  assert.equal(doc.querySelector('[data-starttab="home"]').getAttribute("aria-pressed"), "true");
   assert.equal(doc.querySelector("#set-hover").checked, true);
   assert.equal(doc.querySelector("#set-keys").checked, true);
 

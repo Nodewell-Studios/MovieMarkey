@@ -17,7 +17,7 @@ export const DEFAULT_THEME = "marquee";
 export const THEMES = [
   {
     id: "marquee", name: "Marquee", blurb: "The classic. A cinema at night, red marquee and gold bulbs.",
-    bar: "#e8343e", bar2: "#b01e35", bg: "#140a10", card: "#2a1822", ink: "#fbeee4", accent: "#e8343e", star: "#ffd23f", strip: "bulbs",
+    bar: "#e8343e", bar2: "#b01e35", bg: "#140a10", card: "#2a1822", ink: "#fbeee4", accent: "#de2a35", star: "#ffd23f", strip: "bulbs",
   },
   {
     id: "midnight", name: "Midnight", blurb: "Pure black, one bold red. Lights off, movie on.",
@@ -29,11 +29,11 @@ export const THEMES = [
   },
   {
     id: "neon", name: "Neon", blurb: "An 80s arcade after dark. Hot pink, electric blue, deep purple.",
-    bar: "#3a0f6b", bar2: "#1d0b45", bg: "#0e0820", card: "#24153f", ink: "#f4edff", accent: "#e0218a", star: "#41e8f5", strip: "glow",
+    bar: "#3a0f6b", bar2: "#1d0b45", bg: "#0e0820", card: "#24153f", ink: "#f4edff", accent: "#d81d84", star: "#41e8f5", strip: "glow",
   },
   {
     id: "emerald", name: "Emerald City", blurb: "A grand old picture palace. Deep green velvet and brass.",
-    bar: "#0f6a4b", bar2: "#094533", bg: "#07130f", card: "#16302a", ink: "#f3efdf", accent: "#0e8a5f", star: "#e8c468", strip: "bulbs",
+    bar: "#0f6a4b", bar2: "#094533", bg: "#07130f", card: "#16302a", ink: "#f3efdf", accent: "#0d8259", star: "#e8c468", strip: "bulbs",
   },
 ];
 

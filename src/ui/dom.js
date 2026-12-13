@@ -187,9 +187,14 @@ export function markeySays(text, mood = "happy", size = 64) {
 // page you can open (not a friend, profile not open to everyone) stays plain.
 // Use it only where it isn't already inside a button or a link: a link inside a
 // button is broken HTML, and the tap would open both.
+// A link holding only a picture gets a spoken name ("Sam's profile"). Without it a screen
+// reader says just "link", and the person can't tell whose page it opens.
 export function whoLink(ctx, id, inner) {
-  if (id && id === ctx.state.meId) return `<a class="who-link" href="#taste">${inner}</a>`;
-  return canOpen(ctx, id) ? `<a class="who-link" href="#friends/${encodeURIComponent(id)}">${inner}</a>` : inner;
+  const onlyPicture = /^\s*<(img|svg|span class="av)/.test(inner);
+  const mine = id && id === ctx.state.meId;
+  const say = onlyPicture ? ` aria-label="${mine ? "Your taste page" : `${esc(ctx.nameOf?.(id) || "Their")}${ctx.nameOf?.(id) ? "'s" : ""} profile`}"` : "";
+  if (mine) return `<a class="who-link" href="#taste"${say}>${inner}</a>`;
+  return canOpen(ctx, id) ? `<a class="who-link" href="#friends/${encodeURIComponent(id)}"${say}>${inner}</a>` : inner;
 }
 
 // The same, for a picture or name that sits INSIDE a button (a line of Lately opens the

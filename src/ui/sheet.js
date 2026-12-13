@@ -86,7 +86,7 @@ function movieView(ctx, m) {
   const decade = m.year ? decadeOf(m.year) : "";
   return `
     <div class="sh-bar" aria-hidden="true"><button class="sh-bar-in" data-sheet="top" tabindex="-1" title="Back to the top"><b>${esc(m.title)}</b><span>${status === "watched" ? `✓ Watched${e.r ? ` · ${esc(starText(e.r))}` : ""}` : status === "want" ? "✓ Marked" : esc(m.year || "")}</span></button></div>
-    <header class="sh-head">
+    <div class="sh-head">
       ${poster(m, { size: "md" })}
       <div class="sh-info">
         <h2 id="sheet-title">${esc(m.title)}</h2>
@@ -104,7 +104,7 @@ function movieView(ctx, m) {
         ${guess ? `<p class="guess">Markey thinks you'd give it about <b>${starText(guess)}</b></p>` : ""}
         ${triggersButton(ctx, id)}
       </div>
-    </header>
+    </div>
 
     <div class="status${trailer ? " duo" : ""}">
       <button class="btn ${status === "watched" ? "pri" : ""}" data-status="watched" data-id="${esc(id)}" aria-pressed="${status === "watched"}" aria-keyshortcuts="W" title="${status === "watched" ? "Tap to take it off Watched" : "Tap once you've seen it. Shortcut: W"}">${status === "watched" ? "✓ Watched" : "I've seen it"}</button>

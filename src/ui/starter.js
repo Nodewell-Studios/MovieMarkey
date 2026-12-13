@@ -20,7 +20,7 @@ export function starterView(draft) {
     }).join("")}</div>
     <p class="meta">${draft.love.length} loved · ${draft.skip.length} skipped</p>
     <h3>Newer or classic?</h3>
-    <div class="seg">${ERAS.map(([k, label]) => `<button data-era="${k}" aria-selected="${(draft.era || "any") === k}">${label}</button>`).join("")}</div>
+    <div class="seg">${ERAS.map(([k, label]) => `<button data-era="${k}" aria-pressed="${(draft.era || "any") === k}">${label}</button>`).join("")}</div>
     <div class="btns"><button class="btn pri" data-action="starter-save">Save my starter</button>
       <button class="btn" data-action="close">Skip for now</button></div>
     <p class="meta">You can change this any time from the Taste tab.</p>

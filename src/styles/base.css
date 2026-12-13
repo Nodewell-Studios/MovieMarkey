@@ -10,7 +10,7 @@
    If you do this: put Home back inside a fixed-width column
    Then this happens: big empty sides on wide screens, and rows that stop at an invisible
    edge instead of running off the screen (which is what says "scroll me"). */
-:root{color-scheme:dark;--g:clamp(16px,4vw,64px);--bg:#140a10;--surface:#1f1119;--raised:#2a1822;--line:#3d2632;--ink:#fbeee4;--muted:#d6bcc6;--red:#e8343e;--red-d:#b01e35;--gold:#ffd23f;--disp:"Big Shoulders Display",Impact,"Arial Narrow",sans-serif}
+:root{color-scheme:dark;--g:clamp(16px,4vw,64px);--bg:#140a10;--surface:#1f1119;--raised:#2a1822;--line:#3d2632;--ink:#fbeee4;--muted:#d6bcc6;--red:#de2a35;--red-d:#b01e35;--gold:#ffd23f;--disp:"Big Shoulders Display",Impact,"Arial Narrow",sans-serif}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:80px}
@@ -33,6 +33,11 @@ html{scrollbar-color:var(--t-edge,#6b4254) var(--bg);-webkit-tap-highlight-color
    Then this happens: a double tap or pinch zooms in, and the page slides sideways. */
 html{touch-action:pan-x pan-y}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* The red: #de2a35, not the old #e8343e. White words on the old red measured 4.2 to 1; the
+   rule for readable text (WCAG AA) is 4.5. This one is 4.7 and looks the same at a glance.
+   If you do this: brighten --red in any look
+   Then this happens: every red button's white words get harder to read, and tests/a11y.test.js fails.
+   Small red WORDS on the dark page use --t-red-ink instead (a lighter red), never --red. */
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #view:focus{outline:none}
 /* "Skip to content": the first thing Tab lands on. Hidden until then; Enter jumps past the header. */

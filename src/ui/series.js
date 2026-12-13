@@ -84,7 +84,7 @@ export function seriesButton(ctx, tab = "watched", slide = false) {
   const marked = tab === "want";
   const n = marked ? data.all.filter(hasMarked).length : data.going.length + data.done.length;
   const what = marked ? "series with movies on your Marked list" : "series you've watched from";
-  return `<a class="btn sr-open ${marked ? "sr-on-marked" : "sr-on-watched"}${slide ? " sr-slide" : ""}" id="sr-open" href="#series" data-series="filter" data-v="${marked ? "marked" : "watched"}" title="Your ${what}" aria-label="Series: your ${n ? `${n} ` : ""}${what}">Series${n ? ` <b>${n}</b>` : ""}</a>`;
+  return `<a class="btn sr-open ${marked ? "sr-on-marked" : "sr-on-watched"}${slide ? " sr-slide" : ""}" id="sr-open" href="#series" data-series="filter" data-v="${marked ? "marked" : "watched"}" title="Your ${what}" aria-label="Series${n ? ` ${n}` : ""}: your ${what}">Series${n ? ` <b>${n}</b>` : ""}</a>`;
 }
 
 // A series with at least one movie on your Marked list.

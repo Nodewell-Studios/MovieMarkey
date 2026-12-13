@@ -57,7 +57,7 @@ export function shareCardView(ctx) {
   }
 
   const { st, years, year, card, shape } = cardFor(ctx);
-  const seg = Object.values(CARD_SHAPES).map((s) => `<button data-sc-shape="${s.key}" aria-selected="${st.shape === s.key}" aria-pressed="${st.shape === s.key}" title="${esc(s.note)}">${s.label}</button>`).join("");
+  const seg = Object.values(CARD_SHAPES).map((s) => `<button data-sc-shape="${s.key}" aria-pressed="${st.shape === s.key}" title="${esc(s.note)}">${s.label}</button>`).join("");
   const chip = (value, text) => { const on = value === "all" ? year == null : year === value; return `<button class="chip${on ? " on" : ""}" data-sc-year="${value}" aria-pressed="${on}">${text}</button>`; };
   const switches = CARD_PARTS.map((p) => `<label class="sc-part"><input type="checkbox" data-sc-part="${p.key}"${st.parts[p.key] ? " checked" : ""}>
       <span class="sc-box" aria-hidden="true"></span><span class="sc-part-t"><b>${p.label}</b><i>${p.note}</i></span></label>`).join("");

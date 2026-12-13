@@ -117,7 +117,7 @@ export function badgeCaseView(ctx, { who = "" } = {}) {
       <span class="meta"><b>${earnedCount}</b> of ${total} earned${isMe ? ` · <b>${on.length}</b> of ${EQUIP_MAX} equipped` : ""}</span>
     </div>
     ${latestId ? `<p class="meta ach-latest">Latest: <b>${esc(byAchievementId.get(latestId).name)}</b>, earned ${esc(timeAgo(latestAt))}</p>` : ""}
-    ${isMe ? `<div class="seg small">${FILTERS.map(([k, label]) => `<button data-action="ach-filter" data-id="${k}" aria-selected="${filter === k}">${label}</button>`).join("")}</div>` : ""}
+    ${isMe ? `<div class="seg small">${FILTERS.map(([k, label]) => `<button data-action="ach-filter" data-id="${k}" aria-pressed="${filter === k}">${label}</button>`).join("")}</div>` : ""}
     ${filter === "earned" || !isMe ? trophyGrid(list.filter((a) => a.done), { isMe, on, earned }) : `
     ${next.length ? `<h4>Closest to earning</h4><ul class="ach-list">${next.map((a) => tile(a, opts(a))).join("")}</ul>` : ""}
     ${GROUPS.map(([g, label, icon]) => {

@@ -17,7 +17,7 @@ import { listsShelf } from "../lists.js"; // "Your lists" (NOD-393)
 // The Share card button's icon (the page is views/share-card.js).
 
 export const ACCENT_COLOURS = {
-  red: "#e0313f", gold: "#f5b83d", orange: "#ff8a3d", green: "#3ecf7a",
+  red: "#f2525e", gold: "#f5b83d", orange: "#ff8a3d", green: "#3ecf7a",
   teal: "#2bc4c4", blue: "#4f8cff", purple: "#9b6bff", pink: "#ff5fa2",
 };
 

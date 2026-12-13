@@ -20,7 +20,7 @@ a{color:inherit}
 .pp-brand .markey{width:24px;height:30px}
 .pp-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:6px;border:1px solid var(--line);background:var(--raised);color:var(--ink);font:700 15px/1 "DM Sans",system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
 .pp-btn:hover{border-color:var(--muted)}
-.pp-btn.pri{background:var(--red);border-color:var(--red);color:var(--ink)}
+.pp-btn.pri{background:var(--red);border-color:var(--red);color:#fff}
 .pp-btn.pri:hover{background:var(--red-d);border-color:var(--red-d)}
 .pp-btn.big{min-height:52px;padding:0 26px;font-size:17px}
 

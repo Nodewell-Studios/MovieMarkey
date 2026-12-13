@@ -126,9 +126,9 @@ function movieRow(ctx, p, x) {
   // Story order shows the release number too, so "Episode IV" being 7th isn't a puzzle.
   const part = p.order === "story" && x.part !== x.n ? ` · released ${ordinal(x.part)}` : "";
   const actions = x.status === "watched" ? `<span class="sr-did">${ICONS.check}<span>Watched</span></span>`
-    : `<button class="btn sm${isNext ? " pri" : ""}" data-status="watched" data-id="${id}" aria-label="Mark ${esc(m.title)} as watched">${ICONS.check}<span>I've seen it</span></button>
+    : `<button class="btn sm${isNext ? " pri" : ""}" data-status="watched" data-id="${id}" aria-label="I've seen it: mark ${esc(m.title)} as watched">${ICONS.check}<span>I've seen it</span></button>
        ${x.status === "want" ? `<span class="sr-did marked">Marked</span>`
-    : `<button class="btn sm ghost" data-status="want" data-id="${id}" aria-label="Mark ${esc(m.title)} to watch later">${ICONS.plus}<span>Mark it</span></button>`}`;
+    : `<button class="btn sm ghost" data-status="want" data-id="${id}" aria-label="Mark it: save ${esc(m.title)} to watch later">${ICONS.plus}<span>Mark it</span></button>`}`;
   return `<li class="sr-row${cls}" id="sr-row-${id}">
     <span class="sr-n" aria-hidden="true">${x.status === "watched" ? ICONS.check : x.n}</span>
     ${poster(m, { size: "sm" })}
@@ -223,7 +223,7 @@ function oneSeries(ctx, f) {
     <div class="sec-h">
       <h2 id="sr-list-h">${p.order === "story" ? "In story order" : "In release order"}</h2>
       ${p.hasStory ? `<div class="seg small" role="group" aria-label="Watch order">${Object.entries(ORDERS).map(([k, label]) =>
-        `<button id="sr-order-${k}" data-series="order" data-id="${esc(p.id)}" data-v="${k}" aria-pressed="${p.order === k}" aria-selected="${p.order === k}">${label}</button>`).join("")}</div>` : ""}
+        `<button id="sr-order-${k}" data-series="order" data-id="${esc(p.id)}" data-v="${k}" aria-pressed="${p.order === k}">${label}</button>`).join("")}</div>` : ""}
     </div>
     <p class="shelf-note">${p.hasStory
     ? (p.order === "story" ? "The order the story happens in, prequels first. New here? Release order is the safer way in: prequels can give away twists."

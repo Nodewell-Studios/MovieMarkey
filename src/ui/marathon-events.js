@@ -5,6 +5,7 @@
 import { DEFAULT_BREAK, defaultStart, marathonMovies, planMarathon, planText, nightNote } from "../logic/marathon.js";
 import { fromLocalInput, toLocalInput } from "../logic/nights.js";
 import { marathonChoice } from "./views/marathon.js";
+import { motionOff } from "./prefs.js";
 
 // "#marathon/series/the-matrix" -> { kind: "series", id: "the-matrix" }; anything else -> null.
 export function marathonFromHash(hash) {
@@ -60,7 +61,7 @@ export function bindMarathon({ ui, render, toast, getCtx }) {
       const first = p.plan.slots[0];
       ui.night = { id: first.movie.id, when: toLocalInput(first.start), note: nightNote(p.src.title, p.plan), invite: [], saving: false, error: "" };
       render();
-      setTimeout(() => document.getElementById("night-form")?.scrollIntoView?.({ block: "center", behavior: "smooth" }), 260);
+      setTimeout(() => document.getElementById("night-form")?.scrollIntoView?.({ block: "center", behavior: motionOff() ? "auto" : "smooth" }), 260);
     }
   });
 
