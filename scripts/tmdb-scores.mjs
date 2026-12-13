@@ -53,7 +53,7 @@ async function scoreOf(m) {
 
 const out = { ...SCORES };
 const todo = CATALOG.filter((m) => ALL || !(m.id in SCORES));
-console.log(`${todo.length} of ${CATALOG.length} movies to fetch.`);
+console.log(`${ALL ? "Refreshing every movie" : "Only movies with no score yet"}: ${todo.length} of ${CATALOG.length} to fetch.`);
 let done = 0, missed = 0, failed = 0;
 for (let i = 0; i < todo.length; i += AT_ONCE) {
   await Promise.all(todo.slice(i, i + AT_ONCE).map(async (m) => {
