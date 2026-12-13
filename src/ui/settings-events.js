@@ -114,7 +114,7 @@ export function bindSettingsEvents({ store, ui, render, toast, getCtx, did }) {
   });
 
   document.addEventListener("click", (ev) => {
-    const t = ev.target.closest("[data-unexclude],[data-maxrating],[data-visibility],[data-starttab],[data-set-jump],[data-action]");
+    const t = ev.target.closest("[data-unexclude],[data-maxrating],[data-visibility],[data-starttab],[data-textpick],[data-set-jump],[data-action]");
     if (!t || !t.closest(".side")) return;
     const d = t.dataset;
     if (d.unexclude !== undefined) {
@@ -127,6 +127,9 @@ export function bindSettingsEvents({ store, ui, render, toast, getCtx, did }) {
       return;
     } else if (d.starttab !== undefined) {
       setPrefs({ startTab: d.starttab });
+      render();
+    } else if (d.textpick !== undefined) {
+      setPrefs({ textSize: d.textpick }); // prefs.js puts data-textsize on the page; base.css grows it
       render();
     } else if (d.visibility !== undefined) {
       patchSettings({ profileVisibility: d.visibility === "everyone" ? "everyone" : "friends" });
@@ -145,6 +148,7 @@ export function bindSettingsEvents({ store, ui, render, toast, getCtx, did }) {
       case "set-motion": setPrefs({ reduceMotion: el.checked }); render(); play("click"); break;
       case "set-billboard": setPrefs({ billboardAuto: el.checked }); render(); play("click"); break;
       case "set-hover": setPrefs({ hoverPreview: el.checked }); render(); play("click"); break;
+      case "set-tips": setPrefs(el.checked ? { tips: true, tipsSeen: {} } : { tips: false }); render(); play("click"); break; // on again = every tip shows again
       case "set-keys": setPrefs({ shortcuts: el.checked }); render(); play("click"); break;
       // Turning "remember" off also forgets the order it kept.
       case "set-sort": setPrefs(el.checked ? { rememberSort: true, sorts: { watched: ui.sorts?.watched, want: ui.sorts?.want } } : { rememberSort: false, sorts: {} }); render(); play("click"); break;

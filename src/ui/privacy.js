@@ -36,7 +36,7 @@ export function privacyView(ui, web = false) {
     <h3>On this device only</h3>
     <ul class="plain">
       <li>Sound volume, mute, Reduce animations and the theme you picked</li>
-      <li>Your Browsing settings: which tab MovieMarkey opens on, whether the billboard plays by itself, poster previews, keyboard shortcuts, and how you sort your Library (if you asked it to remember)</li>
+      <li>Your Browsing settings: which tab MovieMarkey opens on, whether the billboard plays by itself, poster previews, keyboard shortcuts, how you sort your Library (if you asked it to remember), your text size, and whether starter tips are on and which ones you've already seen</li>
       <li>Your last 5 searches, so you can run them again. They stay in this browser, and Clear on the Search tab${web ? " or signing out" : ""} forgets them.</li>
       <li>Which notifications in the bell you've already seen, and who you've sent a friend request to (so the bell can tell you when they accept). ${web ? "Signing out forgets it." : "It stays in this browser."}</li>
       ${web ? "<li>A copy of your own movies, ratings, reviews and settings, and posters you've seen, so the app opens with no internet. Marks made offline wait here until you're back online. Signing out forgets it.</li>" : ""}

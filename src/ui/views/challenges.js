@@ -232,7 +232,7 @@ export function challengesStrip(ctx) {
   const { invites, on: running } = ctx.challenges;
   if (!invites.length && !running.length) {
     return `<h3 class="h3" id="challenges">Challenges</h3>
-      <p class="sub">Race friends to a goal. <a href="#challenges">Start a challenge</a></p>`;
+      <p class="sub">Race friends to a goal.</p><a class="btn sm" href="#challenges">${ICONS.plus}<span>Start a challenge</span></a>`;
   }
   const mini = (c) => {
     const s = standings(c, { meId: ctx.state.meId, entriesOf: ctx.challenges.entriesOf, byId: ctx.byId });
