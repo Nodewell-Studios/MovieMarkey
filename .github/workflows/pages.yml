@@ -40,7 +40,7 @@ jobs:
         run: |
           mkdir -p public
           cp dist/v2/index.html public/index.html
-          cp site/privacy.html site/terms.html site/roku.html site/legal.css public/
+          cp site/privacy.html site/terms.html site/roku.html site/faq.html site/legal.css public/
           cp site/404.html site/robots.txt site/sitemap.xml public/   # "page not found" page, and the two files search engines read
           cp site/favicon.svg site/favicon.png site/apple-touch-icon.png site/og.png public/   # tab icon and link preview picture
           cp site/manifest.webmanifest site/icon-192.png site/icon-512.png site/icon-maskable-192.png site/icon-maskable-512.png public/   # "Add to Home Screen": the app's name, colours and icons

@@ -81,7 +81,7 @@ test("the website opens its lines to the database and the poster server early", 
 
 test("every extra page the site needs is published, and 'page not found' works at any depth", async () => {
   const workflow = await read(".github/workflows/pages.yml");
-  for (const f of ["404.html", "robots.txt", "sitemap.xml", "privacy.html", "terms.html", "roku.html", "legal.css"]) {
+  for (const f of ["404.html", "robots.txt", "sitemap.xml", "privacy.html", "terms.html", "roku.html", "faq.html", "legal.css"]) {
     assert.ok(workflow.includes(`site/${f}`), `${f} is copied into the published site`);
   }
   // GitHub shows 404.html for any wrong address, so its own links must start at the top ("/").
@@ -92,9 +92,9 @@ test("every extra page the site needs is published, and 'page not found' works a
   }
   assert.match(await read("site/robots.txt"), /Sitemap: https:\/\/moviemarkey\.com\/sitemap\.xml/);
   // Privacy, Terms and the Roku guide link to each other at the bottom.
-  for (const f of ["privacy.html", "terms.html", "roku.html"]) {
+  for (const f of ["privacy.html", "terms.html", "faq.html", "roku.html"]) {
     const doc = new JSDOM(await read(`site/${f}`)).window.document;
-    assert.equal(doc.querySelectorAll(".lfoot a").length, 4, f);
+    assert.equal(doc.querySelectorAll(".lfoot a").length, 5, f);
     assert.equal(doc.querySelector(".lfoot a[aria-current=page]").getAttribute("href"), f);
     assert.ok(doc.querySelector("meta[name=description]").content.length > 20, f);
   }

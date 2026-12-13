@@ -53,6 +53,7 @@ import { bindSwipe } from "./swipe-events.js";
 import { gameView } from "./views/game.js"; // "Guess the movie", the daily game (#game)
 import { bindGame } from "./game-events.js";
 import { bindLetterboxd } from "./letterboxd.js";
+import { bindContact } from "./contact.js"; // "Contact us" form (NOD-468)
 import { bindFeedback } from "./feedback.js"; // "How's MovieMarkey treating you?" (NOD-458)
 import { bindHoverPreview } from "./hover-preview.js";
 import { tiersView } from "./views/tiers.js"; // the tier list maker (#tiers)
@@ -412,6 +413,7 @@ const syncTutorial = bindTutorial({ store, ui, render });
 const syncTips = bindTips({ ui });
 bindInfo();
 bindMyProfile({ store, ui, render, toast, profiles }); // your display name and picture (ui/my-profile.js)
+bindContact({ store, ui, render });
 bindFeedback({ store, ui, render }); // asks for feedback once someone has really used the site
 window.addEventListener("hashchange", route);
 // Search draws differently on a phone-sized screen (ui/dom.js isPhone), so redraw when the

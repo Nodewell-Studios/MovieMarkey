@@ -10,6 +10,7 @@ import { themeBlock } from "./theme-picker.js";
 import { publicBlock } from "./public-profile.js"; // the public profile link (NOD-443)
 import { twoStepBlock } from "./two-step.js"; // two-step sign-in (2FA), NOD-459
 import { feedbackButton } from "./feedback.js"; // NOD-458
+import { contactButton } from "./contact.js"; // NOD-468
 import TMDB_LOGO from "../assets/tmdb-logo.svg";
 
 const AGES = [["any", "Any"], ["G", "G"], ["PG", "PG"], ["PG-13", "PG-13"], ["R", "R"]];
@@ -152,11 +153,11 @@ export function settingsView(ctx) {
       ${web ? `<div class="set-sub">
         <h4>Tell us what you think</h4>
         <p class="meta">Love something, hate something, wish for something? It goes straight to the MovieMarkey team.</p>
-        <div class="btns">${feedbackButton()}</div>
+        <div class="btns">${feedbackButton()}${contactButton()}<a class="btn sm" href="faq.html" target="_blank" rel="noopener">Questions and answers</a></div>
       </div>` : ""}
       ${web ? `<div class="set-sub">
         <h4>About</h4>
-        <p class="meta"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms</a></p>
+        <p class="meta"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms</a> · <a href="faq.html" target="_blank" rel="noopener">FAQ</a></p>
         <div class="credit"><a href="https://www.themoviedb.org" target="_blank" rel="noopener" aria-label="TMDB">${TMDB_LOGO}</a>
           <p class="meta">${esc(TMDB_CREDIT)}</p></div>
       </div>` : ""}`)}

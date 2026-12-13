@@ -41,3 +41,10 @@ body.fb-on{overflow:hidden}
   .fb-card{width:min(520px,calc(var(--vw100,100vw) - 48px));padding:28px 30px 26px;border:1px solid var(--line);border-radius:20px;box-shadow:0 30px 90px #000c;animation-name:fb-pop}
   @keyframes fb-pop{from{opacity:0;transform:translateY(14px) scale(.97)}}
 }
+
+/* Contact us (ui/contact.js, NOD-468): the type picker. Four big chips, 44px tall at least. */
+.ct-kinds{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.ct-kind{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.ct-kind:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.ct-kind.on{background:var(--red);border-color:var(--red);color:#fff}
+.ct-kind:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
