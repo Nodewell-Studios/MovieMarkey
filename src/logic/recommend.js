@@ -23,20 +23,21 @@ import { quality, typicalFor } from "./quality.js";
 
 // How much each signal counts. Change these to tune the recommendations, then check the
 // change with the test lab (`npm run lab`, or the "For You lab" check on a pull request).
-// Dec 2026 lab run (NOD-469): genre 0.6->0.85, actor 0.5->0.6, age 0.3->0.4,
-// proof.genreMix 1->1.5 lifted "order right" from 68.7% to 69.3% on real MovieLens ratings.
+// Dec 2026 lab runs (NOD-469), with the real TMDB scores: genre 0.6->0.85, genreMix 0.25->0.13,
+// director 0.8->0.6, actor 0.5->0.6, age 0.3->0.4, wellKnown 1->0.5, quality 0.3->1,
+// proof.genreMix 1->1.5. Famous now counts half as much, and a badly rated movie sinks more.
 export const WEIGHTS = {
   starterLove: 1.0,     // a genre you said you love counts like one movie rated 1 star above your average
   starterSkip: -1.5,    // a genre you said you skip counts like one movie rated 1.5 stars below
   starterEra: 0.8,      // same idea for "newer movies" or "classics"
   genre: 0.85,
-  genreMix: 0.25,       // the exact mix counts too: "Animation + Family + Comedy" beats plain "Comedy" for a Pixar fan
-  director: 0.8,
+  genreMix: 0.13,       // the exact mix counts too: "Animation + Family + Comedy" beats plain "Comedy" for a Pixar fan
+  director: 0.6,
   actor: 0.6,
   decade: 0.3,
   ageRating: 0.4,       // G, PG, PG-13, R: love mostly PG movies and R-rated ones sink a little
-  wellKnown: 1.0,       // up to this many stars for a famous movie (earlier in the catalog = better known)
-  quality: 0.3,         // stars lost per TMDB point BELOW the usual score for its genres, at most 2 points (logic/quality.js)
+  wellKnown: 0.5,       // up to this many stars for a famous movie (earlier in the catalog = better known)
+  quality: 1.0,         // stars lost per TMDB point BELOW the usual score for its genres, at most 2 points (logic/quality.js)
   neutral: 3,           // a new person's ratings are compared with 3 stars...
   neutralFor: 6,        // ...which counts like 6 ratings, so it fades as your own average takes over
   // "Proof needed": how many average-rated movies each group is assumed to already have.
