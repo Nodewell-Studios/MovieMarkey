@@ -69,7 +69,9 @@ test("tmdb: odd poster paths and junk answers are refused", () => {
 });
 
 // A pretend Supabase client: enough of the query builder for the adapter.
-function fakeSupabase(tables, { userId = "u_me", failUpdate = null } = {}) {
+//   cards: true = migration 0022 is applied (profile_cards answers, and the profiles table
+//          only shows your own row); false = before it (no such function yet).
+function fakeSupabase(tables, { userId = "u_me", failUpdate = null, cards = false } = {}) {
   const writes = [];
   const builder = (table) => {
     const q = { table, filters: [], op: "select", payload: null, range: null };
@@ -101,6 +103,11 @@ function fakeSupabase(tables, { userId = "u_me", failUpdate = null } = {}) {
     from: builder,
     functions: { invoke: async (name, { body }) => { writes.push({ fn: name, body }); return { data: { posters: Object.fromEntries((body.posters || []).map((a) => [a.id, `/${a.id.replace(/[^a-z0-9]/g, "")}.jpg`])), tmdbIds: Object.fromEntries((body.posters || []).map((a, i) => [a.id, 100 + i])) }, error: null }; } },
     channel: () => ({ on() { return this; }, subscribe() { return this; } }),
+    rpc: async (name, args) => {
+      writes.push({ rpc: name, args });
+      if (name !== "profile_cards" || !cards) return { data: null, error: { code: "PGRST202", message: "no such function" } };
+      return { data: (tables.profile_cards || []).filter((r) => args.ids.includes(r.id)), error: null };
+    },
   };
 }
 
@@ -508,4 +515,18 @@ test("supabase adapter: Copy my data holds everything the privacy policy lists",
   const partial = await store.exportMine();
   assert.deepEqual(partial.couldNotRead, ["linkedTvs"]);
   assert.equal(partial.account.email, "me@example.com");
+});
+
+test("supabase adapter: names come from profile_cards, 200 ids at a time; the table is only the fallback", async () => {
+  const many = Array.from({ length: 450 }, (_, i) => `u_${i}`);
+  const cards = many.map((id) => ({ id, display_name: `N ${id}`, avatar_url: null }));
+  // After migration 0022: the table would show only me, so every name must come from the function.
+  const after = fakeSupabase({ profile_cards: cards, profiles: [{ id: "u_me", display_name: "Me", avatar_url: null }] }, { cards: true });
+  const got = await createSupabaseAdapter(after).names(many);
+  assert.equal(Object.keys(got).length, 450);
+  assert.equal(got.u_449.name, "N u_449");
+  assert.deepEqual(after.writes.filter((w) => w.rpc).map((w) => w.args.ids.length), [200, 200, 50]);
+  // Before it: the function isn't there yet, so the old table read still works.
+  const before = fakeSupabase({ profiles: cards });
+  assert.equal((await createSupabaseAdapter(before).names(["u_3"])).u_3.name, "N u_3");
 });

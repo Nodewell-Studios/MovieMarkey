@@ -99,6 +99,8 @@ function validatePicks(raw) {
 }
 
 const AGE = ["any", "G", "PG", "PG-13", "R"];
+// Kinds of bell notification you can turn off (logic/inbox.js BELL_GROUPS has the words).
+const BELL_GROUP_IDS = ["friends", "recs", "nights", "reviews", "reactions"];
 function validateSettings(raw) {
   const s = raw && typeof raw === "object" ? raw : {};
   const ex = s.exclude && typeof s.exclude === "object" ? s.exclude : {};
@@ -112,6 +114,8 @@ function validateSettings(raw) {
     hideUnrated: s.hideUnrated === true,
     excludeInSearch: s.excludeInSearch === true,
     profileVisibility: s.profileVisibility === "everyone" ? "everyone" : "friends",
+    findable: s.findable === true, // "Let people find me by name" (NOD-465), off unless turned on
+    bellOff: [...new Set((Array.isArray(s.bellOff) ? s.bellOff : []).filter((g) => BELL_GROUP_IDS.includes(g)))],
   };
 }
 

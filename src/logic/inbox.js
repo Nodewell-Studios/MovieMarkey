@@ -13,6 +13,7 @@
 //   soon       a movie night you're part of starts within a day
 //   review     a friend reviewed a movie you've ALSO watched
 //   reaction   friends reacted 🍿😂😱 to your rating, mark or review (one line per update)
+//   challenge  a friend invited you to a challenge ("10 Horror movies in October")
 //
 // What you've already looked at ("read") is remembered on this device only, in a small
 // note called `memory` below. It never goes to the database.
@@ -24,8 +25,19 @@ import { friendView } from "./privacy.js";
 import { upcomingNights } from "./nights.js";
 import { recOwnId } from "./notes.js";
 import { reactionsToMe, bellGroups, targetWords } from "./reactions.js";
+import { sortChallenges, ruleText } from "./challenges.js";
 
 const DAY = 86400000;
+
+// Settings > Notifications: the kinds of line you can turn off, in groups.
+// The ids are saved in your settings (settings.bellOff); never rename one.
+export const BELL_GROUPS = [
+  { id: "friends", label: "Friend requests and challenges", sub: "Someone wants to be friends, said yes to you, or invited you to a challenge", kinds: ["request", "accepted", "challenge"] },
+  { id: "recs", label: "Movies friends send you", sub: "Sent movies, their notes, and when they watch one you sent", kinds: ["sent", "reply", "watched"] },
+  { id: "nights", label: "Movie nights", sub: "Invites, answers, chat and \u201cstarts soon\u201d", kinds: ["invite", "rsvp", "chat", "soon"] },
+  { id: "reviews", label: "Friends' reviews", sub: "Only of movies you've watched too", kinds: ["review"] },
+  { id: "reactions", label: "Reactions", sub: "\u{1F37F} \u{1F602} \u{1F631} on your ratings and reviews", kinds: ["reaction"] },
+];
 export const INBOX_MAX = 40;        // most lines the bell ever shows
 export const KEEP_DAYS = 30;        // a line leaves the bell this long after it happened
 export const REVIEW_DAYS = 14;      // reviews are small news: they leave sooner
@@ -73,12 +85,15 @@ function trim(map) {
 //   nights    movie nights I'm part of (website only)
 //   reactions reactions I left and ones left on my updates (website only)
 //   myReviews my own reviews (a reaction to a review I deleted doesn't count)
+//   challenges challenges I'm in or invited to (website only)
 //   knows     (movieId) => true when that movie can be shown
 //   memory    what this device remembers (cleanMemory)
 //   firstRun  true the first time the bell runs on this device
+//   off       BELL_GROUPS ids you turned off in Settings (their lines never show)
 // Returns { items, memory, changed }: the lines newest first, the memory to keep, and
 // whether the memory is different from the one handed in.
-export function buildInbox({ meId, me, rel, people, mySent = [], replies = new Map(), nights = [], reactions = [], myReviews = {}, knows = () => true, memory, firstRun = false, now = Date.now() }) {
+export function buildInbox({ meId, me, rel, people, mySent = [], replies = new Map(), nights = [], reactions = [], myReviews = {}, challenges = [], knows = () => true, memory, firstRun = false, off = [], now = Date.now() }) {
+  const muted = new Set(BELL_GROUPS.filter((g) => off.includes(g.id)).flatMap((g) => g.kinds));
   const mem = cleanMemory(memory);
   const next = { since: mem.since || now, read: { ...mem.read }, first: { ...mem.first }, asked: mem.asked };
   let changed = !mem.since;
@@ -98,6 +113,7 @@ export function buildInbox({ meId, me, rel, people, mySent = [], replies = new M
     return next.first[key];
   };
   const add = (item) => {
+    if (muted.has(item.kind)) return;
     // `done` = already dealt with somewhere else on the site, so it never counts as new.
     // On a device's first run, anything older than a few days starts out read as well.
     const old = item.at < next.since - FIRST_RUN_DAYS * DAY && !item.needsAnswer;
@@ -205,6 +221,13 @@ export function buildInbox({ meId, me, rel, people, mySent = [], replies = new M
     add({ key: `react:${g.movieId}:${g.target}:${r.from}:${r.kind}:${r.at}`, kind: "reaction", who: r.from, movieId: g.movieId, at: r.at, emoji: g.kinds, others: g.others, onWhat: targetWords(g.target, entries[g.movieId]) });
   }
 
+  // ---- challenge invites ------------------------------------------------------------
+  // Asked to join and not over yet. It needs an answer, like a friend request.
+  for (const c of sortChallenges(challenges, meId, now).invites) {
+    const key = `challenge:${c.id}`;
+    add({ key, kind: "challenge", who: c.host, challengeId: c.id, at: noticed(key, { quiet: false }), label: c.name || ruleText(c), needsAnswer: true });
+  }
+
   items.sort((a, b) => b.at - a.at || (a.key < b.key ? -1 : 1));
   const trimmedRead = trim(next.read);
   const trimmedFirst = trim(next.first);
@@ -220,6 +243,30 @@ export function markRead(memory, keys, now = Date.now()) {
   const read = { ...mem.read };
   for (const k of keys) read[k] = now;
   return { ...mem, read: trim(read) };
+}
+
+// The panel's sections, in order: lines you haven't read yet, then the rest by when they
+// happened. Empty sections are left out.
+//   New        not read yet (whenever it happened)
+//   Today      read, happened since midnight
+//   This week  read, the 6 days before that
+//   Earlier    read, older
+export function bellSections(items, now = Date.now()) {
+  const midnight = new Date(now);
+  midnight.setHours(0, 0, 0, 0);
+  const today = midnight.getTime();
+  const week = today - 6 * DAY;
+  const out = [
+    { id: "new", title: "New", items: [] },
+    { id: "today", title: "Today", items: [] },
+    { id: "week", title: "This week", items: [] },
+    { id: "earlier", title: "Earlier", items: [] },
+  ];
+  for (const i of items) {
+    const at = i.unread ? 0 : i.at >= today ? 1 : i.at >= week ? 2 : 3;
+    out[at].items.push(i);
+  }
+  return out.filter((s) => s.items.length);
 }
 
 // "Just now", "5 min ago", "2 hr ago", "Yesterday", "3 days ago", then the date.
@@ -252,6 +299,7 @@ export function lineWords(item, name, title) {
     case "chat": return { who: name, did: "wrote in the night for", title: t, tail: "" };
     case "soon": return { who: "", did: item.started ? "Your movie night is on now:" : "Your movie night starts soon:", title: t, tail: "" };
     case "review": return { who: name, did: "reviewed", title: t, tail: ", which you've watched too" };
+    case "challenge": return { who: name, did: "challenged you:", title: item.label || "a challenge", tail: "" };
     case "reaction": {
       const others = item.others > 0 ? `and ${item.others} ${item.others === 1 ? "other" : "others"} ` : "";
       return { who: name, did: `${others}reacted ${item.emoji || ""} to ${item.onWhat || "your update on"}`.replace(/\s+/g, " "), title: t, tail: "" };

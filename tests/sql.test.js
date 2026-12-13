@@ -62,7 +62,15 @@ test("sign-up makes a profile and a record; unsafe avatar links are dropped", as
 
 test("strangers see names only; friends see movies after a request is accepted", async () => {
   const db = await setup();
-  assert.equal((await as(db, TITUS, "select id from profiles")).rows.length, 3);
+  // 0022: the table shows only your own row, so nobody can list the members...
+  assert.deepEqual((await as(db, TITUS, "select id from profiles")).rows, [{ id: TITUS }]);
+  // ...and names come one known id at a time, with nothing but the name and picture.
+  const cards = (await as(db, TITUS, "select * from profile_cards($1)", [[SAM, STRANGER]])).rows;
+  assert.deepEqual(cards.map((c) => Object.keys(c).sort().join()), ["avatar_url,display_name,id", "avatar_url,display_name,id"]);
+  assert.equal(cards.find((c) => c.id === SAM).display_name, "Sam");
+  assert.equal((await as(db, TITUS, "select * from profile_cards($1)", [[]])).rows.length, 0);
+  assert.equal((await as(db, TITUS, "select * from profile_cards($1)", [Array.from({ length: 201 }, () => SAM)])).rows.length, 0, "no giant asks");
+  await fails(as(db, null, "select * from profile_cards($1)", [[SAM]], "anon"));
   assert.equal((await as(db, TITUS, "select id from people")).rows.length, 1); // only himself
 
   await as(db, TITUS, "insert into friendships (requester, addressee) values ($1, $2)", [TITUS, SAM]);
@@ -186,7 +194,7 @@ test("the helper checks can't be called directly to snoop", async () => {
   // The one function there on purpose: public_profile, the public profile link's only way
   // in (0014). It answers one handle with the safe fields, nothing else. And
   // my_original_number (0017): your own place among the first 100 members, nothing else.
-  const ON_PURPOSE = new Set(["public_profile", "my_original_number"]);
+  const ON_PURPOSE = new Set(["public_profile", "my_original_number", "find_people", "profile_cards"]);
   const { rows } = await db.query("select proname from pg_proc join pg_namespace n on n.oid = pronamespace where nspname = 'public'");
   assert.deepEqual(rows.filter((r) => !ON_PURPOSE.has(r.proname)), []);
 });
@@ -196,6 +204,14 @@ test("people can only change the parts of their profile the site edits", async (
   await as(db, TITUS, "update profiles set display_name = 'T', profile_visibility = 'everyone' where id = $1", [TITUS]);
   await fails(as(db, TITUS, "update profiles set created_at = now() - interval '9 years' where id = $1", [TITUS]));
   await fails(as(db, TITUS, "update profiles set avatar_url = 'javascript:alert(1)' where id = $1", [TITUS]));
+  // 0022: a picture is a drawn one or a Google sign-in photo. Any other website could be
+  // used to watch who looks at it (their browser would load it from that website).
+  await fails(as(db, TITUS, "update profiles set avatar_url = 'https://evil.example/track.png' where id = $1", [TITUS]));
+  await fails(as(db, TITUS, "update profiles set avatar_url = 'https://moviemarkey.com/av/../x' where id = $1", [TITUS]));
+  await fails(as(db, TITUS, "update profiles set avatar_url = 'https://lh3.googleusercontent.com.evil.example/a' where id = $1", [TITUS]));
+  await as(db, TITUS, "update profiles set avatar_url = 'https://moviemarkey.com/av/popcorn' where id = $1", [TITUS]);
+  await as(db, TITUS, "update profiles set avatar_url = 'https://lh3.googleusercontent.com/a/ACg8ocK_x-Y=s96-c' where id = $1", [TITUS]);
+  await as(db, TITUS, "update profiles set avatar_url = null where id = $1", [TITUS]);
   await fails(as(db, TITUS, "insert into movies (id, doc, added_by) values ('huge-2000', $1, $2)", [{ junk: "x".repeat(40000) }, TITUS]));
 });
 
@@ -615,4 +631,32 @@ test("certified original: you hear only your own place, and only if you're in th
   await db.query("update profiles set created_at = now() where id = $1", [STRANGER]); // now 103rd
   assert.equal((await ask(TITUS)).rows[0].n, 1);
   assert.equal((await ask(STRANGER)).rows[0].n, null);
+});
+
+// ---- phone pop-ups (0019_push.sql) ----
+test("pop-ups: you add, see and remove only your own devices; nobody reads the sent notes", async () => {
+  const db = await setup();
+  const add = "insert into push_subs (endpoint, person_id, p256dh, auth) values ($1, $2, 'BOr5-key_abcdefghijklmnopqrstuvwxyz', 'auth_secret_123')";
+  await as(db, TITUS, add, ["https://push.example/titus", TITUS]);
+  // Not as someone else, and not with a junk address.
+  await fails(as(db, SAM, add, ["https://push.example/fake", TITUS]));
+  await fails(as(db, TITUS, add, ["javascript:alert(1)", TITUS]));
+  // Sam can't see or remove Titus's device.
+  assert.equal((await as(db, SAM, "select * from push_subs")).rows.length, 0);
+  assert.equal((await as(db, SAM, "delete from push_subs")).affectedRows, 0);
+  assert.equal((await as(db, TITUS, "select endpoint from push_subs")).rows[0].endpoint, "https://push.example/titus");
+  // Nobody changes a device row, and the website can't touch the "already sent" notes.
+  await fails(as(db, TITUS, "update push_subs set person_id = $1", [SAM]));
+  await fails(as(db, TITUS, "select * from push_sent"));
+  await fails(as(db, TITUS, "insert into push_sent (key) values ('x')"));
+  // Nor the server's key pair (0020).
+  await db.query(`insert into push_keys (keys) values ('{"privateKey":{"d":"secret"}}')`);
+  await fails(as(db, TITUS, "select * from push_keys"));
+  await fails(as(db, null, "select * from push_keys", [], "anon"));
+  // At most 10 devices each.
+  for (let i = 0; i < 9; i += 1) await as(db, TITUS, add, [`https://push.example/t${i}`, TITUS]);
+  await fails(as(db, TITUS, add, ["https://push.example/one-too-many", TITUS]));
+  assert.equal((await as(db, TITUS, "delete from push_subs")).affectedRows, 10);
+  // Signed out: nothing.
+  await fails(as(db, null, "select * from push_subs", [], "anon"));
 });

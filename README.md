@@ -108,6 +108,7 @@ src/
     views/challenges.js   the Challenges page (#challenges) and the short list on Friends. With challenges.js
                           (taps, the form, sending your count) and styles/challenges.css
     bell.js               the notification bell in the header: the list, its buttons, and the "read" note kept on this device
+    push.js               phone pop-ups on this device: the Turn on / Turn off switch at the bottom of the bell
     series.js             franchise tracker pieces on other screens: Home's row, the strip on a movie's page, Library's button
     series-events.js      the Series page's clicks, its find box, and reading #series/<id> from the address
     swipe-events.js       swipe mode (#swipe): opening it, drags, arrow keys, saving, Undo. It draws itself, outside app.js
@@ -129,7 +130,7 @@ src/
                           swipe.js: swipe mode's screen (not a tab: it covers the page), and its banner on Home
                           game.js: "Guess the movie" (#game, not a tab), and its card on Home
                           home.js: the big pick at the top (the hero), then rows of posters
-  v2/                     v2 only, not in the v1 page: server-side Markey, TMDB, v1 import
+  v2/                     v2 only, not in the v1 page: server-side Markey, TMDB, v1 import, push-server.js (who gets a phone pop-up), two-step.js (the 2FA check every server function makes)
 supabase/                 v2 only: the database (migrations/) and server functions (functions/)
 scripts/
   add-wave.mjs            checks a wave file and adds it (npm run movies:check / movies:add)
@@ -179,7 +180,7 @@ build.mjs                 joins src/ into one page: dist/index.html
 - `npm run build:v2` joins `src/` into the website. The built files (`dist/`) are NOT saved in git: GitHub builds them fresh every time.
 - Branch -> pull request -> GitHub runs the full tests -> Titus merges -> `.github/workflows/pages.yml` runs the tests again and publishes to https://moviemarkey.com (GitHub Pages).
 - The publish only runs when `src/`, `site/`, `roku/`, the build files or `pages.yml` change. A README-only change publishes nothing, which is correct.
-- Server functions (`supabase/functions/`: `movies`, `tv`, `catalog-fill`, `catalog-import`, `markey`) and database changes are NOT deployed by GitHub. They go live through the Supabase connector, only with Titus's yes. After changing shared logic: `npm run v2:shared` first.
+- Server functions (`supabase/functions/`: `movies`, `tv`, `catalog-fill`, `catalog-import`, `markey`, `push`) and database changes are NOT deployed by GitHub. They go live through the Supabase connector, only with Titus's yes. After changing shared logic: `npm run v2:shared` first.
 
 ## Database (supabase/migrations)
 

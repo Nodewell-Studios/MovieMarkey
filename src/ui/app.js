@@ -38,7 +38,6 @@ import { bindSearchEvents } from "./search-events.js";
 import { syncBack, panelOpen } from "./closing.js";
 import { bindNights } from "./nights.js";
 import { bindGroupPick } from "./group-pick.js";
-import { waitingOnMe } from "../logic/nights.js";
 import { bindChrome, pageTitle, toTop, toastTime } from "./chrome.js";
 import { bindFriendsEvents } from "./friends-events.js";
 import { bindBell } from "./bell.js";
@@ -53,6 +52,7 @@ import { bindSwipe } from "./swipe-events.js";
 import { gameView } from "./views/game.js"; // "Guess the movie", the daily game (#game)
 import { bindGame } from "./game-events.js";
 import { bindLetterboxd } from "./letterboxd.js";
+import { bindContact } from "./contact.js"; // "Contact us" form (NOD-468)
 import { bindFeedback } from "./feedback.js"; // "How's MovieMarkey treating you?" (NOD-458)
 import { bindHoverPreview } from "./hover-preview.js";
 import { tiersView } from "./views/tiers.js"; // the tier list maker (#tiers)
@@ -103,6 +103,8 @@ const ui = {
   searchMore: null,     // Search's "Show more": { key, shown } (views/search.js)
   browseAll: false,     // Search's "More genres"
   peopleQ: "",          // Friends: the find-people box
+  peopleFound: null,    // Friends: people found by name in the database, { q, people } (NOD-465)
+  blockAsk: null,       // Friends: whose "Block them?" question is showing
   peopleAll: false,     // Friends: show everyone, not just the first few
   friendQr: null,       // Friends: your friend link as a QR code, { link, at } while it's open
   night: null,          // the movie night being planned: { id (movie), when, note, invite, saving, error } (ui/nights.js)
@@ -228,22 +230,8 @@ function draw() {
   $("#note-text").textContent = state.note;
   $("#note-reload").hidden = !/reload/i.test(state.note); // when the fix is "reload", the button is right there
   for (const a of document.querySelectorAll("nav [data-tab]")) a.setAttribute("aria-current", a.dataset.tab === (NAV_TAB[ui.tab] || ui.tab) ? "page" : "false");
-  const badge = $("#inbox-badge");
-  badge.hidden = !ctx.inbox.length;
-  badge.textContent = String(ctx.inbox.length);
-  badge.setAttribute("aria-label", `${ctx.inbox.length} new in your inbox`); // read out as more than a bare number
-  const fbadge = $("#friends-badge");
-  // Friend requests plus movie night and challenge invites you haven't answered.
-  const nightsWaiting = waitingOnMe(state.nights, state.meId);
-  const challengesWaiting = ctx.challenges.invites.length;
-  const waiting = ctx.rel.incoming.length + nightsWaiting + challengesWaiting;
-  fbadge.hidden = !waiting;
-  fbadge.textContent = String(waiting);
-  fbadge.setAttribute("aria-label", [
-    ctx.rel.incoming.length ? `${ctx.rel.incoming.length} friend request${ctx.rel.incoming.length === 1 ? "" : "s"}` : "",
-    nightsWaiting ? `${nightsWaiting} movie night invite${nightsWaiting === 1 ? "" : "s"}` : "",
-    challengesWaiting ? `${challengesWaiting} challenge invite${challengesWaiting === 1 ? "" : "s"}` : "",
-  ].filter(Boolean).join(", "));
+  // The bell (ui/bell.js) is the only "something's waiting" number: Home and Friends used to
+  // have their own red numbers, which counted the same friend request twice.
 
   let main;
   try { main = VIEWS[ui.tab](ctx); } catch (e) {
@@ -281,7 +269,7 @@ function draw() {
   } catch (e) { console.error(e); ui.sheet = null; ui.settings = false; }
   const slot = $("#sheet");
   if (!ui.justOpened) slot.classList.remove("in"); // the open animation plays once, not on every redraw
-  replaceKeeping(slot, sheet);
+  replaceKeeping(slot, withInfo(sheet, "s")); // the panel's grey lines fold into ⓘ too
   document.body.classList.toggle("no-scroll", Boolean(sheet)); // not "locked": that name is the 🔒 review line's style
   if (ui.justOpened && sheet) {
     const panel = slot.querySelector(".sheet, .side");
@@ -389,7 +377,8 @@ bindGroupPick({ ui, render });
 bindSearchEvents({ ui, render, getCtx });
 bindChrome({ ui, toast });
 bindFriendsEvents({ ui, render });
-bindBell({ store, ui, render, getCtx }); // the notification bell in the header (ui/bell.js)
+bindBell({ store, ui, render, getCtx, toast }); // the notification bell in the header (ui/bell.js)
+store.setTitles((id) => getCtx().byId.get(id)?.title); // movie names for friends' phone pop-ups (ui/push.js)
 bindBracket({ store, ui, render, getCtx });
 bindPerson({ store, ui, render, toast, getCtx });
 bindSeries({ store, ui, render, toast, getCtx }); // before the hashchange line below: it reads which series the address names
@@ -412,6 +401,7 @@ const syncTutorial = bindTutorial({ store, ui, render });
 const syncTips = bindTips({ ui });
 bindInfo();
 bindMyProfile({ store, ui, render, toast, profiles }); // your display name and picture (ui/my-profile.js)
+bindContact({ store, ui, render });
 bindFeedback({ store, ui, render }); // asks for feedback once someone has really used the site
 window.addEventListener("hashchange", route);
 // Search draws differently on a phone-sized screen (ui/dom.js isPhone), so redraw when the
