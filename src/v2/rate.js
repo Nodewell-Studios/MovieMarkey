@@ -12,7 +12,7 @@
 // makeLimiter(120, 60_000) -> allow(id): true for the first 120 asks a minute from `id`.
 export function makeLimiter(max, windowMs, maxPeople = 5000) {
   const seen = new Map(); // id -> { start, n }
-  return function allow(id, now = Date.now()) {
+  function allow(id, now = Date.now()) {
     const key = String(id);
     let row = seen.get(key);
     if (!row || now - row.start >= windowMs) {
@@ -25,7 +25,9 @@ export function makeLimiter(max, windowMs, maxPeople = 5000) {
     }
     row.n += 1;
     return row.n <= max;
-  };
+  }
+  allow.size = () => seen.size; // how many people it is holding, for the tests
+  return allow;
 }
 
 // The site-wide lookups allowed per day (UTC), counted by spend_budget() in the database.

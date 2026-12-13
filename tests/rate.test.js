@@ -13,8 +13,13 @@ test("each person gets so many asks per window, then is told to slow down", () =
 
 test("the limiter's memory stays small", () => {
   const allow = makeLimiter(1, 1000, 3);
-  for (const id of ["a", "b", "c", "d", "e"]) assert.equal(allow(id, 0), true);
+  for (const id of ["a", "b", "c", "d", "e"]) {
+    assert.equal(allow(id, 0), true);
+    assert.ok(allow.size() <= 3, "never holds more people than its limit");
+  }
   assert.equal(allow("e", 1), false, "still counted after the tidy");
+  for (const id of ["f", "g", "h"]) allow(id, 5000);
+  assert.ok(allow.size() <= 3, "people whose window ended are forgotten first");
 });
 
 test("the triggers budget fits inside DoesTheDogDie's 5,000 a month", () => {

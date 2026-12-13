@@ -27,10 +27,13 @@ import { makeLimiter, DAILY_BUDGET } from "../_shared/src/v2/rate.js";
 // Slow down: 300 asks per 5 minutes each (a big Library asks for posters 20 at a time).
 const allow = makeLimiter(300, 5 * 60_000);
 // Counts one outside lookup against today's site-wide budget (0023). false = budget spent.
-// Before 0023 is applied the count can't be read, and the lookup goes ahead as it used to.
+// Before 0023 is applied there is no counter (PostgREST answers PGRST202, "no such function"),
+// and the lookup goes ahead as it used to. Any other error counts as "budget spent": a
+// counter that can't be read must not mean lookups without end.
 async function inBudget(admin: ReturnType<typeof createClient>, kind: "triggers" | "add") {
   const { data, error } = await admin.rpc("spend_budget", { k: kind, cap: DAILY_BUDGET[kind] });
-  return error ? true : data !== false;
+  if (error) return error.code === "PGRST202";
+  return data !== false;
 }
 
 // DoesTheDogDie's free plan: 5,000 lookups a month, data kept only to make things faster.
@@ -80,10 +83,11 @@ async function handle(req: Request): Promise<Response> {
   if (!auth?.user) return reply(401, { error: "Sign in first." });
   // 2FA on and the code not typed: refused here too, like the database does (NOD-470).
   if (!twoStepOk(auth.user, req.headers.get("Authorization"))) return reply(403, { error: "Type your 2FA code first." });
-  if (!allow(auth.user.id)) return reply(429, { error: "Slow down a little. Try again in a few minutes." });
 
   let body: { search?: unknown; tmdbId?: unknown; posters?: unknown; deleteAccount?: unknown; triggers?: unknown; watch?: unknown };
   try { body = await req.json(); } catch { return reply(400, { error: "Bad request" }); }
+  // Slow down lookups only. Deleting your account is never held up by it.
+  if (body?.deleteAccount !== true && !allow(auth.user.id)) return reply(429, { error: "Slow down a little. Try again in a few minutes." });
 
   if (typeof body.triggers === "string") {
     const id = body.triggers;

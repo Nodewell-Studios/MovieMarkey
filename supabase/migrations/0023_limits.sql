@@ -33,6 +33,8 @@ declare
   have bigint;
 begin
   if owner is null then return new; end if;
+  -- One at a time per person and table, so two inserts sent together can't both slip under.
+  perform pg_advisory_xact_lock(hashtextextended(tg_table_name || ':' || owner::text, 0));
   execute format('select count(*) from %I.%I where %I = $1', tg_table_schema, tg_table_name, tg_argv[0])
     into have using owner;
   if have >= tg_argv[1]::bigint then
