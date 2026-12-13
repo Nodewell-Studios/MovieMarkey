@@ -211,7 +211,7 @@ export function bindSwipe({ store, ui, render, toast, getCtx }) {
         ok = store.patchMe({ hidden });
       } else ok = store.setStatus(entry.id, null);
     } finally { writing = false; }
-    if (ok === false) { st.history.push(entry); toast("That couldn't be undone. Try again in a second."); return; }
+    if (ok === false) { st.history.push(entry); toast("That couldn't be undone. Try again."); return; }
     putBack(entry);
     play("whoosh");
     draw({ force: true, focus: '[data-sw="undo"]' });

@@ -103,12 +103,17 @@ html{touch-action:pan-x pan-y}
 .more{color:var(--gold);font-weight:700;text-decoration:none;white-space:nowrap}
 .err{color:#ff9aa3}
 .empty{color:var(--muted);padding:24px 0}
+/* A short "nothing yet" line inside a card that already has a heading. Not .sub: a .sub line
+   under a heading is folded behind an ⓘ (ui/info.js), and an empty card must say why it's empty. */
+.mm-none{margin:6px 0;color:var(--muted);font-size:15px;list-style:none}
 .gold{color:var(--gold);white-space:nowrap}
 .pulse{animation:pulse 1.4s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.5}}
 
 .note{max-width:1240px;width:calc(100% - 2*var(--g));margin:10px auto 0;display:flex;gap:12px;align-items:center;justify-content:space-between;background:#3b1a22;border:1px solid #6b2a36;border-radius:12px;padding:10px 14px;font-size:15px}
 .note[hidden]{display:none}
+.note-i{flex:none;display:grid;color:var(--gold)}
+#note-text{flex:1}
 .note-btns{display:flex;gap:14px;flex:none}
 .note-btns [hidden]{display:none}
 /* No internet: a slim strip inside the header until the connection is back. */
@@ -124,8 +129,16 @@ html{touch-action:pan-x pan-y}
 /* A tab that failed to draw */
 .oops{display:grid;justify-items:center;text-align:center;gap:6px;padding:48px 0}
 .oops .btns{justify-content:center}
+.oops-t{margin:0;color:var(--muted);font-size:15px;max-width:46ch}
 #toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:70;background:var(--gold);color:#1b0b10;font-weight:700;padding:10px 18px;border-radius:999px;box-shadow:0 6px 20px #0008}
 #toast[hidden]{display:none}
+/* A first moment (ui/achievement-sync.js): dark with a gold edge and a star, and one quick pop.
+   The pop is 0.28 seconds, once. Reduce animations and the device's reduce-motion setting
+   switch it off (the rules at the top of this file and in components.css), and the toast
+   still shows, just without the pop. */
+#toast.toast-win{background:var(--raised);color:var(--ink);border:2px solid var(--gold);border-radius:16px;padding:12px 18px;line-height:1.35;animation:toast-win .28s ease-out}
+#toast.toast-win::before{content:"★ ";color:var(--gold)}
+@keyframes toast-win{from{opacity:0;transform:translateX(-50%) translateY(10px) scale(.94)}}
 @media (min-width:760px){#toast{bottom:28px}}
 
 /* "Back to top": shows once you're a few screens down. Phones: above the tab bar. Hidden while a panel is open. */
@@ -134,7 +147,10 @@ html{touch-action:pan-x pan-y}
 .totop:hover{background:var(--raised);border-color:var(--gold);color:var(--gold)}
 @keyframes totop-in{from{opacity:0;transform:translateY(8px)}}
 @media (min-width:760px){.totop{bottom:24px}#toast{bottom:28px}}
-#toast{cursor:pointer;max-width:calc(var(--vw100,100vw) - 32px);text-align:center}
+/* width:max-content lets a long toast use the screen's width. Without it the toast is squeezed
+   into half the screen (it starts at the middle, left:50%), and on a phone a sentence wraps
+   into a tall thin column. */
+#toast{cursor:pointer;width:max-content;max-width:calc(var(--vw100,100vw) - 32px);text-align:center}
 /* Friends: the order buttons, Best match tag, kind-of-news chips and review lines in Lately */
 .fr-sort{margin-top:0}
 .best-tag{display:inline-block;vertical-align:middle;margin-left:4px;padding:1px 8px;border-radius:999px;background:var(--gold);color:#1b0b10;font-size:11px;font-weight:700;letter-spacing:.02em;text-transform:uppercase}

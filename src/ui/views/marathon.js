@@ -4,7 +4,7 @@
 //   #marathon/series/the-matrix   starts on that series (the Series page links here)
 // Nothing is saved: the plan lives on the page until you leave (logic/marathon.js says why).
 // The clicks are in ui/marathon-events.js.
-import { esc, poster, markeySays, ICONS } from "../dom.js";
+import { esc, poster, markeySays, ICONS, emptyState } from "../dom.js";
 import { runtimeText } from "../shelves.js";
 import { seriesData } from "../series.js";
 import { hasStoryOrder, franchiseById, lengthOf, ORDERS } from "../../logic/franchises.js";
@@ -64,9 +64,10 @@ function controls(ctx, m) {
 }
 
 function empty(m) {
-  const say = m.kind === "marked" ? "Your Marked list is empty. Mark a few movies and they can be a marathon."
-    : "Pick something above to plan a marathon.";
-  return `<section class="sec mt-none">${markeySays(say, "think", 56)}</section>`;
+  const marked = m.kind === "marked";
+  return `<section class="sec mt-none">${emptyState({ mood: "think", title: marked ? "Your Marked list is empty" : "No marathon yet",
+    text: marked ? "Mark a few movies and they can be a marathon." : "Pick something above to plan a marathon.",
+    actions: marked ? `<a class="btn pri" href="#search">Find a movie</a>` : "" })}</section>`;
 }
 
 function schedule(ctx, m, src, plan) {

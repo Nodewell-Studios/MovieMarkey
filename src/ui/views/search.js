@@ -13,7 +13,7 @@
 //
 // If you do this: draw every movie when the box is empty (it used to)
 // Then this happens: ~10,000 posters on screen, and the tab takes seconds to open.
-import { esc, poster, isPhone } from "../dom.js";
+import { esc, poster, isPhone, emptyState } from "../dom.js";
 import { GENRES, didYouMean } from "../../logic/catalog.js";
 import { filterMovies, matches, peopleIndex, decadesIn, activeCount, runtimeText, typedFilter, waysOut, SORTS, EXTRAS, LENGTH_EXTRAS, EMPTY_FILTERS } from "../../logic/filter.js";
 import { CATALOG } from "../../data/movies.js";
@@ -206,13 +206,14 @@ function peopleRows(ctx, q) {
 function nothing(ctx, q, n) {
   const open = n && q ? found(ctx, q, EMPTY_FILTERS).length : 0;
   const close = q && !open ? didYouMean(ctx.movies, q) : [];
-  const why = !n ? `Nothing matches <em>“${esc(q)}”</em>.`
-    : !q ? "No movie fits all of these filters at once. Try removing one."
-    : open ? `Nothing matches <em>“${esc(q)}”</em> with your filters, but ${movieCount(open)} ${open === 1 ? "does" : "do"} without them.`
-    : `Nothing matches <em>“${esc(q)}”</em>, with or without your filters.`;
+  const title = q ? `Nothing matches <em>“${esc(q)}”</em>` : "No movie fits all of these filters at once";
+  const why = !n ? "Check the spelling, or try the director or an actor."
+    : !q ? "Try removing one."
+    : open ? `That's with your filters, but ${movieCount(open)} ${open === 1 ? "does" : "do"} without them.`
+    : "That's with or without your filters.";
   // Several filters on and nothing fits: name the ones in the way, each one tap to take off.
   const out = n > 1 && !open ? waysOut(ctx.movies, { q, filters: ctx.ui.filters, entries: ctx.state.me.entries, fame }) : [];
-  return `<p class="empty">${why}${open ? ` <button class="btn sm" data-action="filters-clear">Search without filters</button>` : ""}${q && !n ? ` <button class="btn sm" data-s="q-clear">Clear search</button>` : ""}</p>
+  return `${emptyState({ cls: "empty", title, text: why, actions: `${open ? `<button class="btn sm pri" data-action="filters-clear">Search without filters</button>` : ""}${q && !n ? `<button class="btn sm pri" data-s="q-clear">Clear search</button>` : ""}` })}
     ${out.length ? `<div class="wayout" role="group" aria-label="Filters you could take off"><span class="meta">Take one off:</span>
       ${out.map((w) => `<button class="btn sm" ${w.kind === "extra" ? `data-s="extra"` : `data-fremove="${w.kind}"`} data-v="${esc(w.value)}">Without ${esc(w.label)}: ${movieCount(w.n)}</button>`).join("")}</div>` : ""}
     ${close.length ? `<div class="sec-h"><h2>Did you mean</h2></div>

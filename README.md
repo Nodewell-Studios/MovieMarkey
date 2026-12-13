@@ -74,6 +74,7 @@ src/
     letterboxd.js         Import from Letterboxd: reads the export's .csv files, matches films to the catalog, plans what changes
     unzip.js              opens a .zip in the browser, only the files asked for (the Letterboxd import uses it)
     movie-check.js        the checker every new movie passes (waves and the Add form)
+    first-moments.js      first Watched, rating, Mark, friend: what the badge toast adds (the next step)
     limits.js             AI usage limits
     links.js              links to other sites (Where to watch)
   store/
@@ -93,7 +94,8 @@ src/
     chrome.js             what every tab shares: the browser tab's title, the offline strip, Reload buttons,
                           tap-the-tab-to-go-up, the header that slides away on phones, Skip to content
     markey-actions.js     every Markey (AI) button, with limits checked first
-    dom.js                helpers: escaping, posters, stars, icons, Markey's drawing
+    dom.js                helpers: escaping, posters, stars, icons, Markey's drawing, and the two shared
+                          "nothing here" pieces: emptyState() for an empty spot, oopsPage() for a page that can't show
     sheet.js              the movie sheet (opens when you tap a poster), with its "More like this" row
     rails.js              the sideways rows on Home: arrows, no scrollbar
     snappy.js             snappy taps: a tapped Mark it / Watched / star lights up before the redraw (NOD-477)
@@ -132,6 +134,7 @@ scripts/
 waves/                    wave files waiting to be checked and added (TEMPLATE.json shows the format)
 tests/
   logic.test.js           taste, privacy gate, recommendations, limits
+  polish.test.js          one look for empty spots, and the first-moment toasts
   swipe.test.js           swipe mode: the deck, the drag math, and the real page driven by the keyboard
   daily-game.test.js      "Guess the movie": the date math and rules, a whole game played in the real page, the privacy wording
   tonight.test.js         "Pick for tonight": the math, and the button in the real page

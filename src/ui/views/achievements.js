@@ -132,6 +132,6 @@ export function badgeCaseView(ctx, { who = "" } = {}) {
         ${open ? `<ul class="ach-list">${items.map((a) => tile(a, opts(a))).join("")}</ul>` : ""}
       </div>`;
     }).join("")}`}
-    ${filter === "earned" && !earnedCount ? `<p class="sub">Nothing earned yet. Mark a movie Watched to get your first badge.</p>` : ""}
+    ${filter === "earned" && !earnedCount ? `<p class="mm-none">Nothing earned yet. Mark a movie Watched to get your first badge.</p>` : ""}
   </article>`;
 }

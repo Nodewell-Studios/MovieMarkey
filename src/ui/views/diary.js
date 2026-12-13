@@ -11,7 +11,7 @@
 // If you do this: draw every month at once
 // Then this happens: someone with 2,000 watches waits for 2,000 rows before the page opens.
 // So it draws 12 months at a time, and the find box and year menu narrow it down.
-import { esc, markeySays, poster, starText, ICONS } from "../dom.js";
+import { esc, markeySays, poster, starText, ICONS, emptyState } from "../dom.js";
 import { diaryWatches, byMonth, diaryTotals, dayWords, weekday, ordinal, dayOf } from "../../logic/diary.js";
 
 export const MONTHS_PAGE = 12;
@@ -142,8 +142,8 @@ export function diaryView(ctx) {
   const back = `<a class="st-back dy-back" href="#library">‹ Library</a>`;
   if (!all.length) {
     return `<section class="sec dy">${back}<h1 class="dy-title">Diary</h1>
-      <div class="dy-empty">${markeySays("Your diary fills itself. Mark a movie <b>Watched</b> and it lands here, on the day you watched it. Seen one twice? Log the rewatch here too.", "sleepy", 64)}
-      <div class="btns"><a class="btn pri" href="#search">Find a movie</a><button class="btn" data-lb="open">Import from Letterboxd</button></div></div></section>`;
+      ${emptyState({ cls: "dy-empty", title: "Your diary fills itself", text: "Mark a movie <b>Watched</b> and it lands here, on the day you watched it. Seen one twice? Log the rewatch here too.",
+        actions: `<a class="btn pri" href="#search">Find a movie</a><button class="btn" data-lb="open">Import from Letterboxd</button>` })}</section>`;
   }
 
   const tile = (value, label) => `<div class="dy-tile"><b>${num(value)}</b><span>${label}</span></div>`;
@@ -169,8 +169,8 @@ export function diaryView(ctx) {
     <p class="meta dy-count" role="status">${narrowed
       ? `${watches(list.length)} of ${num(all.length)}${list.length ? ` <button class="link" data-dy="clear">Clear</button>` : ""}`
       : `${plural(totals.movies, "movie")}, ${watches(totals.watches)}`}</p>
-    ${!list.length ? `<div class="dy-empty">${markeySays(q ? `Nothing in your diary matches “${esc(d.q.trim())}”${year ? ` in ${year}` : ""}.` : `Nothing logged in ${esc(year)}.`, "sleepy", 64)}
-      <button class="btn pri" data-dy="clear">Show every watch</button></div>` : ""}
+    ${!list.length ? emptyState({ cls: "dy-empty", title: q ? "No match" : `Nothing logged in ${esc(year)}`, text: q ? `Nothing in your diary matches <em>“${esc(d.q.trim())}”</em>${year ? ` in ${year}` : ""}.` : "",
+      actions: `<button class="btn pri" data-dy="clear">Show every watch</button>` }) : ""}
     ${page.map((m) => `<section class="dy-month" aria-labelledby="dy-m-${m.key}">
       <h2 class="dy-mh" id="dy-m-${m.key}">${m.month} <span>${m.year}</span></h2>
       <p class="meta dy-mn">${plural(m.items.length, "movie")}${m.rewatches ? ` · ${plural(m.rewatches, "rewatch", "rewatches")}` : ""}</p>

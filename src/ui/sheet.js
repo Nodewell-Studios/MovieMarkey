@@ -191,7 +191,7 @@ function removeConfirm(ctx, id, e) {
   const loss = lossOf(ctx, id, e);
   return `<div class="rm-confirm" role="alertdialog" aria-label="Remove from Watched">
     <p>${loss ? `Taking this off Watched also removes your ${loss}. There's no undo.` : "Take this movie off Watched?"}</p>
-    <div class="btns"><button class="btn sm warn" data-status="" data-id="${esc(id)}">Confirm remove</button>
+    <div class="btns"><button class="btn sm danger-btn" data-status="" data-id="${esc(id)}">Yes, take it off</button>
     <button class="btn sm ghost" data-sheet="remove-cancel" data-id="${esc(id)}">Keep it</button></div></div>`;
 }
 
