@@ -13,7 +13,6 @@
 // If you do this: offer a reaction on a review the viewer can't read yet
 // Then this happens: the database refuses it, and worse, the button tells them a review
 // exists. canReact must say no to it, the same as the database does.
-import { canReadReview } from "./privacy.js";
 import { isSafeId } from "./validate.js";
 
 export const KINDS = [
@@ -41,7 +40,6 @@ export const reactionKey = (r) => `${r.from}|${r.to}|${r.movieId}|${r.target}`;
 // The page's copy of the database's rule (private.can_react). Both must agree.
 //   friendIds   Set of accepted friends
 //   friend      { entries, reviews } of the friend whose update it is
-//   myEntries   my own entries (for the review gate)
 export function canReact({ meId, owner, movieId, target, friendIds, friend, myEntries }) {
   if (!meId || !owner || owner === meId || !friendIds?.has(owner) || !isSafeId(movieId)) return false;
   if (target === "mark") {
@@ -49,7 +47,7 @@ export function canReact({ meId, owner, movieId, target, friendIds, friend, myEn
     return s === "watched" || s === "want";
   }
   if (target === "review") {
-    return Boolean(friend?.reviews?.[movieId]?.text) && canReadReview(myEntries, movieId);
+    return Boolean(friend?.reviews?.[movieId]?.text);
   }
   return false;
 }

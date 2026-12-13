@@ -34,9 +34,10 @@ test("every friend shows Seen or Not seen; Recommend only on those who haven't s
   assert.ok(html.indexOf("Sam") < html.indexOf("Ana") && html.indexOf("Ana") < html.indexOf("Leo"), "seen, then Marked, then the rest");
 });
 
-test("a friend's review stays locked until you've watched it too", () => {
+test("a friend's review shows even if you haven't watched it (NOD-479)", () => {
   const people = { sam: { entries: { [ID]: { s: "watched", r: 5 } }, reviews: { [ID]: { text: "Diner scene!", at: 1 } } } };
-  assert.doesNotMatch(friendsBlock(ctxWith({ people }), ID, ""), /Diner scene/);
+  assert.match(friendsBlock(ctxWith({ people }), ID, ""), /Diner scene/);
+  assert.doesNotMatch(friendsBlock(ctxWith({ people }), ID, ""), /Mark it Watched to read/);
   assert.match(friendsBlock(ctxWith({ people, mine: { [ID]: { s: "watched", r: 4 } } }), ID, "watched"), /Diner scene/);
 });
 

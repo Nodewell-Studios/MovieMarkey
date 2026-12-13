@@ -317,7 +317,7 @@ export function planImport({ matched, entries = {}, reviews = {}, options = {}, 
         counts.ratings += 1;
         changed.push(id);
       } else counts.kept += 1;
-      // The review goes with a watched movie only: nobody else can read it until they've watched it too.
+      // The review goes with a watched movie only: your friends can read it.
       if (opt.reviews && film.review && !reviews[id] && next[id]?.s === "watched") {
         addReviews.push({ movieId: id, review: { text: film.review.text, at: film.review.at || film.at || now } });
         counts.reviews += 1;

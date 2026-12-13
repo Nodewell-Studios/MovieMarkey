@@ -44,7 +44,5 @@ test("activity: newest first, last 30 days, and review text never appears", () =
   }];
   const feed = activityFeed(friends, { heat: { s: "watched", r: 4 } }, { now });
   assert.deepEqual(feed.map((e) => `${e.kind}:${e.movieId}`), ["reviewed:heat", "rated:heat", "reviewed:nope", "rated:nope", "marked:up"]);
-  assert.equal(feed.find((e) => e.kind === "reviewed" && e.movieId === "heat").locked, false);
-  assert.equal(feed.find((e) => e.kind === "reviewed" && e.movieId === "nope").locked, true);
   assert.ok(!JSON.stringify(feed).includes("SECRET"));
 });

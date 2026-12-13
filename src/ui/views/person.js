@@ -187,8 +187,8 @@ function company(ctx, page) {
   </section>`;
 }
 
-// Friends who've watched them. Ratings only: a friend's review still waits on the movie's
-// own page until you've watched that movie too.
+// Friends who've watched them. Ratings only here: a friend's reviews are on the movie's
+// own page and their profile.
 function friends(ctx, page) {
   if (!page.friends.length) return "";
   return `<section class="sec pp-friends" aria-labelledby="pp-friends-h">

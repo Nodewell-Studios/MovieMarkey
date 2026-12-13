@@ -85,12 +85,20 @@ test("strangers see names only; friends see movies after a request is accepted",
   assert.equal((await as(db, STRANGER, "select id from people")).rows.length, 1);
 });
 
-test("the privacy gate is a database rule: reviews only for movies you've watched", async () => {
+test("reviews are a database rule: friends read all of them, strangers none (NOD-479)", async () => {
   const db = await setup();
   await db.query("insert into friendships values ($1, $2, 'accepted')", [TITUS, SAM]);
-  const visible = (await as(db, TITUS, "select movie_id from reviews where person_id = $1", [SAM])).rows.map((r) => r.movie_id);
-  assert.deepEqual(visible, ["heat-1995"]); // not nope-2022: Titus hasn't watched it
+  const visible = (await as(db, TITUS, "select movie_id from reviews where person_id = $1 order by movie_id", [SAM])).rows.map((r) => r.movie_id);
+  assert.deepEqual(visible, ["heat-1995", "nope-2022"]); // Nope too, though Titus hasn't watched it
   assert.equal((await as(db, STRANGER, "select movie_id from reviews where person_id = $1", [SAM])).rows.length, 0);
+  // Sam's profile open to everyone: a stranger still only reads reviews of movies they watched.
+  await db.query("update profiles set profile_visibility = 'everyone' where id = $1", [SAM]);
+  await db.query("update people set doc = $2 where id = $1", [STRANGER, { entries: { "heat-1995": { s: "watched", r: 3 } } }]);
+  const stranger = (await as(db, STRANGER, "select movie_id from reviews where person_id = $1", [SAM])).rows.map((r) => r.movie_id);
+  assert.deepEqual(stranger, ["heat-1995"]);
+  // Sam blocks Titus: no reviews at all, not even of a movie Titus watched.
+  await db.query("insert into blocks (blocker, blocked) values ($1, $2)", [SAM, TITUS]);
+  assert.equal((await as(db, TITUS, "select movie_id from reviews where person_id = $1", [SAM])).rows.length, 0);
 });
 
 test("nobody can change someone else's things", async () => {

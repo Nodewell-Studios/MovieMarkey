@@ -17,9 +17,8 @@
 // What you've already looked at ("read") is remembered on this device only, in a small
 // note called `memory` below. It never goes to the database.
 //
-// If you do this: add a line for a friend's review of a movie you have NOT watched
-// Then this happens: the bell breaks the site's spoiler rule (a friend's review shows only
-// after you've watched that movie too). Reviews must come through friendView, the gate.
+// Friends' reviews: friends read all of each other's reviews (NOD-479), watched or not.
+// Reviews still come through friendView, and only friends' reviews (rel.friends).
 import { friendView } from "./privacy.js";
 import { upcomingNights } from "./nights.js";
 import { recOwnId } from "./notes.js";
@@ -195,13 +194,12 @@ export function buildInbox({ meId, me, rel, people, mySent = [], replies = new M
     }
   }
 
-  // ---- reviews I'm allowed to read --------------------------------------------------
-  // friendView is the spoiler gate: `review` is only filled in for movies I've watched.
+  // ---- friends' reviews ------------------------------------------------------------
   for (const id of rel.friends) {
     const p = people.get(id);
     if (!p) continue;
-    for (const row of friendView(p.doc?.entries, p.reviews, entries).rows) {
-      if (!row.review || row.locked || !knows(row.movieId)) continue;
+    for (const row of friendView(p.doc?.entries, p.reviews).rows) {
+      if (!row.review || !knows(row.movieId)) continue;
       const at = p.reviews?.[row.movieId]?.at || 0;
       if (!at || now - at > REVIEW_DAYS * DAY) continue;
       add({ key: `review:${id}:${row.movieId}:${at}`, kind: "review", who: id, movieId: row.movieId, at, text: row.review, rating: row.rating });

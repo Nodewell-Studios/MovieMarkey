@@ -14,7 +14,7 @@ export function friendProfile(ctx, f) {
   const id = f.id;
   const p = ctx.profileOf(id);
   const person = ctx.state.people.get(id);
-  const view = friendView(person.doc.entries, person.reviews, ctx.state.me.entries);
+  const view = friendView(person.doc.entries, person.reviews);
   const top = ctx.ui.theirSort === "top";
   const shown = sortTheirMovies(ctx.ui.friendTab === "reviews" ? view.rows.filter((r) => r.hasReview) : view.rows, top ? "top" : "recent");
   const upTo = Math.max(PAGE, ctx.ui.theirShown || PAGE);
@@ -55,13 +55,12 @@ export function friendProfile(ctx, f) {
     <div class="sec-h"><h3 class="h3">Their movies</h3></div>
     <div class="seg small">
       <button aria-pressed="${ctx.ui.friendTab !== "reviews"}" data-ftab="all">All watched ${view.rows.length}</button>
-      <button aria-pressed="${ctx.ui.friendTab === "reviews"}" data-ftab="reviews">Reviews ${view.readable + view.locked}</button>
+      <button aria-pressed="${ctx.ui.friendTab === "reviews"}" data-ftab="reviews">Reviews ${view.readable}</button>
     </div>
     ${shown.length > 3 ? `<div class="seg small their-sort" role="group" aria-label="Order of their movies">
       <button aria-pressed="${!top}" data-fr-msort="recent">Newest</button>
       <button aria-pressed="${top}" data-fr-msort="top">Highest rated</button>
     </div>` : ""}
-    ${view.locked ? `<p class="lockline">${ICONS.lock}<span>${view.locked} review${view.locked === 1 ? " is" : "s are"} locked until you've watched ${view.locked === 1 ? "that movie" : "those movies"} too.</span></p>` : ""}
     <ul class="reviews">${shown.slice(0, upTo).map((r) => {
       const m = ctx.byId.get(r.movieId);
       if (!m) return "";
@@ -70,8 +69,7 @@ export function friendProfile(ctx, f) {
         <div class="rv"><strong>${esc(m.title)}</strong> <span class="gold">${esc(starText(r.rating))}</span>
           ${mine?.s === "watched" && mine.r ? `<span class="meta you-gave">you: ${esc(starText(mine.r))}</span>` : ""}
           <span class="meta"> ${esc(timeAgo(r.at))}</span>
-          ${r.locked ? `<p class="locked">${ICONS.lock}<span>Watch it to read this review</span></p>`
-            : r.review ? `<p>${esc(r.review)}</p>` : ""}
+          ${r.review ? `<p>${esc(r.review)}</p>` : ""}
           ${isFriend ? rowReact(ctx, id, name, m, r) : ""}
         </div></li>`;
     }).join("") || `<li class="mm-none">${ctx.ui.friendTab === "reviews" ? `${esc(name)} hasn't written a review yet.` : `${esc(name)} hasn't marked a movie Watched yet.`}</li>`}</ul>
@@ -87,11 +85,11 @@ export function friendProfile(ctx, f) {
   </section>`;
 }
 
-// React to a movie they watched, right on their profile (NOD-465). A review you can read
-// gets the reaction on the review; anything else (locked review, stars only) on the watch.
-// reactBar itself checks the rules again, so a locked review can never be reacted to.
+// React to a movie they watched, right on their profile (NOD-465). A review gets the
+// reaction on the review; stars only (no review) on the watch.
+// reactBar itself checks the rules again.
 function rowReact(ctx, id, name, m, r) {
-  const onReview = r.review && !r.locked;
+  const onReview = Boolean(r.review);
   return reactBar(ctx, { owner: id, movieId: m.id, target: onReview ? "review" : "mark",
     about: `${name}'s ${onReview ? "review" : r.rating ? "rating" : "watch"} of ${m.title}` });
 }

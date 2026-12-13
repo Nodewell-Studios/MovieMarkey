@@ -310,7 +310,7 @@ test("friends on the page show counts and ratings, never a review", async () => 
   await until(() => doc.querySelector(".pp-friends"), "the friends block");
   await until(() => /Sam/.test(text(doc, ".pp-friends")), "the friend's name");
   assert.match(text(doc, ".pp-flist li"), /Sam ?seen 3 of \d+ · ★ 4\.0 on average/);
-  assert.ok(!doc.querySelector("#view").textContent.includes("SPOILER"), "a review of a movie I haven't seen must not show");
+  assert.ok(!doc.querySelector("#view").textContent.includes("SPOILER"), "this block shows ratings only, never a review");
   assert.deepEqual(errors, []);
   window.close();
 });

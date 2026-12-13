@@ -2,7 +2,6 @@
 // and the one Friends section further down. Kept apart from sheet.js so tests can load it.
 import { esc, avatar, starText, timeAgo, ICONS, whoLink } from "./dom.js";
 import { reactBar } from "./reactions.js";
-import { canReadReview } from "../logic/privacy.js";
 import { nightButton } from "./nights.js";
 
 // Friends sent you this movie: "Recommended by" and their names, at the top of its page,
@@ -27,8 +26,8 @@ function friendBar(ctx, f, id, onReview) {
     : reactBar(ctx, { owner: f.id, movieId: id, target: "mark", about: `${name}'s ${ctx.state.people.get(f.id)?.doc?.entries?.[id]?.r ? "rating" : "watch"} of ${title}` });
 }
 
-// Friends: one section. Every friend, with Seen (and their stars) or Not seen, their review
-// once you've watched it too, a Recommend button on anyone who hasn't seen it, and one
+// Friends: one section. Every friend, with Seen (and their stars) or Not seen, their review,
+// a Recommend button on anyone who hasn't seen it, and one
 // "Plan a movie night" button. The first few show; "View all" shows the rest.
 const FRIENDS_SHOWN = 5;
 export function friendsBlock(ctx, id, myStatus) {
@@ -47,8 +46,6 @@ export function friendsBlock(ctx, id, myStatus) {
     const isOpen = Boolean(open?.has(key));
     return `<p${long && !isOpen ? ` class="clamp"` : ""}>${esc(rv.text)}</p>${long ? `<button class="link more" data-sheet="more" data-v="${esc(key)}" aria-expanded="${isOpen}">${isOpen ? "Show less" : "Read more"}</button>` : ""}`;
   };
-  const unlocked = canReadReview(ctx.state.me.entries, id);
-  const written = seen.filter((x) => x.rv?.text).length;
   const sent = new Set([...(ctx.state.mySent || []).filter((r) => r.movieId === id).map((r) => r.to), ...(ctx.ui.recSent?.[id] || [])]);
   const showAll = ctx.ui.friendsAll === id;
   const shown = showAll ? all : all.slice(0, FRIENDS_SHOWN);
@@ -69,8 +66,8 @@ export function friendsBlock(ctx, id, myStatus) {
     return `<li class="fr-li">
       ${whoLink(ctx, f.id, avatar(ctx.profileOf(f.id)))}
       <div class="rv"><div class="fr-top"><strong>${whoLink(ctx, f.id, name)}</strong>${state}${rv?.text && rv.at && e?.s === "watched" ? ` <span class="meta rv-when">${esc(timeAgo(rv.at))}</span>` : ""}<span class="fr-act">${action}</span></div>
-        ${e?.s === "watched" && rv?.text ? (unlocked ? reviewText(f, rv) : `<p class="locked">${ICONS.lock}<span>Mark it Watched to read this review</span></p>`) : ""}
-        ${e?.s === "watched" ? friendBar(ctx, f, id, rv?.text && unlocked) : ""}
+        ${e?.s === "watched" && rv?.text ? reviewText(f, rv) : ""}
+        ${e?.s === "watched" ? friendBar(ctx, f, id, Boolean(rv?.text)) : ""}
         ${form}
       </div></li>`;
   };
@@ -78,7 +75,6 @@ export function friendsBlock(ctx, id, myStatus) {
   return `<div class="blk fr-blk"><h3>Friends <span class="h-n" title="${seen.length} of ${all.length} have seen it">${seen.length} of ${all.length} seen</span></h3>
     <ul class="reviews fr-list">${shown.map(row).join("")}</ul>
     ${all.length > FRIENDS_SHOWN ? `<button class="link" data-sheet="friends-all" data-id="${esc(id)}" aria-expanded="${showAll}">${showAll ? "Show fewer" : `View all ${all.length} friends`}</button>` : ""}
-    ${!unlocked && myStatus !== "watched" && written ? `<p class="meta">${written === 1 ? "1 review is" : `${written} reviews are`} waiting for you. Reviews stay hidden until you've seen it, so nothing gets spoiled.</p>` : ""}
     ${night ? `<div class="btns">${night}</div>` : ""}
   </div>`;
 }
