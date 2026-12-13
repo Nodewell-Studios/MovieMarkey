@@ -258,6 +258,8 @@ const exam = people.filter((p) => p.group === "exam");
 const scored = withStandInScores(people);
 const before = structuredClone(WEIGHTS);
 
+const allHidden = exam.flatMap((p) => p.hidden);
+console.log(`\nFor comparison: picking at random from movies they rated, ${pct(allHidden.filter((x) => x.r >= 3.5).length / allHidden.length)} would be liked (3.5+).`);
 console.log("\nExam people (never used for tuning):");
 report("Today's numbers", score(exam, CATALOG, { picks: true }));
 report("Today's numbers + stand-in scores", score(exam, scored, { picks: true }));
