@@ -71,6 +71,7 @@ html[data-textsize] .top{overflow-x:clip} /* the theme's header light runs to 10
    title's top right corner, so a long title wraps under it instead of running behind Share.
    (The header already keeps 40px clear on the right, so the box only needs the rest.) */
 .sheet .sh-info::before{content:"";float:right;width:84px;height:50px}
+.sheet .sh-tools.trio ~ .sh-head .sh-info::before{width:148px}
 
 /* The movie panel's corners: the scrollbar used to run flush to the right edge and square
    off the top-right and bottom-right corners. Clipping the panel to its own rounded shape

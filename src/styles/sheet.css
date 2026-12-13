@@ -53,10 +53,12 @@
 /* The small Triggers button under Markey's guess (the old Triggers section is gone). */
 .sheet .sh-trig{margin-top:10px;min-height:44px;gap:6px}
 .sheet .sh-trig svg{width:16px;height:16px;color:var(--gold)}
+/* Not interested: a thumbs-down beside Share and ✕, lit red once tapped. */
+.sheet .sh-nope.on{background:var(--red);color:#fff}
 @media (prefers-reduced-motion:reduce){.sheet button.tag,.sheet .star,.sheet .wt-go,.sheet .wt-go img,.sheet .wt-arrow{transition:none}}
 .sheet .also .av{width:28px;height:28px;font-size:12px}
-/* Four buttons in the row (when there's a trailer): a little less padding so the words fit.
-   On a phone the trailer and Where to watch share one row instead of taking one each. */
+/* Four buttons in the row (I've seen it, Mark it, trailer, Add to list): a little less padding
+   so the words fit. On a phone the trailer and Add to list share one row. */
 .sheet .status .btn{padding-inline:10px;white-space:nowrap}
 @media (max-width:759px){
   .sheet .status.duo a.btn{grid-column:auto;font-size:15px;padding-inline:6px;gap:6px}
@@ -77,7 +79,6 @@
 .sheet .sent b{color:inherit}
 .sheet .ends b{color:var(--ink)}
 .sheet .when + .when{margin-top:10px}
-.sheet .sh-links{display:flex;flex-wrap:wrap;align-items:center;gap:0 20px}
 .sheet .vs{margin-top:8px}
 .sheet .keys{display:none;margin-top:4px;opacity:.75}
 @media (hover:hover) and (min-width:760px){.sheet .keys{display:block}}

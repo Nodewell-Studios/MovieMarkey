@@ -131,11 +131,6 @@ export function bindSheetEvents({ ui, render, getCtx, closeNow, toast = () => {}
     }
     if (d.sheet === "remove") { ui.removeAsk = d.id; render(); return; }
     if (d.sheet === "remove-cancel") { ui.removeAsk = null; render(); return; }
-    if (d.sheet === "watch") { // "Where to watch": the list is on this page, so go to it
-      const here = document.getElementById("watch-here");
-      if (here) { ev.preventDefault(); here.scrollIntoView({ block: "center", behavior: "smooth" }); }
-      return;
-    }
     // A name: close the movie and open that person's own page (ui/views/person.js).
     if (d.sheet === "person") {
       closeNow();

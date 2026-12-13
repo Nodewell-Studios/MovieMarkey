@@ -103,7 +103,7 @@ export function libraryView(ctx) {
   const badge = (m) => (tab === "watched" ? ctx.badge(m.id) : "");
 
   const empty = tab === "watched"
-    ? `Nothing here yet. Open any movie and tap <b>Watched</b>.`
+    ? `Nothing here yet. Open any movie and tap <b>I've seen it</b>.`
     : `Nothing marked yet. Open any movie and tap <b>Mark it</b>.`;
   const name = tab === "watched" ? "Watched" : "Marked";
   const chips = Object.entries(FILTERS).filter(([k]) => k === "all" || counts[k]);

@@ -216,7 +216,8 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
     },
     hide: (d) => {
       if (did(store.patchMe({ hidden: { ...store.state.me.hidden, [d.id]: Date.now() } }), "Got it. Fewer like that.")) {
-        if (ui.sheet === d.id) close();
+        if (ui.sheet === d.id && !d.stay) close(); // the movie's own thumbs-down keeps it open (lit)
+        else if (d.stay) render();
       }
     },
     unhide: (d) => {

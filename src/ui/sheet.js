@@ -15,7 +15,7 @@ import { triggersView } from "./triggers.js";
 import { shelf, card } from "./shelves.js";
 import { moreLikeThis } from "../logic/rows.js";
 import { nightBlock } from "./nights.js";
-import { listBlock } from "./lists.js";
+import { listBlock, listButton } from "./lists.js";
 import { isShort, isGem } from "../logic/filter.js";
 import { hasPage } from "../logic/person.js";
 import { decadeOf } from "../logic/catalog.js";
@@ -70,7 +70,7 @@ export function sheetView(ctx, id) {
   return `<div class="sheet-bg" data-action="close"></div>
   <article id="movie-sheet" tabindex="-1" class="sheet t-${titleStyle(m.genres)}${look ? " themed" : ""}"${lookStyle} role="dialog" aria-modal="true" aria-labelledby="sheet-title">
     <div class="sh-bg" aria-hidden="true" style="--a:${genreColour(m.genres[0])};--b:${genreColour(m.genres[1] || m.genres[0])}">${posterUrl(id) ? `<img src="${posterUrl(id)}" alt="">` : ""}</div>
-    <div class="sh-tools">${ctx.state.platform === "web" ? `<button class="x" data-sheet="share" data-id="${esc(id)}" aria-label="Share this movie" title="Share this movie: a link that opens MovieMarkey on it">${ICONS.share}</button>` : ""}
+    <div class="sh-tools${notInterestedButton(ctx, id) ? " trio" : ""}">${notInterestedButton(ctx, id)}${ctx.state.platform === "web" ? `<button class="x" data-sheet="share" data-id="${esc(id)}" aria-label="Share this movie" title="Share this movie: a link that opens MovieMarkey on it">${ICONS.share}</button>` : ""}
     <button class="x" data-action="close" aria-label="Close" title="Close (Esc)">${ICONS.close}</button></div>
     ${ctx.ui.triggers?.id === id ? triggersView(ctx, m) : movieView(ctx, m)}
   </article>`;
@@ -115,18 +115,16 @@ function movieView(ctx, m) {
     </header>
 
     <div class="status${trailer ? " duo" : ""}">
-      <button class="btn ${status === "watched" ? "pri" : ""}" data-status="watched" data-id="${esc(id)}" aria-pressed="${status === "watched"}" aria-keyshortcuts="W" title="${status === "watched" ? "Tap to take it off Watched" : "Shortcut: W"}">${status === "watched" ? "✓ Watched" : "Watched"}</button>
+      <button class="btn ${status === "watched" ? "pri" : ""}" data-status="watched" data-id="${esc(id)}" aria-pressed="${status === "watched"}" aria-keyshortcuts="W" title="${status === "watched" ? "Tap to take it off Watched" : "Tap once you've seen it. Shortcut: W"}">${status === "watched" ? "✓ Watched" : "I've seen it"}</button>
       ${status === "watched" ? "" : `<button class="btn ${status === "want" ? "pri" : ""} ${ui.flip === id ? "flip" : ""}" data-status="want" data-id="${esc(id)}" aria-pressed="${status === "want"}" aria-keyshortcuts="M" title="${status === "want" ? "Tap to unmark it" : "Shortcut: M"}">${status === "want" ? "✓ Marked" : "Mark it"}</button>`}
       ${trailer ? `<a class="btn ghost" href="https://www.youtube.com/watch?v=${esc(trailer)}" target="_blank" rel="noopener noreferrer" data-sheet="trailer" data-v="${esc(trailer)}" data-name="${esc(m.title)}" aria-keyshortcuts="T" title="Plays right here. Shortcut: T">${ICONS.play}<span>Watch trailer</span></a>` : ""}
-      <a class="btn ghost" href="${esc(whereToWatchUrl(m))}" target="_blank" rel="noopener noreferrer" ${state.watch?.get(id) ? `data-sheet="watch" title="See the list below"` : `title="Opens JustWatch in a new tab" aria-label="Where to watch (opens JustWatch in a new tab)"`}>${trailer ? "" : ICONS.play}<span>Where to watch</span><span class="ext" aria-hidden="true">${state.watch?.get(id) ? "↓" : "↗"}</span></a>
+      ${listButton(ctx, id)}
     </div>
+    ${listBlock(ctx, id)}
     ${removeConfirm(ctx, id, e)}
     ${status && e.at ? `<p class="meta when">${status === "watched" ? "You watched this" : "Marked"} ${esc(whenText(e.at))}</p>` : ""}
     ${status ? reactedLine(ctx, id) : ""}
     ${ends ? `<p class="meta when ends">Press play now and the credits roll around <b>${esc(ends)}</b></p>` : ""}
-    <div class="sh-links">${status ? ""
-      : ctx.state.me.hidden[id] ? `<button class="link" data-action="unhide" data-id="${esc(id)}">Marked Not interested. Undo</button>`
-      : `<button class="link" data-action="hide" data-id="${esc(id)}">Not interested</button>`}</div>
 
     ${status === "watched" ? `<div class="blk">
       <h3>Your rating</h3>
@@ -140,7 +138,6 @@ function movieView(ctx, m) {
       <span class="meta rv-count${review.length >= 3600 ? " near" : ""}" id="rv-count">${review.length} / 4000</span></div>
     </div>` : ""}
 
-    ${listBlock(ctx, id)}
     ${seriesStrip(ctx, id)}
     ${watchBlock(ctx, m)}
     ${details || ctx.ui.aiReady ? `<div class="blk">${detailsBlock(ctx, id, details)}</div>` : ""}
@@ -182,6 +179,14 @@ function watchBlock(ctx, m) {
       ${rows((g) => g.more)}</details>` : ""}
     <p class="meta">In the US. Streaming data from <a href="https://www.justwatch.com/" target="_blank" rel="noopener noreferrer">JustWatch</a>${w.link ? `. <a href="${esc(w.link)}" target="_blank" rel="noopener noreferrer">Prices and links</a>` : ""}</p>
   </div>`;
+}
+
+// Not interested: a thumbs-down beside Share and ✕, only before you've Watched or Marked it.
+// Lit once tapped; the movie stays open, and tapping it again undoes it.
+function notInterestedButton(ctx, id) {
+  if (ctx.state.me.entries[id]?.s) return "";
+  const on = Boolean(ctx.state.me.hidden?.[id]);
+  return `<button class="x sh-nope${on ? " on" : ""}" data-action="${on ? "unhide" : "hide"}" data-id="${esc(id)}" data-stay="1" aria-pressed="${on}" aria-label="Not interested" title="${on ? "Marked Not interested. Tap to undo" : "Not interested: Markey shows fewer like this"}">${ICONS.thumbDown}</button>`;
 }
 
 // Un-watching also wipes the rating and review, and there's no undo. Tapping the lit
