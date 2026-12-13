@@ -21,6 +21,10 @@
 //                 give 3.5 stars or more?
 //   Star miss     How far the shown guess is from the real stars, on average.
 //
+// The lab only sees people with 15+ ratings. Tuned numbers must still pass the brand-new-person
+// tests (tests/onboarding.test.js, tests/logic.test.js): a decade weight of 0.45 scored a bit
+// better here but gave a Pixar fan Superbad, so it was left at 0.3.
+//
 // If you do this: tune the numbers and grade them on the same people
 // Then this happens: the numbers learn those people's quirks and the score looks better than
 // it is. So people are split in two: "study" people are used for tuning, and "exam" people,
@@ -251,31 +255,42 @@ function tune(study, lists, rounds = 2) {
 }
 
 // ---------- Run ----------
+// --try '{"genre":0.6,"proof.genreMix":1}' also scores those numbers, for a side-by-side.
 const dir = ensureData();
 const people = buildPeople(dir);
 const study = people.filter((p) => p.group === "study");
 const exam = people.filter((p) => p.group === "exam");
+const realScores = CATALOG.filter((m) => typeof m.tmdbScore === "number").length / CATALOG.length;
+// Once most movies have real TMDB scores (src/data/scores.js), only the few gaps get stand-ins.
 const scored = withStandInScores(people);
+const lists = realScores > 0.9 ? [scored] : [CATALOG, scored];
 const before = structuredClone(WEIGHTS);
+const label = (base) => (realScores > 0.9 ? base : `${base} + stand-in scores`);
 
 const allHidden = exam.flatMap((p) => p.hidden);
+console.log(`${pct(realScores)} of catalog movies have a real TMDB score.`);
 console.log(`\nFor comparison: picking at random from movies they rated, ${pct(allHidden.filter((x) => x.r >= 3.5).length / allHidden.length)} would be liked (3.5+).`);
 console.log("\nExam people (never used for tuning):");
-report("Today's numbers", score(exam, CATALOG, { picks: true }));
-report("Today's numbers + stand-in scores", score(exam, scored, { picks: true }));
+if (realScores <= 0.9) report("Today's numbers, no scores", score(exam, CATALOG, { picks: true }));
+report(label("Today's numbers"), score(exam, scored, { picks: true }));
+if (option("--try")) {
+  for (const [k, v] of Object.entries(JSON.parse(option("--try")))) setW(k.split("."), v);
+  report(label("--try numbers"), score(exam, scored, { picks: true }));
+  for (const path of KNOBS) setW(path, path.reduce((o, k) => o?.[k], before));
+}
 
 if (flag("--tune")) {
-  console.log("\nTuning on study people (graded with and without stand-in scores) ...");
-  tune(study, [CATALOG, scored]);
+  console.log(`\nTuning on study people (${lists.length > 1 ? "graded with and without stand-in scores" : "real scores"}) ...`);
+  tune(study, lists);
   console.log("\nExam people, tuned numbers:");
-  report("Tuned numbers", score(exam, CATALOG, { picks: true }));
-  report("Tuned numbers + stand-in scores", score(exam, scored, { picks: true }));
+  if (realScores <= 0.9) report("Tuned numbers, no scores", score(exam, CATALOG, { picks: true }));
+  report(label("Tuned numbers"), score(exam, scored, { picks: true }));
   const changed = {};
   for (const path of KNOBS) {
     const a = path.reduce((o, k) => o?.[k], before);
     if (a !== getW(path)) changed[path.join(".")] = [a, getW(path)];
   }
   console.log("\nChanged WEIGHTS (before -> after):");
-  console.log(JSON.stringify(changed, null, 2));
+  console.log(JSON.stringify(changed));
   if (option("--out")) writeFileSync(option("--out"), JSON.stringify({ before, after: WEIGHTS, changed }, null, 2));
 }

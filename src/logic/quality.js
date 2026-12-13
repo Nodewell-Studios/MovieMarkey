@@ -1,28 +1,69 @@
-// How good TMDB's voters think a movie is, as a small push up or down for For You (NOD-414).
-// The catalog's ORDER only says how famous a movie is, and famous is not the same as good:
-// Bee Movie and Allegiant are very well known and rated about 6 out of 10.
+// How good TMDB's voters think a movie is, used to SINK famous-but-bad movies in For You
+// (NOD-414). The catalog's ORDER only says how famous a movie is, and famous is not the same
+// as good: Bee Movie and Allegiant are very well known and rated about 6 out of 10.
 //
 // Each built-in movie can carry tmdbScore (0 to 10) and tmdbVotes (src/data/scores.js).
-// quality() turns them into "points above or below a typical movie":
-//   Typical movie (6.5)                    0
-//   The Godfather (8.7 from 20,000 votes)  +2 (the most it can be)
-//   Bee Movie (6.0 from 5,000 votes)       about -0.5
-//   No score, or a movie people added      0, so it's never punished for being unknown
 //
+// pulledScore(): the score, trusted more the more people voted.
 // If you do this: trust a 9.5 from 12 votes as much as a 9.5 from 12,000
-// Then this happens: a tiny film with a handful of fans tops everyone's For You. So every
-// score is pulled toward 6.5 as if it had TRUST_VOTES extra votes of exactly 6.5. A score
-// only counts fully once far more people than that have voted.
+// Then this happens: a tiny film with a handful of fans looks like a masterpiece. So every
+// score is pulled toward the usual score as if it had TRUST_VOTES extra votes of exactly that.
+//
+// quality(): how far BELOW the usual score for its genres a movie is (0 or less).
+//   A typical or better movie                    0
+//   Bee Movie (6.1 from 5,500 votes, comedy)     about -0.4
+//   The Room (4.0 from 1,600 votes)              about -2 (the most it can be)
+//   No score, or a movie people added            0, so it's never punished for being unknown
+//
+// If you do this: also give acclaimed movies a bonus (MOST_UP above 0)
+// Then this happens: nearly every famous movie scores above its genre's usual, so the bonus
+// lands on all of them, and it pushed "newer movies" fans toward 1970s classics and Pixar fans
+// toward R-rated comedies in the tests. Sinking the bad ones is what fixes Bee Movie.
+//
+// If you do this: compare every movie with the same 6.5
+// Then this happens: TMDB's voters score whole genres lower (horror averages 6.2, animation
+// 7.1), so a horror fan's picks drift toward other genres. So `typical` is the usual score for
+// THIS movie's genres (typicalFor below), and a movie is only compared with its own kind.
 export const TYPICAL = 6.5;
 export const TRUST_VOTES = 300;
-const MOST = 2;
+export const MOST_UP = 0;
+export const MOST_DOWN = 2;
 
-export function quality(movie) {
+export function pulledScore(movie, typical = TYPICAL) {
   const s = movie?.tmdbScore;
   const v = movie?.tmdbVotes;
-  if (typeof s !== "number" || typeof v !== "number" || v <= 0) return 0;
-  const pulled = (v * s + TRUST_VOTES * TYPICAL) / (v + TRUST_VOTES);
-  return Math.max(-MOST, Math.min(MOST, pulled - TYPICAL));
+  if (typeof s !== "number" || typeof v !== "number" || v <= 0) return null;
+  return (v * s + TRUST_VOTES * typical) / (v + TRUST_VOTES);
+}
+
+export function quality(movie, typical = TYPICAL) {
+  const pulled = pulledScore(movie, typical);
+  return pulled == null ? 0 : Math.max(-MOST_DOWN, Math.min(MOST_UP, pulled - typical));
+}
+
+// The usual TMDB score of each genre in a movie list (movies with 50+ votes), worked out once
+// per list. Returns (movie) -> the average of its genres' usual scores, or TYPICAL.
+const typicalCache = new WeakMap();
+export function typicalFor(movies) {
+  if (typicalCache.has(movies)) return typicalCache.get(movies);
+  const acc = new Map();
+  for (const m of movies) {
+    if (typeof m.tmdbScore !== "number" || !(m.tmdbVotes >= 50)) continue;
+    for (const g of m.genres || []) {
+      const a = acc.get(g) || { sum: 0, n: 0 };
+      a.sum += m.tmdbScore;
+      a.n += 1;
+      acc.set(g, a);
+    }
+  }
+  // A genre needs 20 scored movies before its own average is trusted.
+  const byGenre = new Map([...acc].filter(([, a]) => a.n >= 20).map(([g, a]) => [g, a.sum / a.n]));
+  const fn = (movie) => {
+    const known = (movie?.genres || []).filter((g) => byGenre.has(g)).map((g) => byGenre.get(g));
+    return known.length ? known.reduce((x, y) => x + y, 0) / known.length : TYPICAL;
+  };
+  typicalCache.set(movies, fn);
+  return fn;
 }
 
 // TMDB's answer -> what src/data/scores.js keeps: [average x 10, votes to 2 digits].

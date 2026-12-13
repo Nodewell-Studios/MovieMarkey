@@ -6,7 +6,7 @@
 //         + how much more (or less) you like its genres, genre mix, director, actors,
 //           decade and age rating                                                       ("content")
 //         + a little for being well known, so a classic beats a forgotten movie         ("well known")
-//         + a little for what TMDB's voters think of it, so famous-but-bad sinks        ("quality")
+//         - a little for a low TMDB score, so famous-but-bad sinks                     ("quality")
 //         + how much friends with similar taste liked it                                ("social")
 //         + a bonus if a friend sent it to you
 //
@@ -19,11 +19,11 @@
 // movie alone isn't enough to decide they like an actor or a decade.
 import { decadeOf } from "./catalog.js";
 import { rated, average } from "./taste.js";
-import { quality } from "./quality.js";
+import { quality, typicalFor } from "./quality.js";
 
 // How much each signal counts. Change these to tune the recommendations, then check the
 // change with the test lab (`npm run lab`, or the "For You lab" check on a pull request).
-// Dec 2026 lab run (NOD-469): genre 0.6->0.85, actor 0.5->0.6, decade 0.3->0.45, age 0.3->0.4,
+// Dec 2026 lab run (NOD-469): genre 0.6->0.85, actor 0.5->0.6, age 0.3->0.4,
 // proof.genreMix 1->1.5 lifted "order right" from 68.7% to 69.3% on real MovieLens ratings.
 export const WEIGHTS = {
   starterLove: 1.0,     // a genre you said you love counts like one movie rated 1 star above your average
@@ -33,10 +33,10 @@ export const WEIGHTS = {
   genreMix: 0.25,       // the exact mix counts too: "Animation + Family + Comedy" beats plain "Comedy" for a Pixar fan
   director: 0.8,
   actor: 0.6,
-  decade: 0.45,
+  decade: 0.3,
   ageRating: 0.4,       // G, PG, PG-13, R: love mostly PG movies and R-rated ones sink a little
   wellKnown: 1.0,       // up to this many stars for a famous movie (earlier in the catalog = better known)
-  quality: 0.5,         // stars per TMDB point above or below a typical 6.5 (logic/quality.js): 8.5 -> +1, 5.5 -> -0.5
+  quality: 0.3,         // stars lost per TMDB point BELOW the usual score for its genres, at most 2 points (logic/quality.js)
   neutral: 3,           // a new person's ratings are compared with 3 stars...
   neutralFor: 6,        // ...which counts like 6 ratings, so it fades as your own average takes over
   // "Proof needed": how many average-rated movies each group is assumed to already have.
@@ -184,6 +184,7 @@ export function recommend({ myEntries, friends = [], movies, inbox = [], limit =
   const actorAff = affinity(signals, actorsOf, myAvg, {}, P.actor);
   const decadeAff = affinity(mine, (m) => [decadeOf(m.year)], myAvg, seeds.decades, P.decade);
   const ageAff = affinity(signals, ageOf, myAvg, {}, P.ageRating);
+  const typical = typicalFor(movies);
   const loved = mine.filter((x) => x.rating >= 4).sort((a, b) => b.rating - a.rating);
   const explain = explainer({ loved, genreAff, starter });
 
@@ -215,7 +216,7 @@ export function recommend({ myEntries, friends = [], movies, inbox = [], limit =
     const age = ageAff.get(movie.rating) || 0;
     const content = WEIGHTS.genre * g + WEIGHTS.genreMix * mixOf(movie.genres) + WEIGHTS.director * d
       + WEIGHTS.actor * a + WEIGHTS.decade * dec + WEIGHTS.ageRating * age;
-    const fame = WEIGHTS.wellKnown * wellKnown(place.get(movie.id), movies.length) + WEIGHTS.quality * quality(movie);
+    const fame = WEIGHTS.wellKnown * wellKnown(place.get(movie.id), movies.length) + WEIGHTS.quality * quality(movie, typical(movie));
 
     let num = 0;
     let den = 0;

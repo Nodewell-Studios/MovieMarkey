@@ -3,23 +3,40 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { quality, packScore, unpackScore, TYPICAL } from "../src/logic/quality.js";
+import { quality, pulledScore, typicalFor, packScore, unpackScore, TYPICAL } from "../src/logic/quality.js";
 import { recommend, WEIGHTS } from "../src/logic/recommend.js";
 import { isGem, GEM_FROM } from "../src/logic/rows.js";
 import { SCORES } from "../src/data/scores.js";
 import { CATALOG } from "../src/data/movies.js";
 
-test("quality: a well-voted score counts, a few votes barely count, no score counts as typical", () => {
+test("quality: only sinks, trusts big vote counts, and no score counts as typical", () => {
   assert.equal(quality({}), 0);
   assert.equal(quality({ tmdbScore: 9, tmdbVotes: 0 }), 0);
   assert.equal(quality({ tmdbScore: TYPICAL, tmdbVotes: 5000 }), 0);
-  const godfather = quality({ tmdbScore: 8.7, tmdbVotes: 20000 });
+  assert.equal(quality({ tmdbScore: 8.7, tmdbVotes: 20000 }), 0, "acclaimed movies get no bonus, only bad ones sink");
   const beeMovie = quality({ tmdbScore: 6.0, tmdbVotes: 5000 });
-  const tinyCult = quality({ tmdbScore: 9.5, tmdbVotes: 12 });
-  assert.ok(godfather > 2 - 0.01 && godfather <= 2, "capped at 2");
   assert.ok(beeMovie < -0.4 && beeMovie > -0.5);
-  assert.ok(tinyCult > 0 && tinyCult < 0.2, "12 votes can't make a movie great");
-  assert.ok(quality({ tmdbScore: 1, tmdbVotes: 99999 }) >= -2, "capped at -2");
+  assert.ok(quality({ tmdbScore: 4.0, tmdbVotes: 12 }) > -0.2, "12 votes can't sink a movie far");
+  assert.equal(quality({ tmdbScore: 1, tmdbVotes: 99999 }), -2, "capped at -2");
+  assert.ok(pulledScore({ tmdbScore: 9.5, tmdbVotes: 12 }) < 6.7, "12 votes can't make a movie great");
+});
+
+test("quality: a movie is compared with its own genres (TMDB voters score horror lower)", () => {
+  const typical = typicalFor(CATALOG);
+  const horror = typical({ genres: ["Horror"] });
+  const animation = typical({ genres: ["Animation"] });
+  if (Object.keys(SCORES).length > 1000) assert.ok(horror < animation, `horror ${horror} vs animation ${animation}`);
+  assert.equal(typical({ genres: ["Not a genre"] }), TYPICAL);
+  // A 6.3 horror film isn't bad for horror, so it barely sinks; a 6.3 drama sinks more.
+  const list = [
+    ...Array.from({ length: 30 }, (_, i) => ({ id: `h${i}`, genres: ["Horror"], tmdbScore: 6.2, tmdbVotes: 1000 })),
+    ...Array.from({ length: 30 }, (_, i) => ({ id: `d${i}`, genres: ["Drama"], tmdbScore: 7.0, tmdbVotes: 1000 })),
+  ];
+  const t = typicalFor(list);
+  const h = { genres: ["Horror"], tmdbScore: 6.3, tmdbVotes: 5000 };
+  const d = { genres: ["Drama"], tmdbScore: 6.3, tmdbVotes: 5000 };
+  assert.equal(quality(h, t(h)), 0);
+  assert.ok(quality(d, t(d)) < -0.5);
 });
 
 test("packScore and unpackScore round trip, small and sensible", () => {
@@ -42,10 +59,10 @@ test("src/data/scores.js only holds catalog movies, in the packed shape", () => 
   for (const m of CATALOG) if (SCORES[m.id]) assert.equal(m.tmdbScore, SCORES[m.id][0] / 10);
 });
 
-test("For You: of two equally famous, equally fitting movies, the better rated one wins", () => {
+test("For You: of two equally famous, equally fitting movies, the badly rated one sinks", () => {
   const base = { genres: ["Comedy", "Animation"], director: "X", runtime: 90, year: 2007, cast: [], rating: "PG" };
   const movies = [
-    { ...base, id: "bad-but-famous", title: "Bad", tmdbScore: 5.9, tmdbVotes: 6000 },
+    { ...base, id: "bad-but-famous", title: "Bad", tmdbScore: 5.4, tmdbVotes: 6000 },
     { ...base, id: "good-and-famous", title: "Good", tmdbScore: 7.9, tmdbVotes: 6000 },
     { ...base, id: "no-score", title: "Unknown" },
   ];
@@ -53,11 +70,21 @@ test("For You: of two equally famous, equally fitting movies, the better rated o
   const filler = Array.from({ length: 997 }, (_, i) => ({ ...base, id: `filler-${i}`, title: `F${i}`, genres: ["Western"] }));
   const all = recommend({ myEntries: {}, movies: [movies[0], movies[2], movies[1], ...filler], limit: Infinity });
   const at = (id) => all.findIndex((r) => r.movie.id === id);
-  assert.equal(at("good-and-famous"), 0, "the well rated one comes first, though it's third in the order");
-  assert.ok(at("no-score") < at("bad-but-famous"), "a badly rated movie sinks below one with no score");
-  // Modest, not a ban: the gap is at most 2 x 2 x quality weight.
-  assert.ok(all[0].rank - all[at("bad-but-famous")].rank <= 4 * WEIGHTS.quality + 0.5);
+  assert.ok(at("good-and-famous") < at("bad-but-famous"), "the badly rated one sinks, though it's first in the order");
+  assert.ok(at("no-score") < at("bad-but-famous"), "below one with no score too");
+  // Modest, not a ban: it loses at most 2 points x the quality weight.
+  assert.ok(all[0].rank - all[at("bad-but-famous")].rank <= 2 * WEIGHTS.quality + 0.1);
   assert.ok(WEIGHTS.quality > 0 && WEIGHTS.quality <= 1);
+});
+
+test("For You with the real scores: Bee Movie and weak sequels fall out of a Pixar fan's view", () => {
+  if (Object.keys(SCORES).length < 1000) return; // scores not fetched yet
+  const w = (r) => ({ s: "watched", r, at: 1 });
+  const all = recommend({ myEntries: { "toy-story-1995": w(5), "shrek-2001": w(5), "finding-nemo-2003": w(4.5) }, movies: CATALOG, limit: Infinity });
+  const at = (id) => all.findIndex((r) => r.movie.id === id);
+  assert.ok(at("bee-movie-2007") > 200, `Bee Movie is at ${at("bee-movie-2007")}`);
+  assert.ok(at("cars-2-2011") > 40, `Cars 2 is at ${at("cars-2-2011")}`);
+  assert.ok(at("toy-story-2-1999") < 3);
 });
 
 test("Hidden gems: less famous AND well rated; a movie with no score keeps the old rule", () => {
