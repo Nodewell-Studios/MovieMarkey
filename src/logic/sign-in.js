@@ -2,26 +2,29 @@
 // email, password and 2FA code look like, and plain-words messages for what went wrong.
 // No page or network here, so the tests can check every rule.
 //
-// If you do this: show the Microsoft or email choice before it's switched on in Supabase
-// Then this happens: people tap it and get a Supabase error page (Microsoft), or never get
-// their confirmation email (email). So each one stays hidden until its switch below is on.
+// If you do this: show the email choice before it's switched on in Supabase
+// Then this happens: people never get their confirmation email. So it stays hidden until
+// its switch below is on.
+//
+// Microsoft sign-in was built and then taken out (NOD-476): Microsoft's side refused
+// personal accounts, the button had been hidden since, and hidden code still has to be
+// kept working. It's in Git history if it's ever wanted again.
 
-// Flip a switch to true once that sign-in is turned on in the Supabase project.
-// microsoft: needs the free Microsoft (Azure) app keys in Supabase → Auth → Providers.
+// Flip the switch to true once that sign-in is turned on in the Supabase project.
 // email: needs a free mail sender set up in Supabase → Auth → SMTP (the built-in one only
 // mails the project's own team, so strangers would never get their emails).
-export const SIGN_IN_SWITCHES = { microsoft: false, email: false };
+export const SIGN_IN_SWITCHES = { email: false };
 
 export const PASSWORD_MIN = 8;
 
 // The choices on the sign-in screen, in order. Google is always on.
 export function signInChoices(switches = SIGN_IN_SWITCHES) {
-  return ["google", ...(switches.microsoft ? ["microsoft"] : []), ...(switches.email ? ["email"] : [])];
+  return ["google", ...(switches.email ? ["email"] : [])];
 }
 
 // Supabase's own name for each button.
-export const PROVIDER = { google: "google", microsoft: "azure" };
-export const PROVIDER_NAME = { google: "Google", microsoft: "Microsoft", azure: "Microsoft" };
+export const PROVIDER = { google: "google" };
+export const PROVIDER_NAME = { google: "Google" };
 
 export function cleanEmail(text) {
   return String(text ?? "").trim().toLowerCase();

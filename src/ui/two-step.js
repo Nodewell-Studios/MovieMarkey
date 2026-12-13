@@ -1,7 +1,7 @@
 // Settings → Account → "Two-step sign-in (2FA)", website only (NOD-459).
 // Turning it on: scan a QR code with an authenticator app (Google Authenticator, Microsoft
 // Authenticator, 1Password, ...), then type the 6-digit code it shows. From then on every
-// sign-in asks for a fresh code after your password or Google/Microsoft.
+// sign-in asks for a fresh code after your password or Google.
 //
 // Optional for everyone, strongly recommended for email + password accounts: a password can
 // leak, a code from your phone can't be guessed.
@@ -34,7 +34,7 @@ export function twoStepBlock(ui) {
         <button class="btn sm" type="button" data-tfa="cancel">Cancel</button></div>
     </form>`;
   } else if (on && t.askOff) {
-    body = `<div class="danger"><p><b>Turn off 2FA?</b> Signing in will only need your ${t.method === "email" ? "password" : "Google or Microsoft account"}.</p>
+    body = `<div class="danger"><p><b>Turn off 2FA?</b> Signing in will only need your ${t.method === "email" ? "password" : "Google account"}.</p>
       <div class="btns"><button class="btn sm danger-btn" type="button" data-tfa="off"${t.busy ? " disabled" : ""}>Yes, turn it off</button><button class="btn sm" type="button" data-tfa="keep">Keep it on</button></div></div>`;
   } else if (t.ready && !t.broken) {
     body = `<div class="btns">${on

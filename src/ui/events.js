@@ -291,10 +291,9 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
     "tonight-close": () => { ui.tonight = null; render(); },
     // ---- v2 only ----
     "sign-in": async (d) => {
-      const provider = d.provider === "microsoft" ? "microsoft" : "google";
-      ui.signingIn = provider; ui.signInError = ""; render();
-      try { await auth.signIn(provider); } // the page leaves for Google or Microsoft here
-      catch { ui.signingIn = false; ui.signInError = `Couldn't open ${provider === "microsoft" ? "Microsoft" : "Google"} sign-in. Try again.`; render(); }
+      ui.signingIn = "google"; ui.signInError = ""; render();
+      try { await auth.signIn("google"); } // the page leaves for Google here
+      catch { ui.signingIn = false; ui.signInError = "Couldn't open Google sign-in. Try again."; render(); }
     },
     "copy-friend-link": async () => {
       const link = friendLinkFor(store.state.meId, location.href);

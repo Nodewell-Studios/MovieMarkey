@@ -13,6 +13,7 @@
 //   a genre colour that genre, always the same one (dom.js genreColour)
 //   words and numbers stay in the normal text colours, never in a chart colour
 import { esc, genreColour, starText, markeySays } from "../dom.js";
+import { recapBlock } from "./recap.js"; // "Your year at the movies": the top card here (it used to sit on Taste)
 import { lengthText } from "../../logic/library.js";
 import { computeStats, statsHighlights, statsYears, dayLabel, STATS_MIN } from "../../logic/stats.js";
 
@@ -272,6 +273,7 @@ export function statsView(ctx) {
   const noDates = !s.datedCount;
   return `<section class="sec stats-page">${head}
     <p class="sub">Every number is worked out from your Watched list, on your device. Nothing extra is saved, and only you see this page.</p>
+    ${recapBlock(ctx, now)}
     ${years.length ? `<div class="chips st-range" role="group" aria-label="Which time to show">${chip("all", "All time")}${years.map((y) => chip(y, String(y))).join("")}</div>` : ""}
     ${tiles(s)}
     ${headlines(s)}
