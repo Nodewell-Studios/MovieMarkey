@@ -12,7 +12,7 @@
 // The billboard, rows and cards live in ui/shelves.js (Search uses them too). Rows scroll
 // sideways with arrows (ui/rails.js).
 import { esc, poster, reasonText, markeySays, starText, timeAgo, ICONS } from "../dom.js";
-import { billboard, shelf, card, fit, runtimeText } from "../shelves.js";
+import { billboard, shelf, card, fit, runtimeText, publicStars } from "../shelves.js";
 import { BILLBOARD_PICKS, billboardSpot } from "../billboard.js";
 import { bestReason } from "../../logic/rows.js";
 import { nameLinks } from "../person-link.js";
@@ -85,14 +85,8 @@ export function homeView(ctx) {
   const picks = fresh.length >= 6 ? fresh : usual;
   const shuffled = picks === fresh;
   if (picks.length) {
-    // The same reason 5 times in a row says nothing, so after twice it shows Markey's guess instead.
-    const said = new Map();
-    const caption = (r) => {
-      const w = why(r);
-      const n = (said.get(w) || 0) + 1;
-      said.set(w, n);
-      return w && n <= 2 ? `<span class="why">${esc(w)}</span>` : fit(r.score); // .why: ui/info.js folds it into an ⓘ
-    };
+    // Under each poster: the movie's rating out of 5 (TMDB). No trusted rating: Markey's guess.
+    const caption = (r) => publicStars(r.movie) || fit(r.score);
     const n = taste.ratedCount;
     parts.push(shelf({ id: "row-recs", title: shuffled ? "More picks for you" : "Top picks for you", recs: true,
       note: shuffled ? `Batch ${page + 1} of ${SHUFFLE_PAGES}. Still good guesses, just further down Markey's list.`
@@ -109,7 +103,7 @@ export function homeView(ctx) {
     cards: row.items.map((r) => card(ctx, r.movie, fit(r.score), { quick: true })) })));
   if (rows.friendsLoved.length) {
     parts.push(shelf({ id: "row-friends", title: "Your friends loved these", more: `<a class="more" href="#friends">See friends</a>`,
-      cards: rows.friendsLoved.map((r) => card(ctx, r.movie, why(r) ? `<span class="why">${esc(why(r))}</span>` : "", { quick: true })) }));
+      cards: rows.friendsLoved.map((r) => card(ctx, r.movie, publicStars(r.movie), { quick: true })) }));
   }
   rows.genres.forEach((row, i) => parts.push(shelf({ id: `row-genre-${i}`, title: `Your top ${esc(row.genre)} picks`,
     more: `<a class="more" href="#search" data-home="genre" data-genre="${esc(row.genre)}" aria-label="See all ${esc(row.genre)} movies in Search">See all</a>`,
