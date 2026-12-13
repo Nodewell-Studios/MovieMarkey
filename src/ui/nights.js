@@ -63,7 +63,7 @@ export function nightsSection(ctx) {
   if (!on(ctx)) return "";
   const list = mine(ctx);
   if (!list.length) {
-    return ctx.friends.length ? `<h3 class="h3">Movie nights</h3>
+    return ctx.friends.length ? `<h3 class="h3" id="nights">Movie nights</h3>
       <p class="sub">Nothing planned yet. Open any movie and tap <b>Plan a movie night</b> to pick a time and invite friends.</p>` : "";
   }
   return `<h3 class="h3" id="nights">Movie nights</h3><ul class="nights">${list.map((n) => nightCard(ctx, n)).join("")}</ul>`;

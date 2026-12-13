@@ -22,6 +22,8 @@ import { hasPage, personHash } from "../../logic/person.js";
 import { findDuplicate } from "../../logic/movie-check.js";
 import { hero, shelf, card, fit } from "../shelves.js";
 import { recentRow } from "../recent-searches.js";
+import { findFeatures } from "../../logic/features.js";
+import { featureHits } from "./tiles.js"; // typing "tier" or "diary" offers that feature (NOD-464)
 
 // Each movie's place in the catalog's order (0 = best known): what "Hidden gems" goes by,
 // the same map Home's row uses (ui/derive.js).
@@ -237,7 +239,8 @@ function results(ctx, q, n, list) {
   const seen = ui.filters.status === "all" ? list.reduce((k, m) => k + (entries[m.id]?.s === "watched" ? 1 : 0), 0) : 0;
   // "Surprise me": one of these results, picked fresh each time the page is drawn.
   const lucky = list.length >= 5 ? list[Math.floor(Math.random() * list.length)] : null;
-  return `${offer}${top ? hero(ctx, { movie: top, score: ctx.guessFor(top.id), eyebrow: "Top result", id: "search-top", compact: true }) : ""}
+  const feats = q ? featureHits(findFeatures(q), { watched: ctx.taste.watchedCount, shared: ctx.state.mode === "shared", off: [ctx.state.listsOn ? "" : "lists", ctx.state.challengesOn ? "" : "challenges"] }) : "";
+  return `${offer}${feats}${top ? hero(ctx, { movie: top, score: ctx.guessFor(top.id), eyebrow: "Top result", id: "search-top", compact: true }) : ""}
   ${q ? peopleRows(ctx, q) : ""}
   <section class="sec results">
     ${top && !rest.length ? "" : `<div class="sec-h"><h2>${q ? `${top ? "More results" : "Results"} for <em>“${esc(q)}”</em>` : "Results"}</h2>

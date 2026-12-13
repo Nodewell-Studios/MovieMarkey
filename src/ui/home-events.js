@@ -11,7 +11,15 @@ export function bindHome({ store, ui, render, toast }) {
     const t = ev.target.closest?.("[data-home]");
     if (!t) return;
     const what = t.dataset.home;
-    if (what === "shuffle") {
+    if (what === "tonight") {
+      // Tile on Home: open Pick for tonight in the Library, where the panel lives.
+      ui.tonight = { time: "any", skip: 0 };
+      if (location.hash === "#library") render(); else location.hash = "#library";
+      window.scrollTo(0, 0);
+    } else if (what === "scroll") {
+      // Tile on Taste: glide down to a shelf on the same page (data-to is a CSS selector like ".lst-shelf" or "#nights").
+      document.querySelector(t.dataset.to)?.scrollIntoView({ behavior: motionOff() ? "auto" : "smooth", block: "start" });
+    } else if (what === "shuffle") {
       // The next 14 picks; after the last batch it comes back round to the best ones.
       ui.recsPage = ((ui.recsPage || 0) + 1) % SHUFFLE_PAGES;
       // The redraw keeps each row's scroll spot, so wind this one back to its start first.
