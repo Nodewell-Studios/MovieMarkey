@@ -106,7 +106,7 @@ html:has(body.swiping){overscroll-behavior:none}
 .sw-act.left i,.sw-act.right i{width:66px;height:66px}
 .sw-act.left i svg,.sw-act.right i svg{width:30px;height:30px}
 .sw-act.left{color:#ff6b75}
-.sw-act.left:hover i{background:#e8343e;color:#fff;border-color:#e8343e}
+.sw-act.left:hover i{background:#de2a35;color:#fff;border-color:#de2a35}
 .sw-act.right{color:var(--gold)}
 .sw-act.right:hover i{background:var(--gold);color:#1b0b10;border-color:var(--gold)}
 .sw-act.up{color:#fff}

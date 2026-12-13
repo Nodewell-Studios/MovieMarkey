@@ -49,7 +49,7 @@ function controls(ctx, m) {
       : "";
   return `<div class="mt-tools">
     <div class="seg" role="group" aria-label="Plan a marathon of">${Object.entries(SOURCES).map(([k, label]) =>
-      `<button id="mt-kind-${k}" data-marathon="kind" data-v="${k}" aria-pressed="${m.kind === k}" aria-selected="${m.kind === k}">${label}</button>`).join("")}</div>
+      `<button id="mt-kind-${k}" data-marathon="kind" data-v="${k}" aria-pressed="${m.kind === k}">${label}</button>`).join("")}</div>
     <div class="form mt-fields">
       ${pick}
       ${f && hasStoryOrder(f) ? `<label class="mt-pick small">Order<select id="mt-order" data-marathon-field="order">${Object.entries(ORDERS).map(([k, label]) =>

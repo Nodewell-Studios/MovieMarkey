@@ -2,7 +2,7 @@
    classic Marquee colours itself, as the same variables the app uses (styles/base.css).
    Every colour below is a variable, so it follows those if they ever change.
    Overlays: none. The header sits at z-index 20, under the app's 50 rule. */
-:root{color-scheme:dark;--g:clamp(16px,4vw,64px);--bg:#140a10;--surface:#1f1119;--raised:#2a1822;--line:#3d2632;--ink:#fbeee4;--muted:#d6bcc6;--red:#e8343e;--red-d:#b01e35;--gold:#ffd23f;--disp:"Big Shoulders Display",Impact,"Arial Narrow",sans-serif;--acc:var(--red)}
+:root{color-scheme:dark;--g:clamp(16px,4vw,64px);--bg:#140a10;--surface:#1f1119;--raised:#2a1822;--line:#3d2632;--ink:#fbeee4;--muted:#d6bcc6;--red:#de2a35;--red-d:#b01e35;--gold:#ffd23f;--disp:"Big Shoulders Display",Impact,"Arial Narrow",sans-serif;--acc:var(--red)}
 *{box-sizing:border-box}
 html{touch-action:pan-x pan-y} /* no zooming, same as the app (base.css) */
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column}
@@ -20,7 +20,7 @@ a{color:inherit}
 .pp-brand .markey{width:24px;height:30px}
 .pp-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:6px;border:1px solid var(--line);background:var(--raised);color:var(--ink);font:700 15px/1 "DM Sans",system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
 .pp-btn:hover{border-color:var(--muted)}
-.pp-btn.pri{background:var(--red);border-color:var(--red);color:var(--ink)}
+.pp-btn.pri{background:var(--red);border-color:var(--red);color:#fff}
 .pp-btn.pri:hover{background:var(--red-d);border-color:var(--red-d)}
 .pp-btn.big{min-height:52px;padding:0 26px;font-size:17px}
 

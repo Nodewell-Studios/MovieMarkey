@@ -277,8 +277,8 @@ function panel(ctx, total) {
   return `<div class="fpanel">
     <div class="fhead2"><h3>Genres${hn(f.genres.length)}</h3>
       ${f.genres.length > 1 ? `<div class="seg small" role="group" aria-label="Genre match">
-        <button data-gmode="any" aria-selected="${f.genreMode === "any"}">Any of these</button>
-        <button data-gmode="all" aria-selected="${f.genreMode === "all"}">All of these</button>
+        <button data-gmode="any" aria-pressed="${f.genreMode === "any"}">Any of these</button>
+        <button data-gmode="all" aria-pressed="${f.genreMode === "all"}">All of these</button>
       </div>` : ""}</div>
     <div class="fchips">${GENRES.filter((g) => ctx.movies.some((m) => m.genres.includes(g)))
       .map((g) => `<button class="chip ${on(f.genres.includes(g))}" data-fgenre="${g}" aria-pressed="${f.genres.includes(g)}">${g}</button>`).join("")}</div>
@@ -298,7 +298,7 @@ function panel(ctx, total) {
     ${extras.includes("gems") ? `<p class="meta fnote">Hidden gems are the less famous movies: not the ones everybody knows, not the ones nobody rated. Sort by Markey's guess to see yours first.</p>` : ""}
 
     <h3>Status</h3>
-    <div class="seg small" role="group" aria-label="Status">${STATUSES.map(([k, v]) => `<button data-fstatus="${k}" aria-selected="${f.status === k}">${v}</button>`).join("")}</div>
+    <div class="seg small" role="group" aria-label="Status">${STATUSES.map(([k, v]) => `<button data-fstatus="${k}" aria-pressed="${f.status === k}">${v}</button>`).join("")}</div>
 
     <div class="btns"><button class="btn sm pri" data-action="filters-toggle">${total ? `Show ${movieCount(total)}` : "Done (no movies fit)"}</button>
       ${activeCount(f) ? `<button class="btn sm" data-action="filters-clear">Clear all</button>` : ""}</div>

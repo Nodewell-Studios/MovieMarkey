@@ -70,7 +70,7 @@ function lineView(ctx, item) {
     <button class="bell-main" id="bell-go-${key.replace(/[^a-z0-9-]/gi, "-")}" data-bell-go="${key}"${opensMovie ? ` data-open="${esc(m.id)}"` : ""}>
       <span class="bell-t">${words}</span>${quote}${when}
     </button>
-    ${isNew ? `<span class="bell-dot" aria-label="New"></span>` : ""}
+    ${isNew ? `<span class="bell-dot"><span class="sr">New</span></span>` : ""}
     ${acts ? `<span class="bell-acts">${acts}</span>` : ""}
   </li>`;
 }

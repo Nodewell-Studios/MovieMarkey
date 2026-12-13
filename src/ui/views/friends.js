@@ -242,7 +242,7 @@ function yourFriends(ctx) {
   if (!list.length) return "";
   const best = bestMatch(ctx.friends);
   return `<div class="sec-h sub-h"><h3 class="h3">Your friends</h3>
-    ${ctx.friends.length >= SORT_FROM ? `<div class="seg small fr-sort" role="group" aria-label="Order of your friends">${SORTS.map(([k, v]) => `<button data-fr-sort="${k}" aria-selected="${how === k}">${v}</button>`).join("")}</div>` : ""}</div>
+    ${ctx.friends.length >= SORT_FROM ? `<div class="seg small fr-sort" role="group" aria-label="Order of your friends">${SORTS.map(([k, v]) => `<button data-fr-sort="${k}" aria-pressed="${how === k}">${v}</button>`).join("")}</div>` : ""}</div>
     <ul class="people">${list.map((f) => friendRow(ctx, f, f.id === best)).join("")}</ul>`;
 }
 

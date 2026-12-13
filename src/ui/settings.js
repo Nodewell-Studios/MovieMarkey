@@ -62,13 +62,13 @@ export function settingsView(ctx) {
 
     ${section("look", "Appearance", "Appearance, Browsing and Sound stay on this device", `
       ${row("Text size", "Makes all the words and buttons bigger.",
-        `<div class="seg small" role="group" aria-label="Text size">${TEXT_SIZES.map(([k, v]) => `<button data-textpick="${k}" aria-selected="${prefs.textSize === k}">${v}</button>`).join("")}</div>`)}
+        `<div class="seg small" role="group" aria-label="Text size">${TEXT_SIZES.map(([k, v]) => `<button data-textpick="${k}" aria-pressed="${prefs.textSize === k}">${v}</button>`).join("")}</div>`)}
       ${themeBlock(prefs.theme)}
       <div class="set-rows">${toggle("set-motion", prefs.reduceMotion, "Reduce animations")}</div>`)}
 
     ${section("browse", "Browsing", "", `
       ${row("Open MovieMarkey on", "",
-        `<div class="seg small" role="group" aria-label="Open MovieMarkey on">${START_TABS.map(([k, v]) => `<button data-starttab="${k}" aria-selected="${prefs.startTab === k}">${v}</button>`).join("")}</div>`)}
+        `<div class="seg small" role="group" aria-label="Open MovieMarkey on">${START_TABS.map(([k, v]) => `<button data-starttab="${k}" aria-pressed="${prefs.startTab === k}">${v}</button>`).join("")}</div>`)}
       <div class="set-rows">
         ${toggle("set-billboard", prefs.billboardAuto, "Billboard plays by itself")}
         ${toggle("set-sort", prefs.rememberSort, "Remember how I sort my Library")}
@@ -112,7 +112,7 @@ export function settingsView(ctx) {
           ${ex.movies.map((id) => `<button class="chip on" data-unexclude="movies" data-v="${esc(id)}">${esc(movieName(id))} ✕</button>`).join("")}
         </div>` : ""}`)}
       ${row("Age rating", "",
-        `<div class="seg small" role="group" aria-label="Highest age rating">${AGES.map(([k, v]) => `<button data-maxrating="${k}" aria-selected="${s.maxRating === k}">${v}</button>`).join("")}</div>`)}
+        `<div class="seg small" role="group" aria-label="Highest age rating">${AGES.map(([k, v]) => `<button data-maxrating="${k}" aria-pressed="${s.maxRating === k}">${v}</button>`).join("")}</div>`)}
       <div class="set-rows">
         ${s.maxRating !== "any" ? toggle("set-unrated", s.hideUnrated, "Also hide unrated movies") : ""}
         ${toggle("set-insearch", s.excludeInSearch, "Hide excluded movies from Search too")}
@@ -122,8 +122,8 @@ export function settingsView(ctx) {
     ${section("privacy", "Privacy", "", `
       ${row("Who can see your taste profile", "Reviews only show to people who've watched that movie.", `
         <div class="seg small" role="group" aria-label="Who sees your taste profile">
-          <button data-visibility="friends" aria-selected="${s.profileVisibility === "friends"}">Friends only</button>
-          <button data-visibility="everyone" aria-selected="${s.profileVisibility === "everyone"}">${web ? "Everyone on MovieMarkey" : "Everyone on the page"}</button>
+          <button data-visibility="friends" aria-pressed="${s.profileVisibility === "friends"}">Friends only</button>
+          <button data-visibility="everyone" aria-pressed="${s.profileVisibility === "everyone"}">${web ? "Everyone on MovieMarkey" : "Everyone on the page"}</button>
         </div>`)}
       ${web && shared ? toggle("set-findable", s.findable, "Let people find me by name", "Off: only people with your friend link or QR code can add you. On: anyone signed in can search your name on the Friends tab and send a request.") : ""}
       ${web ? publicBlock(ctx) : ""}

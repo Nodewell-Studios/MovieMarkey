@@ -100,9 +100,9 @@ function row(ctx, w, { showDay, edit, offline }) {
     <div class="dy-r">${w.r ? `<span class="dy-gold" aria-hidden="true">${starText(w.r)}</span><span class="sr">${w.r} stars</span>` : `<span class="meta">No stars</span>`}</div>
     <div class="dy-acts">
       <button class="btn sm ghost" data-dy="day" data-dy-key="${esc(w.key)}" aria-expanded="${open && edit.kind === "day"}"${dis}
-        aria-label="${w.day ? "Change the day" : "Set the day"} of your ${esc(what.toLowerCase())} of ${esc(m.title)}">${ICONS.pen}<span>${w.day ? "Change day" : "Set day"}</span></button>
+        aria-label="${w.day ? "Change day" : "Set day"}: ${what === "Watched" ? "when you watched" : `your ${esc(what.toLowerCase())} of`} ${esc(m.title)}">${ICONS.pen}<span>${w.day ? "Change day" : "Set day"}</span></button>
       ${w.n === w.of ? `<button class="btn sm ghost" data-dy="again" data-dy-key="${esc(w.key)}" aria-expanded="${open && edit.kind === "again"}"${dis}
-        aria-label="Log a rewatch of ${esc(m.title)}">${REWATCH}<span>Watched again</span></button>` : ""}
+        aria-label="Watched again: log a rewatch of ${esc(m.title)}">${REWATCH}<span>Watched again</span></button>` : ""}
     </div>
   </li>${open ? editForm(ctx, w, edit) : ""}`;
 }

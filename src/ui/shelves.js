@@ -38,7 +38,7 @@ export function publicStars(movie) {
   const n = outOfFive(movie);
   if (n === null) return "";
   const t = n.toFixed(1);
-  return `<span class="tm-rate" aria-label="Rated ${t} out of 5 on TMDB"><b aria-hidden="true">★ ${t}</b><small aria-hidden="true">TMDB</small></span>`;
+  return `<span class="tm-rate" role="img" aria-label="Rated ${t} out of 5 on TMDB"><b aria-hidden="true">★ ${t}</b><small aria-hidden="true">TMDB</small></span>`;
 }
 
 // Markey's guess as a small gold rating: "★ 4.5"
