@@ -6,6 +6,7 @@ import { watchTogether, youVsThem, matchWord, bothWatched, onTheirList } from ".
 import { tasteBlock, ACCENT_COLOURS } from "./profile.js";
 import { sortTheirMovies } from "../../logic/friend-lists.js";
 import { listsShelf } from "../lists.js"; // their custom lists (NOD-393)
+import { reactBar } from "../reactions.js"; // 🍿 😂 😱 on their movies (NOD-465)
 
 const PAGE = 60; // their movies shown before "Show more" (the same number as THEIR_PAGE in ui/friends-events.js)
 
@@ -71,6 +72,7 @@ export function friendProfile(ctx, f) {
           <span class="meta"> ${esc(timeAgo(r.at))}</span>
           ${r.locked ? `<p class="locked">${ICONS.lock}<span>Watch it to read this review</span></p>`
             : r.review ? `<p>${esc(r.review)}</p>` : ""}
+          ${isFriend ? rowReact(ctx, id, name, m, r) : ""}
         </div></li>`;
     }).join("") || `<li class="empty">${ctx.ui.friendTab === "reviews" ? `${esc(name)} hasn't written a review yet.` : `${esc(name)} hasn't marked a movie Watched yet.`}</li>`}</ul>
     ${shown.length > upTo ? `<button class="link" data-fr-more>Show ${Math.min(PAGE, shown.length - upTo)} more</button> <span class="meta">Showing ${upTo} of ${shown.length}.</span>` : ""}
@@ -80,7 +82,18 @@ export function friendProfile(ctx, f) {
         <button class="btn sm" data-action="unfriend-cancel">Keep ${esc(name)}</button></span></div>`
       : isFriend ? `<button class="link" data-action="unfriend-ask" data-id="${esc(id)}">Remove ${esc(name)} as a friend</button>`
       : `<button class="btn sm" data-action="friend-add" data-id="${esc(id)}">Add ${esc(name)} as a friend</button>`}
+    ${ctx.store?.canBlock?.() ? (ctx.ui.blockAsk === id ? blockConfirm(ctx, id)
+      : `<button class="link fr-block-l" data-action="block-ask" data-id="${esc(id)}">Block ${esc(name)}</button>`) : ""}
   </section>`;
+}
+
+// React to a movie they watched, right on their profile (NOD-465). A review you can read
+// gets the reaction on the review; anything else (locked review, stars only) on the watch.
+// reactBar itself checks the rules again, so a locked review can never be reacted to.
+function rowReact(ctx, id, name, m, r) {
+  const onReview = r.review && !r.locked;
+  return reactBar(ctx, { owner: id, movieId: m.id, target: onReview ? "review" : "mark",
+    about: `${name}'s ${onReview ? "review" : r.rating ? "rating" : "watch"} of ${m.title}` });
 }
 
 function vsList(ctx, title, items, line, empty) {
@@ -89,4 +102,13 @@ function vsList(ctx, title, items, line, empty) {
     ? `<ul class="vs">${list.map((x) => `<li><button class="feed-i" data-open="${esc(x.id)}">
         <b>${esc(ctx.byId.get(x.id).title)}</b><span class="meta gold">${esc(line(x))}</span></button></li>`).join("")}</ul>`
     : `<p class="sub">${empty}</p>`}</div>`;
+}
+
+// "Block Sam?" asked once, in place, before it happens. Also used by Friend requests.
+export function blockConfirm(ctx, id) {
+  const name = esc(ctx.profileOf(id).name);
+  return `<div class="fr-block-ask" role="group" aria-label="Block ${name}">
+    <p class="sub"><b>Block ${name}?</b> They won't be able to find you, add you or see your taste, and you stop being friends. They aren't told. You can unblock them in Settings, Privacy.</p>
+    <span class="btns"><button class="btn sm danger-btn" data-action="block" data-id="${esc(id)}">Block ${name}</button>
+    <button class="btn sm" data-action="block-cancel">Cancel</button></span></div>`;
 }

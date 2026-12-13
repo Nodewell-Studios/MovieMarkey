@@ -55,3 +55,12 @@
   .fr-me-btns [data-action="copy-friend-link"]{grid-column:1/-1;order:-1}
   .mp-pic .av{width:42px;height:42px}
 }
+
+/* Find by name and Block (NOD-465) */
+.fr-found .prow{border-left:3px solid var(--gold)}
+.fr-block-b{color:var(--muted)}
+.fr-block-l{display:block;margin-top:10px;color:var(--muted)}
+.fr-block-ask{margin:8px 0;padding:14px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.fr-block-ask .sub{margin:0 0 10px}
+.set-blocked{margin-top:8px}
+.rv .rct{margin-top:6px}

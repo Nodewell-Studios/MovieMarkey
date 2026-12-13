@@ -254,6 +254,22 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
         render();
       }
     },
+    // Block (NOD-465): asked once in place ("Block Sam?"), then done by the database.
+    "block-ask": (d) => { ui.blockAsk = d.id; render(); },
+    "block-cancel": () => { ui.blockAsk = null; render(); },
+    block: async (d) => {
+      const name = getCtx().nameOf(d.id);
+      ui.blockAsk = null;
+      if (await store.block(d.id)) {
+        if (ui.friend === d.id) ui.friend = null;
+        toast(`${name} is blocked`);
+      } else toast("Couldn't block right now. Try again in a moment.");
+      render();
+    },
+    unblock: async (d) => {
+      if (await store.unblock(d.id)) toast("Unblocked"); else toast("Couldn't unblock right now. Try again in a moment.");
+      render();
+    },
     "feed-more": () => { ui.feedAll = true; render(); },
     "feed-less": () => { ui.feedAll = false; render(); },
     // A friend's page: "Remove as a friend" asks once before it removes.
@@ -490,13 +506,32 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
     }
   });
 
+  // Find by name (NOD-465): asks the database once you stop typing for a moment, and only
+  // keeps the answer if the box still says the same thing when it comes back.
+  //
+  // If you do this: ask on every letter with no pause
+  // Then this happens: typing "samantha" sends 8 questions, and a slow early answer
+  // ("sam") can land last and replace the right one.
+  let findTimer = null;
+  const findSoon = (value) => {
+    clearTimeout(findTimer);
+    const q = value.trim();
+    if (q.length < 3 || !store.canBlock?.()) { ui.peopleFound = null; return; }
+    findTimer = setTimeout(async () => {
+      const r = await store.findPeople(q);
+      if (ui.peopleQ.trim() !== q) return;
+      ui.peopleFound = { q, people: r.people };
+      render();
+    }, 300);
+  };
+
   let qTimer = null;
   document.addEventListener("input", (ev) => {
     const t = ev.target;
     // Search redraws once you pause (about a tenth of a second), not on every letter:
     // fast typing stays smooth, and the box itself always shows what you typed.
     if (t.id === "q") { ui.q = t.value; ui.add = RESET_ADD(); clearTimeout(qTimer); qTimer = setTimeout(render, ui.q ? 90 : 0); }
-    if (t.id === "people-q") { ui.peopleQ = t.value; render(); }
+    if (t.id === "people-q") { ui.peopleQ = t.value; render(); findSoon(t.value); }
     if (t.dataset.draft) ui.drafts[t.dataset.draft] = t.value;
     // Customize: typing updates the draft without redrawing (so the cursor stays put).
     if (ui.profileEdit && t.id === "pe-tagline") {
