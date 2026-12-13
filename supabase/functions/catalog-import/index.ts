@@ -14,6 +14,7 @@
 // Switch it off after a run: deploy the stub in ./off.ts (see the doc).
 // Secrets: TMDB_TOKEN.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { tmdb } from "../_lib/tmdb.ts";
 import { SUPABASE_URL, secretKey } from "../_lib/keys.ts";
 import { makeMovieId } from "../_shared/src/logic/catalog.js";
 import { validateDetails } from "../_shared/src/logic/validate.js";
@@ -36,14 +37,6 @@ const FIXES: Record<string, number> = {
   "enemy-2013": 181886,
   "the-raid-2011": 94329,
 };
-
-async function tmdb(path: string, params: Record<string, string>) {
-  const url = new URL(`https://api.themoviedb.org/3${path}`);
-  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-  const res = await fetch(url, { headers: { Authorization: `Bearer ${Deno.env.get("TMDB_TOKEN")}` }, redirect: "error" });
-  if (!res.ok) throw new Error(`TMDB ${res.status}`);
-  return res.json();
-}
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 

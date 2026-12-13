@@ -12,7 +12,7 @@ import { getPrefs } from "./prefs.js";
 
 // True while the cursor is in something you type or pick in.
 export function isTyping(el) {
-  return Boolean(el?.closest?.("input, textarea, select, [contenteditable]"));
+  return Boolean(el?.closest?.("input, textarea, select, [contenteditable]:not([contenteditable=\"false\"])"));
 }
 
 // "/" or "m" when this key press is a shortcut, "" when it isn't.
