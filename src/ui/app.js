@@ -269,7 +269,7 @@ function draw() {
   } catch (e) { console.error(e); ui.sheet = null; ui.settings = false; }
   const slot = $("#sheet");
   if (!ui.justOpened) slot.classList.remove("in"); // the open animation plays once, not on every redraw
-  replaceKeeping(slot, sheet);
+  replaceKeeping(slot, withInfo(sheet, "s")); // the panel's grey lines fold into ⓘ too
   document.body.classList.toggle("no-scroll", Boolean(sheet)); // not "locked": that name is the 🔒 review line's style
   if (ui.justOpened && sheet) {
     const panel = slot.querySelector(".sheet, .side");

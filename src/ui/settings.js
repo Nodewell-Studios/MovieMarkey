@@ -188,7 +188,7 @@ function tvBlock(ui) {
       <input id="tv-code" value="${esc(ui.tvCode || "")}" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123" aria-describedby="tv-msg">
       <button class="btn sm" data-action="tv-link" ${ui.tvBusy ? "disabled" : ""}>${ui.tvBusy ? "Linking..." : "Link TV"}</button>
     </div>
-    <p id="tv-msg" class="${ui.tvErr ? "err" : "meta"}">${esc(ui.tvMsg || "The code is on your TV.")}</p>
+    <p id="tv-msg" class="${ui.tvErr ? "err" : "meta"}"${ui.tvMsg ? "" : " hidden"}>${esc(ui.tvMsg || "")}</p>
     <button class="link" data-action="tv-unlink">Unlink all my TVs</button>`;
 }
 
