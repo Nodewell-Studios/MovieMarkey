@@ -79,6 +79,13 @@ test("drawn pictures: saved as a short https address, drawn by the page", () => 
   assert.equal(presetOf(`${AV_BASE}nope`), "");
   assert.match(avatar({ name: "A", avatarUrl: `${AV_BASE}nope` }), /<img/, "an unknown one is just an address");
   assert.match(avatar({ name: "aliyah", avatarUrl: "" }), /initial.*>A</);
+  // A picture on any other website is never loaded: it could be used to watch who sees it.
+  for (const bad of ["https://evil.example/track.png", "https://lh3.googleusercontent.com.evil.example/a", "http://lh3.googleusercontent.com/a", "javascript:alert(1)"]) {
+    const html = avatar({ name: "mallory", avatarUrl: bad });
+    assert.doesNotMatch(html, /<img/, bad);
+    assert.match(html, /initial.*>M</);
+  }
+  assert.match(avatar({ name: "g", avatarUrl: "https://lh3.googleusercontent.com/a/ACg8oc_x-Y=s96-c" }), /<img[^>]+referrerpolicy="no-referrer"/);
 });
 
 test("display name and picture are checked before saving", () => {

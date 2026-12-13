@@ -17,6 +17,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { SUPABASE_URL, publishableKey, secretKey } from "../_lib/keys.ts";
 import { SITE, withSite } from "../_lib/site.ts";
+import { twoStepOk } from "../_shared/src/v2/two-step.js";
 import { tvHome, tvLibrary, tvSearch, tvTaste, tvFriends, markFromTv, makeCode, cleanCode } from "./logic.js";
 
 const CATALOG_URL = Deno.env.get("TV_CATALOG_URL") ?? "https://moviemarkey.com/catalog.json";
@@ -68,6 +69,8 @@ async function siteUser(req: Request) {
     auth: { persistSession: false },
   });
   const { data } = await asUser.auth.getUser();
+  // 2FA on and the code not typed: no linking a TV, which would hand out the account's movies (NOD-470).
+  if (!twoStepOk(data?.user, req.headers.get("Authorization"))) return null;
   return data?.user?.id ?? null;
 }
 

@@ -1,5 +1,6 @@
 // Small helpers every view uses: escaping text, posters, stars and icons.
 import { presetOf, avatarSvg } from "./avatars.js";
+import { safePhoto } from "../logic/profile-look.js";
 
 // ALWAYS run text from the database, Claude or other people through esc()
 // before putting it in HTML. Otherwise a movie titled "<script>" could run code.
@@ -204,8 +205,11 @@ export function avatar(p, big = false) {
   const cls = big ? "av lg" : "av";
   const drawn = presetOf(p.avatarUrl); // one of the drawn pictures (ui/avatars.js)
   if (drawn) return avatarSvg(drawn, cls);
-  return p.avatarUrl
-    ? `<img class="${cls}" src="${esc(p.avatarUrl)}" alt="">`
+  // Only a Google sign-in photo is ever loaded; any other address shows the initial
+  // (logic/profile-look.js safePhoto says why). no-referrer: Google isn't told which page asked.
+  const photo = safePhoto(p.avatarUrl);
+  return photo
+    ? `<img class="${cls}" src="${esc(photo)}" alt="" referrerpolicy="no-referrer">`
     : `<span class="${cls} initial" aria-hidden="true">${esc((p.name || "?").trim().charAt(0).toUpperCase() || "?")}</span>`;
 }
 

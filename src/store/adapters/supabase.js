@@ -814,11 +814,24 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
       refreshPeople();
     },
 
+    // Names and pictures for ids you already hold (friends, requests, a friend link).
+    // They come from the database's profile_cards function (migration 0022), 200 ids at a
+    // time: the profiles table itself only shows you your own row, so nobody can list everyone.
+    //
+    // If you do this: go back to reading the profiles table here
+    // Then this happens: after migration 0022 every name but your own shows as "Someone".
     async names(ids) {
       if (!ids.length) return {};
-      const { data, error } = await supabase.from("profiles").select("id, display_name, avatar_url").in("id", ids);
-      if (error) return {};
-      return Object.fromEntries((data || []).map((p) => [p.id, { id: p.id, name: p.display_name || "", avatarUrl: p.avatar_url || "" }]));
+      const rows = [];
+      for (let i = 0; i < ids.length; i += 200) {
+        const part = ids.slice(i, i + 200);
+        let { data, error } = await supabase.rpc("profile_cards", { ids: part });
+        // Before migration 0022 the function doesn't exist yet: read the table the old way.
+        if (error) ({ data, error } = await supabase.from("profiles").select("id, display_name, avatar_url").in("id", part));
+        if (error) return {};
+        rows.push(...(data || []));
+      }
+      return Object.fromEntries(rows.map((p) => [p.id, { id: p.id, name: p.display_name || "", avatarUrl: p.avatar_url || "" }]));
     },
   };
 }
