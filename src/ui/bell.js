@@ -125,7 +125,7 @@ export function bindBell({ store, ui, render, getCtx }) {
       mySent: state.mySent, replies: state.replies, nights: state.nights,
       reactions: state.reactions, myReviews: state.myReviews,
       knows: (id) => ctx.byId.has(id) && !ctx.isExcluded(ctx.byId.get(id)),
-      memory, firstRun,
+      memory, firstRun, off: state.me.settings?.bellOff || [],
     });
     items = built.items;
     let dirty = built.changed;

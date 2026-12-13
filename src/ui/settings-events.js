@@ -114,7 +114,7 @@ export function bindSettingsEvents({ store, ui, render, toast, getCtx, did }) {
   });
 
   document.addEventListener("click", (ev) => {
-    const t = ev.target.closest("[data-unexclude],[data-maxrating],[data-visibility],[data-starttab],[data-set-jump],[data-action]");
+    const t = ev.target.closest("[data-unexclude],[data-maxrating],[data-visibility],[data-starttab],[data-set-jump],[data-unblock],[data-action]");
     if (!t || !t.closest(".side")) return;
     const d = t.dataset;
     if (d.unexclude !== undefined) {
@@ -128,6 +128,8 @@ export function bindSettingsEvents({ store, ui, render, toast, getCtx, did }) {
     } else if (d.starttab !== undefined) {
       setPrefs({ startTab: d.starttab });
       render();
+    } else if (d.unblock !== undefined) {
+      store.unblock(d.unblock).then((ok) => { toast(ok ? "Unblocked" : "Couldn't unblock right now. Try again in a moment."); render(); });
     } else if (d.visibility !== undefined) {
       patchSettings({ profileVisibility: d.visibility === "everyone" ? "everyone" : "friends" });
     } else if (Object.hasOwn(actions, d.action)) {
@@ -150,6 +152,7 @@ export function bindSettingsEvents({ store, ui, render, toast, getCtx, did }) {
       case "set-sort": setPrefs(el.checked ? { rememberSort: true, sorts: { watched: ui.sorts?.watched, want: ui.sorts?.want } } : { rememberSort: false, sorts: {} }); render(); play("click"); break;
       case "set-unrated": patchSettings({ hideUnrated: el.checked }); break;
       case "set-insearch": patchSettings({ excludeInSearch: el.checked }); break;
+      case "set-findable": patchSettings({ findable: el.checked }); play("click"); break;
       case "exclude-input": {
         const hit = matchExclude(el.value);
         ui.excludeMiss = hit ? "" : el.value.trim();
@@ -161,7 +164,16 @@ export function bindSettingsEvents({ store, ui, render, toast, getCtx, did }) {
         render();
         break;
       }
-      default: break;
+      default: {
+        // Notifications: one switch per kind of bell line (logic/inbox.js BELL_GROUPS).
+        const g = el.id.startsWith("set-bell-") ? el.id.slice(9) : "";
+        if (g) {
+          const off = store.state.me.settings.bellOff.filter((x) => x !== g);
+          patchSettings({ bellOff: el.checked ? off : [...off, g] });
+          play("click");
+        }
+        break;
+      }
     }
   });
 

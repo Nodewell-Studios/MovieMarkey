@@ -10,6 +10,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   hideUnrated: false,   // also hide movies with no age rating, when a limit is set
   excludeInSearch: false,
   profileVisibility: "friends", // "friends" | "everyone"
+  findable: false,      // let people find me by name on the Friends tab (website only)
+  bellOff: Object.freeze([]), // kinds of bell notification turned off ("friends", "recs", ...)
 });
 
 // Why a movie is excluded, in words, or null if it isn't.

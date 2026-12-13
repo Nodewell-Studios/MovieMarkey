@@ -26,6 +26,16 @@ import { recOwnId } from "./notes.js";
 import { reactionsToMe, bellGroups, targetWords } from "./reactions.js";
 
 const DAY = 86400000;
+
+// Settings > Notifications: the kinds of line you can turn off, in groups.
+// The ids are saved in your settings (settings.bellOff); never rename one.
+export const BELL_GROUPS = [
+  { id: "friends", label: "Friend requests and challenges", sub: "Someone wants to be friends, said yes to you, or invited you to a challenge", kinds: ["request", "accepted", "challenge"] },
+  { id: "recs", label: "Movies friends send you", sub: "Sent movies, their notes, and when they watch one you sent", kinds: ["sent", "reply", "watched"] },
+  { id: "nights", label: "Movie nights", sub: "Invites, answers, chat and \u201cstarts soon\u201d", kinds: ["invite", "rsvp", "chat", "soon"] },
+  { id: "reviews", label: "Friends' reviews", sub: "Only of movies you've watched too", kinds: ["review"] },
+  { id: "reactions", label: "Reactions", sub: "\u{1F37F} \u{1F602} \u{1F631} on your ratings and reviews", kinds: ["reaction"] },
+];
 export const INBOX_MAX = 40;        // most lines the bell ever shows
 export const KEEP_DAYS = 30;        // a line leaves the bell this long after it happened
 export const REVIEW_DAYS = 14;      // reviews are small news: they leave sooner
@@ -76,9 +86,11 @@ function trim(map) {
 //   knows     (movieId) => true when that movie can be shown
 //   memory    what this device remembers (cleanMemory)
 //   firstRun  true the first time the bell runs on this device
+//   off       BELL_GROUPS ids you turned off in Settings (their lines never show)
 // Returns { items, memory, changed }: the lines newest first, the memory to keep, and
 // whether the memory is different from the one handed in.
-export function buildInbox({ meId, me, rel, people, mySent = [], replies = new Map(), nights = [], reactions = [], myReviews = {}, knows = () => true, memory, firstRun = false, now = Date.now() }) {
+export function buildInbox({ meId, me, rel, people, mySent = [], replies = new Map(), nights = [], reactions = [], myReviews = {}, knows = () => true, memory, firstRun = false, off = [], now = Date.now() }) {
+  const muted = new Set(BELL_GROUPS.filter((g) => off.includes(g.id)).flatMap((g) => g.kinds));
   const mem = cleanMemory(memory);
   const next = { since: mem.since || now, read: { ...mem.read }, first: { ...mem.first }, asked: mem.asked };
   let changed = !mem.since;
@@ -98,6 +110,7 @@ export function buildInbox({ meId, me, rel, people, mySent = [], replies = new M
     return next.first[key];
   };
   const add = (item) => {
+    if (muted.has(item.kind)) return;
     // `done` = already dealt with somewhere else on the site, so it never counts as new.
     // On a device's first run, anything older than a few days starts out read as well.
     const old = item.at < next.since - FIRST_RUN_DAYS * DAY && !item.needsAnswer;

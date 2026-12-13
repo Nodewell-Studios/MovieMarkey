@@ -10,6 +10,7 @@ import { themeBlock } from "./theme-picker.js";
 import { publicBlock } from "./public-profile.js"; // the public profile link (NOD-443)
 import { twoStepBlock } from "./two-step.js"; // two-step sign-in (2FA), NOD-459
 import { feedbackButton } from "./feedback.js"; // NOD-458
+import { BELL_GROUPS } from "../logic/inbox.js"; // which notifications you get (NOD-465)
 import TMDB_LOGO from "../assets/tmdb-logo.svg";
 
 const AGES = [["any", "Any"], ["G", "G"], ["PG", "PG"], ["PG-13", "PG-13"], ["R", "R"]];
@@ -25,7 +26,7 @@ const row = (label, sub, control) => `<div class="set-row"><b>${label}</b>${sub 
 // `web` sections only exist on the website, `keys` ones only where there's a keyboard and mouse.
 const SECTIONS = [
   ["look", "Appearance"], ["browse", "Browsing"], ["sound", "Sound"], ["picks", "Your picks"],
-  ["privacy", "Privacy"], ["tv", "Watch on TV", "web"], ["data", "Your data"], ["account", "Account"],
+  ["privacy", "Privacy"], ["alerts", "Notifications", "web"], ["tv", "Watch on TV", "web"], ["data", "Your data"], ["account", "Account"],
 ];
 
 // A section is a card with a header, so related settings sit together with room around them.
@@ -120,7 +121,15 @@ export function settingsView(ctx) {
           <button data-visibility="friends" aria-selected="${s.profileVisibility === "friends"}">Friends only</button>
           <button data-visibility="everyone" aria-selected="${s.profileVisibility === "everyone"}">${web ? "Everyone on MovieMarkey" : "Everyone on the page"}</button>
         </div>`)}
-      ${web ? publicBlock(ctx) : ""}`)}
+      ${web && shared ? toggle("set-findable", s.findable, "Let people find me by name", "Off: only people with your friend link or QR code can add you. On: anyone signed in can search your name on the Friends tab and send a request.") : ""}
+      ${web ? publicBlock(ctx) : ""}
+      ${web && ctx.store?.canBlock?.() ? blockedBlock(ctx) : ""}`)}
+
+    ${web ? section("alerts", "Notifications", "What shows in the bell", `
+      <div class="set-rows">
+        ${BELL_GROUPS.map((g) => toggle(`set-bell-${g.id}`, !s.bellOff.includes(g.id), g.label, g.sub)).join("")}
+      </div>
+      <p class="meta set-foot">Friend requests still show on your Friends tab when this is off.</p>`) : ""}
 
     ${web ? section("tv", "Watch on your TV", "Roku", tvBlock(ui)) : ""}
 
@@ -185,4 +194,14 @@ function webDelete(ui) {
     ? `<div class="danger"><p><b>Delete your account?</b> Your movies, ratings, reviews, friends and settings are erased, and you're signed out. This can't be undone. Copy your data first if you want a backup.</p>
        <div class="btns"><button class="btn sm danger-btn" data-action="delete-account">Yes, delete my account</button><button class="btn sm" data-action="delete-cancel">Keep my account</button></div></div>`
     : `<button class="link" data-action="delete-ask">Delete my account</button>`;
+}
+
+// People you blocked (NOD-465), with Unblock. Unblocking doesn't make you friends again:
+// either of you can send a new request.
+function blockedBlock(ctx) {
+  const list = ctx.state.blocked || [];
+  return row("Blocked people", list.length ? "They can't find you, add you or see your taste. They aren't told." : "Nobody. Block someone from their profile or their friend request.", list.length
+    ? `<ul class="people set-blocked">${list.map((b) => `<li class="prow"><span class="hit-b"><strong>${esc(ctx.nameOf(b.id))}</strong></span>
+        <span class="btns tight"><button class="btn sm" data-unblock="${esc(b.id)}">Unblock</button></span></li>`).join("")}</ul>`
+    : "");
 }

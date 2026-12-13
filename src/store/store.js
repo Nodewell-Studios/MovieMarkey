@@ -50,6 +50,7 @@ export function createStore(chooseAdapter) {
     listsReady: false,  // have the lists arrived yet? (so a list page can say "loading")
     reactions: [],      // 🍿😂😱 I left on friends' updates, and ones left on mine (v2 only)
     canReact: false,    // reactions work here (v2 website only)
+    blocked: [],        // people you blocked: [{ id, at }] (v2 website only, NOD-465)
     originalNo: null,   // my place among the first 100 members, 1..100 (v2 only; Certified Original)
     challenges: [],     // challenges I'm in or invited to (v2 only, logic/challenges.js)
     challengesOn: false, // can challenges be used here? (only once the database has them, 0013)
@@ -124,6 +125,10 @@ export function createStore(chooseAdapter) {
 
   // Changes are refused while loading (they'd be overwritten by the saved copy)
   // and when this person can't write.
+  async function loadBlocked() {
+    try { state.blocked = await adapter.blockedList(); emit(); } catch { state.blocked = []; }
+  }
+
   function canChange() {
     return state.mode !== "loading" && state.canWrite;
   }
@@ -281,6 +286,8 @@ export function createStore(chooseAdapter) {
           emit();
         }, () => { state.listsReady = true; emit(); });
       }
+      // People I blocked (v2 only). Read once; block and unblock keep it up to date.
+      if (adapter.blockedList) loadBlocked();
       // Reactions (v2 only): the database hands over mine and the ones on my updates.
       if (adapter.watchReactions) {
         state.canReact = true;
@@ -306,6 +313,36 @@ export function createStore(chooseAdapter) {
     },
 
     names: (ids) => (adapter ? adapter.names(ids) : Promise.resolve({})),
+
+    // Find by name and Block (NOD-465), website only.
+    // findPeople answers { ok, people, code }; code "not_ready" = migration 0018 isn't live yet.
+    canBlock: () => Boolean(adapter?.block) && state.mode === "shared",
+    async findPeople(q) {
+      const text = String(q || "").trim().slice(0, 60);
+      if (!adapter?.findPeople || text.length < 3) return { ok: true, people: [] };
+      try {
+        const blocked = new Set(state.blocked.map((b) => b.id));
+        const people = (await adapter.findPeople(text)).filter((p) => p.id !== state.meId && !blocked.has(p.id));
+        return { ok: true, people };
+      } catch (e) { return { ok: false, people: [], code: e?.code || "unavailable" }; }
+    },
+    // Blocking also takes them off your friends list, so the next save doesn't ask again.
+    async block(id) {
+      if (!canChange() || !adapter?.block || !id || id === state.meId) return false;
+      try { await adapter.block(id); } catch { return false; }
+      state.blocked = [...state.blocked.filter((b) => b.id !== id), { id, at: Date.now() }];
+      const me = state.me;
+      if (me.friends.includes(id) || me.ignored.includes(id)) changeMe({ friends: me.friends.filter((x) => x !== id), ignored: me.ignored.filter((x) => x !== id) });
+      emit();
+      return true;
+    },
+    async unblock(id) {
+      if (!canChange() || !adapter?.unblock) return false;
+      try { await adapter.unblock(id); } catch { return false; }
+      state.blocked = state.blocked.filter((b) => b.id !== id);
+      emit();
+      return true;
+    },
 
     // Each change returns false if it couldn't be made (still loading, or read-only).
     setStatus(movieId, s) {

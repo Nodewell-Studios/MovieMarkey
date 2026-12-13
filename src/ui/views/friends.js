@@ -1,11 +1,11 @@
 // Friends tab, laid out like a social app (NOD-461):
 //   you           your picture, name, friend count, Edit profile, your friend link and QR code
 //   invited card  opened someone's friend link? Their name and one Add button
-//   requests      Accept (or Accept all), straight away
+//   requests      Accept (or Accept all), straight away, or Block
+//   find box      near the top, like a social app's "Add friends" search (NOD-465)
 //   friends row   everyone's picture in a row you can swipe; tap one to open their profile
 //   movie nights, challenges, Pick for the group
 //   Lately        friends' activity
-//   find box      one box that searches your friends and people to add
 //   your friends  cards with taste match
 //   add friends   the first few people, "Show all"
 import { esc, avatar, starText, timeAgo, ICONS, whoTap } from "../dom.js";
@@ -14,7 +14,7 @@ import { friendView } from "../../logic/privacy.js";
 import { sortFriends, bestMatch, lastActive, feedOfKind, FEED_KINDS, snippet } from "../../logic/friend-lists.js";
 import { invitedBy } from "../../v2/friend-link.js";
 import { qrSvg } from "../../logic/qr.js";
-import { friendProfile } from "./friend-profile.js";
+import { friendProfile, blockConfirm } from "./friend-profile.js";
 import { nightsSection } from "../nights.js";
 import { groupSection } from "../group-pick.js";
 import { reactBar } from "../reactions.js";
@@ -41,12 +41,13 @@ export function friendsView(ctx) {
     ${ctx.ui.friendLink ? `<input class="field" readonly value="${esc(ctx.ui.friendLink)}" aria-label="Your friend link">` : ""}
     ${invitedCard(ctx)}
     ${requests(ctx)}
+    ${findBox(ctx)}
+    ${foundByName(ctx)}
     ${friendsRow(ctx, web)}
     ${nightsSection(ctx)}
     ${challengesStrip(ctx)}
     ${groupSection(ctx)}
     ${activity(ctx)}
-    ${findBox(ctx)}
     ${yourFriends(ctx)}
     ${waiting.length ? `<h3 class="h3">Waiting for them to accept</h3><ul class="people">${waiting.map((id) => personRow(ctx, id, `
       <button class="btn sm" data-action="friend-remove" data-id="${esc(id)}">Cancel</button>`, "request sent")).join("")}</ul>` : ""}
@@ -91,12 +92,33 @@ function friendsRow(ctx, web) {
   }).join("")}</ul>`;
 }
 
-// One box for both: your friends and people you could add.
+// One box for both: your friends and people you could add. On the website it also looks
+// up names in the database (ui.peopleFound), so it always shows there.
+const canFind = (ctx) => ctx.state.platform === "web" && Boolean(ctx.store?.canBlock?.());
 function findBox(ctx) {
   const others = ctx.rel.others.filter(notOnCard(ctx));
-  if (ctx.friends.length + others.length < 2) return "";
-  return `<label class="search small fr-find" for="people-q"><span class="sr">Find a friend or someone new</span>
-    <input id="people-q" type="search" autocomplete="off" placeholder="Find a friend or someone new" value="${esc(ctx.ui.peopleQ)}"></label>`;
+  if (!canFind(ctx) && ctx.friends.length + others.length < 2) return "";
+  const words = canFind(ctx) ? "Search a name to add someone" : "Find a friend or someone new";
+  return `<label class="search small fr-find" for="people-q"><span class="sr">${words}</span>
+    <input id="people-q" type="search" autocomplete="off" placeholder="${words}" value="${esc(ctx.ui.peopleQ)}"></label>`;
+}
+
+// People found by name (NOD-465): only people who turned on "Let people find me by name"
+// in Settings, never anyone blocked. Anyone already in a list below is left out here, so
+// nobody shows twice.
+function foundByName(ctx) {
+  const f = ctx.ui.peopleFound;
+  const q = ctx.ui.peopleQ.trim();
+  if (!canFind(ctx) || !f || f.q !== q || q.length < 3) return "";
+  const known = new Set([...ctx.rel.friends, ...ctx.rel.incoming, ...ctx.rel.outgoing, ...ctx.rel.others, ctx.state.meId]);
+  const list = f.people.filter((p) => !known.has(p.id));
+  if (!list.length) return "";
+  return `<h3 class="h3">People named “${esc(q)}”</h3>
+    <ul class="people fr-found">${list.map((p) => `<li class="prow">
+      ${avatar(p)}
+      <span class="hit-b"><strong>${esc(p.name || "Someone")}</strong></span>
+      <span class="btns tight"><button class="btn sm pri" data-action="friend-add" data-id="${esc(p.id)}">${ICONS.plus}<span>Add</span></button></span>
+    </li>`).join("")}</ul>`;
 }
 
 const matches = (ctx, id) => {
@@ -137,19 +159,21 @@ function requests(ctx) {
   if (!list.length) return "";
   return `<div class="sec-h sub-h"><h3 class="h3">Friend requests</h3>
     ${list.length > 1 ? `<button class="btn sm pri" data-action="friend-accept-all">Accept all ${list.length}</button>` : ""}</div>
-    <ul class="people">${list.map((id) => personRow(ctx, id, `
+    <ul class="people">${list.map((id) => ctx.ui.blockAsk === id ? `<li>${blockConfirm(ctx, id)}</li>` : personRow(ctx, id, `
       <button class="btn sm pri" data-action="friend-add" data-id="${esc(id)}">Accept</button>
-      <button class="btn sm" data-action="friend-ignore" data-id="${esc(id)}">Ignore</button>`, "wants to be friends")).join("")}</ul>`;
+      <button class="btn sm" data-action="friend-ignore" data-id="${esc(id)}">Ignore</button>
+      ${ctx.store?.canBlock?.() ? `<button class="btn sm fr-block-b" data-action="block-ask" data-id="${esc(id)}">Block</button>` : ""}`, "wants to be friends")).join("")}</ul>`;
 }
+
 
 // Everyone you could add. The find box above narrows this list and Your friends.
 function addFriends(ctx) {
   const others = ctx.rel.others.filter(notOnCard(ctx));
   const q = ctx.ui.peopleQ.trim();
-  if (!others.length) return q && !ctx.friends.some((f) => matches(ctx, f.id)) ? noOne(q) : "";
+  if (!others.length) return q && !ctx.friends.some((f) => matches(ctx, f.id)) ? noOne(q, ctx) : "";
   const found = others.filter((id) => matches(ctx, id));
   const shown = q || ctx.ui.peopleAll ? found : found.slice(0, FIRST_PEOPLE);
-  if (!found.length) return ctx.friends.some((f) => matches(ctx, f.id)) ? "" : noOne(q);
+  if (!found.length) return ctx.friends.some((f) => matches(ctx, f.id)) ? "" : noOne(q, ctx);
   return `<h3 class="h3">Add friends</h3>
     <ul class="people">${shown.map((id) => personRow(ctx, id, `
       ${ctx.publicPeople.some((p) => p.id === id) ? `<button class="btn sm" data-friend="${esc(id)}">View</button>` : ""}
@@ -157,7 +181,13 @@ function addFriends(ctx) {
     ${!q && found.length > shown.length ? `<button class="link" data-action="people-all">Show all ${found.length}</button>` : ""}`;
 }
 
-const noOne = (q) => `<p class="empty">No one called “${esc(q)}” here yet. Send them your friend link instead.</p>`;
+const noOne = (q, ctx) => {
+  // Still looking it up in the database, or it found someone: say nothing yet.
+  const f = ctx?.ui.peopleFound;
+  if (ctx && canFind(ctx) && q.length >= 3 && (!f || f.q !== q.trim() || foundByName(ctx))) return "";
+  const why = ctx && canFind(ctx) ? " Only people who turned on “Let people find me by name” show up." : "";
+  return `<p class="empty">No one called “${esc(q)}” here yet.${why} Send them your friend link instead.</p>`;
+};
 
 // Only the Claude version (v1) needs this: the website's friend link sits in your card at the top.
 function invite() {
