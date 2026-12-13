@@ -58,7 +58,7 @@ test("Search: an empty box shows Home-style rows, not every movie", async () => 
 
   // A genre chip switches to results for that genre.
   doc.querySelector('#view [data-action="filters-toggle"]').click();
-  await wait(60);
+  for (let t = 0; t < 60 && !doc.querySelector("#view .fpanel [data-fgenre]"); t++) await wait(50);
   doc.querySelector("#view .fpanel [data-fgenre]").click();
   await wait(60);
   assert.ok(doc.querySelector("#view .grid.cards .card"), "tapping a genre shows result cards");

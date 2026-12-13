@@ -276,7 +276,7 @@ function panel(ctx, total) {
         <button data-gmode="any" aria-pressed="${f.genreMode === "any"}">Any of these</button>
         <button data-gmode="all" aria-pressed="${f.genreMode === "all"}">All of these</button>
       </div>` : ""}</div>
-    <div class="fchips frow">${genresShown(ctx)
+    <div class="fchips frow" role="group" aria-label="Genres">${genresShown(ctx)
       .map((g) => `<button class="chip ${on(f.genres.includes(g))}" data-fgenre="${g}" aria-pressed="${f.genres.includes(g)}">${g}</button>`).join("")}</div>
 
     <h3>Actor or director${hn(f.people.length)}</h3>
