@@ -24,6 +24,9 @@ Anything we didn't write ourselves is untrusted:
 | A tracking picture: a profile picture on someone's own server, so they see who loads it (v2) | A picture is a drawn one or a Google sign-in photo, nothing else. Checked by the database (`private.avatar_ok`) and again by the page (`logic/profile-look.js` `safePhoto`) | `tests/sql.test.js`, `tests/friends-social.test.js` |
 | A stolen password skipping 2FA through a server function (v2) | `movies`, `push` and `tv` ask `twoStepOk()` (`src/v2/two-step.js`) after checking who you are, the same question the database rules ask | `tests/two-step-server.test.js` |
 | Someone saving a wrong poster for everyone (v2) | The `movies` function only looks up posters for movies in the movies table, by their saved title (`posterJobs` in `src/v2/tmdb.js`) | `tests/two-step-server.test.js` |
+| One person filling the free database with rows (v2) | A most-per-person on every table people add to (`private.row_limit` in `supabase/migrations/0023_limits.sql`) | `tests/sql.test.js` |
+| One person using up the free outside lookups (v2) | The `movies` function slows each person down (`makeLimiter` in `src/v2/rate.js`) and counts a site-wide daily budget in the database (`spend_budget`, 0023). The count holds nothing about who asked | `tests/rate.test.js`, `tests/sql.test.js` |
+| A big library that won't save (v2) | A record may be up to 1 MB, room for the 5,000 movies the site allows (0023) | `tests/sql.test.js` |
 | Writing into someone else's record | Database rule: each person writes only under `people/<their id>` | Set when the page is published (`people/{self}` rule) |
 | Movie titles steering Claude (prompt injection) | Titles go into prompts quoted, as data. Every answer is checked before use | `tests/validate.test.js` |
 | AI usage running up | Buttons only, daily and weekly limits, cheapest tier, details saved once | `tests/logic.test.js` |

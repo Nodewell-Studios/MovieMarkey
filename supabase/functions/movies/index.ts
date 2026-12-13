@@ -22,6 +22,16 @@ import { SITE, withSite } from "../_lib/site.ts";
 import { fromTmdbMovie, fromTmdbSearch, cleanPosterAsks, posterMatch, posterJobs, fromTmdbWatch } from "../_shared/src/v2/tmdb.js";
 import { pickDtddItem, fromDtdd, needsTopicNames } from "../_shared/src/v2/triggers.js";
 import { twoStepOk } from "../_shared/src/v2/two-step.js";
+import { makeLimiter, DAILY_BUDGET } from "../_shared/src/v2/rate.js";
+
+// Slow down: 300 asks per 5 minutes each (a big Library asks for posters 20 at a time).
+const allow = makeLimiter(300, 5 * 60_000);
+// Counts one outside lookup against today's site-wide budget (0023). false = budget spent.
+// Before 0023 is applied the count can't be read, and the lookup goes ahead as it used to.
+async function inBudget(admin: ReturnType<typeof createClient>, kind: "triggers" | "add") {
+  const { data, error } = await admin.rpc("spend_budget", { k: kind, cap: DAILY_BUDGET[kind] });
+  return error ? true : data !== false;
+}
 
 // DoesTheDogDie's free plan: 5,000 lookups a month, data kept only to make things faster.
 // Votes on older movies barely change, so a month is plenty.
@@ -70,6 +80,7 @@ async function handle(req: Request): Promise<Response> {
   if (!auth?.user) return reply(401, { error: "Sign in first." });
   // 2FA on and the code not typed: refused here too, like the database does (NOD-470).
   if (!twoStepOk(auth.user, req.headers.get("Authorization"))) return reply(403, { error: "Type your 2FA code first." });
+  if (!allow(auth.user.id)) return reply(429, { error: "Slow down a little. Try again in a few minutes." });
 
   let body: { search?: unknown; tmdbId?: unknown; posters?: unknown; deleteAccount?: unknown; triggers?: unknown; watch?: unknown };
   try { body = await req.json(); } catch { return reply(400, { error: "Bad request" }); }
@@ -90,6 +101,8 @@ async function handle(req: Request): Promise<Response> {
     }
     try {
       let doc: unknown = { found: false, dtddId: null, topics: [] };
+      // DoesTheDogDie's free plan is 5,000 a month for the whole site (see rate.js).
+      if (Number.isInteger(tmdbId) && !(await inBudget(admin, "triggers"))) throw new Error(BUSY);
       if (Number.isInteger(tmdbId)) {
         const dtddId = pickDtddItem(await dtdd(`/items?tmdb=${tmdbId}`), tmdbId);
         if (dtddId) {
@@ -176,6 +189,9 @@ async function handle(req: Request): Promise<Response> {
       const out = fromTmdbMovie(raw);
       if (!out) return reply(404, { error: "Not found" });
       const admin = createClient(SUPABASE_URL, secretKey());
+      // A movie we already hold costs nothing. A new one counts against today's budget.
+      const { data: held } = await admin.from("movies").select("id").eq("id", out.movie.id).maybeSingle();
+      if (!held && !(await inBudget(admin, "add"))) return reply(429, { error: "Too many new movies were added today. Try again tomorrow." });
       const doc = { ...out.movie, posterPath: out.posterPath, tmdbId: out.tmdbId };
       const saved = await admin.from("movies").upsert({ id: out.movie.id, doc }, { onConflict: "id", ignoreDuplicates: true });
       if (saved.error) throw saved.error;

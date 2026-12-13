@@ -194,7 +194,7 @@ test("the helper checks can't be called directly to snoop", async () => {
   // The one function there on purpose: public_profile, the public profile link's only way
   // in (0014). It answers one handle with the safe fields, nothing else. And
   // my_original_number (0017): your own place among the first 100 members, nothing else.
-  const ON_PURPOSE = new Set(["public_profile", "my_original_number", "find_people", "profile_cards"]);
+  const ON_PURPOSE = new Set(["public_profile", "my_original_number", "find_people", "profile_cards", "spend_budget"]);
   const { rows } = await db.query("select proname from pg_proc join pg_namespace n on n.oid = pronamespace where nspname = 'public'");
   assert.deepEqual(rows.filter((r) => !ON_PURPOSE.has(r.proname)), []);
 });
@@ -659,4 +659,36 @@ test("pop-ups: you add, see and remove only your own devices; nobody reads the s
   assert.equal((await as(db, TITUS, "delete from push_subs")).affectedRows, 10);
   // Signed out: nothing.
   await fails(as(db, null, "select * from push_subs", [], "anon"));
+});
+
+// ---- limits (0023_limits.sql, NOD-470) ----
+test("limits: a record with 5,000 movies saves, and a far bigger one is still refused", async () => {
+  const db = await setup();
+  const entries = Object.fromEntries(Array.from({ length: 5000 }, (_, i) => [`some-long-movie-title-number-${i}-1999`, { s: "watched", r: 4.5, at: 1765500000000 + i, l: true }]));
+  await as(db, TITUS, "update people set doc = $2 where id = $1", [TITUS, { entries }]);
+  await fails(as(db, TITUS, "update people set doc = $2 where id = $1", [TITUS, { junk: "x".repeat(1100000) }]));
+});
+
+test("limits: one person can't add rows without end, and it never stops anyone else", async () => {
+  const db = await setup();
+  await db.query("insert into movies (id, doc, added_by) select 'm-' || g, '{}', $1 from generate_series(1, 500) g", [TITUS]);
+  await fails(as(db, TITUS, "insert into movies (id, doc, added_by) values ('one-too-many-2000', '{}', $1)", [TITUS]));
+  await as(db, SAM, "insert into movies (id, doc, added_by) values ('sams-2000', '{}', $1)", [SAM]);
+  await db.query("insert into movies (id, doc) values ('from-the-server-2000', '{}')"); // no owner: the server function's saves aren't counted
+  await db.query("insert into movie_nights (host_id, movie_id, starts_at) select $1, 'heat-1995', now() + interval '1 day' from generate_series(1, 200)", [TITUS]);
+  await fails(as(db, TITUS, "insert into movie_nights (host_id, movie_id, starts_at) values ($1, 'heat-1995', now() + interval '1 day')", [TITUS]));
+});
+
+test("limits: the daily budget counts for the whole site and only the server can spend it", async () => {
+  const db = await setup();
+  assert.equal((await db.query("select public.spend_budget('triggers', 2) as ok")).rows[0].ok, true);
+  assert.equal((await db.query("select public.spend_budget('triggers', 2) as ok")).rows[0].ok, true);
+  assert.equal((await db.query("select public.spend_budget('triggers', 2) as ok")).rows[0].ok, false);
+  assert.equal((await db.query("select public.spend_budget('add', 2) as ok")).rows[0].ok, true); // each kind has its own count
+  await db.query("insert into fn_budget (day, kind, n) values (current_date - 90, 'add', 7)");
+  await db.query("select public.spend_budget('add', 2)");
+  assert.equal((await db.query("select count(*)::int as n from fn_budget where day < current_date - 60")).rows[0].n, 0); // old days are tidied
+  await fails(as(db, TITUS, "select public.spend_budget('triggers', 2)"));
+  await fails(as(db, TITUS, "select * from fn_budget"));
+  await fails(as(db, null, "select public.spend_budget('triggers', 2)", [], "anon"));
 });
