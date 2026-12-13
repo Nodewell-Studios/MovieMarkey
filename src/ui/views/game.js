@@ -10,7 +10,7 @@
 //   the end         the movie, your numbers, a share button and a countdown to the next one
 //
 // Every class here starts with "gm" so it can't collide with another style.
-import { esc, poster, posterUrl, markey, ICONS } from "../dom.js";
+import { esc, poster, posterUrl, markey, ICONS, oopsPage } from "../dom.js";
 import { CATALOG } from "../../data/movies.js";
 import { searchMovies } from "../../logic/catalog.js";
 import {
@@ -211,7 +211,7 @@ function ending(ctx, game, now) {
 export function gameView(ctx, now = Date.now()) {
   const game = todayGame(ctx, now);
   if (!game.answer) {
-    return `<section class="sec oops">${markey("sleepy", 88)}<h2>No game today</h2><p class="sub">Every movie in the game is on your exclude list. Loosen it in Settings and today's movie appears.</p></section>`;
+    return oopsPage({ title: "No game today", text: "Every movie in the game is on your exclude list. Loosen it in Settings and today's movie appears.", actions: `<button class="btn pri" data-action="settings-open">Open Settings</button><a class="btn" href="#home">Go to Home</a>` });
   }
   const g = ctx.ui.game || {};
   const fresh = Boolean(g.fresh);

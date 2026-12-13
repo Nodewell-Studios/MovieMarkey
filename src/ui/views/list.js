@@ -2,7 +2,7 @@
 //   yours      rename it, delete it, find movies to add, take movies off
 //   a friend's look only, with "you've seen 3 of 12" and a Seen badge on each one you have
 // The taps are in ui/lists.js (data-list-act). Posters open the movie as everywhere else.
-import { esc, poster, markeySays, ICONS, avatar } from "../dom.js";
+import { esc, poster, markeySays, ICONS, avatar, emptyState, oopsPage } from "../dom.js";
 import { runtimeText } from "../shelves.js";
 import { collage, listsOn } from "../lists.js";
 import { listSummary, movieCount, NAME_MAX, MAX_MOVIES } from "../../logic/lists.js";
@@ -14,10 +14,10 @@ export function listView(ctx) {
   const { state, ui } = ctx;
   if (state.mode === "loading" || (listsOn(ctx) && !state.listsReady)) return loading();
   if (!listsOn(ctx)) {
-    return gone(state.mode === "offline" ? "Lists need the internet. They'll be here when you're back online." : "Lists live on MovieMarkey's website.");
+    return gone(state.mode === "offline" ? "You're offline" : "Lists need the real site", state.mode === "offline" ? "Lists need the internet. They'll be here when you're back online." : "Lists live on MovieMarkey's website.");
   }
   const list = state.lists.find((l) => l.id === ui.list);
-  if (!list) return gone("This list isn't here. It may have been deleted, or you're not friends with its owner anymore.");
+  if (!list) return gone("This list isn't here", "It may have been deleted, or you're not friends with its owner anymore.");
   const isMe = list.owner === state.meId;
   const s = listSummary(list, ctx.byId, state.me.entries);
   const owner = isMe ? "" : ctx.nameOf(list.owner);
@@ -48,7 +48,7 @@ export function listView(ctx) {
         ${poster(m, { badge: !isMe && state.me.entries[m.id]?.s === "watched" ? "Seen" : "" })}
         ${isMe ? `<button class="lst-x" data-list-act="remove" data-list="${id}" data-movie="${esc(m.id)}" aria-label="Take ${esc(m.title)} off this list" title="Take it off this list">${ICONS.close}</button>` : ""}
       </li>`).join("")}</ul>`
-      : `<div class="lst-empty">${markeySays(isMe ? "Nothing on this list yet. Find movies above, or open any movie and tick this list under <b>Your lists</b>." : `${esc(owner)} hasn't added any movies yet.`, "think", 56)}</div>`}
+      : emptyState({ cls: "lst-empty", mood: "think", ...(isMe ? { title: "Nothing on this list yet", text: "Find movies above, or open any movie and tick this list under <b>Your lists</b>." } : { title: `${esc(owner)} hasn't added any movies yet`, text: "Check back later." }) })}
   </section>`;
 }
 
@@ -101,7 +101,6 @@ function loading() {
   return `<section class="sec lst-page" aria-busy="true"><div class="lst-hero lst-skel"><span class="lst-cover big"></span><div class="lst-hero-b"><p class="sub pulse">Loading the list…</p></div></div></section>`;
 }
 
-function gone(text) {
-  return `<section class="sec oops">${markeySays(text, "think", 64)}
-    <div class="btns"><a class="btn pri" href="#taste">Go to your lists</a></div></section>`;
+function gone(title, text) {
+  return oopsPage({ mood: "think", title, text, actions: `<a class="btn pri" href="#taste">Go to your lists</a>` });
 }

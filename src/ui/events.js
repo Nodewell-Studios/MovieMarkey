@@ -264,11 +264,11 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
       if (await store.block(d.id)) {
         if (ui.friend === d.id) ui.friend = null;
         toast(`${name} is blocked`);
-      } else toast("Couldn't block right now. Try again in a moment.");
+      } else toast("Couldn't block right now. Try again.");
       render();
     },
     unblock: async (d) => {
-      if (await store.unblock(d.id)) toast("Unblocked"); else toast("Couldn't unblock right now. Try again in a moment.");
+      if (await store.unblock(d.id)) toast("Unblocked"); else toast("Couldn't unblock right now. Try again.");
       render();
     },
     "feed-more": () => { ui.feedAll = true; render(); },

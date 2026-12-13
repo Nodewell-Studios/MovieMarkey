@@ -45,7 +45,7 @@ export function bindMyProfile({ store, ui, render, toast, profiles }) {
     }
     store.saveProfile(want).then((r) => {
       if (r.ok) { profiles.set(store.state.meId, { ...now, id: store.state.meId, ...r.profile }); render(); }
-      else toast("Couldn't save your name and picture. Try again in a moment.");
+      else toast("Couldn't save your name and picture. Try again.");
     });
   }, true);
 }

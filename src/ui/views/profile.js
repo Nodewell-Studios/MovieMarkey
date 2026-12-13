@@ -5,7 +5,7 @@
 // recap card (views/recap.js); a friend's page never shows it.
 import { tileShelf } from "./tiles.js"; // "Your stuff": tiles for every extra feature (NOD-464)
 import { hasPage, personHash } from "../../logic/person.js";
-import { esc, poster, starText, genreColour, markeySays, ICONS } from "../dom.js";
+import { esc, poster, starText, genreColour, markeySays, ICONS, emptyState } from "../dom.js";
 import { badgeShelf } from "./achievements.js";
 import { recapBlock } from "./recap.js";
 import { GENRES } from "../../data/genres.js";
@@ -206,7 +206,7 @@ export function meView(ctx) {
     <p class="sub">Friends see this page, plus your reviews of movies they've watched too.</p>
     ${profile.hide.length ? `<p class="meta hidden-note">Hidden on your page right now: ${profile.hide.map((k) => esc(sectionLabel(k))).join(", ")}. <button class="link" data-action="profile-edit">Change</button></p>` : ""}
     ${progressLine(taste, state.me.entries, now)}
-    ${!taste.watchedCount ? `<div class="taste-empty">${markeySays("Your taste page is blank for now. Mark a movie <b>Watched</b>, give it some stars, and this page fills itself in.", "think", 56)}<a class="btn pri" href="#search">Find a movie</a></div>` : ""}
+    ${!taste.watchedCount ? emptyState({ cls: "taste-empty", mood: "think", title: "Your taste page is blank for now", text: "Mark a movie <b>Watched</b>, give it some stars, and this page fills itself in.", actions: `<a class="btn pri" href="#search">Find a movie</a>` }) : ""}
     ${!profile.bio && !profile.tagline && !profile.favs.length ? `<button class="hint-card" data-action="profile-edit">
       <b>Make it yours</b><span>Write a bit about your taste, pick your favourite four and choose what friends see.</span></button>` : ""}
     ${taste.watchedCount >= STATS_MIN ? `<a class="st-promo" href="#stats"><b>See your stats</b><span>A calendar of your movie days, movies per month, genres over time, top directors and actors, and more.</span><i aria-hidden="true">›</i></a>` : ""}

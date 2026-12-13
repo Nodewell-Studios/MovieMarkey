@@ -153,7 +153,7 @@ function previewView(lb, { plan, entries, byId, catalogSize }) {
     ${stripHtml}
     <section class="lb-sec lb-plan">
       <h3>What will change</h3>
-      ${plan.nothing ? `<p class="sub">Nothing. Everything in this file is already in your Library${mine ? "" : ", or switched off above"}.</p>` : `<ul class="lb-changes">${changes}</ul>`}
+      ${plan.nothing ? `<p class="mm-none">Nothing. Everything in this file is already in your Library${mine ? "" : ", or switched off above"}.</p>` : `<ul class="lb-changes">${changes}</ul>`}
       ${c.cut ? `<p class="lb-err">${ICONS.alert}<span>A Library holds ${n(MAX_ENTRIES)} movies. ${s(c.cut, "film")} won't fit and will be left out.</span></p>` : ""}
       <p class="meta">${ICONS.check} What you've already done in MovieMarkey always wins. The import only fills gaps, and you can undo it right after.</p>
     </section>

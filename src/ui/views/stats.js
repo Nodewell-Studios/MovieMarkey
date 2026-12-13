@@ -117,7 +117,7 @@ function monthsPanel(s, unit) {
       <button data-st-unit="hours" aria-pressed="${hours}">Hours</button>
     </div>
     ${columns(cols, { label: `${hours ? "Hours" : "Movies"} logged in each month. ${best?.count ? `The biggest month is ${best.name} with ${plural(best.count, "movie")}.` : ""}` })}
-    ${total ? "" : `<p class="sub">Nothing logged in these months.</p>`}
+    ${total ? "" : `<p class="mm-none">Nothing logged in these months.</p>`}
     ${table(["Month", "Movies", "Hours", "Average ★"], s.months.filter((m) => !m.future).map((m) => [m.name, num(m.count), num(Math.round(m.minutes / 60)), m.avg != null ? m.avg.toFixed(1) : "–"]))}`,
   { wide: true, id: "st-months", sub: s.year != null ? `Counted in the month you marked each movie Watched.` : `The last 12 months, counted in the month you marked each movie Watched.` });
 }
@@ -170,7 +170,7 @@ function genrePanel(s) {
 // ---- ratings ----------------------------------------------------------------------
 function ratingsPanel(s) {
   const r = s.ratings;
-  if (!s.ratedCount) return panel("How you rate", `<p class="sub">Nothing rated ${s.year != null ? `in ${s.year}` : "yet"}. Give a watched movie some stars and this fills in.</p>`, { id: "st-ratings" });
+  if (!s.ratedCount) return panel("How you rate", `<p class="mm-none">Nothing rated ${s.year != null ? `in ${s.year}` : "yet"}. Give a watched movie some stars and this fills in.</p>`, { id: "st-ratings" });
   const cols = r.histogram.map((n, i) => {
     const stars = (i + 1) / 2;
     return { label: i % 2 ? String(stars) : `${Math.floor(stars) || ""}½`, value: n, tip: `${starText(stars)}: ${plural(n, "movie")}` };

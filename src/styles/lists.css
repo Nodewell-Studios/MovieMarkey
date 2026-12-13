@@ -78,7 +78,6 @@
   .lst-grid .lst-x{opacity:0}
   .lst-grid .card:hover .lst-x,.lst-grid .lst-x:focus-visible{opacity:1}
 }
-.lst-empty{padding:18px 0}
 
 @media (max-width:599px){
   .lst-hero{flex-direction:column;align-items:flex-start}
