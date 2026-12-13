@@ -371,8 +371,8 @@ export function bindSwipe({ store, ui, render, toast, getCtx }) {
     const key = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
     const st = s();
     if (!st) {
-      // "S" opens swipe mode from any tab (not the tier list, where S sends a movie to row S).
-      if (key === "s" && ui.tab !== "tiers" && !ev.repeat && !isTyping(ev.target) && !ui.signIn && !overMe()) { ev.preventDefault(); location.hash = HASH; }
+      // "S" opens swipe mode from any tab.
+      if (key === "s" && !ev.repeat && !isTyping(ev.target) && !ui.signIn && !overMe()) { ev.preventDefault(); location.hash = HASH; }
       return;
     }
     if (overMe()) return;

@@ -13,6 +13,7 @@ const FILES = [
   "src/v2/tmdb.js",
   "src/v2/triggers.js",
   "src/v2/push-server.js",
+  "src/v2/two-step.js",
 ];
 const OUT = "supabase/functions/_shared";
 

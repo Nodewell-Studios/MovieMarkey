@@ -1,5 +1,6 @@
 // Small helpers every view uses: escaping text, posters, stars and icons.
 import { presetOf, avatarSvg } from "./avatars.js";
+import { safePhoto } from "../logic/profile-look.js";
 
 // ALWAYS run text from the database, Claude or other people through esc()
 // before putting it in HTML. Otherwise a movie titled "<script>" could run code.
@@ -228,8 +229,11 @@ export function avatar(p, big = false) {
   const cls = big ? "av lg" : "av";
   const drawn = presetOf(p.avatarUrl); // one of the drawn pictures (ui/avatars.js)
   if (drawn) return avatarSvg(drawn, cls);
-  return p.avatarUrl
-    ? `<img class="${cls}" src="${esc(p.avatarUrl)}" alt="">`
+  // Only a Google sign-in photo is ever loaded; any other address shows the initial
+  // (logic/profile-look.js safePhoto says why). no-referrer: Google isn't told which page asked.
+  const photo = safePhoto(p.avatarUrl);
+  return photo
+    ? `<img class="${cls}" src="${esc(photo)}" alt="" referrerpolicy="no-referrer">`
     : `<span class="${cls} initial" aria-hidden="true">${esc((p.name || "?").trim().charAt(0).toUpperCase() || "?")}</span>`;
 }
 
@@ -244,6 +248,7 @@ export const ICONS = {
   lock: P('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
   play: P('<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/>'),
   send: P('<path d="M4 12l16-8-6 16-2.5-6.5z"/>'),
+  thumbDown: P('<path d="M17 14V3"/><path d="M9 18.1 10 14H4.2a2 2 0 0 1-1.9-2.5l2.3-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.8a2 2 0 0 0-1.8 1.1L12 22a3.1 3.1 0 0 1-3-3.9z"/>'),
   share: P('<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/>'),
   close: P('<path d="M6 6l12 12M18 6L6 18"/>'),
   gear: P('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),

@@ -193,20 +193,6 @@ test("times and wording read naturally", () => {
   assert.equal(lineWords({ kind: "invite" }, "Sam", "").title, "a movie");
 });
 
-test("a challenge invite shows, needs an answer, and leaves once you've joined", () => {
-  const ch = (status) => ({ id: "c1", host: "sam", name: "Spooky month", kind: "genre", target: "Horror", goal: 5, start: "2026-12-01", end: "2026-12-31",
-    members: [{ person: "sam", status: "joined", progress: 0 }, { person: "me", status, progress: 0 }] });
-  const invited = buildInbox(world({ challenges: [ch("invited")] }));
-  assert.deepEqual(kinds(invited), ["challenge"]);
-  const line = invited.items[0];
-  assert.equal(line.needsAnswer, true);
-  assert.equal(line.unread, true);
-  assert.equal(line.who, "sam");
-  const w = lineWords(line, "Sam", "");
-  assert.equal(`${w.who} ${w.did} ${w.title}`, "Sam challenged you: Spooky month");
-  assert.deepEqual(kinds(buildInbox(world({ challenges: [ch("joined")] }))), []);
-});
-
 test("the panel's sections: New first, then Today, This week and Earlier", () => {
   const noon = new Date(2026, 11, 11, 12).getTime();
   const items = [

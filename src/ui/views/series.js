@@ -125,7 +125,7 @@ function movieRow(ctx, p, x) {
   // Story order shows the release number too, so "Episode IV" being 7th isn't a puzzle.
   const part = p.order === "story" && x.part !== x.n ? ` · released ${ordinal(x.part)}` : "";
   const actions = x.status === "watched" ? `<span class="sr-did">${ICONS.check}<span>Watched</span></span>`
-    : `<button class="btn sm${isNext ? " pri" : ""}" data-status="watched" data-id="${id}" aria-label="Mark ${esc(m.title)} as watched">${ICONS.check}<span>Watched</span></button>
+    : `<button class="btn sm${isNext ? " pri" : ""}" data-status="watched" data-id="${id}" aria-label="Mark ${esc(m.title)} as watched">${ICONS.check}<span>I've seen it</span></button>
        ${x.status === "want" ? `<span class="sr-did marked">Marked</span>`
     : `<button class="btn sm ghost" data-status="want" data-id="${id}" aria-label="Mark ${esc(m.title)} to watch later">${ICONS.plus}<span>Mark it</span></button>`}`;
   return `<li class="sr-row${cls}" id="sr-row-${id}">

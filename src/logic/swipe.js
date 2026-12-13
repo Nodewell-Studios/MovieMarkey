@@ -9,7 +9,7 @@
 //
 // A deck is one round of cards, built from the For You ranking (logic/recommend.js).
 import { diversify } from "./recommend.js";
-import { GEM_FROM, GEM_TO } from "./rows.js";
+import { isGem } from "./rows.js";
 
 export const ROUND = 20;        // cards in one round, then the round-up screen
 export const KNOWN_TOP = 700;   // the first 700 places in the catalog count as "well known"
@@ -63,7 +63,7 @@ export function buildDeck({ ranked = [], place = () => 0, deck = "mix", genre = 
     return tag(spread([...known, ...rest.map((r) => ({ ...r, fameRank: r.fameRank - known.length * 0.05 }))], size), "known");
   }
   if (deck === "gems") {
-    const gems = pool.filter((r) => place(r.movie.id) >= GEM_FROM && place(r.movie.id) < GEM_TO);
+    const gems = pool.filter((r) => isGem(r.movie, place));
     return tag(diversify(gems, size), "gem");
   }
   // For you: top picks, with a well-known movie as every third card.

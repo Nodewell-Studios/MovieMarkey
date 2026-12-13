@@ -1,7 +1,7 @@
 // The Search tab's filters: several genres (any or all), actors and directors,
 // decades, and your status. Pure functions, tested in tests/filter.test.js.
 import { decadeOf, searchMovies } from "./catalog.js";
-import { GEM_FROM, GEM_TO } from "./rows.js";
+import { isGem } from "./rows.js";
 
 export const EMPTY_FILTERS = Object.freeze({ genres: [], genreMode: "any", people: [], decades: [], status: "all", extras: [] });
 export const SORTS = { newest: "Newest", oldest: "Oldest", title: "Title", shortest: "Shortest", longest: "Longest", guess: "Markey's guess" };
@@ -30,7 +30,7 @@ export const isLong = (m) => m.runtime >= LONG_FROM_MIN;
 export const isFresh = (m, thisYear = new Date().getFullYear()) => m.year >= thisYear - 1;
 // The picks that are about how long a movie is: the cards show the runtime for these.
 export const LENGTH_EXTRAS = ["quick", "short", "long"];
-export const isGem = (m, fame) => fame?.get(m.id) >= GEM_FROM && fame.get(m.id) < GEM_TO;
+export { isGem }; // one rule for every Hidden gems list, in rows.js
 
 const lower = (s) => String(s || "").toLowerCase();
 

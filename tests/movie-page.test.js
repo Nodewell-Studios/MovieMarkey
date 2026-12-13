@@ -122,6 +122,32 @@ test("a watched movie hides Mark it, and the Share link is gone from the bottom"
   window.close();
 });
 
+test("an unseen movie: I've seen it, no Where to watch button, and a thumbs-down that stays lit and undoes", async () => {
+  const { window, doc, errors } = await page({ me: { joinedAt: 1, welcomed: true, entries: {} } });
+  doc.querySelector(`[data-open="${DARK_KNIGHT}"]`).click();
+  await wait(50);
+  assert.equal(doc.querySelector('#sheet .status [data-status="watched"]').textContent.trim(), "I've seen it");
+  assert.equal(doc.querySelector('#sheet .status [data-sheet="watch"]'), null, "the Where to watch button is gone");
+  assert.equal([...doc.querySelectorAll("#sheet .status a")].some((a) => a.textContent.includes("Where to watch")), false);
+  assert.equal(doc.querySelector("#sheet .sheet").textContent.includes("Not interested"), false, "no Not interested text link");
+  const nope = () => doc.querySelector('#sheet .sh-tools .sh-nope');
+  assert.equal(nope().getAttribute("aria-label"), "Not interested");
+  assert.equal(nope().getAttribute("aria-pressed"), "false");
+  nope().click();
+  await wait(50);
+  assert.ok(doc.querySelector("#sheet .sheet"), "the movie stays open");
+  assert.equal(nope().getAttribute("aria-pressed"), "true", "lit");
+  nope().click();
+  await wait(50);
+  assert.equal(nope().getAttribute("aria-pressed"), "false", "tapped again: undone");
+  doc.querySelector('#sheet [data-status="watched"]').click();
+  await wait(50);
+  assert.equal(doc.querySelector('#sheet .status [data-status="watched"]').textContent.trim(), "✓ Watched");
+  assert.equal(nope(), null, "no thumbs-down once you've seen it");
+  assert.deepEqual(errors, []);
+  window.close();
+});
+
 test("the review box counts, says when it isn't saved, and Ctrl+Enter saves", async () => {
   const { window, doc, errors } = await page(watched(4));
   doc.querySelector(`[data-open="${DARK_KNIGHT}"]`).click();
