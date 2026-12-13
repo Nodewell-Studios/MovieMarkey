@@ -124,3 +124,10 @@ test("Text size: no raw 100vw in any style (zoom would make it wider than the sc
     assert.doesNotMatch(left, /\b100vw\b/, `${f}: write var(--vw100,100vw) instead of 100vw`);
   }
 });
+
+test("A movie: long titles wrap around the big Share and ✕, and its own facts never fold", async () => {
+  const css = await readFile(new URL("../src/styles/easy-use.css", import.meta.url), "utf8");
+  assert.match(css, /\.sheet \.sh-info::before\{content:"";float:right;width:84px;height:50px\}/, "an invisible box keeps the title's first lines clear of the buttons");
+  const js = await readFile(new URL("../src/ui/info.js", import.meta.url), "utf8");
+  assert.match(js, /\.sh-head"\)/, "a movie's header (Directed by) is skipped");
+});

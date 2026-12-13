@@ -65,3 +65,7 @@ html[data-textsize] .top{overflow-x:clip} /* the theme's header light runs to 10
 .pub-what-d > summary::-webkit-details-marker{display:none}
 .pub-what-d > summary svg{width:20px;height:20px;color:var(--gold)}
 .pub-what-d[open] > summary{margin-bottom:6px}
+/* ...and the title steps around them: an invisible box the size of the two buttons sits in the
+   title's top right corner, so a long title wraps under it instead of running behind Share.
+   (The header already keeps 40px clear on the right, so the box only needs the rest.) */
+.sheet .sh-info::before{content:"";float:right;width:84px;height:50px}

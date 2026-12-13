@@ -13,6 +13,7 @@
 //   - lines with an id: those are live messages the page writes into ("TV linked!")
 //   - lines with a class of their own that hold data ("You watched this today"), see DATA_P
 //   - the TMDB credit (.credit): TMDB's rules say it must be shown
+//   - anything in a movie's header (.sh-head): "Directed by" is a fact, not a helper line
 //   - lines with no heading above them (empty-state text, card text)
 //
 // If you do this: build the ⓘ after the HTML is on the page, instead of in withInfo()
@@ -27,7 +28,7 @@ const HEAD = "h2, h3, h4, header, .sec-h, .shelf-h, .lst-blk-h";
 // Which grey lines fold. Only plain helper lines: a line with its own extra class is usually
 // data ("You watched this today", "23 movies to go"), so it stays, except the notes listed.
 const NOTE = "p.sub, p.shelf-note, p.meta, .set-note, .set-row > b + span.meta, .tgl > span > b + span.meta";
-const DATA_P = /\b(err|pulse|when|vs|fr-avg|guess|taste-progress|histo-top|hidden-note|recap-month|bubble)\b/;
+const DATA_P = /\b(err|pulse|when|vs|fr-avg|guess|taste-progress|histo-top|hidden-note|recap-month|bubble|none)\b/;
 
 // html: a tab or a panel, as HTML. key: a short word so the view's and the panel's ⓘ ids differ.
 export function withInfo(html, key = "v") {
@@ -37,7 +38,7 @@ export function withInfo(html, key = "v") {
   let n = 0;
   const btnOf = new Map(); // heading -> its ⓘ, so two lines under one heading share one ⓘ
   for (const el of t.content.querySelectorAll(NOTE)) {
-    if (el.id || el.closest(".credit, .info-say") || DATA_P.test(el.className)) continue;
+    if (el.id || el.closest(".credit, .info-say, .sh-head") || DATA_P.test(el.className)) continue; // .sh-head: a movie's own facts ("Directed by")
     if (el.querySelector("a, button, input, select, textarea, label")) continue;
     if (!words(el)) continue;
     // Find the heading this line belongs to: the <b> of a settings row, or a heading above.
