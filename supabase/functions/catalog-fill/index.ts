@@ -5,8 +5,8 @@
 //   npm run v2:shared, redeploy this function, then POST to it until "left" is 0.
 //
 // It takes no input: it only ever works through the fixed catalog bundled with it, and
-// skips movies already done. So it's safe to leave open (verify_jwt off): calling it
-// again just finds nothing to do.
+// skips movies already done. It answers anyone (verify_jwt off), and every call reads the
+// whole posters table, so when a run is finished deploy ./off.ts over it (NOD-470).
 // Secrets: TMDB_TOKEN.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { tmdb } from "../_lib/tmdb.ts";

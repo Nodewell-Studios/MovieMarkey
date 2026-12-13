@@ -84,6 +84,10 @@ async function handle(req: Request): Promise<Response> {
       const f = await one(admin.from("friendships").select("status, created_at").eq("requester", a).eq("addressee", b).maybeSingle());
       return f ? { status: f.status, at: ms(f.created_at) } : null;
     },
+    // Accepted friends of one person, either way round.
+    friends: async (id: string) =>
+      ((await admin.from("friendships").select("requester, addressee").eq("status", "accepted").or(`requester.eq.${id},addressee.eq.${id}`).limit(1000)).data ?? [])
+        .map((l) => (l.requester === id ? l.addressee : l.requester)),
     latestRec: async (from: string, to: string, movieId: string) => {
       const r = await one(admin.from("recs").select("id, note, at").eq("from_id", from).eq("to_id", to).eq("movie_id", movieId).order("at", { ascending: false }).limit(1).maybeSingle());
       return r ? { id: r.id, note: r.note, at: Number(r.at) } : null;

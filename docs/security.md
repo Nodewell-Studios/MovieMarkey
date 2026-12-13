@@ -27,6 +27,13 @@ Anything we didn't write ourselves is untrusted:
 | One person filling the free database with rows (v2) | A most-per-person on every table people add to (`private.row_limit` in `supabase/migrations/0023_limits.sql`) | `tests/sql.test.js` |
 | One person using up the free outside lookups (v2) | The `movies` function slows each person down (`makeLimiter` in `src/v2/rate.js`) and counts a site-wide daily budget in the database (`spend_budget`, 0023). The count holds nothing about who asked | `tests/rate.test.js`, `tests/sql.test.js` |
 | A big library that won't save (v2) | A record may be up to 1 MB, room for the 5,000 movies the site allows (0023) | `tests/sql.test.js` |
+| A blocked person still in your movie nights, or their sent movies staying (v2) | A block also deletes sent movies and takes each of you out of the other's nights; guests at a third person's night stop seeing each other's chat lines (`private.after_block`, `supabase/migrations/0024_tighten.sql`) | `tests/block-find-sql.test.js` |
+| Made-up words as a "favourite" on a public page (v2) | `public_profile()` only returns a favourite that is a real movie whose title matches its id (`private.movie_slug`, 0024) | `tests/sql.test.js` |
+| A stranger's made-up name popping up on your phone (v2) | A friend request pop-up says "Someone" unless you share a friend (`plan` in `src/v2/push-server.js`) | `tests/push.test.js` |
+| Our server made to send requests to any website (v2) | A pop-up device must be a Google, Apple, Mozilla or Microsoft push address: database check `push_subs_real_service` (0024) and `PUSH_HOST` in `src/v2/push-server.js` | `tests/push.test.js`, `tests/sql.test.js` |
+| Lookups answering before the 2FA code (v2) | `find_people` and `my_original_number` ask `two_step_ok()` too (0024) | `tests/two-step-sql.test.js` |
+| A TV key that works forever, or endless link codes (v2) | The `tv` function unlinks a TV not opened for 90 days, allows 10 codes per 10 minutes per internet address and 300 waiting at once | read the code: `supabase/functions/tv/index.ts` |
+| `catalog-fill` open to the internet (v2) | Live it is the "off" version (`supabase/functions/catalog-fill/off.ts`) except during a fill run | `docs/adding-movies.md` |
 | Writing into someone else's record | Database rule: each person writes only under `people/<their id>` | Set when the page is published (`people/{self}` rule) |
 | Movie titles steering Claude (prompt injection) | Titles go into prompts quoted, as data. Every answer is checked before use | `tests/validate.test.js` |
 | AI usage running up | Buttons only, daily and weekly limits, cheapest tier, details saved once | `tests/logic.test.js` |

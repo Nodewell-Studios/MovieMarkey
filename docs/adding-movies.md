@@ -63,6 +63,9 @@ That's done once, on the server, for everyone, so nobody waits on TMDB while bro
 1. `npm run v2:shared` (writes the new movie list into `supabase/functions/catalog-fill/catalog.js`)
 2. Ask Claude to redeploy `catalog-fill` and run it. Each run does 30 movies; it says how many
    are `left`, and runs until that's 0. Movies already done are skipped, so running it again is safe.
+3. Ask Claude to switch it off again: deploy `supabase/functions/catalog-fill/off.ts` over it (as
+   `index.ts`). Between runs the live `catalog-fill` is this "off" version, because the real one
+   answers anyone on the internet and reads the whole posters table every call.
 
 If you do this: skip the fill after adding a wave
 Then this happens: nothing breaks. The new movies' posters are looked up the first time someone
