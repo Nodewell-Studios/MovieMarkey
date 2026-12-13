@@ -3,7 +3,7 @@
 // Opens from the gear in the header. On a computer it's a wide panel with the section
 // list on the left; on a phone it's one column with a row of section chips at the top.
 import { esc, ICONS, markey } from "./dom.js";
-import { getPrefs, START_TABS } from "./prefs.js";
+import { getPrefs, START_TABS, TEXT_SIZES } from "./prefs.js";
 import { TMDB_CREDIT } from "../v2/tmdb.js";
 import { getRecent } from "./recent-searches.js";
 import { themeBlock } from "./theme-picker.js";
@@ -60,6 +60,8 @@ export function settingsView(ctx) {
     <div class="set-body">
 
     ${section("look", "Appearance", "Appearance, Browsing and Sound stay on this device", `
+      ${row("Text size", "Makes all the words and buttons bigger.",
+        `<div class="seg small" role="group" aria-label="Text size">${TEXT_SIZES.map(([k, v]) => `<button data-textpick="${k}" aria-selected="${prefs.textSize === k}">${v}</button>`).join("")}</div>`)}
       ${themeBlock(prefs.theme)}
       <div class="set-rows">${toggle("set-motion", prefs.reduceMotion, "Reduce animations")}</div>`)}
 
@@ -69,6 +71,7 @@ export function settingsView(ctx) {
       <div class="set-rows">
         ${toggle("set-billboard", prefs.billboardAuto, "Billboard plays by itself")}
         ${toggle("set-sort", prefs.rememberSort, "Remember how I sort my Library")}
+        ${toggle("set-tips", prefs.tips, "Starter tips on each tab")}
         <div class="keys-only">
           ${toggle("set-hover", prefs.hoverPreview, "Poster previews")}
           ${toggle("set-keys", prefs.shortcuts, "Keyboard shortcuts")}
