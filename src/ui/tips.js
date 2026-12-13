@@ -23,7 +23,7 @@ import { play } from "./sound.js";
 // One tip per main tab. Our own fixed wording only (it goes into the page as HTML).
 // Button names in <b> are the exact words on the buttons, so people can find them.
 export const TIPS = {
-  home: { mood: "wow", title: "This is Home", text: "Your picks live here, made from what you rate. <b>Try it:</b> tap <b>More info</b> on the big poster, then <b>Mark it</b> to save it for later." },
+  home: { mood: "wow", title: "This is Home", text: "Your picks live here, made from what you rate. <b>Try it:</b> tap the big title to open a movie, then <b>Mark it</b> to save it for later." },
   search: { mood: "happy", title: "Search finds anything", text: "Type a movie, an actor or a director. <b>Try it:</b> find a movie you've seen and tap the stars to rate it." },
   library: { mood: "happy", title: "Your Library", text: "Every movie you've watched or marked waits here. <b>Try it:</b> switch between <b>Watched</b> and <b>Marked</b> at the top." },
   friends: { mood: "happy", title: "Movies are better with friends", text: "Friends see each other's taste. <b>Try it:</b> tap <b>Copy my friend link</b> and send it to a friend." },

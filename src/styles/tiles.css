@@ -28,3 +28,42 @@
   .ft-n5>.ft:nth-child(n+4){grid-column:span 3}
 }
 @media (max-width:759px){.ft-n5>.ft:last-child{grid-column:1/-1}}
+
+/* ---- Rich cards (Home "Play and plan", Taste "Your stuff"): same family as the Swipe / Guess banners ----
+   Tall, a big icon, a bold title in the display font, one line of words, and a faint drawing of the feature
+   in the corner (made from plain CSS shapes: no picture files). */
+.ft-rich{position:relative;overflow:hidden;isolation:isolate;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:14px;min-height:152px;padding:16px 18px 18px;border-radius:16px;
+  border:1px solid var(--glass-line,#ffffff40);box-shadow:inset 0 1px 0 var(--glass-hi,#ffffff40),0 10px 28px #0005;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--red,#e50914) 26%,var(--surface)),var(--surface) 72%)}
+.ft-rich:hover{transform:translateY(-3px);border-color:var(--gold);box-shadow:inset 0 1px 0 var(--glass-hi,#ffffff40),0 16px 34px #0007}
+.ft-rich .ft-ic{width:48px;height:48px;border-radius:14px;background:color-mix(in srgb,var(--gold) 16%,transparent);border:1px solid color-mix(in srgb,var(--gold) 40%,transparent)}
+.ft-rich .ft-ic svg{width:26px;height:26px}
+.ft-rich .ft-tx{gap:4px}
+.ft-rich .ft-tx b{font:800 26px/1 var(--disp);text-transform:uppercase;letter-spacing:.01em}
+.ft-rich .ft-tx span{font-size:13.5px;line-height:1.35;color:var(--muted)}
+.ft-rich.ft-lock{opacity:.6}
+/* the faint drawing, top right */
+.ft-art{position:absolute;z-index:-1;right:14px;top:14px;width:84px;height:84px;opacity:.5;pointer-events:none;font-style:normal;transition:transform .3s,opacity .3s}
+.ft-rich:hover .ft-art{opacity:.8;transform:rotate(-4deg) scale(1.06)}
+.ft-rich .ft-art::before,.ft-rich .ft-art::after{content:"";position:absolute}
+/* Pick for tonight: a crescent moon */
+.ft-tonight .ft-art{border-radius:50%;box-shadow:inset -20px 8px 0 0 var(--gold)}
+/* Series: a fanned stack of cards */
+.ft-series .ft-art{inset:auto;right:22px;top:18px;width:40px;height:58px;border-radius:7px;background:var(--gold);transform:rotate(14deg)}
+.ft-series .ft-art::before{inset:0;border-radius:7px;background:var(--raised);border:1px solid var(--line);transform:rotate(-14deg) translateX(-6px)}
+.ft-series .ft-art::after{inset:0;border-radius:7px;background:var(--surface);border:1px solid var(--line);transform:rotate(-28deg) translateX(-12px)}
+.ft-series:hover .ft-art{transform:rotate(18deg) scale(1.06)}
+/* Diary: a ticket stub */
+.ft-diary .ft-art{width:92px;height:52px;top:20px;border-radius:8px;border:2px dashed var(--gold);transform:rotate(-8deg);background:repeating-linear-gradient(90deg,transparent 0 10px,color-mix(in srgb,var(--gold) 35%,transparent) 10px 12px)}
+/* Stats: bars */
+.ft-stats .ft-art{background:linear-gradient(var(--gold),var(--gold)) 6px 100%/14px 45% no-repeat,linear-gradient(var(--gold),var(--gold)) 28px 100%/14px 90% no-repeat,linear-gradient(var(--gold),var(--gold)) 50px 100%/14px 65% no-repeat,linear-gradient(var(--gold),var(--gold)) 72px 100%/12px 30% no-repeat}
+/* Share card: a tilted picture card */
+.ft-share .ft-art{width:64px;height:80px;border-radius:9px;transform:rotate(10deg);background:linear-gradient(160deg,var(--gold),color-mix(in srgb,var(--red,#e50914) 60%,transparent));border:2px solid #ffffff59}
+/* Your lists: lines with dots */
+.ft-lists .ft-art{background:repeating-linear-gradient(0deg,transparent 0 10px,color-mix(in srgb,var(--gold) 70%,transparent) 10px 14px);-webkit-mask:linear-gradient(90deg,transparent 0 16px,#000 16px);mask:linear-gradient(90deg,transparent 0 16px,#000 16px)}
+/* Badge case: a medal ring */
+.ft-badges .ft-art{border-radius:50%;border:9px solid var(--gold);width:70px;height:70px;box-shadow:0 0 0 6px color-mix(in srgb,var(--gold) 25%,transparent)}
+/* anything else: a soft glow */
+.ft-rich:not(.ft-tonight):not(.ft-series):not(.ft-diary):not(.ft-stats):not(.ft-share):not(.ft-lists):not(.ft-badges) .ft-art{border-radius:50%;background:radial-gradient(circle,var(--gold),transparent 70%);opacity:.3}
+@media (max-width:759px){.ft-rich{min-height:136px;padding:14px}.ft-rich .ft-tx b{font-size:22px}.ft-art{transform-origin:100% 0;scale:.8;right:8px;top:8px}}
+@media (prefers-reduced-motion:reduce){.ft-art,.ft-rich{transition:none}.ft-rich:hover .ft-art{transform:none}}

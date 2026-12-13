@@ -12,7 +12,7 @@ test("every feature has a name, a place to go and an icon", () => {
     ids.add(f.id);
   }
   const html = tileShelf({ title: "All", ids: [...ids], state: { watched: 99, shared: true } });
-  assert.equal((html.match(/class="ft"/g) || []).length, FEATURES.length);
+  assert.equal((html.match(/class="ft ft-rich/g) || []).length, FEATURES.length);
   assert.equal((html.match(/<svg/g) || []).length, FEATURES.length);
 });
 

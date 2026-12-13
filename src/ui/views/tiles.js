@@ -32,20 +32,21 @@ function attrs(f, me) {
   return { tag: "a", at: `href="#home"` };
 }
 
-export function tile(f, state, me) {
+// rich: the big card (Home's "Play and plan", Taste's "Your stuff"). Search's small tiles stay plain.
+export function tile(f, state, me, rich = false) {
   const { tag, at } = attrs(f, me);
   const locked = featureState(f, state) === "locked";
   if (locked) {
-    return `<span class="ft ft-lock" role="group" aria-label="${esc(f.name)}, locked. ${esc(lockText(f))}"><span class="ft-ic">${ICON[f.id] || ""}</span>
+    return `<span class="ft ft-lock${rich ? ` ft-rich ft-${esc(f.id)}` : ""}" role="group" aria-label="${esc(f.name)}, locked. ${esc(lockText(f))}">${rich ? `<i class="ft-art" aria-hidden="true"></i>` : ""}<span class="ft-ic">${ICON[f.id] || ""}</span>
       <span class="ft-tx"><b>${esc(f.name)}</b><span>${esc(lockText(f))}</span></span></span>`;
   }
-  return `<${tag} class="ft" ${at} data-ft="${esc(f.id)}"><span class="ft-ic">${ICON[f.id] || ""}</span>
+  return `<${tag} class="ft${rich ? ` ft-rich ft-${esc(f.id)}` : ""}" ${at} data-ft="${esc(f.id)}">${rich ? `<i class="ft-art" aria-hidden="true"></i>` : ""}<span class="ft-ic">${ICON[f.id] || ""}</span>
     <span class="ft-tx"><b>${esc(f.name)}</b><span>${esc(f.sub)}</span></span></${tag}>`;
 }
 
 // A titled shelf. ids: feature ids in order. state: { watched, shared }.
 export function tileShelf({ title, ids, state, id = "", me = "" }) {
-  const tiles = ids.map(featureById).filter((f) => f && featureState(f, state) !== "off").map((f) => tile(f, state, me));
+  const tiles = ids.map(featureById).filter((f) => f && featureState(f, state) !== "off").map((f) => tile(f, state, me, true));
   if (!tiles.length) return "";
   // ft-n6 / ft-n5: the grid is laid out by tile count so no tile ever sits alone on a row (styles/tiles.css)
   return `<section class="sec ft-shelf"${id ? ` id="${esc(id)}"` : ""} aria-label="${esc(title)}">
