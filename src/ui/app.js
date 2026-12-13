@@ -29,7 +29,7 @@ import { checkAchievements } from "./achievement-sync.js";
 import { settingsView } from "./settings.js";
 import { applyMotion, applyTheme, motionOff, getPrefs } from "./prefs.js";
 import { signInView, signInAction } from "./signin.js";
-import { usePosters, posterAsk, markey as markeyArt } from "./dom.js";
+import { usePosters, posterAsk, oopsPage } from "./dom.js";
 import { bindRails, updateRails } from "./rails.js";
 import { bindBillboard } from "./billboard.js";
 import { bindHome } from "./home-events.js";
@@ -234,9 +234,8 @@ function draw() {
   let main;
   try { main = VIEWS[ui.tab](ctx); } catch (e) {
     console.error(e);
-    main = `<section class="sec oops">${markeyArt("sleepy", 88)}<h2>This tab tripped over something</h2>
-      <p class="sub">Your movies are safe. Reloading usually fixes it.</p>
-      <div class="btns"><button class="btn pri" data-reload>Reload</button>${ui.tab === "home" ? "" : `<a class="btn" href="#home">Go to Home</a>`}</div></section>`;
+    main = oopsPage({ title: "This tab tripped over something", text: "Your movies are safe. Reloading usually fixes it.",
+      actions: `<button class="btn pri" data-reload>Reload</button>${ui.tab === "home" ? "" : `<a class="btn" href="#home">Go to Home</a>`}` });
   }
   const view = $("#view");
   view.dataset.tab = ui.tab; // the page width and layout follow the tab (base.css)
@@ -356,9 +355,12 @@ function route() {
 }
 
 let toastTimer;
-function toast(text) {
+// kind "win": a first moment (your first Watched, rating, Mark or friend). Same toast, with a
+// gold edge and one quick pop, so it reads as a reward and not as a plain "saved" note.
+function toast(text, kind = "") {
   const t = $("#toast");
   t.textContent = text;
+  t.className = kind === "win" ? "toast-win" : "";
   t.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { t.hidden = true; }, toastTime(text)); // longer messages stay up longer

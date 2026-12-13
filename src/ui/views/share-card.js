@@ -9,7 +9,7 @@
 // Nothing here is saved or sent anywhere. The picture is made in your browser, and it
 // only leaves your device when you press Save, Copy or Share yourself. Your choices live
 // in ui.shareCard until you close the page.
-import { esc, markeySays, ICONS } from "../dom.js";
+import { esc, markeySays, ICONS, emptyState } from "../dom.js";
 import { ACCENT_COLOURS } from "./profile.js";
 import { statsYears } from "../../logic/stats.js";
 import { buildShareCard, cardWords, defaultParts, CARD_SHAPES, CARD_PARTS, CARD_MIN, NAME_MAX } from "../../logic/share-card.js";
@@ -52,8 +52,7 @@ export function shareCardView(ctx) {
   if (!all.enough) {
     const left = CARD_MIN - all.count;
     return `<section class="sec share-page">${head}
-      <div class="taste-empty">${markeySays(`A card needs something to show off. Mark <b>${left} more movie${left === 1 ? "" : "s"}</b> as Watched and I'll make you one.`, "think", 56)}
-      <a class="btn pri" href="#search">Find a movie</a></div></section>`;
+      ${emptyState({ cls: "taste-empty", mood: "think", title: "A card needs something to show off", text: `Mark <b>${left} more movie${left === 1 ? "" : "s"}</b> as Watched and I'll make you one.`, actions: `<a class="btn pri" href="#search">Find a movie</a>` })}</section>`;
   }
 
   const { st, years, year, card, shape } = cardFor(ctx);

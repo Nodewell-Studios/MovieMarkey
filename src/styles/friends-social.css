@@ -23,7 +23,6 @@
 .fr-face.fr-fresh .av.lg{box-shadow:0 0 0 3px var(--gold),0 0 0 5px var(--bg)}
 .fr-face:hover .av.lg,.fr-face:focus-visible .av.lg{transform:scale(1.06)}
 .fr-face span{max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fr-none{margin:14px 0;color:var(--muted)}
 .fr-find{margin:22px 0 4px}
 
 /* A friend's row says "this opens": a chevron at the end */

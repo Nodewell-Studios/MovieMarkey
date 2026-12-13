@@ -182,6 +182,30 @@ export function markeySays(text, mood = "happy", size = 64) {
   return `<div class="says">${markey(mood, size)}<p class="bubble">${text}</p></div>`;
 }
 
+// The one look for every "nothing here" spot: Markey, a short headline, one line that
+// says what to do, and (when there is one) the button that does it.
+//   title, text   HTML: pass only our own fixed wording, or run anything else through esc() first
+//   actions       the buttons, as HTML. The first one is the next step, so make it "btn pri"
+//   small         true inside a section that already has a heading (Lately, Movie nights)
+//   cls           an extra class of the spot's own, for its tests and any spacing it needs
+//
+// If you do this: write an empty message as a plain grey line (<p class="sub">) under a heading
+// Then this happens: ui/info.js folds it away behind a small ⓘ, so an empty section looks
+// broken instead of saying "nothing yet, here's what to do".
+export function emptyState({ title, text = "", mood = "sleepy", actions = "", small = false, cls = "" }) {
+  return `<div class="mm-empty${small ? " sm" : ""}${cls ? ` ${cls}` : ""}">${markey(mood, small ? 40 : 60)}
+    <div class="mm-empty-t"><b class="mm-empty-h">${title}</b>${text ? `<p>${text}</p>` : ""}${actions ? `<div class="btns">${actions}</div>` : ""}</div></div>`;
+}
+
+// The one look for a whole page that can't show: a link to something that isn't there, or a
+// tab that broke. Bigger than emptyState and centred, because it IS the page.
+//   title, text   HTML: our own fixed wording only
+//   actions       the buttons, as HTML: the way out comes first, as "btn pri"
+export function oopsPage({ title, text = "", mood = "sleepy", actions = "", cls = "" }) {
+  return `<section class="sec oops${cls ? ` ${cls}` : ""}">${markey(mood, 88)}<h2>${title}</h2>
+    ${text ? `<p class="oops-t">${text}</p>` : ""}${actions ? `<div class="btns">${actions}</div>` : ""}</section>`;
+}
+
 // A profile photo, or the first letter of the name when there's no photo.
 // A friend's picture and name that open their profile (#friends/<id>). Anyone without a
 // page you can open (not a friend, profile not open to everyone) stays plain.

@@ -47,7 +47,7 @@ test("find by name: an old answer for different letters is never shown", () => {
 
 test("find by name: nobody found explains the switch", () => {
   const d = doc(friendsView(ctxWith({ ui: { peopleQ: "zzzz", peopleFound: { q: "zzzz", people: [] } } })));
-  assert.match(d.body.textContent, /No one called “zzzz” here yet\. Only people who turned on “Let people find me by name” show up/);
+  assert.match(d.body.textContent, /No one called “zzzz” here yet\.\s*Only people who turned on “Let people find me by name” show up/);
 });
 
 test("a friend request has Accept, Ignore and Block; Block asks first", () => {
