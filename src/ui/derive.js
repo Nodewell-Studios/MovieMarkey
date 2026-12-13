@@ -45,6 +45,10 @@ function work({ store, ui, profiles }) {
   // Only people you've BOTH added count as friends: they see your taste, send you
   // recommendations, and count in your For You picks.
   const rel = relationships(state.meId, state.me, state.people);
+  // People you blocked never show anywhere (the database hides them too; this covers the
+  // moment between tapping Block and the next read).
+  const blockedIds = new Set((state.blocked || []).map((b) => b.id));
+  if (blockedIds.size) for (const k of Object.keys(rel)) rel[k] = rel[k].filter((id) => !blockedIds.has(id));
   const friends = rel.friends
     .map((id) => [id, state.people.get(id)])
     .map(([id, p]) => ({

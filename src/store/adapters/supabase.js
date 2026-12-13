@@ -132,6 +132,7 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
   let links = [];
   let refreshPeople = () => {};
   let visibility = null; // last "who can see my profile" sent to the profiles table
+  let findable = null;   // last "let people find me by name" sent to the profiles table
   let refreshNights = () => {};
   let refreshChallenges = () => {};
   let challengesHere = false; // the challenges tables answered once
@@ -285,6 +286,13 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
       if (want !== visibility) {
         const r = await supabase.from("profiles").update({ profile_visibility: want }).eq("id", id);
         if (!r?.error) visibility = want;
+      }
+      // "Let people find me by name" (NOD-465) lives in profiles too: find_people reads it.
+      // Before migration 0018 the column doesn't exist; that error is ignored.
+      const findMe = rest.settings?.findable === true;
+      if (findMe !== findable) {
+        const r = await supabase.from("profiles").update({ findable: findMe }).eq("id", id);
+        if (!r?.error) findable = findMe;
       }
       await syncFriends(friends);
     },
@@ -555,6 +563,8 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
       { const { error } = await supabase.from("push_subs").delete().eq("person_id", id); if (!noTable(error)) fail(error); }
       // Feedback you sent the team. Before 0016 is applied there's none to erase.
       { const { error } = await supabase.from("feedback").delete().eq("person_id", id); if (!noTable(error)) fail(error); }
+      // People I blocked. Before 0018 is applied there's no list to erase.
+      { const { error } = await supabase.from("blocks").delete().eq("blocker", id); if (!noTable(error)) fail(error); }
       fail((await supabase.from("people").update({ doc: {} }).eq("id", id)).error);
       for (const l of links) await supabase.from("friendships").delete().eq("requester", l.requester).eq("addressee", l.addressee);
       links = [];
@@ -579,7 +589,7 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
         part("account", async () => {
           const [{ data, error }, profile] = await Promise.all([
             supabase.auth.getUser(),
-            supabase.from("profiles").select("display_name, avatar_url, profile_visibility, created_at").eq("id", id).maybeSingle(),
+            supabase.from("profiles").select("*").eq("id", id).maybeSingle(),
           ]);
           if (error || !data?.user || profile.error) throw error || profile.error || new Error("no account");
           const u = data.user;
@@ -590,6 +600,7 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
             photo: profile.data?.avatar_url || "",
             signedInWith: (u.identities || []).map((i) => ({ service: i.provider, id: i.id })),
             whoCanSeeMyProfile: profile.data?.profile_visibility || "friends",
+            findMeByName: profile.data?.findable === true,
             createdAt: profile.data?.created_at || u.created_at || null,
           };
         }),
@@ -693,6 +704,12 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
         }),
         part("moviesAdded", async () =>
           (await rows(() => supabase.from("movies").select("id, doc").eq("added_by", id), "id")).map((r) => r.doc ?? { id: r.id })),
+        part("blocked", async () => {
+          const { data, error } = await supabase.from("blocks").select("blocked, at").eq("blocker", id);
+          if (noTable(error)) return [];
+          if (error) throw error;
+          return (data || []).map((b) => ({ person: b.blocked, at: b.at ?? null }));
+        }),
         part("popUpDevices", async () => {
           try { return (await rows(() => supabase.from("push_subs").select("endpoint, created_at").eq("person_id", id), "endpoint")); }
           catch (e) { if (noTable(e)) return []; throw e; }
@@ -762,6 +779,32 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
       const meta = data?.user?.user_metadata || {};
       const url = meta.avatar_url || meta.picture || "";
       return typeof url === "string" && url.startsWith("https://") ? url : "";
+    },
+
+    // Find people by name (NOD-465): the database answers with up to 10 people who turned
+    // "Let people find me by name" on, never anyone blocked either way.
+    async findPeople(q) {
+      const { data, error } = await supabase.rpc("find_people", { q });
+      if (error) throw { code: noTable(error) || error.code === "PGRST202" ? "not_ready" : "unavailable" };
+      return (data || []).map((p) => ({ id: p.id, name: p.display_name || "", avatarUrl: p.avatar_url || "" }));
+    },
+
+    // Blocking (NOD-465). Only you can read your own list; the database does the rest
+    // (supabase/migrations/0018_block_and_find.sql): the friendship ends, and they can't
+    // see you, find you or send you a request.
+    async blockedList() {
+      const { data, error } = await supabase.from("blocks").select("blocked, at").eq("blocker", meId);
+      if (error) throw { code: noTable(error) ? "not_ready" : "unavailable" };
+      return (data || []).map((b) => ({ id: b.blocked, at: Date.parse(b.at) || 0 }));
+    },
+    async block(id) {
+      fail((await supabase.from("blocks").insert({ blocker: meId, blocked: id })).error);
+      links = links.filter((l) => l.requester !== id && l.addressee !== id);
+      refreshPeople();
+    },
+    async unblock(id) {
+      fail((await supabase.from("blocks").delete().eq("blocker", meId).eq("blocked", id)).error);
+      refreshPeople();
     },
 
     async names(ids) {

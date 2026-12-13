@@ -102,6 +102,8 @@ const ui = {
   searchMore: null,     // Search's "Show more": { key, shown } (views/search.js)
   browseAll: false,     // Search's "More genres"
   peopleQ: "",          // Friends: the find-people box
+  peopleFound: null,    // Friends: people found by name in the database, { q, people } (NOD-465)
+  blockAsk: null,       // Friends: whose "Block them?" question is showing
   peopleAll: false,     // Friends: show everyone, not just the first few
   friendQr: null,       // Friends: your friend link as a QR code, { link, at } while it's open
   night: null,          // the movie night being planned: { id (movie), when, note, invite, saving, error } (ui/nights.js)

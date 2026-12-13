@@ -186,7 +186,7 @@ test("the helper checks can't be called directly to snoop", async () => {
   // The one function there on purpose: public_profile, the public profile link's only way
   // in (0014). It answers one handle with the safe fields, nothing else. And
   // my_original_number (0017): your own place among the first 100 members, nothing else.
-  const ON_PURPOSE = new Set(["public_profile", "my_original_number"]);
+  const ON_PURPOSE = new Set(["public_profile", "my_original_number", "find_people"]);
   const { rows } = await db.query("select proname from pg_proc join pg_namespace n on n.oid = pronamespace where nspname = 'public'");
   assert.deepEqual(rows.filter((r) => !ON_PURPOSE.has(r.proname)), []);
 });
