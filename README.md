@@ -99,6 +99,7 @@ src/
     dom.js                helpers: escaping, posters, stars, icons, Markey's drawing
     sheet.js              the movie sheet (opens when you tap a poster), with its "More like this" row
     rails.js              the sideways rows on Home: arrows, no scrollbar
+    snappy.js             snappy taps: a tapped Mark it / Watched / star lights up before the redraw (NOD-477)
     billboard.js          Home's billboard: when the big pick moves to the next one, and when it waits
     recent-searches.js    your last 5 searches under the Search box, kept in this browser only
     views/tiers.js        tier list maker (#tiers): rank watched movies S to D. With tiers-events.js (taps, keys,

@@ -1,5 +1,6 @@
 // Every tap, form and keypress. Buttons say what they do with data-* attributes
 // (data-open, data-status, data-action, ...); this file reads them and acts.
+import { lightUp } from "./snappy.js";
 import { watchPosters } from "./dom.js";
 import { loadLook } from "./look.js";
 import { onAwards } from "./awards.js";
@@ -89,8 +90,9 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
   bindSwipeClose({ close });                         // and so does dragging a movie down
   const ratedCount = () => Object.values(store.state.me.entries).filter((e) => e.s === "watched" && e.r).length;
   // Putting a movie on a list: "watched", "want" (Marked) or "" (neither).
-  const setStatus = (id, status, msg = status === "want" ? "Marked it!" : status === "watched" ? "Nice. Now rate it." : "") => {
+  const setStatus = (id, status, msg = status === "want" ? "Marked it!" : status === "watched" ? "Nice. Now rate it." : "", tapped = null) => {
     if (!did(store.setStatus(id, status || null), msg)) return;
+    if (status) lightUp(tapped); // the button lights up before the page redraws (ui/snappy.js)
     if (status === "want") { ui.flip = id; play("mark"); hop(); } else play(status === "watched" ? "star" : "click");
   };
 
@@ -366,7 +368,7 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
         if (d.status === "watched") { ui.removeAsk = d.id; render(); } else setStatus(d.id, "");
         return;
       }
-      setStatus(d.id, d.status); return;
+      setStatus(d.id, d.status, undefined, t); return;
     }
     // One tap on the quick start: Loved it / Liked it / Not for me, saved as 5, 4 or 2 stars.
     // Tapping the lit button again takes the movie back off your Watched list.
@@ -377,6 +379,7 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
       const cur = store.state.me.entries[d.id];
       const undo = cur?.s === "watched" && cur.r === r;
       if (did(undo ? store.setStatus(d.id, null) : store.setRating(d.id, r))) {
+        if (!undo) lightUp(t);
         ui.quick = true;
         const now = ratedCount();
         if (before === 2 && now === 3) { play("chime"); popcorn(center(t)); toast("Your picks are ready! Keep going to sharpen them."); }
@@ -390,6 +393,7 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
       const before = ratedCount();
       const next = store.state.me.entries[d.id]?.r === r ? null : r;
       if (did(store.setRating(d.id, next))) {
+        if (next) lightUp(t);
         ui.pop = next ? { id: d.id, r: next } : null;
         // Big moments get popcorn: a 5-star rating, and your 3rd rating (onboarding done).
         if (next === 5) { play("chime"); popcorn(center(t)); }
