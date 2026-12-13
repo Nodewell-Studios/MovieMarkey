@@ -47,9 +47,10 @@ export function tile(f, state, me) {
 export function tileShelf({ title, ids, state, id = "", me = "" }) {
   const tiles = ids.map(featureById).filter((f) => f && featureState(f, state) !== "off").map((f) => tile(f, state, me));
   if (!tiles.length) return "";
+  // ft-n6 / ft-n5: the grid is laid out by tile count so no tile ever sits alone on a row (styles/tiles.css)
   return `<section class="sec ft-shelf"${id ? ` id="${esc(id)}"` : ""} aria-label="${esc(title)}">
     <div class="sec-h"><h3 class="h3">${esc(title)}</h3></div>
-    <div class="ft-grid">${tiles.join("")}</div></section>`;
+    <div class="ft-grid ft-n${tiles.length}">${tiles.join("")}</div></section>`;
 }
 
 // Search: the tiles for features that match what was typed.

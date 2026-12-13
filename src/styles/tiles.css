@@ -16,3 +16,15 @@
 #play-plan .ft-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:759px){#play-plan .ft-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#play-plan .ft-grid>.ft:last-child:nth-child(odd){grid-column:1/-1}}
 @media (max-width:379px){#play-plan .ft-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Shelves with 5 or 6 tiles ("Your stuff"): fill every row evenly at every width, no tile alone on a row.
+   6 tiles: 6 across on wide screens, 3 x 2 on mid screens, 2 x 3 on phones.
+   5 tiles (one feature is off): 5 across on wide screens; on mid screens a row of 3 over a row of 2 that share the full width; on phones the last one stretches. */
+@media (min-width:1180px){.ft-n6{grid-template-columns:repeat(6,minmax(0,1fr))}.ft-n5{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media (min-width:760px) and (max-width:1179px){
+  .ft-n6{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ft-n5{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .ft-n5>.ft{grid-column:span 2}
+  .ft-n5>.ft:nth-child(n+4){grid-column:span 3}
+}
+@media (max-width:759px){.ft-n5>.ft:last-child{grid-column:1/-1}}

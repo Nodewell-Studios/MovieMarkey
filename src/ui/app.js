@@ -69,6 +69,7 @@ import { bindSignIn } from "./signin-events.js"; // email + password and the 2FA
 import { bindTwoStep } from "./two-step.js"; // Settings → Account → 2FA
 import { bindTutorial } from "./tutorial.js"; // Markey's tutorial: brand-new accounts start here (NOD-457)
 import { withInfo, bindInfo } from "./info.js"; // ⓘ icons instead of grey subtitle lines
+import { glassSelects, bindGlassSelect } from "./glass-select.js"; // glass dropdowns instead of the browser's own list
 import { bindTips } from "./tips.js"; // starter tips: one per main tab, the first time you open it
 
 // series, game, person, stats, marathon and share aren't in the tab bar: they open from links on other screens.
@@ -250,7 +251,7 @@ function drawView(ctx, key) {
   }
   const view = $("#view");
   view.dataset.tab = ui.tab; // the page width and layout follow the tab (base.css)
-  if (main !== lastMain || view.firstElementChild !== lastFirst) replaceKeeping(view, withInfo(main));
+  if (main !== lastMain || view.firstElementChild !== lastFirst) replaceKeeping(view, glassSelects(withInfo(main)));
   // Every page gets one main heading. Screen reader users jump by heading, and "heading
   // level 1" is how they find where the page starts. Tabs whose own headings start smaller
   // get an invisible one with the tab's name (.sr = for screen readers only).
@@ -332,7 +333,7 @@ function draw() {
   } catch (e) { console.error(e); ui.sheet = null; ui.settings = false; }
   const slot = $("#sheet");
   if (!ui.justOpened) slot.classList.remove("in"); // the open animation plays once, not on every redraw
-  if (sheet !== lastSheet || slot.firstElementChild !== lastSheetFirst) replaceKeeping(slot, withInfo(sheet, "s")); // the panel's grey lines fold into ⓘ too
+  if (sheet !== lastSheet || slot.firstElementChild !== lastSheetFirst) replaceKeeping(slot, glassSelects(withInfo(sheet, "s"))); // the panel's grey lines fold into ⓘ too
   lastSheet = sheet;
   lastSheetFirst = slot.firstElementChild;
   document.body.classList.toggle("no-scroll", Boolean(sheet)); // not "locked": that name is the 🔒 review line's style
@@ -487,6 +488,7 @@ bindTwoStep({ store, ui, render, toast });
 const syncTutorial = bindTutorial({ store, ui, render });
 const syncTips = bindTips({ ui });
 bindInfo();
+bindGlassSelect();
 bindMyProfile({ store, ui, render, toast, profiles }); // your display name and picture (ui/my-profile.js)
 bindContact({ store, ui, render });
 bindFeedback({ store, ui, render }); // asks for feedback once someone has really used the site
