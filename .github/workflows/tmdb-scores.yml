@@ -18,7 +18,7 @@ on:
         type: boolean
         default: false
   push:
-    branches-ignore: [tmdb-scores-data]
+    branches-ignore: ["tmdb-scores-data*"]
     paths:
       - .github/workflows/tmdb-scores.yml
       - scripts/tmdb-scores.mjs
@@ -28,7 +28,8 @@ permissions:
   contents: write # only to push the "tmdb-scores-data" branch
 
 concurrency:
-  group: tmdb-scores
+  # One run per branch: a run on another branch doesn't cancel this one.
+  group: tmdb-scores-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -45,6 +46,10 @@ jobs:
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
         run: node scripts/tmdb-scores.mjs ${{ inputs.all && '--all' || '' }}
       - name: Save them to the tmdb-scores-data branch
+        # Runs started from main save to tmdb-scores-data; runs on other branches to their own
+        # tmdb-scores-data-<run number> branch, so two runs never overwrite each other.
+        env:
+          DATA: ${{ github.ref_name == 'main' && 'tmdb-scores-data' || format('tmdb-scores-data-{0}', github.run_id) }}
         run: |
           if git diff --quiet -- src/data/scores.js src/data/posters.js; then
             echo "No new scores."
@@ -52,7 +57,7 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -B tmdb-scores-data
+          git checkout -B "$DATA"
           git add src/data/scores.js src/data/posters.js
           git commit -m "TMDB scores and posters for the catalog (from ${GITHUB_SHA::7})"
-          git push --force origin tmdb-scores-data
+          git push --force origin "$DATA"
