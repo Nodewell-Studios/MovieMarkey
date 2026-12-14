@@ -7,6 +7,7 @@ import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { pageTitle } from "../src/ui/chrome.js";
 import { SPEED_TAGS } from "../src/share.js";
+import { testPage } from "./built-page.js";
 
 const read = (p) => readFile(new URL(`../${p}`, import.meta.url), "utf8");
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -34,7 +35,7 @@ test("real page: the title follows the tab, the offline strip follows the connec
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => errors.push(String(e.message || e)));
-  const dom = new JSDOM(await read("dist/index.html"), { url: "https://example.test/#home", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc });
+  const dom = new JSDOM(await testPage(), { url: "https://example.test/#home", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc });
   const { window } = dom;
   const doc = window.document;
   await wait(300);
@@ -63,7 +64,7 @@ test("real page: the title follows the tab, the offline strip follows the connec
 });
 
 test("Settings lists the keyboard shortcuts", async () => {
-  const dom = new JSDOM(await read("dist/index.html"), { url: "https://example.test/#home", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: new VirtualConsole() });
+  const dom = new JSDOM(await testPage(), { url: "https://example.test/#home", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: new VirtualConsole() });
   await wait(300);
   dom.window.document.querySelector(".gear").click();
   await wait(200);
@@ -77,7 +78,6 @@ test("the website opens its lines to the database and the poster server early", 
   const hosts = [...head.querySelectorAll("link[rel=preconnect]")].map((l) => l.getAttribute("href"));
   assert.ok(hosts.includes("https://image.tmdb.org"));
   assert.ok(hosts.some((h) => h.endsWith(".supabase.co")));
-  assert.equal((await read("dist/index.html")).includes("image.tmdb.org\">"), false, "v1 has no posters to fetch");
   assert.ok(SPEED_TAGS.includes("preconnect"));
 });
 
@@ -109,7 +109,7 @@ test("long-pressing the installed app's icon offers Search, Library and Friends"
 });
 
 test("the top tabs start open, fold into a bubble with the little button, and the choice is remembered", async () => {
-  const dom = new JSDOM(await read("dist/index.html"), { url: "https://example.test/#home", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: new VirtualConsole() });
+  const dom = new JSDOM(await testPage(), { url: "https://example.test/#home", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: new VirtualConsole() });
   const { window } = dom;
   const doc = window.document;
   try {

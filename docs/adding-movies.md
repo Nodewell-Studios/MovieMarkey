@@ -32,7 +32,7 @@ says what "done" looks like.
    *Done when:* it prints "Added N movies".
 
 5. **Test, build, publish.** `npm test` (the whole catalog must pass the full check and have no
-   duplicates), then `npm run build`, then publish `dist/index.html` (Claude does this).
+   duplicates), then open a pull request. Once Titus merges it, GitHub builds and publishes the site.
    *Done when:* the new movies show up in Search on the live site.
 
 6. **Commit and close.** Commit the wave JSON and the new wave file together, push, and close

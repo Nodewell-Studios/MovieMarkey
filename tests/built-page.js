@@ -1,14 +1,111 @@
-// The website's built page (dist/v2/index.html) with its code put back inside it, for tests
-// that run the page in jsdom. The real page loads its code from assets/app.<fingerprint>.js
-// (build.mjs), which jsdom wouldn't fetch on its own.
-import { readFile } from "node:fs/promises";
+// The website's built page (dist/v2/index.html), ready for tests that run it in jsdom.
+//
+//   websitePage()  the page as published, with its code put back inside it. The real page
+//                  loads its code from assets/app.<fingerprint>.js (build.mjs), which jsdom
+//                  wouldn't fetch on its own. Nobody is signed in: it shows the sign-in screen.
+//   testPage()     the same page with a pretend database and the movies handed in, so a test
+//                  can use the whole app without Supabase (store/connect.js, window.mmTestDb).
+//
+// testPage() and its pretend database:
+//   - set window.fakeDb (in jsdom's beforeParse) to { use: async (name) => ... } giving
+//     "db" (collection/doc, like the old Claude database), "user" (id, can, profiles):
+//     the page sees you, your friends, their reviews and the movies people added.
+//   - or leave it out: you're the only person, and what you save is kept in this pretend
+//     browser's localStorage under "moviemarkey:v1" (tests read it back from there).
+//
+// If you do this: open dist/v2/index.html in a test with runScripts and no testPage()
+// Then this happens: the page shows the sign-in screen (and never loads its code).
+import { readFile, readdir } from "node:fs/promises";
 
 const root = new URL("../", import.meta.url);
 
 export async function websitePage() {
   const html = await readFile(new URL("dist/v2/index.html", root), "utf8");
   const src = html.match(/<script src="(assets\/app\.[0-9a-f]+\.js)" defer><\/script>/)?.[1];
-  if (!src) throw new Error("dist/v2/index.html has no assets/app.*.js script: run npm run build:v2");
+  if (!src) throw new Error("dist/v2/index.html has no assets/app.*.js script: run npm run build");
   const js = (await readFile(new URL(`dist/v2/${src}`, root), "utf8")).replace(/<\/script/gi, "<\\/script");
   return html.replace(`<script src="${src}" defer></script>`, () => `<script>\n${js}</script>`);
+}
+
+let cached = null;
+export async function testPage() {
+  if (cached) return cached;
+  const dir = new URL("dist/v2/assets/", root);
+  const file = (await readdir(dir)).find((f) => /^movies\.[0-9a-f]+\.json$/.test(f));
+  if (!file) throw new Error("dist/v2/assets has no movies file: run npm run build");
+  const movies = JSON.stringify(await readFile(new URL(file, dir), "utf8")).replace(/<\/script/gi, "<\\/script");
+  const prelude = `<script>/* tests only (tests/built-page.js) */
+window.mmMovies = Promise.resolve({ ok: true, text: async () => ${movies} });
+window.mmTestDb = () => (window.fakeDb ? (${sharedFake})(window.fakeDb) : (${localFake})());
+</script>`;
+  const html = await websitePage();
+  cached = html.replace(/<head>/, () => `<head>\n${prelude}`);
+  return cached;
+}
+
+// The pretend database a test describes in window.fakeDb (collection/doc snapshots, the
+// shape the old Claude database had). The functions are what the store calls on Supabase
+// (store/adapters/supabase.js) that these tests need. Data handed back is RAW: the store
+// checks it, as it does Supabase's. rows look like [{ id, data }].
+async function sharedFake(fake) {
+  const rowsOf = (snap) => snap.docs.map((d) => ({ id: d.id, data: d.data() }));
+  const quiet = () => {};
+  const [db, user] = await Promise.all([fake.use("db"), fake.use("user")]);
+  const meId = await user.id();
+  return {
+    kind: "shared",
+    platform: "web", // what the real site's database says (store/adapters/supabase.js)
+    async connect() { return { meId, canWrite: (await user.can("data.write")) !== false }; },
+    watchPeople(cb, onError) {
+      db.collection("people").onSnapshot((snap) => cb(rowsOf(snap), { confirmed: !snap.metadata.fromCache }), onError);
+    },
+    watchReviews(personId, cb) { db.collection(`people/${personId}/reviews`).onSnapshot((snap) => cb(rowsOf(snap)), quiet); },
+    watchSentTo(personId, toId, cb) { db.collection(`people/${personId}/sent`).where("to", "==", toId).onSnapshot((snap) => cb(rowsOf(snap)), quiet); },
+    watchMovies(cb) { db.collection("movies").onSnapshot((snap) => cb(rowsOf(snap)), quiet); },
+    saveMe: (id, doc) => db.doc(`people/${id}`).set(doc),
+    saveReview(id, movieId, review) {
+      const ref = db.doc(`people/${id}/reviews/${movieId}`);
+      return review ? ref.set(review) : ref.delete();
+    },
+    sendRec: (id, rec) => db.collection(`people/${id}/sent`).add(rec),
+    saveMovie: (movie) => db.doc(`movies/${movie.id}`).set(movie),
+    async getDetails(movieId) {
+      const snap = await db.doc(`details/${movieId}`).get();
+      return snap.exists ? snap.data() : null;
+    },
+    saveDetails: (movieId, d) => db.doc(`details/${movieId}`).set(d),
+    async deleteAllMine(id) { await db.doc(`people/${id}`).delete(); },
+    names: (ids) => (ids.length ? user.profiles(ids) : Promise.resolve({})),
+  };
+}
+
+// No fakeDb: you alone, saved in this pretend browser's localStorage.
+function localFake() {
+  const KEY = "moviemarkey:v1";
+  const ME = "me";
+  const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key) || "null") ?? fallback; } catch { return fallback; } };
+  const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* full */ } };
+  const saved = () => read(KEY, {});
+  const update = (patch) => write(KEY, { ...saved(), ...patch });
+  return {
+    kind: "shared",
+    platform: "web", // what the real site's database says (store/adapters/supabase.js)
+    async connect() { return { meId: ME, canWrite: true }; },
+    watchPeople(cb) { const s = saved(); queueMicrotask(() => cb(s.me ? [{ id: ME, data: s.me }] : [], { confirmed: true })); },
+    watchReviews(_id, cb) { const r = saved().reviews || {}; queueMicrotask(() => cb(Object.entries(r).map(([id, data]) => ({ id, data })))); },
+    watchSentTo() {},
+    watchMovies(cb) { const added = saved().added || []; queueMicrotask(() => cb(added.map((m) => ({ id: m?.id, data: m })))); },
+    async saveMe(_id, doc) { update({ me: doc }); },
+    async saveReview(_id, movieId, review) {
+      const reviews = { ...(saved().reviews || {}) };
+      if (review) reviews[movieId] = review; else delete reviews[movieId];
+      update({ reviews });
+    },
+    async sendRec() { throw { code: "invalid_argument" }; },
+    async saveMovie(movie) { update({ added: [...(saved().added || []).filter((m) => m?.id !== movie.id), movie] }); },
+    async getDetails(movieId) { return read(`${KEY}:details:${movieId}`, null); },
+    async saveDetails(movieId, d) { write(`${KEY}:details:${movieId}`, d); },
+    async names() { return {}; },
+    async deleteAllMine() { try { localStorage.removeItem(KEY); } catch { /* nothing saved */ } },
+  };
 }

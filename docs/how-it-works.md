@@ -13,21 +13,19 @@ Then this happens: the screen updates, but nothing is saved. A reload loses it.
 
 ## Data from other people
 
-Friends' records, added movies, saved details, Claude's answers and this browser's storage
+Friends' records, added movies, saved details and this browser's storage
 all pass through `logic/validate.js` once, as they arrive. After that the app trusts the shape.
 Everything shown on screen also goes through `esc()` in `ui/dom.js`. See `docs/security.md`.
 
-## Where your data lives (v1, Claude's database)
+## Where your data lives
 
-```
-people/<your id>                    your statuses, ratings, starter, AI usage
-people/<your id>/reviews/<movie>    one document per review
-people/<your id>/sent/<auto id>     recommendations you sent
-movies/<movie>                      movies people added (shared)
-details/<movie>                     overview, cast and tags (shared, written once)
-```
+In MovieMarkey's Supabase database (`store/adapters/supabase.js`). The tables and the rules
+for who can read and write each one are in `supabase/migrations/`, and the database itself
+enforces them (row-level security), not the page's code. A few settings stay on your device
+only (`moviemarkey:device` in this browser's storage).
 
-Each person can only write inside their own `people/<id>`. That rule is declared when the page is published, not in the code.
+There is one build, the website (`npm run build`). The old v1 page, which ran inside Claude and
+saved to Claude's database, was removed in Dec 2026 (NOD-519).
 
 ## The For You algorithm (`logic/recommend.js`)
 

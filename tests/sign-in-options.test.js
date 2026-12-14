@@ -154,7 +154,7 @@ test("Settings → Account: 2FA off, setting up, on, and asking before turning i
 
 test("the website wires it up: Settings shows 2FA, connect asks for the code", async () => {
   assert.match(await read("src/ui/settings.js"), /twoStepBlock\(ctx\.ui\)/);
-  const connect = await read("src/store/connect-v2.js");
+  const connect = await read("src/store/connect.js");
   assert.match(connect, /needsCode\(\)\) throw \{ code: "needs_code" \}/);
   assert.match(await read("src/ui/app.js"), /needs_code/);
 });

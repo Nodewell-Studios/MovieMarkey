@@ -18,10 +18,9 @@ const manifest = async () => JSON.parse(await read("site/manifest.webmanifest", 
 const published = async () => (await read(".github/workflows/pages.yml", "utf8"))
   .split("\n").map((l) => l.split("#")[0].trim()).filter((l) => l.startsWith("cp ") && l.endsWith(" public/")).join("\n");
 
-test("website: points the phone at the install file, the Claude artifact (v1) does not", async () => {
+test("website: points the phone at the install file", async () => {
   const doc = new JSDOM(await read("dist/v2/index.html", "utf8")).window.document;
   assert.equal(doc.querySelector("link[rel='manifest']").getAttribute("href"), "manifest.webmanifest");
-  assert.equal((await read("dist/index.html", "utf8")).includes('rel="manifest"'), false);
 });
 
 test("the installed app is called MovieMarkey and opens full screen on the site's own page", async () => {

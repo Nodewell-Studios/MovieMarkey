@@ -1,11 +1,12 @@
 // The hover preview (NOD-384): rest the mouse on a poster and it grows into a card.
 // The thinking (logic/hover-preview.js) is tested by itself; the card is tested in the
-// real built page (dist/index.html) with a pretend mouse.
+// real built page (dist/v2/index.html) with a pretend mouse.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { DWELL, WARM_FOR, dwellFor, previewWidth, placePreview, friendAverage, friendsText, shortText } from "../src/logic/hover-preview.js";
+import { testPage } from "./built-page.js";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // Waits for something to become true instead of sleeping a fixed time (fixed sleeps are
@@ -86,7 +87,7 @@ const RATED = { "inception-2010": 5, "the-dark-knight-2008": 5, "the-prestige-20
 // The page saved on this device only, opened by someone with six ratings (so picks are ready).
 //   mouse  true: a computer with a mouse. false: a phone (no hover).
 async function page({ mouse = true } = {}) {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });

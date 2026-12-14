@@ -1,4 +1,4 @@
-// Home's billboard, tested in the real built page (dist/index.html): the big pick at the
+// Home's billboard, tested in the real built page (dist/v2/index.html): the big pick at the
 // top moves through your top 5 picks. The tests check that
 //   - five picks are stacked and only one can be seen, tabbed to or tapped
 //   - the buttons always belong to the pick that's showing
@@ -8,9 +8,9 @@
 // takes no time at all.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { billboardSpot, BILLBOARD_PICKS } from "../src/ui/billboard.js";
+import { testPage } from "./built-page.js";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -31,7 +31,7 @@ const RATED = { "inception-2010": 5, "the-dark-knight-2008": 5, "the-prestige-20
 // The page with no database (saved on this device only), opened by someone who has
 // already rated six movies, so Markey has picks ready.
 async function page({ reduceMotion = false } = {}) {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const clocks = [];
   const vc = new VirtualConsole();

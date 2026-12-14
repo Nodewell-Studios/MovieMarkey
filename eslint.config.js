@@ -27,9 +27,9 @@ export default [
     },
   },
   {
-    // The website's code runs in the browser. build.mjs fills in __V2__ and __CATALOG_URL__.
+    // The website's code runs in the browser. build.mjs fills in __CATALOG_URL__.
     files: ["src/**/*.js"],
-    languageOptions: { globals: { ...globals.browser, __V2__: "readonly", __CATALOG_URL__: "readonly" } },
+    languageOptions: { globals: { ...globals.browser, __CATALOG_URL__: "readonly" } },
   },
   {
     // Offline mode's service worker runs in the browser's background.

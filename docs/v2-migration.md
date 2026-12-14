@@ -158,8 +158,8 @@ Setup steps that need your accounts: `docs/v2-setup.md`.
 
 ## How v2 differs from v1, in the code
 
-- **Two builds, one codebase.** `npm run build` makes v1, `npm run build:v2` makes the website.
-  The v2 build swaps `store/connect.js` and `store/auth.js` for their `-v2` versions (`build.mjs`).
+- **One build.** There used to be two (`npm run build` made v1, `build:v2` the website). The v1
+  page and its Claude database code were removed in Dec 2026 (NOD-519); `npm run build` makes the website.
 - **Friends** live in the `friendships` table. `adapters/supabase.js` translates them to and from
   v1's `friends` lists, so the Friends screens didn't change.
 - **Who can see my profile** is copied from your settings to `profiles.profile_visibility`, which

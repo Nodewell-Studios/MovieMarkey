@@ -2,7 +2,6 @@
 // (src/logic/letterboxd.js, src/logic/unzip.js), saving (store), then the real page.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { deflateRawSync } from "node:zlib";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { CATALOG } from "../src/data/movies.js";
@@ -11,6 +10,7 @@ import { readZip, looksLikeZip } from "../src/logic/unzip.js";
 import { validateEntries } from "../src/logic/validate.js";
 import { createStore } from "../src/store/store.js";
 import { privacyView } from "../src/ui/privacy.js";
+import { testPage } from "./built-page.js";
 
 const ATTACK = `<img src=x onerror="window.__pwned=1">`;
 
@@ -352,7 +352,7 @@ test("privacy: the import saves nothing that What we store doesn't already list"
 });
 
 // ---- the real page ----
-function fakeClaude(entries, writes) {
+function fakeDb(entries, writes) {
   const rows = { people: [{ id: "u_me", data: { joinedAt: 1, welcomed: true, badgesSince: 1, friends: [], entries } }] };
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
   const doc = (path) => ({ set: async (data) => { writes.push({ path, data }); }, delete: async () => { writes.push({ path, gone: true }); }, get: async () => ({ exists: false, data: () => undefined }) });
@@ -363,13 +363,13 @@ function fakeClaude(entries, writes) {
 }
 
 async function page(entries, hash = "#home") {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const writes = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   const dom = new JSDOM(html, { url: `https://moviemarkey.test/${hash}`, runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
-    beforeParse(w) { w.claude = fakeClaude(entries, writes); } });
+    beforeParse(w) { w.fakeDb = fakeDb(entries, writes); } });
   dom.window.addEventListener("error", (e) => errors.push(String(e.message)));
   const doc = dom.window.document;
   const until = async (fn, what) => {

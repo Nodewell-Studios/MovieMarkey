@@ -1,5 +1,5 @@
-// Loads the REAL built page (dist/index.html) in a simulated browser, with a pretend
-// Claude database holding a "friend" whose data is full of attack text. Then it
+// Loads the REAL built page (dist/v2/index.html) in a simulated browser, with a pretend
+// database (tests/built-page.js) holding a "friend" whose data is full of attack text. Then it
 // clicks through every tab and checks:
 //   - no attack text ran or became a real HTML element
 //   - the privacy gate locks reviews of movies you haven't watched
@@ -7,8 +7,8 @@
 // `npm test` builds the page first, so this always tests the latest code.
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { JSDOM as RealJSDOM, VirtualConsole } from "jsdom";
+import { testPage } from "./built-page.js";
 
 // Every page a test opens is closed when that test ends, pass or fail.
 // If you do this: let a failed test leave its page open
@@ -37,7 +37,7 @@ async function savedWhen(window, ready, what) {
   assert.fail(`the page never saved ${what}; it last saved ${JSON.stringify(saved?.me ?? null).slice(0, 300)}`);
 }
 
-function fakeClaude() {
+function fakeDb() {
   const rows = {
     people: [
       { id: "u_me", data: { joinedAt: 1, welcomed: true, friends: ["u_evil"], entries: { "heat-1995": { s: "watched", r: 4, at: 2 }, "up-2009": { s: "watched", r: 3, at: 2 }, "alien-1979": { s: "watched", r: 5, at: 2 } } } },
@@ -89,7 +89,7 @@ function fakeClaude() {
 }
 
 test("attack text from a friend never runs, and the privacy gate holds", async () => {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
@@ -100,7 +100,7 @@ test("attack text from a friend never runs, and the privacy gate holds", async (
     runScripts: "dangerously",
     pretendToBeVisual: true,
     virtualConsole: vc,
-    beforeParse(window) { window.claude = fakeClaude(); },
+    beforeParse(window) { window.fakeDb = fakeDb(); },
   });
   const { window } = dom;
   const doc = window.document;
@@ -112,7 +112,7 @@ test("attack text from a friend never runs, and the privacy gate holds", async (
     assert.equal(window.__pwned, undefined, `attack code ran (${where})`);
     assert.equal(doc.querySelectorAll("img[onerror], [onload], [onmouseover]").length, 0, `attack became an element (${where})`);
     assert.equal(doc.querySelectorAll("body script").length, 1, `an extra <script> was injected (${where})`);
-    for (const a of doc.querySelectorAll("a[href]")) assert.match(a.getAttribute("href"), /^(#|https:\/\/|(privacy|terms|faq)\.html$)/, `unsafe link (${where})`);
+    for (const a of doc.querySelectorAll("a[href]")) assert.match(a.getAttribute("href"), /^(#|https:\/\/|(privacy|terms|faq|roku)\.html$|roku\/MovieMarkey-Roku\.zip$)/, `unsafe link (${where})`);
   };
   const click = async (sel) => {
     const el = doc.querySelector(sel);
@@ -145,12 +145,11 @@ test("attack text from a friend never runs, and the privacy gate holds", async (
   // The attack text shows as plain text (it was escaped), never as markup.
   assert.ok(friendPage.includes("window.__pwned"), "attack text should show as plain text");
 
+  // The movie's details load by themselves when it opens (ui/events.js).
   await click('[data-open="evil-1"]');
-  await click('[data-action="get-details"]');
   assert.equal(doc.querySelectorAll('#sheet a[href*="youtube"]').length, 0, "a trailer that isn't a YouTube id must not become a link");
   await click('[data-action="close"]');
   await click('[data-open="heat-1995"]');
-  await click('[data-action="get-details"]');
   assert.ok(doc.querySelector("#sheet").textContent.includes("window.__pwned"), "saved details should show as plain text");
   const trailer = doc.querySelector('#sheet a[href*="youtube"]');
   assert.equal(trailer?.getAttribute("href"), "https://www.youtube.com/watch?v=Ab_c-12345Z", "the trailer button should open that video");
@@ -163,14 +162,14 @@ test("attack text from a friend never runs, and the privacy gate holds", async (
   checkClean("home with inbox");
   assert.ok(doc.querySelector(".inbox"), "the friend's recommendation should be in the inbox");
   assert.ok(checks >= 12);
-  assert.ok(doc.querySelector('[data-action="ask-markey"]'), "AI buttons should show when AI is available");
+  assert.equal(doc.querySelector('[data-action="ask-markey"]'), null, "AI is off on the website: no AI buttons");
 
   assert.deepEqual(errors, []);
   window.close();
 });
 
-test("with no Claude at all, the page still works on this device", async () => {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+test("on your own, marking and rating a movie saves it", async () => {
+  const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
@@ -178,8 +177,7 @@ test("with no Claude at all, the page still works on this device", async () => {
   const { window } = dom;
   const doc = window.document;
   await wait(200);
-  assert.equal(doc.querySelector("#mode").textContent, "Saved on this device only");
-  assert.equal(doc.querySelector('[data-action="ask-markey"]'), null, "AI buttons should hide when there's no AI");
+  assert.equal(doc.querySelector('[data-action="ask-markey"]'), null, "AI is off on the website: no AI buttons");
   doc.querySelector('[data-action="welcome-done"]').click();
   doc.querySelector('[data-open="the-dark-knight-2008"]').click();
   await wait(50);
@@ -197,7 +195,7 @@ test("with no Claude at all, the page still works on this device", async () => {
 });
 
 test("settings: excluding an actor removes their movies from For You", async () => {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
@@ -254,7 +252,7 @@ test("settings: excluding an actor removes their movies from For You", async () 
 });
 
 test("taste page: badges unlock with a toast, get equipped, and the page can be customized safely", async () => {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });

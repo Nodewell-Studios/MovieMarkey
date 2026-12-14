@@ -1,10 +1,10 @@
-// "More like this", tested in the real built page (dist/index.html): the row inside a
+// "More like this", tested in the real built page (dist/v2/index.html): the row inside a
 // movie's page, tapping a poster in it, and the movies that must never show there.
 // The picking itself (closest first, the 4-per-director limit) is in tests/rows.test.js.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
+import { testPage } from "./built-page.js";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const DARK_KNIGHT = "the-dark-knight-2008";
@@ -14,7 +14,7 @@ const PRESTIGE = "the-prestige-2006";       // would be 2nd in the row
 // The page with no database: everything is saved on this device only.
 // saved: what this device already holds (your settings, say).
 async function page(saved = null) {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });

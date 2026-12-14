@@ -1,18 +1,18 @@
 // Round 2 of the movie page: the trailer player, movie links, keys, the title bar and
-// the small worked-out lines. Tested in the real built page (dist/index.html) and as
+// the small worked-out lines. Tested in the real built page (dist/v2/index.html) and as
 // plain functions.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { movieLinkFor, movieFromLink } from "../src/logic/links.js";
 import { vsFriendsText, endsAround } from "../src/logic/sheet-text.js";
+import { testPage } from "./built-page.js";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const DARK_KNIGHT = "the-dark-knight-2008";
 
 async function page(saved = null, url = "https://moviemarkey.test/") {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });

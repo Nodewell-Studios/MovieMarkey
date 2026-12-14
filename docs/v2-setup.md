@@ -123,7 +123,7 @@ Both are public (the website uses them too), so they're fine to copy from the re
 
 ## 7. Built (Dec 8, 2026)
 
-- [x] Sign-in screen (Google), and the v2 build swapping in `connect-v2.js` and `auth-v2.js`
+- [x] Sign-in screen (Google) (`store/connect.js` and `store/auth.js`)
 - [x] Markey's AI buttons hidden (they hide when no AI is available)
 - [x] Posters from TMDB on cards, the TMDB logo on each movie's card linking to its TMDB page,
       and the TMDB credit and logo in Settings → About

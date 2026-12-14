@@ -1,16 +1,16 @@
 // The Search upgrades: "Under 2 hours" and "Hidden gems" filters (NOD-405), typo-friendly
 // "Did you mean" (NOD-403), punctuation-free search, the Shortest sort, the ✕ and Esc in
 // the search box, forgetting one recent search, and the Filters panel's live count.
-// The logic is tested on its own, then the real built page (dist/index.html) is used the
+// The logic is tested on its own, then the real built page (dist/v2/index.html) is used the
 // way a person would.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { CATALOG } from "../src/data/movies.js";
 import { searchMovies, didYouMean, oneSlipApart } from "../src/logic/catalog.js";
 import { filterMovies, matches, activeCount, isGem, isShort, runtimeText, closestPerson, peopleIndex, EMPTY_FILTERS, SHORT_UNDER_MIN } from "../src/logic/filter.js";
 import { moreRows, GEM_FROM, GEM_TO } from "../src/logic/rows.js";
+import { testPage } from "./built-page.js";
 
 const f = (over) => ({ ...EMPTY_FILTERS, ...over });
 const fame = new Map(CATALOG.map((m, i) => [m.id, i]));
@@ -100,7 +100,7 @@ test("Filters name box: Enter picks the closest name, exact first, and needs 3 l
 });
 
 // ---- the real page ----------------------------------------------------------------------
-function fakeClaude() {
+function fakeDb() {
   const rows = { people: [{ id: "u_me", data: { joinedAt: 1, welcomed: true, friends: [], entries: {} } }] };
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
   const doc = () => ({ set: async () => {}, delete: async () => {}, get: async () => ({ exists: false, data: () => undefined }) });
@@ -111,12 +111,12 @@ function fakeClaude() {
 }
 
 async function page({ recent } = {}) {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   const dom = new JSDOM(html, { url: "https://moviemarkey.test/#search", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
-    beforeParse(w) { w.claude = fakeClaude(); if (recent) w.localStorage.setItem("moviemarkey:recent-searches", JSON.stringify(recent)); } });
+    beforeParse(w) { w.fakeDb = fakeDb(); if (recent) w.localStorage.setItem("moviemarkey:recent-searches", JSON.stringify(recent)); } });
   await wait(450);
   const { window } = dom;
   const doc = window.document;

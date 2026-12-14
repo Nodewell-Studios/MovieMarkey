@@ -1,19 +1,19 @@
-// Phone behaviour, tested in the real built page (dist/index.html) with a pretend database:
+// Phone behaviour, tested in the real built page (dist/v2/index.html) with a pretend database:
 //   - Back closes an open movie and stays on the same tab
 //   - closing with ✕ leaves no spare place behind in the browser's Back list
 //   - on a phone-sized screen, Search has no giant "Top result": the best match is the
 //     first card in the grid
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
+import { testPage } from "./built-page.js";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // Checks again every 50ms for up to 3 seconds. A fixed wait fails at random on a busy
 // GitHub runner (this one did on PR 63); waiting for the thing itself doesn't.
 const until = async (ok) => { for (let i = 0; i < 60 && !ok(); i++) await wait(50); return ok(); };
 
-function fakeClaude() {
+function fakeDb() {
   const entries = { "heat-1995": { s: "watched", r: 4, at: 2 }, "up-2009": { s: "watched", r: 3, at: 2 }, "alien-1979": { s: "watched", r: 5, at: 2 } };
   const rows = { people: [{ id: "u_me", data: { joinedAt: 1, welcomed: true, friends: [], entries } }] };
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
@@ -26,13 +26,13 @@ function fakeClaude() {
 
 // phone: true pretends the screen is phone-sized (the simulated browser has no screen).
 async function page({ phone = false } = {}) {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   const dom = new JSDOM(html, { url: "https://moviemarkey.test/#home", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) {
-      w.claude = fakeClaude();
+      w.fakeDb = fakeDb();
       w.matchMedia = (q) => ({ matches: phone && /max-width:\s*759px/.test(q), media: q, addEventListener() {}, removeEventListener() {} });
     } });
   await wait(400);
@@ -79,7 +79,7 @@ test("Closing with ✕ uses up the spare place, so the next Back goes to the las
   doc.querySelector("#view [data-open]").click();
   await until(() => window.history.state?.mmPanel);
   assert.ok(window.history.state?.mmPanel, "the spare place is marked");
-  doc.querySelector("#sheet .x").click();
+  doc.querySelector('#sheet [data-action="close"]').click();
   // Asks again until the movie has closed (up to 3 seconds), instead of one fixed half-second
   // wait: on GitHub's busy test machine the close sometimes took longer and the test failed at random.
   await until(() => panel(doc) === null && !window.history.state?.mmPanel);

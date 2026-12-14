@@ -1,11 +1,11 @@
-// Keyboard shortcuts, tested in the real built page (dist/index.html):
+// Keyboard shortcuts, tested in the real built page (dist/v2/index.html):
 //   /  jumps to the search box      M  Marks the open movie      Esc  closes
 // and, just as important, none of them fire while you're typing in a box.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { shortcutKey, isTyping } from "../src/ui/shortcuts.js";
+import { testPage } from "./built-page.js";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // Waits until `check()` is true (up to 3 seconds). GitHub's test machines are slow, and a
@@ -17,7 +17,7 @@ const MOVIE = "the-dark-knight-2008";
 
 // The page with no database: everything is saved on this device only.
 async function page() {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented: HTMLCanvasElement/.test(e.message)) errors.push(e.message); });

@@ -1,18 +1,18 @@
-// Home's small touches, tested in the real built page (dist/index.html): the billboard's
+// Home's small touches, tested in the real built page (dist/v2/index.html): the billboard's
 // arrows, arrow keys and filling dot; arrow keys along a row; the "Because you loved" title
 // opening its movie; Undo after Not interested; and movie lengths written "2h 14m".
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { runtimeText } from "../src/ui/shelves.js";
+import { testPage } from "./built-page.js";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const RATED = { "inception-2010": 5, "the-dark-knight-2008": 5, "the-prestige-2006": 4.5, "heat-1995": 4.5, "alien-1979": 5, "the-matrix-1999": 5 };
 
 // The page saved on this device only, opened by someone with six ratings (so picks are ready).
 async function page() {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const clocks = [];
   const vc = new VirtualConsole();

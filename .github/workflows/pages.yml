@@ -72,7 +72,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build:v2 # the tests already passed on this commit (test.yml)
+      - run: npm run build # the tests already passed on this commit (test.yml)
       - name: Put the site together
         run: |
           mkdir -p public

@@ -1,16 +1,16 @@
 // The Search tab (laid out like Home, and quick with ~10,000 movies) and the easier
-// friend flow, tested in the real built page (dist/index.html) with a pretend database.
+// friend flow, tested in the real built page (dist/v2/index.html) with a pretend database.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { takeFriend, invitedBy } from "../src/v2/friend-link.js";
+import { testPage } from "./built-page.js";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (ok) => { for (let i = 0; i < 60 && !ok(); i++) await wait(50); return ok(); }; // poll: GitHub's machines are slow
 const NAMES = { u_me: "Titus", u_a: "Sam Rivera", u_b: "Jordan Lee", u_f: "Ava Chen" };
 
-function fakeClaude() {
+function fakeDb() {
   const entries = { "heat-1995": { s: "watched", r: 4, at: 2 }, "up-2009": { s: "watched", r: 3, at: 2 }, "alien-1979": { s: "watched", r: 5, at: 2 } };
   const rows = { people: [
     { id: "u_me", data: { joinedAt: 1, welcomed: true, friends: ["u_f"], entries } },
@@ -29,12 +29,12 @@ function fakeClaude() {
 }
 
 async function page() {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   const dom = new JSDOM(html, { url: "https://moviemarkey.test/#home", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
-    beforeParse(w) { w.claude = fakeClaude(); } });
+    beforeParse(w) { w.fakeDb = fakeDb(); } });
   await wait(400);
   return { window: dom.window, doc: dom.window.document, errors };
 }
