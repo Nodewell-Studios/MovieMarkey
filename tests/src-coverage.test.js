@@ -10,7 +10,7 @@ import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
 import { buildSync } from "esbuild";
-import { count, problems } from "../scripts/src-coverage.mjs";
+import { count, problems, shardCount, addUp, nodeBlocks, nodeSummary } from "../scripts/src-coverage.mjs";
 
 const FILES = {
   // The page's code: uses one function of b.js, and nothing of c.js's spare().
@@ -36,16 +36,24 @@ function pretendProject() {
   // One "test run": the packed code inside a jsdom page (named by its last line, as
   // tests/built-page.js does), and d.js imported the plain way.
   const jsdom = pathToFileURL(createRequire(import.meta.url).resolve("jsdom")).href;
-  writeFileSync(join(root, "run.mjs"), `import { JSDOM } from ${JSON.stringify(jsdom)};
+  const pageRun = `import { JSDOM } from ${JSON.stringify(jsdom)};
 import { readFileSync } from "node:fs";
-import { called } from "./src/d.js";
-called();
 const js = readFileSync(new URL("./app.js", import.meta.url), "utf8");
 const dom = new JSDOM("<body><script>" + js + "\\n//# sourceURL=${packed.url}</script></body>", { runScripts: "dangerously" });
 if (dom.window.document.body.textContent !== "n2k") throw new Error("the page code did not run");
-`);
-  const run = spawnSync(process.execPath, ["run.mjs"], { cwd: root, env: { ...process.env, NODE_V8_COVERAGE: join(root, "v8") }, encoding: "utf8" });
-  assert.equal(run.status, 0, run.stderr);
+`;
+  const plainRun = 'import { called } from "./src/d.js";\ncalled();\n';
+  // One process doing both (one machine), and the same two jobs as two processes in two
+  // folders (two shards on two machines).
+  const runInto = (dir, script, text) => {
+    writeFileSync(join(root, script), text);
+    mkdirSync(join(root, dir), { recursive: true });
+    const run = spawnSync(process.execPath, [script], { cwd: root, env: { ...process.env, NODE_V8_COVERAGE: join(root, dir) }, encoding: "utf8" });
+    assert.equal(run.status, 0, run.stderr);
+  };
+  runInto("v8", "run.mjs", plainRun + pageRun);
+  runInto("v8-page", "page-only.mjs", pageRun);
+  runInto("v8-plain", "plain-only.mjs", plainRun);
   return { root, packed };
 }
 
@@ -86,4 +94,53 @@ test("the gate: a low file must be listed, may not fall under its number, and le
   assert.match(problems(made(75), { overallMin: 80, under70: { "src/x.js": 50 } })[0], /take it off the list/);
   assert.match(problems(made(90), { overallMin: 85, under70: {} })[0], /under the floor of 85%/);
   assert.match(problems({ pct: 90, rows: [] }, { overallMin: 80, under70: { "src/gone.js": 10 } })[0], /is gone/);
+});
+
+test("shards add up: two machines' counts give the same table as one run", () => {
+  const files = Object.keys(FILES);
+  const page = shardCount(join(root, "v8-page"), packed, files, root), plain = shardCount(join(root, "v8-plain"), packed, files, root);
+  const { result: both } = addUp([page, plain], root);
+  assert.deepEqual(both.rows, result.rows);
+  assert.deepEqual(both.rows.find((r) => r.file === "src/b.js").missed, [6, 7, 8, 10, 11], "a line no shard ran stays not run");
+  assert.ok(page.ran["src/d.js"].length === 0 && both.rows.find((r) => r.file === "src/d.js").run > 0, "a line only the other shard ran counts");
+  assert.throws(() => addUp([page, { ...plain, build: "something else" }], root), /built different code/);
+});
+
+// The Tests 7 gate used to be Node's own (--test-coverage-lines=95 ...). Split over machines,
+// no machine sees all the tests, so scripts/src-coverage.mjs counts the same way from the
+// raw records. Here two test files each run part of a file, and the numbers must match Node's.
+test("Tests 7 numbers: the add-up counts lines, branches and functions the way Node's table does", () => {
+  const dir = mkdtempSync(join(tmpdir(), "mm-node-cov-"));
+  mkdirSync(join(dir, "src/logic"), { recursive: true });
+  writeFileSync(join(dir, "package.json"), '{ "type": "module" }');
+  writeFileSync(join(dir, "src/logic/f.js"), [
+    "export function size(n) {",
+    "  if (n > 10) return 'big';",
+    "  if (n > 5) {",
+    "    return 'middle';",
+    "  }",
+    "  return 'small';",
+    "}",
+    "",
+    "export function never() {",
+    "  return (n) => n * 2;",
+    "}",
+    "export const both = (a, b) => (a && b ? 'yes' : 'no');",
+    "",
+  ].join("\n"));
+  writeFileSync(join(dir, "one.test.js"), "import { test } from 'node:test';\nimport { size, both } from './src/logic/f.js';\ntest('one', () => { size(20); both(1, 0); });\n");
+  writeFileSync(join(dir, "two.test.js"), "import { test } from 'node:test';\nimport { size } from './src/logic/f.js';\ntest('two', () => { size(7); });\n");
+  const v8 = join(dir, "v8");
+  // Without NODE_TEST_CONTEXT: inside a test, a second `node --test` would report to this one
+  // instead of printing its own table.
+  const env = { ...process.env, NODE_V8_COVERAGE: v8 };
+  delete env.NODE_TEST_CONTEXT;
+  const run = spawnSync(process.execPath, ["--test", "--test-reporter=tap", "--experimental-test-coverage", "--test-coverage-include=src/logic/**", "one.test.js", "two.test.js"],
+    { cwd: dir, env, encoding: "utf8" });
+  assert.equal(run.status, 0, run.stderr);
+  const node = run.stdout.match(/all files\s*\|\s*([\d.]+)\s*\|\s*([\d.]+)\s*\|\s*([\d.]+)/);
+  assert.ok(node, "Node printed its table");
+  const ours = nodeSummary(nodeBlocks(v8, dir), dir).totals;
+  assert.deepEqual([ours.lines, ours.branches, ours.functions].map((n) => n.toFixed(2)), node.slice(1, 4));
+  assert.ok(ours.lines < 100 && ours.functions < 100, "never() was not run, so the file is not at 100%");
 });

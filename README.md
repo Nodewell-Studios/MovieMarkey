@@ -137,6 +137,8 @@ scripts/
   movie-bot.mjs           the movie bot: adds well-known TMDB movies we don't have yet, best known first (npm run movies:bot; runs monthly on GitHub as "Movie bot")
   sync-shared.mjs         v2: copies shared logic into the server functions
   for-you-lab.mjs         grades For You on real MovieLens ratings (npm run lab; runs on GitHub as "For You lab")
+  src-coverage.mjs        how much of src the tests ran, screens included, and the coverage gates (npm run test:coverage; on GitHub each test machine saves its count and the gate job adds them up)
+  suite-time.mjs          the clock on GitHub's Tests run: over 6 minutes fails a pull request
 waves/                    wave files waiting to be checked and added (TEMPLATE.json shows the format)
 tests/
   logic.test.js           taste, privacy gate, recommendations, limits
@@ -201,7 +203,8 @@ npm install      # once, to get the build tool
 npm test         # build, then run every test. If one fails, the thing it names is broken.
 npm run test:browser   # the built site in a real browser (tests/browser): tap sizes, sideways scroll, the fold.
                  # first time on your machine: npx playwright install chromium
-npm run test:coverage  # every test, then how much of src the tests ran (scripts/src-coverage.mjs). GitHub runs this one.
+npm run test:coverage  # every test, then how much of src the tests ran (scripts/src-coverage.mjs). GitHub runs the
+                       # same thing dealt over 4 machines (.github/workflows/test.yml) and adds their counts up.
 npm run build    # make the website in dist/v2/ (not saved in git: GitHub builds it fresh when it publishes and tests)
                  # running one test file by hand? run `npm run build` first, or `npm test` does it for you
 npm run movies:check -- waves/file.json   # check a wave of movies (changes nothing)

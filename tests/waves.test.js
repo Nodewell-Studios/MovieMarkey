@@ -11,13 +11,42 @@ test("every movie in the catalog passes the full check", () => {
   assert.deepEqual(failures.map(({ m, r }) => `${m.title}: ${r.errors.join(" ")}`), []);
 });
 
+// Every movie against every earlier one, in one pass: a movie can only match an earlier one with
+// the same id or the same title key, so only those are handed to findDuplicate(). Same pairs as
+// checking each movie against the whole list before it, without 48 million comparisons.
+//
+// If you do this: go back to findDuplicate(m, everyMovieBefore) for each movie
+// Then this happens: this one test takes 50 s on GitHub and holds up a whole test machine.
+function duplicatesIn(list) {
+  const byId = new Map(), byKey = new Map(), found = [];
+  list.forEach((m, i) => {
+    const key = titleKey(m.title);
+    const earlier = [...new Set([...(byId.get(m.id) ?? []), ...(byKey.get(key) ?? [])])].sort((a, b) => a - b);
+    const dupe = findDuplicate(m, earlier.map((j) => list[j]));
+    if (dupe) found.push([m, dupe]);
+    byId.set(m.id, [...(byId.get(m.id) ?? []), i]);
+    byKey.set(key, [...(byKey.get(key) ?? []), i]);
+  });
+  return found;
+}
+const slowWay = (list) => list.flatMap((m, i) => { const dupe = findDuplicate(m, list.slice(0, i)); return dupe ? [[m, dupe]] : []; });
+
 test("no movie is in the catalog twice", () => {
-  const seen = [];
-  for (const m of CATALOG) {
-    const dupe = findDuplicate(m, seen);
-    assert.equal(dupe, null, `${m.title} (${m.year}) duplicates ${dupe?.title}`);
-    seen.push(m);
-  }
+  assert.deepEqual(duplicatesIn(CATALOG).map(([m, d]) => `${m.title} (${m.year}) duplicates ${d.title} (${d.year})`), []);
+});
+
+test("the one-pass duplicate check finds what the slow way finds, planted duplicates included", () => {
+  const [a, b, c] = [CATALOG[10], CATALOG[500], CATALOG[1000]];
+  const planted = [
+    { ...a, title: "Another title" }, //                                  same id
+    { ...b, id: "x-planted-2", title: `The ${b.title}!`, year: b.year + 1 }, // "The", punctuation, a year off
+    { ...c, id: "x-planted-3", year: undefined }, //                        no year
+    { ...a, id: "x-not-a-copy", year: a.year + 5 }, //                      same title, 5 years later: a different film
+  ];
+  const list = [...CATALOG.slice(0, 1200), ...planted];
+  const quick = duplicatesIn(list).map(([m, d]) => `${m.id} > ${d.id}`);
+  assert.deepEqual(quick, slowWay(list).map(([m, d]) => `${m.id} > ${d.id}`));
+  assert.deepEqual(quick, [`${a.id} > ${a.id}`, `x-planted-2 > ${b.id}`, `x-planted-3 > ${c.id}`]);
 });
 
 test("wave files are well formed", () => {

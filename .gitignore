@@ -6,3 +6,4 @@ supabase/functions/_shared/
 /public/
 dist/
 .cache/
+shard-coverage/

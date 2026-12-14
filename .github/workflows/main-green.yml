@@ -1,0 +1,42 @@
+# STANDARDS Tests 11: main stays green. After every Tests run on main (and once a day), this reads
+# the last 30 runs of Tests on main and says how many passed. It goes red until all 30 did.
+#
+# It only reads: it checks nothing out, runs no tests and can't change anything. Being red here
+# blocks nothing; the site publishes from Tests alone (pages.yml).
+#
+# If you do this: move this check into test.yml
+# Then this happens: one old red run makes every new run on main red too, and the site stops
+# publishing until 30 runs have passed (it can never catch up).
+name: Main stays green
+
+on:
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: "23 7 * * *" # once a day, so the count is fresh even on a quiet day
+
+permissions:
+  actions: read
+
+jobs:
+  last-30:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Count the last 30 runs of Tests on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Pull request runs don't count: they test a branch, not main.
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/test.yml/runs?branch=main&status=completed&per_page=60" \
+            --jq '[.workflow_runs[] | select(.event != "pull_request") | .conclusion][:30]' > last30.json
+          total=$(jq 'length' last30.json)
+          passed=$(jq 'map(select(. == "success")) | length' last30.json)
+          streak=$(jq '(map(. == "success") | index(false)) // length' last30.json)
+          echo "$passed of the last $total runs of Tests on main passed; the newest $streak in a row passed."
+          if [ "$total" -lt 30 ] || [ "$passed" -lt 30 ]; then
+            echo "::warning title=Main stays green::$passed of the last 30 runs passed. Tests 11 needs 30 of 30 ($((30 - streak)) more green runs in a row)."
+            exit 1
+          fi
