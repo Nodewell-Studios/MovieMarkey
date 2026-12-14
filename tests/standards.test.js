@@ -73,6 +73,9 @@ const KNOWN_GAPS = {
   longWaits: { total: 156 },
   // Tests 10: workflows that run the tests a second time to get past a flaky one.
   retryWorkflows: ["movie-bot.yml"],
+  // Server functions no test runs yet. markey is switched off on the site and goes out with
+  // the dead code batch (NOD-528); until then it stays listed here.
+  unrunFunctions: ["markey"],
 };
 
 // A ratchet check: `found` must equal what KNOWN_GAPS allows, no more and no less.
@@ -147,6 +150,17 @@ test("Tests 9: a test waits for a thing, never for a time (no fixed wait over 10
 test("Tests 10: no workflow runs the tests twice to get past a flaky one", () => {
   const found = WORKFLOWS.filter((f) => /npm (run )?test\S*\s*\|\|\s*npm (run )?test/.test(read(`.github/workflows/${f}`)));
   ratchet("workflows that retry the tests", asCounts(found), asCounts(KNOWN_GAPS.retryWorkflows));
+});
+
+// If you add a folder under supabase/functions and no test in tests/server-functions.test.js
+// loads it by name, then this fails: code that guards people's data must be run by a test,
+// not only read by one.
+test("Tests 2: every server function has a test that runs it", () => {
+  const tests = read("tests/server-functions.test.js");
+  assert.match(tests, /loadFunction\(/, "server-functions.test.js must load the real function files");
+  const folders = readdirSync(join(ROOT, "supabase/functions")).filter((n) => !n.startsWith("_"));
+  const found = folders.filter((n) => !tests.includes(`"${n}"`));
+  ratchet("server functions no test runs", asCounts(found), asCounts(KNOWN_GAPS.unrunFunctions));
 });
 
 // The size in a `font:` shorthand ("font:800 clamp(28px,3vw,46px)/1 var(--disp)"): the part
