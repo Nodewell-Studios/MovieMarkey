@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { testPage } from "./built-page.js";
 import { JSDOM as RealJSDOM, VirtualConsole } from "jsdom";
 import { match } from "../src/ui/parts.js";
-import { RULES, createTabParts } from "../src/ui/tab-parts.js";
+import { RULES, createTabParts, slideIn } from "../src/ui/tab-parts.js";
 import { createPosterWatcher } from "../src/ui/near-posters.js";
 import { usePosters } from "../src/ui/dom.js";
 
@@ -86,7 +86,7 @@ test("tab parts: a tab's parts are asked for ahead of the draw, and used when no
   assert.equal(tp.stale(), true, "nothing written yet: the app writes them in a step of their own");
   assert.equal(tp.ahead(), 1);
   assert.equal(tp.stale(), false, "written: the draw can go ahead");
-  assert.equal(tp.take(ctx, "search::")?.[0].key, "bar", "each part is named after its screen too");
+  assert.equal(tp.take(ctx, "search::")?.[0].key, "search-bar", "each part is named after its screen too");
   assert.equal(tp.stale(), true, "used up: the next redraw writes them afresh");
   assert.deepEqual(wrote, [""]);
   ui.tab = "library"; // a tab that isn't drawn in parts has nothing to write ahead
@@ -112,6 +112,111 @@ test("tab parts: a part that can't be drawn by itself turns parts off for that t
   assert.equal(tp.of("search"), null, "Search stays on the plain way");
   ui.tab = "home";
   assert.equal(typeof tp.of("home"), "function", "Home is still drawn in parts");
+});
+
+test("tab parts: each screen's parts carry the screen's name, so one friend's page is never patched into the next one's", () => {
+  const ui = { tab: "friends", friend: "u_a", q: "" };
+  const tp = createTabParts({
+    parts: { friends: () => (ui.friend ? [{ key: "profile", html: `<section>${ui.friend}</section>` }] : null) },
+    ui, getCtx: () => ({}), viewKey: () => `${ui.tab}:${ui.friend || ""}:`, asks: () => 1, skip: () => false, fresh: () => {},
+    dress: (html) => html, wired: () => {}, broke: () => {},
+  });
+  const a = tp.of("friends")({})[0].key;
+  ui.friend = "u_b";
+  const b = tp.of("friends")({})[0].key;
+  assert.equal(a, "friends-u_a-profile");
+  assert.notEqual(a, b, "a different friend is a different part: put in whole, not patched piece by piece");
+  // The Friends list answers null: that screen is drawn the plain way, and nothing breaks.
+  ui.friend = null;
+  assert.equal(typeof tp.of("friends"), "function");
+  assert.equal(tp.of("friends")({}), null);
+  assert.equal(tp.ahead(), 1);
+  assert.equal(tp.take({}, "friends::"), null, "nothing written ahead to use: the draw writes the list itself");
+});
+
+// A page with a frame the test hands out itself: requestAnimationFrame callbacks wait in `frames`.
+function byFrame() {
+  const { window } = new JSDOM(`<body><main id="view"></main></body>`);
+  const saved = { window: globalThis.window, document: globalThis.document, requestAnimationFrame: globalThis.requestAnimationFrame, cancelAnimationFrame: globalThis.cancelAnimationFrame, CustomEvent: globalThis.CustomEvent };
+  const frames = [];
+  window.IntersectionObserver = class { observe() {} disconnect() {} }; // a browser that draws in steps (ui/later-rows.js canWait)
+  Object.assign(globalThis, {
+    window, document: window.document, CustomEvent: window.CustomEvent,
+    requestAnimationFrame: (fn) => frames.push(fn), cancelAnimationFrame: () => { frames.length = 0; },
+  });
+  const heard = [];
+  window.document.addEventListener("mm-landed", () => heard.push(window.document.querySelectorAll("#view p").length));
+  const frame = () => { const run = frames.splice(0); for (const fn of run) fn(); return run.length; };
+  return { window, view: window.document.getElementById("view"), heard, frame, frames, done: () => Object.assign(globalThis, saved) };
+}
+const long = (n, word = "line") => `<section class="sec">${Array.from({ length: n }, (_, i) => `<p>${word} ${i}</p>`).join("")}</section>`;
+
+test("mm-landed: said once the LAST piece of a long page is on it, not after the first frame", () => {
+  const { view, heard, frame, done } = byFrame();
+  try {
+    const ui = { tab: "stats", q: "" };
+    const wired = [];
+    const tp = createTabParts({
+      parts: { stats: () => [{ key: "page", html: long(400) }] },
+      ui, getCtx: () => ({}), viewKey: () => "stats::", asks: () => 1, skip: () => false, fresh: () => {},
+      dress: (html) => html, wired: () => wired.push(1), broke: () => assert.fail("drawn the plain way"),
+    });
+    assert.equal(tp.draw(view, tp.of("stats")({})), true);
+    tp.landed(); // what the app says after every draw (ui/app.js drawn)
+    assert.equal(tp.busy, true, "400 lines don't fit one frame");
+    assert.ok(view.querySelectorAll("p").length < 400);
+    assert.deepEqual(heard, [], "nothing said yet: the calendar at the bottom isn't there");
+    let frames = 0;
+    while (frame() && frames < 20) frames += 1;
+    assert.ok(frames >= 2, "it went on the page over a few frames");
+    assert.equal(view.querySelectorAll("p").length, 400);
+    assert.deepEqual(heard, [400], "said once, with the whole page there");
+    // A page that fits one frame: the app's own call after the draw is the one that says it.
+    assert.equal(tp.draw(view, [{ key: "stats-page", html: long(3, "short") }]), true);
+    assert.equal(tp.busy, false);
+    tp.landed();
+    assert.deepEqual(heard, [400, 3]);
+  } finally { done(); }
+});
+
+test("a long page: leaving for another screen mid-draw never leaves the old one's pieces behind", () => {
+  const { view, frame, done } = byFrame();
+  try {
+    const ui = { tab: "friends", friend: "u_a", q: "" };
+    const tp = createTabParts({
+      parts: { friends: () => [{ key: "profile", html: long(400, ui.friend) }] },
+      ui, getCtx: () => ({}), viewKey: () => `friends:${ui.friend}:`, asks: () => 1, skip: () => false, fresh: () => {},
+      dress: (html) => html, wired: () => {}, broke: () => assert.fail("drawn the plain way"),
+    });
+    assert.equal(tp.draw(view, tp.of("friends")({})), true);
+    frame(); // one more frame of friend A, still not all of it
+    assert.equal(tp.busy, true);
+    ui.friend = "u_b"; // tapped the next friend before A finished
+    assert.equal(tp.draw(view, tp.of("friends")({})), true);
+    for (let i = 0; i < 20 && frame(); i += 1);
+    assert.equal(tp.busy, false);
+    const lines = [...view.querySelectorAll("p")].map((x) => x.textContent);
+    assert.equal(lines.length, 400);
+    assert.ok(lines.every((t) => t.startsWith("u_b ")), "only friend B's lines");
+    assert.equal(view.children.length, 1, "one part on the page");
+  } finally { done(); }
+});
+
+test("slideIn: the tab slides in without the page being measured first", () => {
+  const { window } = new JSDOM(`<body><main id="view"></main></body>`);
+  const view = window.document.getElementById("view");
+  let measured = 0;
+  Object.defineProperty(view, "offsetWidth", { get() { measured += 1; return 0; } });
+  const played = [];
+  view.animate = (frames, how) => played.push([frames, how]);
+  slideIn(view);
+  assert.equal(played.length, 1);
+  assert.equal(played[0][0][0].opacity, 0);
+  assert.equal(measured, 0, "no forced layout inside the draw");
+  // A browser without the animation call: the old way still slides it in.
+  delete view.animate;
+  slideIn(view);
+  assert.ok(view.classList.contains("enter"));
 });
 
 // ---- ui/near-posters.js ---------------------------------------------------------------------
@@ -156,7 +261,7 @@ const DAY = 86400000;
 const RATED = { "inception-2010": 5, "the-dark-knight-2008": 5, "the-prestige-2006": 4.5, "heat-1995": 4.5, "alien-1979": 5, "the-matrix-1999": 5 };
 // observer: true = a browser that can do things in steps (a pretend IntersectionObserver that
 // calls everything "near" at once); false = everything in one go, as the other page tests run.
-async function page({ observer, hash = "search" }) {
+async function page({ observer, hash = "search", fake = null }) {
   const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
@@ -169,8 +274,11 @@ async function page({ observer, hash = "search" }) {
       const entries = Object.fromEntries(Object.entries(RATED).map(([id, r], i) => [id, { s: "watched", r, at: old + i }]));
       window.localStorage.setItem("moviemarkey:v1", JSON.stringify({ me: { joinedAt: 1, welcomed: true, friendTipDone: true, toured: true, entries } }));
       window.localStorage.setItem("moviemarkey:device", JSON.stringify({ tips: false }));
+      if (fake) window.fakeDb = fake(entries);
       window.setInterval = () => 0;
       window.scrollTo = () => {};
+      if (!window.CSS) window.CSS = {};
+      window.CSS.escape ||= (x) => String(x).replace(/["\\]/g, "\\$&");
       if (!observer) return;
       window.IntersectionObserver = class {
         constructor(cb) { this.cb = cb; }
@@ -256,5 +364,62 @@ test("Search's parts: each is one element with its own key, whatever is showing"
   d.querySelector('[data-action="filters-toggle"]').click();
   await wait(200);
   assert.ok(oneEach().includes("fpanel"), "the filters panel is a part of its own");
+  window.close();
+});
+
+// ---- Series, Stats, Diary, Taste and a friend's page: in steps = in one go -------------------
+// A friend with a long watched list, for the friend's page.
+const FRIEND = ["jaws-1975", "up-2009", "heat-1995", "alien-1979", "the-matrix-1999", "inception-2010", "the-prestige-2006", "the-dark-knight-2008"];
+function withFriend(entries) {
+  const theirs = Object.fromEntries(FRIEND.map((id, i) => [id, { s: "watched", r: 3 + (i % 5) / 2, at: Date.now() - (i + 2) * DAY }]));
+  const rows = {
+    people: [
+      { id: "u_me", data: { joinedAt: 1, welcomed: true, friendTipDone: true, toured: true, friends: ["u_a"], entries } },
+      { id: "u_a", data: { joinedAt: 1, friends: ["u_me"], entries: theirs } },
+    ],
+  };
+  const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
+  const doc = () => ({ set: async () => {}, delete: async () => {}, get: async () => ({ exists: false, data: () => undefined }) });
+  const collection = (path) => ({
+    where() { return this; },
+    onSnapshot(next) { setTimeout(() => next(snap(rows[path] || [])), 0); return () => {}; },
+    add: async () => ({}),
+    doc: (id) => doc(`${path}/${id}`),
+  });
+  const user = { id: async () => "u_me", can: async () => true, profiles: async () => ({ u_me: "Titus M", u_a: "Aliyah Burse" }) };
+  return { use: async (name) => ({ db: { collection, doc }, user }[name] ?? null) };
+}
+
+for (const [name, hash, has, fake] of [
+  ["Series", "series", "[href^='#series/']", null],
+  ["One series", "series/the-dark-knight", "[data-open]", null],
+  ["Stats", "stats", ".sec", null],
+  ["Diary", "diary", ".dy-month", null],
+  ["Taste", "taste", ".sec", null],
+  ["A friend's page", "friends/u_a", "[data-open]", withFriend],
+]) {
+  test(`${name} drawn in steps ends up the same as drawn in one go, each part one element`, async () => {
+    const oneGo = await page({ observer: false, hash, fake });
+    const steps = await page({ observer: true, hash, fake });
+    assert.ok(steps.doc.querySelector(`#view ${has}`), `${name} is on the page`);
+    const kids = [...steps.doc.querySelectorAll("#view > *")].filter((k) => !k.matches("h1.sr"));
+    assert.ok(kids.length >= 1);
+    assert.equal(steps.doc.querySelectorAll("#view .wait-card").length, 0);
+    assert.equal(steps.doc.querySelector("#view").innerHTML.length > 500, true);
+    assert.deepEqual(shown(steps.doc), shown(oneGo.doc));
+    assert.deepEqual(steps.errors, []);
+    assert.deepEqual(oneGo.errors, []);
+  });
+}
+
+test("Diary in steps: after a tap, the cursor lands in the box that tap opened (it waits for the whole page)", async () => {
+  const { doc: d, window, settle, errors } = await page({ observer: true, hash: "diary" });
+  const edit = d.querySelector('#view [data-dy="day"]');
+  assert.ok(edit, "a day you can change");
+  edit.click();
+  await wait(300);
+  await settle();
+  assert.equal(d.activeElement?.id, "dy-day", "the cursor is in the day box");
+  assert.deepEqual(errors, []);
   window.close();
 });
