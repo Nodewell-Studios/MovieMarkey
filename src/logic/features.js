@@ -6,8 +6,6 @@
 //   `words`  extra things people type when they look for it
 // Pure data and two small functions: nothing here touches the page.
 export const FEATURES = [
-  { id: "swipe", name: "Swipe mode", sub: "Pass or Mark, one poster at a time", to: "#swipe", need: 0, words: "swipe tinder cards decide pass" },
-  { id: "game", name: "Guess the movie", sub: "A new puzzle every day", to: "#game", need: 0, words: "game daily puzzle wordle guess play" },
   { id: "tonight", name: "Pick for tonight", sub: "One movie that fits your evening", to: "tonight", need: 0, words: "tonight pick decide what to watch" },
   { id: "marathon", name: "Marathon planner", sub: "Plan a series night by night", to: "#marathon", need: 0, words: "marathon plan binge schedule" },
   { id: "series", name: "Series", sub: "Franchises, checked off in order", to: "#series", need: 0, words: "series franchise saga collection trilogy" },

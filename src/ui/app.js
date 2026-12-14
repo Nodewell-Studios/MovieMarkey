@@ -17,12 +17,12 @@ import { EMPTY_FILTERS } from "../logic/filter.js";
 import { prepareSearch } from "../logic/catalog.js";
 import { loadCatalog } from "../data/movies.js";
 import { homeView } from "./views/home.js";
-import { searchView } from "./views/search.js";
+import { searchView, warmSearch } from "./views/search.js";
 import { libraryView } from "./views/library.js";
 import { bindLibrary } from "./library-events.js";
 import { friendsView } from "./views/friends.js";
 import { meView } from "./views/profile.js";
-import { sheetView } from "./sheet.js";
+import { sheetView, sheetLater, sheetFull } from "./sheet.js";
 import { privacyView } from "./privacy.js";
 import { starterView } from "./starter.js";
 import { profileEditView } from "./profile-edit.js";
@@ -49,9 +49,6 @@ import { seriesView } from "./views/series.js";
 import { bindSeries } from "./series-events.js";
 import { marathonView } from "./views/marathon.js"; // the marathon planner (#marathon), opened from the Series pages
 import { bindMarathon } from "./marathon-events.js";
-import { bindSwipe } from "./swipe-events.js";
-import { gameView } from "./views/game.js"; // "Guess the movie", the daily game (#game)
-import { bindGame } from "./game-events.js";
 import { bindLetterboxd } from "./letterboxd.js";
 import { bindContact } from "./contact.js"; // "Contact us" form (NOD-468)
 import { bindFeedback } from "./feedback.js"; // "How's MovieMarkey treating you?" (NOD-458)
@@ -74,8 +71,8 @@ import { withInfo, bindInfo } from "./info.js"; // ⓘ icons instead of grey sub
 import { glassSelects, bindGlassSelect } from "./glass-select.js"; // glass dropdowns instead of the browser's own list
 import { bindTips } from "./tips.js"; // starter tips: one per main tab, the first time you open it
 
-// series, game, person, stats, marathon and share aren't in the tab bar: they open from links on other screens.
-const VIEWS = { home: homeView, search: searchView, library: libraryView, friends: friendsView, taste: meView, series: seriesView, game: gameView, person: personView, marathon: marathonView };
+// series, person, stats, marathon and share aren't in the tab bar: they open from links on other screens.
+const VIEWS = { home: homeView, search: searchView, library: libraryView, friends: friendsView, taste: meView, series: seriesView, person: personView, marathon: marathonView };
 VIEWS.stats = statsView; // #stats: opened from the Taste tab, so Taste stays lit in the tab bar (NAV_TAB)
 // Pages that light up another tab in the tab bar: Stats lives under Taste, Series and Marathon under Library.
 const NAV_TAB = { stats: "taste", series: "library", marathon: "library" };
@@ -90,10 +87,10 @@ NAV_TAB.diary = "library";
 //
 // If you do this: delete a page without adding it here
 // Then this happens: someone's saved link to it quietly drops them on Home, with no clue why.
-const RETIRED = { tiers: "taste", challenges: "friends", bracket: "library" };
+const RETIRED = { tiers: "taste", challenges: "friends", bracket: "library", swipe: "home", game: "home" };
 
 // The tier list maker (removed Dec 2026) kept its lists in this browser. Forget them.
-try { localStorage.removeItem("moviemarkey:tiers"); } catch { /* storage is blocked: nothing was kept */ }
+try { localStorage.removeItem("moviemarkey:tiers"); localStorage.removeItem("moviemarkey:daily-game"); } catch { /* storage is blocked: nothing was kept */ }
 
 const store = createStore(chooseAdapter);
 
@@ -106,13 +103,14 @@ let catalogFailed = false;
 let catalogAsked = false;
 function getMovies() {
   catalogAsked = true;
+  if (catalogFailed) $("#note").hidden = true; // trying again: the old "couldn't load" note goes
   catalogFailed = false;
-  loadCatalog().then(() => { catalogReady = true; render(); }).catch(() => {
+  // Only a failed download counts as failed: a drawing problem afterwards is not the movies' fault.
+  loadCatalog().then(() => { catalogReady = true; }, () => {
     catalogFailed = true;
-    render();
     // Try again when the internet comes back (the "online" handler below reloads offline copies).
     window.addEventListener("online", getMovies, { once: true });
-  });
+  }).then(render);
 }
 // The tabs aren't drawn yet, so the note is put up here directly.
 function moviesNote() {
@@ -211,6 +209,7 @@ let postersAsked = false;
 if (__V2__) usePosters(store.state.posters); // v1 keeps its drawn posters
 let lastViewKey = null;
 let searchReady = false;
+let warmTimer = null;
 function render() {
   if (queued) return;
   queued = true;
@@ -272,6 +271,19 @@ function catchUpSoon() {
     render();
   }), CATCH_UP_AFTER);
 }
+// The same drawing as what's on the page? A poster's picture arriving adds "ploaded" to the
+// HTML (ui/dom.js), but the page already has that class on the element, so it doesn't count.
+//
+// If you do this: compare the HTML as it is
+// Then this happens: every poster that finishes loading makes the next redraw rebuild all of
+// Home (~5,000 elements), which froze an old iPhone for over half a second after opening a movie.
+const unloaded = (html) => html.replaceAll(" ploaded", "");
+function sameDrawing(html, last) {
+  if (html === last) return true;
+  if (last == null || html.length - last.length > 8 * 2000 || last.length - html.length > 8 * 2000) return false;
+  return unloaded(html) === unloaded(last);
+}
+
 function drawView(ctx, key) {
   let main;
   try { main = VIEWS[ui.tab](ctx); } catch (e) {
@@ -281,7 +293,7 @@ function drawView(ctx, key) {
   }
   const view = $("#view");
   view.dataset.tab = ui.tab; // the page width and layout follow the tab (base.css)
-  if (main !== lastMain || view.firstElementChild !== lastFirst) replaceKeeping(view, glassSelects(withInfo(main)));
+  if (!sameDrawing(main, lastMain) || view.firstElementChild !== lastFirst) replaceKeeping(view, glassSelects(withInfo(main)));
   // Every page gets one main heading. Screen reader users jump by heading, and "heading
   // level 1" is how they find where the page starts. Tabs whose own headings start smaller
   // get an invisible one with the tab's name (.sr = for screen readers only).
@@ -306,6 +318,19 @@ function drawView(ctx, key) {
   }
   lastViewKey = key;
   // Search: get its text ready while the page is idle, so the first letter typed is quick.
+  // On any other tab: once things have been quiet for 2 seconds, get Search ready ahead of the tap.
+  // If you do this: work it out only when Search is tapped
+  // Then this happens: the tap waits for ~10,000 movies to be sorted into rows (a third of a
+  // second on an old iPhone) before anything shows.
+  if (ui.tab !== "search") {
+    clearTimeout(warmTimer);
+    warmTimer = setTimeout(() => {
+      if (ui.tab === "search" || ui.signIn || !catalogReady) return;
+      const c = getCtx();
+      warmSearch(c);
+      if (!searchReady) { searchReady = true; setTimeout(() => prepareSearch(c.movies), 0); }
+    }, 2000);
+  }
   if (ui.tab === "search" && !searchReady) {
     searchReady = true;
     (window.requestIdleCallback || setTimeout)(() => prepareSearch(ctx.movies));
@@ -367,9 +392,12 @@ function draw() {
   } catch (e) { console.error(e); ui.sheet = null; ui.settings = false; }
   const slot = $("#sheet");
   if (!ui.justOpened) slot.classList.remove("in"); // the open animation plays once, not on every redraw
-  if (sheet !== lastSheet || slot.firstElementChild !== lastSheetFirst) replaceKeeping(slot, glassSelects(withInfo(sheet, "s"))); // the panel's grey lines fold into ⓘ too
+  if (!sameDrawing(sheet, lastSheet) || slot.firstElementChild !== lastSheetFirst) replaceKeeping(slot, glassSelects(withInfo(sheet, "s"))); // the panel's grey lines fold into ⓘ too
   lastSheet = sheet;
   lastSheetFirst = slot.firstElementChild;
+  // A movie page shows first, its bottom rows a moment later (ui/sheet.js).
+  const laterId = sheetLater();
+  if (laterId) setTimeout(() => requestAnimationFrame(() => { sheetFull(laterId); if (ui.sheet === laterId) render(); }), 30);
   document.body.classList.toggle("no-scroll", Boolean(sheet)); // not "locked": that name is the 🔒 review line's style
   if (ui.justOpened && sheet) {
     const panel = slot.querySelector(".sheet, .side");
@@ -508,8 +536,6 @@ bindPerson({ store, ui, render, toast, getCtx });
 bindSeries({ store, ui, render, toast, getCtx }); // before the hashchange line below: it reads which series the address names
 bindLists({ store, ui, render, toast }); // the same, for which list the address names (ui/lists.js)
 bindMarathon({ ui, render, toast, getCtx }); // the same, for the marathon planner
-bindSwipe({ store, ui, render, toast, getCtx }); // swipe mode, at #swipe (ui/swipe-events.js)
-bindGame({ store, ui, render, toast, getCtx });
 bindLetterboxd({ store, ui, render, toast, getCtx }); // Import from Letterboxd: its own full screen (ui/letterboxd.js)
 bindHoverPreview({ store, ui, getCtx }); // point at a poster on a computer: it grows into a preview card
 bindStats({ ui, render });

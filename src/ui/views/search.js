@@ -117,6 +117,9 @@ const searchCard = (ctx, m) => card(ctx, m, caption(ctx, m), { quick: "mark", ba
 // ---- empty box: browse rows, like Home ----------------------------------------------
 // Worked out once per change of saved data (ctx is reused while you only type or tap).
 const browseCache = new WeakMap();
+// Works out Search's rows ahead of time, while you're on another tab (ui/app.js), so tapping
+// Search only has to draw them. They're kept until your saved data changes.
+export function warmSearch(ctx) { browseRows(ctx); }
 function browseRows(ctx) {
   if (browseCache.has(ctx)) return browseCache.get(ctx);
   const guess = (m) => ctx.guessFor(m.id) ?? -1;

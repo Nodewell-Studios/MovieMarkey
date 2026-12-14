@@ -18,9 +18,7 @@ import { bestReason } from "../../logic/rows.js";
 import { nameLinks } from "../person-link.js";
 import { lockedRows, shuffledPicks, SHUFFLE_PAGES } from "../../logic/home-extra.js";
 import { finishShelf, finishItems } from "../series.js";
-import { swipeEntry } from "./swipe.js";
 import { tileShelf, tilePics } from "./tiles.js"; // "Play and plan": the extra features, in one place (NOD-464)
-import { gameCard } from "./game.js"; // the daily game's card (views/game.js)
 import { QUICK_START_IDS, QUICK_RATINGS, QUICK_START_GOAL } from "../../data/movies.js";
 
 
@@ -56,8 +54,6 @@ export function homeView(ctx) {
   if (ready && !ctx.recs.length) {
     parts.push(`<section class="sec">${emptyState({ mood: "think", title: "You've been through every pick", text: "You've been through every movie I'd pick for you. Rate a few more so I can dig deeper.", actions: `<a class="btn pri" href="#search">Look around in Search</a>` })}</section>`);
   }
-  // The way into swipe mode (views/swipe.js), right under the billboard.
-  if (ready && ctx.recs.length) parts.push(swipeEntry());
   const undo = justHidden(ctx);
   if (undo) {
     parts.push(`<section class="sec tip undo" role="status">${ICONS.nope}<span>You won't see <b>${esc(undo.title)}</b> in your picks any more.</span>
@@ -68,8 +64,6 @@ export function homeView(ctx) {
       <button class="link" data-action="friend-tip-done">Hide this</button></section>`);
   }
   if (ctx.inbox.length) parts.push(inboxSection(ctx));
-  // The daily game. New people get it once the quick start is out of the way.
-  if (ready) parts.push(gameCard(ctx));
   if (ready) parts.push(tileShelf({ title: "Play and plan", ids: ["tonight", "series", "diary"], state: { watched: ctx.taste.watchedCount, shared: ctx.state.mode === "shared" }, id: "play-plan", pics: tilePics(ctx), level: 2 }));
   if (ctx.notes?.length) parts.push(notesSection(ctx));
 

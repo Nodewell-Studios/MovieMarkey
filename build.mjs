@@ -8,6 +8,7 @@ import { build } from "esbuild";
 import { createHash } from "node:crypto";
 import { readFile, writeFile, mkdir, rm } from "node:fs/promises";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { markey, ICONS } from "./src/ui/dom.js";
 import { shareTags } from "./src/share.js";
 import { SUPABASE_URL } from "./src/v2/config.js";
@@ -55,7 +56,7 @@ function withCsp(page) {
   return page.replace("<!--CSP-->", () => `<meta http-equiv="Content-Security-Policy" content="${policy}">\n${buster}`);
 }
 const SWAPS = { "../store/connect.js": "connect-v2.js", "../store/auth.js": "auth-v2.js" };
-const MOVIES = new URL("./src/data/movies.js", import.meta.url).pathname;
+const MOVIES = fileURLToPath(new URL("./src/data/movies.js", import.meta.url)); // a real path, so a folder name with spaces still matches
 const swapForV2 = {
   name: "v2-swap",
   setup(b) {
@@ -94,7 +95,7 @@ const result = await build({
 // "</script" inside the code would end the <script> tag early, so it's escaped.
 const js = result.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
 
-const css = (await Promise.all(["src/styles/base.css", "src/styles/components.css", "src/styles/sheet.css", "src/styles/person.css", "src/styles/series.css", "src/styles/marathon.css", "src/styles/swipe.css", "src/styles/game.css", "src/styles/letterboxd.css", "src/styles/hover-preview.css", "src/styles/settings.css", "src/styles/themes.css", "src/styles/bell.css", "src/styles/lists.css", "src/styles/reactions.css", "src/styles/signin-options.css", "src/styles/tutorial.css", "src/styles/feedback.css", "src/styles/friends-social.css", "src/styles/easy-use.css", "src/styles/tiles.css", "src/styles/snappy.css", "src/styles/glass.css"].map((f) => readFile(f, "utf8")))).join("\n");
+const css = (await Promise.all(["src/styles/base.css", "src/styles/components.css", "src/styles/sheet.css", "src/styles/person.css", "src/styles/series.css", "src/styles/marathon.css", "src/styles/letterboxd.css", "src/styles/hover-preview.css", "src/styles/settings.css", "src/styles/themes.css", "src/styles/bell.css", "src/styles/lists.css", "src/styles/reactions.css", "src/styles/signin-options.css", "src/styles/tutorial.css", "src/styles/feedback.css", "src/styles/friends-social.css", "src/styles/easy-use.css", "src/styles/tiles.css", "src/styles/snappy.css", "src/styles/glass.css"].map((f) => readFile(f, "utf8")))).join("\n");
 
 // The Stats page's own styles (ui/views/stats.js), kept in their own file and added after the rest.
 const statsCss = await readFile("src/styles/stats.css", "utf8");

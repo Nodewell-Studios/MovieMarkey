@@ -71,6 +71,36 @@ If you do this: skip the fill after adding a wave
 Then this happens: nothing breaks. The new movies' posters are looked up the first time someone
 scrolls past them, but they get no overview or cast until the fill runs.
 
+## The movie bot (new releases, every month)
+
+The movie bot (`scripts/movie-bot.mjs`) keeps the catalog fresh without anyone typing a list.
+No AI: it reads TMDB's free API and follows fixed rules (`src/logic/tmdb-wave.js`).
+
+On the 1st of every month the GitHub Action **Movie bot** runs it. It:
+
+1. Asks TMDB for every year's most-rated movies, this year first, going back to 1920.
+2. Keeps only well-known ones: **150+ votes** for this year and last year (new films are still
+   collecting votes), **500+ votes** for anything older. The catalog's least-known movies have
+   about 400, so this keeps the same bar.
+3. Throws out movies we have (title check, plus same director and first word for long official
+   titles), adult and NC-17 movies, shorts under 40 minutes, and anything not out yet.
+4. Adds up to **300** as a normal wave (with their TMDB scores), then runs every test.
+5. Saves it to the branch `movie-bot-data`. The run's summary has a link to open a pull request.
+   Merge it and the movies are on the site.
+
+It stops adding once the catalog reaches **12,000 movies**. Every 1,000 movies makes the movie file
+phones download about 47 KB bigger (9,789 movies = 447 KB gzipped, 12,000 = about 550 KB).
+
+To run it by hand: Actions tab -> Movie bot -> Run workflow. On a computer: set `TMDB_TOKEN`, then
+`npm run movies:bot -- --look` (lists what it would add) or `npm run movies:bot` (adds them).
+
+If you do this: merge the bot's pull request
+Then this happens: the new movies show up in Search and For You. Their posters load the first
+time someone scrolls past them; overviews and cast come with the next `catalog-fill` run.
+
+If you do this: don't merge it
+Then this happens: nothing changes. Next month's run starts again from the site as it is.
+
 ## Big waves from TMDB
 
 For hundreds of movies at once (waves 23-69 were made this way), the movie details come

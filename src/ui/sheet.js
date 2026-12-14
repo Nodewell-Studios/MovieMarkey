@@ -136,8 +136,7 @@ function movieView(ctx, m) {
     ${details || ctx.ui.aiReady ? `<div class="blk">${detailsBlock(ctx, id, details)}</div>` : ""}
     ${friendsBlock(ctx, id, status)}
     ${ui.night?.id === id ? nightBlock(ctx, id) : ""}
-    ${moreBlock(ctx, m)}
-    ${directorBlock(ctx, m)}`;
+    ${fullFor === m.id ? `${moreBlock(ctx, m)}${directorBlock(ctx, m)}` : later(m.id)}`;
 }
 
 // Where to watch, right on the page (v2): the services showing this movie in the US, with
@@ -202,6 +201,21 @@ function removeConfirm(ctx, id, e) {
 // Going through ~10,000 movies takes a moment, so each movie's row is worked out once
 // and reused until your saved data changes (that's when ctx is rebuilt).
 const moreCache = new WeakMap();
+
+// Opening a movie draws its page first WITHOUT the two rows at the bottom (More like this,
+// More from this director), then adds them a moment later (ui/app.js asks sheetLater()).
+// Those rows go through ~10,000 movies and add ~40 posters.
+//
+// If you do this: draw them in the first go again
+// Then this happens: the movie page takes noticeably longer to appear after a tap on an
+// old phone, for two rows you can't even see until you scroll down.
+let fullFor = null;   // the movie whose page already has its bottom rows
+let laterFor = null;  // the movie waiting for them
+function later(id) { laterFor = id; return `<div class="sh-later" aria-hidden="true"></div>`; }
+// The movie whose bottom rows still need drawing (once), or null.
+export function sheetLater() { const id = laterFor; laterFor = null; return id; }
+export function sheetFull(id) { fullFor = id; }
+
 function similarTo(ctx, m) {
   let byMovie = moreCache.get(ctx);
   if (!byMovie) moreCache.set(ctx, (byMovie = new Map()));

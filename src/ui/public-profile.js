@@ -11,6 +11,7 @@
 // settle (SETTLE ms) and only saves when the copy actually changed.
 import { esc, ICONS } from "./dom.js";
 import { equippedBadges } from "./views/achievements.js";
+import { WORDS_MSG } from "../logic/words.js";
 import { snapshot, sameSnapshot, publicLink, cleanHandle, handleProblem, suggestHandle, retryHandle, SEES, NEVER } from "../logic/public-profile.js";
 
 const SETTLE = 2500;
@@ -135,7 +136,7 @@ export function bindPublicProfile({ store, ui, render, toast, getCtx }) {
     const r = await store.savePublic(row);
     ui.pub.busy = false;
     if (r.ok) { ui.pub.row = row; ui.pub.editing = false; ui.pub.draft = null; toast("Link name changed"); }
-    else ui.pub.err = r.code === "taken" ? `Someone already has “${handle}”. Try another.` : "Couldn't save it. Check your connection and try again.";
+    else ui.pub.err = r.code === "taken" ? `Someone already has “${handle}”. Try another.` : r.code === "words" ? WORDS_MSG : "Couldn't save it. Check your connection and try again.";
     render();
   }
 

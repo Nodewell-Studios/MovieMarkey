@@ -38,7 +38,6 @@ const STAR = (fill) => `<svg viewBox="0 0 24 24" width="22" height="22">${fill =
 const SHOW = [
   { h: "Rate with half stars", p: "Score every movie you've seen and write a review that's yours.", v: () => `<div class="si-stars">${[1, 1, 1, 1, "half"].map(STAR).join("")}</div>` },
   { h: "Picks made from your taste", p: "For You works out what to watch next from your own ratings.", v: () => `<div class="si-trio">${[3, 4, 5].map((i) => img(WALL[i])).join("")}</div>` },
-  { h: "Swipe through movies", p: "Like, nope or seen it. A few flicks and your list fills itself.", v: () => `<div class="si-swipe">${img(WALL[7])}<span class="si-no">${ICONS.nope}</span><span class="si-yes">${ICONS.like}</span></div>` },
   { h: "See your friends' taste", p: "Read every review your friends write.", v: () => `<div class="si-lock"><i></i><i></i><i></i>${ICONS.lock}</div>` },
   { h: "Earn badges, finish series", p: "Collect badges as you go and get a party when you finish a series.", v: () => `<div class="si-badge">${ICONS.trophy}</div>` },
 ];

@@ -73,19 +73,16 @@ body.signed-out .tabs,body.signed-out .gear{display:none}
 .si-slide{grid-area:1/1;display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;text-align:left;padding:12px;border-radius:var(--r-lg);background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--line);opacity:0;box-shadow:0 10px 30px var(--k-50);animation:si-slide calc(var(--n) * 4.5s) calc((var(--i) - var(--n)) * 4.5s) infinite}
 .si-slide b{display:block;font:800 22px/1.05 var(--disp);text-transform:uppercase;letter-spacing:.01em}
 .si-slide span{display:block;margin-top:4px;font-size:var(--fs-3);line-height:1.4;color:var(--muted)}
-@keyframes si-slide{0%{opacity:0;transform:translateY(10px)}3%,17%{opacity:1;transform:none}20%,100%{opacity:0;transform:translateY(-10px)}}
+@keyframes si-slide{0%{opacity:0;transform:translateY(10px)}4%,21%{opacity:1;transform:none}25%,100%{opacity:0;transform:translateY(-10px)}}
 .si-show:hover .si-slide,.si-show:hover .si-dots i{animation-play-state:paused}
 .si-dots{display:flex;justify-content:center;gap:6px;margin-top:10px}
 .si-dots i{width:6px;height:6px;border-radius:var(--r-sm);background:var(--line);animation:si-dot calc(var(--n) * 4.5s) calc((var(--i) - var(--n)) * 4.5s) infinite}
-@keyframes si-dot{0%,19%{background:var(--gold);transform:scaleX(2.2)}20%,100%{background:var(--line);transform:none}}
+@keyframes si-dot{0%,24%{background:var(--gold);transform:scaleX(2.2)}25%,100%{background:var(--line);transform:none}}
 .si-vis{height:84px;display:grid;place-items:center;border-radius:var(--r-lg);background:var(--raised);overflow:hidden}
 .si-vis img{display:block;border-radius:var(--r-sm);object-fit:cover;background:var(--line)}
 .si-stars{display:flex}
 .si-stars svg{width:17px;height:17px}
 .si-trio{display:flex;gap:4px}.si-trio img{width:24px;aspect-ratio:2/3}.si-trio img:nth-child(2){width:30px}
-.si-swipe{position:relative}.si-swipe img{width:42px;aspect-ratio:2/3;transform:rotate(8deg)}
-.si-swipe span{position:absolute;top:50%;width:24px;height:24px;margin-top:-12px;border-radius:var(--r-round);display:grid;place-items:center;background:var(--bg)}
-.si-swipe svg{width:14px;height:14px}.si-no{left:-26px;stroke:var(--red)}.si-yes{right:-26px;stroke:var(--gold)}
 .si-lock{position:relative;display:grid;gap:5px;width:60px}.si-lock i{height:6px;border-radius:var(--r-sm);background:var(--line)}.si-lock i:nth-child(2){width:80%}
 .si-lock svg{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;stroke:var(--gold)}
 .si-badge svg{width:40px;height:40px;stroke:var(--gold)}
@@ -903,7 +900,7 @@ button.bdg-pick:hover .bdg-medal,button.bdg-pick:focus-visible .bdg-medal{transf
   .rct-b{width:44px;height:44px}
   .link,.plink,.tag,.seed,.bl-go,.rec-m,.tmdb-link,.sub a,.meta a{position:relative}
   .link::after,.plink::after,.sheet button.tag::after,.seed::after,.bl-go::after,.rec-m::after,.tmdb-link::after,.sub a::after,.meta a::after{content:"";position:absolute;inset:-12px -6px}
-  .rate-rest .link,.hr-h .link,.lib-clear,.replies .link,.gm-foot .link,.tl-empty .link,.says-list .say-x,.shelf-h .more.link,.sec-h button.more.link{min-height:0}
+  .rate-rest .link,.hr-h .link,.lib-clear,.replies .link,.tl-empty .link,.says-list .say-x,.shelf-h .more.link,.sec-h button.more.link{min-height:0}
 }
 
 /* ---- Friends and Taste polish (every class here is new, so nothing else changes) ---- */
