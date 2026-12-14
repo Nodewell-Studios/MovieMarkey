@@ -34,7 +34,7 @@
     "brighterscript": "^0.69.13",
     "deno": "2.9.9",
     "esbuild": "0.28.2",
-    "eslint": "9.39.5",
+    "eslint": "10.17.0",
     "globals": "17.15.0",
     "jsdom": "31.0.1",
     "knip": "6.56.0",
