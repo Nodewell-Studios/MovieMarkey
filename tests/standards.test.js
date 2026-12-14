@@ -63,9 +63,9 @@ const KNOWN_GAPS = {
   // listed: one can't come back. Adding a line to eslint-suppressions.json to hide a new break fails here.
   checkerLetOff: { complexity: 1, "max-len": 1, "max-statements-per-line": 5 },
   // Code 11: type errors and code checker problems in the server functions. The total of KNOWN in
-  // scripts/check-functions.mjs, so adding a line there to hide a new problem fails here. Fixing
-  // them changes the functions, so they go in one batch with a deploy (Titus's yes, Security 11).
-  functionProblems: 43,
+  // scripts/check-functions.mjs, so adding a line there to hide a new problem fails here. All 43
+  // were fixed in one batch (NOD-528): none may come back.
+  functionProblems: 0,
   // Code 1: files over 30 KB, with the most KB each may weigh until it's split.
   bigFiles: {},
   // Tests 6 and 10: `todo` tests per file (each is a written-down bug waiting for its fix).

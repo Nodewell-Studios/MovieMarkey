@@ -190,6 +190,7 @@ export function tmdbPage(id) {
 
 // TMDB's likely matches for a catalog movie, best first: right year, then a year off
 // (release dates differ by country), then the rest. Up to 3.
+/** @param {unknown} raw TMDB's /search/movie answer @param {number | null} [year] the catalog's year */
 export function candidates(raw, year = null) {
   const all = fromTmdbSearch(raw, 20);
   const rank = (r) => (!year || !r.year ? 2 : r.year === year ? 0 : Math.abs(r.year - year) === 1 ? 1 : 3);

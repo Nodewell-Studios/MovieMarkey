@@ -193,9 +193,9 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
     exports and packages; standards.test.js "Code 10" finds code for an older database or the old
     Claude version)
 11. **The server functions are checked like the rest**: Deno's code checker and type check run on
-    `supabase/functions` on every pull request (see 2). (guarded: `npm run check:functions` in test.yml; the
-    problems still there are listed in its KNOWN list, which standards.test.js "Code 11" lets only
-    shrink. Fixing them changes the functions, so they go in one batch with a deploy, Security 11)
+    `supabase/functions` on every pull request (see 2). (guarded: `npm run check:functions` in test.yml finds 0
+    problems; its KNOWN list is empty and standards.test.js "Code 11" keeps it that way. Each
+    function names its outside packages in its own `deno.json`)
 
 ## 8. Tests
 
