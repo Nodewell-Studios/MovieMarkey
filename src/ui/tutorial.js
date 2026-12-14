@@ -233,7 +233,13 @@ export function bindTutorial({ store, ui, render }) {
   root.addEventListener("keydown", (ev) => {
     if (!st) return;
     ev.stopPropagation(); // the page's shortcuts (/, W, 1-5...) stay quiet while practising
-    if (ev.key === "Escape") { ev.preventDefault(); close(!st.replay); return; }
+    if (ev.key === "Escape") {
+      ev.preventDefault();
+      // In the practice search box with words in it, Esc clears the words, like any search box.
+      if (ev.target.id === "tut-q" && st.q) { st.q = ""; paint(); return; }
+      close(!st.replay);
+      return;
+    }
     if (ev.key === "Enter" && ev.target.id === "tut-q") {
       const first = root.querySelector(".tut-grid [data-open]");
       if (first) { ev.preventDefault(); first.click(); }

@@ -58,6 +58,12 @@ test("tutorial: a new account plays it through, nothing is saved but 'toured', a
   assert.equal(doc.activeElement, q, "the cursor is in it");
   q.value = "incepti";
   q.dispatchEvent(new window.Event("input", { bubbles: true }));
+  const typed = tut.querySelector("#tut-q");
+  typed.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  assert.equal(tut.hidden, false, "Esc in the search box clears it, it doesn't skip the tutorial");
+  assert.equal(tut.querySelector("#tut-q").value, "");
+  tut.querySelector("#tut-q").value = "incepti";
+  tut.querySelector("#tut-q").dispatchEvent(new window.Event("input", { bubbles: true }));
   const first = tut.querySelector(".tut-grid [data-open]");
   assert.match(first.getAttribute("aria-label"), /Inception/);
   first.click();
