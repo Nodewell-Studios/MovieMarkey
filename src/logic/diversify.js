@@ -19,7 +19,10 @@ export function diversify(ranked, limit, { director = 0.35, genre = 0.12, lead =
       const s = (pool[i].rank ?? pool[i].score) - director * (dirCount.get(m.director) || 0)
         - genre * (genreCount.get(m.genres[0]) || 0) - lead * (leadCount.get(leadOf(m)) || 0)
         - (picked.some((r) => sameSeries(r.movie, m)) ? SERIES_SINK : 0);
-      if (s > bestScore) { bestScore = s; best = i; }
+      if (s > bestScore) {
+        bestScore = s;
+        best = i;
+      }
     }
     const [r] = pool.splice(best, 1);
     picked.push(r);

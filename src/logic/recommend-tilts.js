@@ -36,7 +36,10 @@ export function tasteTilts({ mine, starter, movies, knownOf }) {
   const count = new Map();
   for (const x of mine) {
     knownSum += knownOf(x.movie);
-    if (x.movie.tmdbVotes > 0) { logSum += Math.log10(x.movie.tmdbVotes); logCount += 1; }
+    if (x.movie.tmdbVotes > 0) {
+      logSum += Math.log10(x.movie.tmdbVotes);
+      logCount += 1;
+    }
     for (const g of x.movie.genres) count.set(g, (count.get(g) || 0) + 1);
   }
   const usualKnown = (knownSum + W.bandProof * W.usualKnown) / (n + W.bandProof);
