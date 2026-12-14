@@ -7,6 +7,7 @@
 import { esc, poster, posterUrl, markey, genreColour, ICONS } from "./dom.js";
 import { nightQuick } from "./nights.js";
 import { nameLinks } from "./person-link.js";
+import { row as railRow } from "./later-rows.js";
 
 const half = (x) => Math.round(x * 2) / 2;
 
@@ -131,14 +132,15 @@ export function pauseButton(paused) {
 // level: the title's heading level. 2 on a tab; 3 inside the movie sheet, where the
 // movie's own title is the 2.
 // note: one quiet line under the title that says what the row is (already escaped).
-export function shelf({ id, title, more = "", cards, recs = false, level = 2, note = "" }) {
+// later: true lets the posters wait until you scroll near the row (Home's lower rows, ui/later-rows.js).
+export function shelf({ id, title, more = "", cards, recs = false, level = 2, note = "", later = false }) {
   const h = level === 3 ? "h3" : "h2";
   return `<section class="shelf"${recs ? " data-recs" : ""} aria-labelledby="${id}-h">
     <div class="shelf-h"><${h} id="${id}-h">${title}</${h}><span class="pages" aria-hidden="true"></span>${more}</div>
     ${note ? `<p class="shelf-note">${note}</p>` : ""}
     <div class="rail" data-start>
       <button class="rail-btn prev" data-scroll="-1" data-row="${id}" tabindex="-1" aria-label="Scroll left">${ICONS.left}</button>
-      <div class="row" id="${id}">${cards.join("")}</div>
+      ${railRow(id, cards.join(""), later)}
       <button class="rail-btn next" data-scroll="1" data-row="${id}" tabindex="-1" aria-label="Scroll right">${ICONS.right}</button>
     </div>
   </section>`;
