@@ -33,7 +33,8 @@ import { settingsView } from "./settings.js";
 import { applyMotion, applyTheme, motionOff, getPrefs } from "./prefs.js";
 import { signInView, signInAction } from "./signin.js";
 import { usePosters, posterAsk, oopsPage, esc } from "./dom.js";
-import { bindRails, updateRails } from "./rails.js";
+import { bindRails, updateRails, markRow } from "./rails.js";
+import { startOver, watchLaterRows, bindLaterRows, bindLaterKeys } from "./later-rows.js";
 import { bindBillboard } from "./billboard.js";
 import { bindHome } from "./home-events.js";
 import { bindRecentSearches } from "./recent-searches.js";
@@ -284,7 +285,17 @@ function sameDrawing(html, last) {
   return unloaded(html) === unloaded(last);
 }
 
+// Home's lower rows are built as you scroll near them (ui/later-rows.js). Each one put in
+// is written into the saved drawing too, so the next redraw doesn't count it as a change.
+bindLaterRows({
+  onFill(wait, full, row) {
+    if (lastMain?.includes(wait)) lastMain = lastMain.replace(wait, () => full);
+    markRow(row);
+  },
+});
+
 function drawView(ctx, key) {
+  if (key !== lastViewKey) startOver(); // a fresh visit to a tab: Home's lower rows wait again
   let main;
   try { main = VIEWS[ui.tab](ctx); } catch (e) {
     console.error(e);
@@ -310,6 +321,7 @@ function drawView(ctx, key) {
     if (q) { q.focus(); q.select(); } // select: typing replaces the old search
   }
   updateRails();
+  watchLaterRows(view);
   // Slide the page in when the tab (or the friend you're looking at) changes.
   if (key !== lastViewKey && lastViewKey !== null && !motionOff()) {
     view.classList.remove("enter");
@@ -523,6 +535,7 @@ const markey = createMarkeyActions({ store, ui, render });
 bindLibrary({ ui, render }); // before bindEvents: its Esc must see an open movie before that closes
 bindEvents({ store, ui, render, toast, markey, getCtx });
 bindRails();
+bindLaterKeys(document); // Tab never skips a Home row that is about to be built (ui/later-rows.js)
 bindBillboard(ui);
 bindHome({ store, ui, render, toast });
 bindRecentSearches({ ui, render });
