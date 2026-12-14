@@ -31,6 +31,7 @@ The movie waves in `src/data/waves/` are left out.
 - `catalog.js`: Pure helpers for movie ids, search and genres.
 - `commas.js`: 1500 -> "1,500".
 - `diary.js`: The diary (#diary, opened from Library): every time you watched a movie, by day, rewatches included.
+- `diversify.js`: For You's last step: turning the ranked list into a row with some variety (logic/recommend.js ranks; this picks).
 - `exclude.js`: Your exclude settings: actors, directors, genres, movies and an age-rating limit.
 - `features.js`: The list of MovieMarkey's "extra" features, in one place (NOD-464), so the tile shelves on Home and Taste and the feature tiles in Search all agree on names and where each one...
 - `feedback.js`: Feedback (NOD-458): when to ask for it, and what a valid one looks like.
@@ -63,6 +64,8 @@ The movie waves in `src/data/waves/` are left out.
 - `recap.js`: "Your year at the movies": the December recap.
 - `recent.js`: Recent searches as a plain list, newest first.
 - `recommend-facts.js`: The For You picks' "facts" (NOD-516): everything about a movie list that's the same for every person, worked out once per list and stored as numbers.
+- `recommend-tilts.js`: For You's per-person nudges (NOD-529), on top of the guess in logic/recommend.js.
+- `recommend-weights.js`: For You's weights: how much each signal counts (logic/recommend.js, logic/recommend-tilts.js).
 - `recommend.js`: The "For you" recommendation algorithm.
 - `rows.js`: The extra rows on Home, like a streaming site: "Because you loved Se7en" movies close to one you rated highly "Your top Thriller picks" your best-guess movies in a genre you...
 - `series-badges.js`: WATCHED SERIES badges (NOD-449): finish every movie in a series and you earn a goofy badge for it, like "Reviewer of Ogre Layers" for Shrek.
