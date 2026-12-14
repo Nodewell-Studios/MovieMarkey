@@ -108,7 +108,7 @@
 .sheet #send-count{font-variant-numeric:tabular-nums}
 .sheet .sh-head > .poster.img{cursor:zoom-in}
 /* The layer over the movie: trailer player or big poster. */
-.sheet-over{position:fixed;inset:0;z-index:var(--z-over);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:56px 14px 24px;background:var(--k-80);animation:sheet-over-in .18s ease-out}
+.sheet-over{position:fixed;inset:0;z-index:var(--z-over);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:56px 14px 24px;background:var(--k-87);animation:sheet-over-in .18s ease-out}
 .sheet-over-x{position:absolute;top:max(12px,env(safe-area-inset-top,0px));right:12px;width:44px;height:44px;border-radius:var(--r-round);border:0;background:var(--w-12);color:var(--white);font-size:var(--fs-6);cursor:pointer}
 .sheet-over-x:hover{background:var(--w-22)}
 .sheet-over-video{width:min(100%,960px,calc((100vh - 150px) * 16 / 9));aspect-ratio:16/9;background:var(--black);border-radius:var(--r-lg);overflow:hidden;box-shadow:0 20px 60px var(--black)}

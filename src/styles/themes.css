@@ -40,7 +40,7 @@
   --w-22:#ffffff38;--w-25:#ffffff40;--w-35:#ffffff59;--w-45:#ffffff73;--w-55:#ffffff8c;
   --w-70:#ffffffb3;--w-85:#ffffffd9;
   --k-13:#00000022;--k-20:#00000033;--k-27:#00000044;--k-35:#00000059;--k-40:#00000066;
-  --k-50:#00000080;--k-60:#00000099;--k-67:#000000aa;--k-80:#000000cc;
+  --k-50:#00000080;--k-60:#00000099;--k-67:#000000aa;--k-80:#000000cc;--k-87:#000000dd;
   /* Wine and brass, for the deep backgrounds of banners and cards. */
   --wine-1:#7a1a2e;--wine-2:#5a1424;--wine-3:#3a1420;--wine-4:#2a0d18;
   --brass-1:#3a2414;--brass-2:#2c2010;--bulb-off:#5a3d30;
@@ -57,6 +57,8 @@
   --poster-blue:#2164d4;--poster-blue-d:#12305f;--poster-gold:#f2b705;--poster-gold-d:#8a5a00;
   /* "More contrast" on the device (base.css): brighter quiet text and lines. */
   --hc-muted:#f3e3ea;--hc-line:#8a6577;
+  /* Glass pop-outs on old browsers without color-mix() (glass.css swaps in a theme-tinted one). */
+  --glass-plain:#0b0b0ba8;--glass-plain-text:#0b0b0bc7;
   --spot:#fff3c8;       /* the warm light that follows the mouse over a poster */
 }
 
