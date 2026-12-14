@@ -193,7 +193,8 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 5. **The full suite finishes in under 6 minutes on GitHub and runs once per commit** (publishing
    reuses the test result instead of running everything again). A commit on a pull request starts
    one run, not two, and no workflow runs the tests a second time to get past a flaky one.
-   (guarded: standards.test.js for one run and no retry) (audit for the 6 minutes)
+   (guarded: standards.test.js for one run, no retry and the clock; test.yml's gate job fails a
+   pull request over 6 minutes and warns from 4:30)
 6. **No `todo` test without a Linear issue**, and none older than 14 days.
    (guarded: standards.test.js counts them) (audit for the issue and the age)
 
@@ -201,17 +202,20 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 
 7. **Coverage is a gate, not a report.** The run fails under 95% of lines, 85% of branches and 90%
    of functions in `src/logic`, `src/store` and `src/v2`, and no file there is under 80% of lines.
-   (guarded: standards.test.js for the gate) (audit for the lowest file)
+   (guarded: standards.test.js and src-coverage.test.js for the gate, counted Node's way over all
+   the test machines) (audit for the lowest file)
 8. **The screens count too.** Everything under `src` except the movie data is counted: 90% or
    more of the lines that hold code overall, and no file under 70%. A line counts as run when
    any test ran it, a whole-page test included (`scripts/src-coverage.mjs` walks from the packed
    code back to the line in `src`). (guarded: src-coverage.test.js, standards.test.js; the gate
-   runs in `npm run test:coverage`)
+   runs in `npm run test:coverage`, and on GitHub in test.yml's gate job)
 9. **A test waits for a thing, never for a time.** No fixed wait over 100 ms outside the shared
    wait helpers. (guarded: standards.test.js)
 10. **Nothing is switched off.** No `todo` test, no skipped test, and no workflow that runs the
     tests twice to get past a flaky one. (guarded: standards.test.js)
-11. **main stays green.** The last 30 runs of the Tests workflow on main all passed. (audit)
+11. **main stays green.** The last 30 runs of the Tests workflow on main all passed. (checked by
+    GitHub: the "Main stays green" workflow reads the last 30 runs and is red until all passed)
+    (guarded: standards.test.js for its shape)
 
 ## 9. Docs
 

@@ -1,6 +1,12 @@
 # Runs every test on every pull request and on every push to main. If this goes red, something broke.
 # Actions are pinned to exact commits (not tags) so they can't change under us;
 # Dependabot (.github/dependabot.yml) opens a PR when a new version comes out.
+#
+# The suite is dealt over 4 machines at once, so it finishes in about half the time one machine
+# needs (STANDARDS Tests 5: under 6 minutes). Each test file still runs exactly once.
+#
+# If you do this: rename this workflow ("Tests")
+# Then this happens: pages.yml and main-green.yml stop seeing it, and the site stops publishing.
 name: Tests
 
 # If you do this: start on every push AND every pull request
@@ -9,15 +15,15 @@ on:
   push:
     branches: [main]
   pull_request:
-  workflow_dispatch: # adds a "Run workflow" button on the Actions tab
 
 permissions:
   contents: read
 
 jobs:
-  test:
+  # npm audit and the code checker (eslint.config.js: 0 problems allowed), beside the tests.
+  checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 15 # coverage makes the run a little slower
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -28,17 +34,43 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm audit --audit-level=high
-      - run: npm run lint # the code checker (eslint.config.js): 0 problems allowed
-      # Every test, plus two coverage gates. Node's own table: src/logic, src/store and src/v2
-      # must stay at 95% of lines (STANDARDS Tests 7). Then scripts/src-coverage.mjs counts ALL
-      # of src, the screens the page tests run included (Tests 8, tests/coverage-known.json).
-      # Coverage slows each file down (sql.test.js passed 2 minutes on GitHub), so its time limit
-      # per file is 5 minutes instead of 2.
-      - run: npm run test:coverage
+      - run: npm run lint
+
+  # The whole suite, dealt over 4 machines. Node's --test-shard deals the test files out by name
+  # (the 1st, 5th, 9th... file to shard 1), so every file runs on exactly one machine. Each
+  # machine saves a small count of which lines of src its tests ran (scripts/src-coverage.mjs);
+  # the gate job adds the 4 counts up. Coverage makes page tests slower, so the time limit per
+  # file is 5 minutes instead of 2.
+  #
+  # If you do this: change the number of machines
+  # Then this happens: standards.test.js fails until the list below and the /4 match.
+  shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false # a red shard still lets the others finish, so you see every failing test
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node build.mjs && node scripts/src-coverage.mjs --shard-out shard-coverage/shard-${{ matrix.shard }}.json --test --test-shard=${{ matrix.shard }}/4 --test-force-exit --test-timeout=300000 tests/*.test.js
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: coverage-shard-${{ matrix.shard }}
+          path: shard-coverage/shard-${{ matrix.shard }}.json
+          if-no-files-found: error
+          retention-days: 3
 
   # The built site in a real browser (tests/browser): tap sizes, sideways scroll, words that
-  # stick out of a button, the fold. jsdom can't see any of that. It runs beside the job above,
-  # so the whole check takes no longer.
+  # stick out of a button, the fold. jsdom can't see any of that. Google Chrome comes installed
+  # on GitHub's Ubuntu machines, so nothing is downloaded (downloading took 20 s to 5 minutes).
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -51,5 +83,34 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium # the browser itself, at the version package.json pins
       - run: npm run test:browser
+        env:
+          PW_CHANNEL: chrome # tests/browser/real-browser.test.js opens the installed Chrome
+
+  # Waits for everything above, then: the coverage gates (Tests 7 and 8) on the 4 counts added
+  # up, and the clock (Tests 5). Nothing to install: the counts are plain JSON.
+  gate:
+    needs: [checks, shard, browser]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # to read when this run's jobs started
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: coverage-shard-*
+          path: shard-coverage
+          merge-multiple: true
+      - run: node scripts/src-coverage.mjs --merge shard-coverage
+      # From the first job's start to here. Over 6 minutes fails a pull request; on main it only
+      # warns, because a red Tests run on main stops the site from publishing (pages.yml).
+      - run: node scripts/suite-time.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}

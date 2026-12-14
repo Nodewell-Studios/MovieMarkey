@@ -44,9 +44,9 @@ jobs:
             echo "No new movies."
             exit 0
           fi
-          # One retry: a few page tests that wait on timers (phone.test.js) sometimes fail on
-          # GitHub's slow machines. The pull request runs the whole suite again anyway.
-          npm test || npm test
+          # Once, no retry (STANDARDS Tests 10): a test that fails only sometimes is a broken
+          # test, and a retry would hide it. If this goes red, run the bot again after fixing it.
+          npm test
       - name: Save them to the movie-bot-data branch
         env:
           GH_TOKEN: ${{ github.token }}

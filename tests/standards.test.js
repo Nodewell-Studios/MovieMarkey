@@ -72,7 +72,7 @@ const KNOWN_GAPS = {
   // Tests 9: fixed waits over 100 ms in the tests (most allowed, total). A test waits for a thing, not a time.
   longWaits: { total: 150 },
   // Tests 10: workflows that run the tests a second time to get past a flaky one.
-  retryWorkflows: ["movie-bot.yml"],
+  retryWorkflows: [],
   // Server functions no test runs yet. markey is switched off on the site and goes out with
   // the dead code batch (NOD-528); until then it stays listed here.
   unrunFunctions: ["markey"],
@@ -123,6 +123,46 @@ test("Tests 5: a commit on a pull request starts one test run, not two", () => {
   const yml = read(".github/workflows/test.yml");
   assert.match(yml, /\n {2}pull_request:/, "test.yml runs on pull requests");
   assert.match(yml, /\n {2}push:\n {4}branches: \[main\]/, "test.yml runs on pushes to main only, or every pull request commit is tested twice");
+  const triggers = yml.match(/\non:\n((?: {2}.*\n|\s*\n)+)/)[1];
+  assert.deepEqual([...triggers.matchAll(/^ {2}(\w+):/gm)].map((m) => m[1]).sort(), ["pull_request", "push"], "Tests starts on pull requests and pushes to main, nothing else (a second start runs a commit twice)");
+});
+
+// The suite is dealt over N machines (test.yml's shard job). Each test file must run on exactly
+// one of them, nothing may be retried or allowed to fail quietly, and the gate job must add the
+// machines' coverage up and time the whole run.
+test("Tests 5: the suite runs once, dealt over the shard machines, and the run is timed", () => {
+  const yml = read(".github/workflows/test.yml");
+  const shards = (yml.match(/\n\s+shard: \[([\d, ]+)\]/) || [])[1]?.split(",").map(Number);
+  const n = Number((yml.match(/--test-shard=\$\{\{ matrix\.shard \}\}\/(\d+)/) || [])[1]);
+  assert.ok(shards && n, "test.yml deals the suite with --test-shard=${{ matrix.shard }}/N over a shard list");
+  assert.deepEqual(shards, Array.from({ length: n }, (_, i) => i + 1), `the shard list must be 1 to ${n}, each once, or some test files never run (or run twice)`);
+  assert.equal((yml.match(/tests\/\*\.test\.js/g) || []).length, 1, "the suite is started in one place only");
+  assert.doesNotMatch(yml, /continue-on-error|retry|\|\|\s*(npm|node)/, "nothing in Tests may be retried or allowed to fail quietly");
+  assert.match(yml, /\n {4}needs: \[checks, shard, browser\]/, "the gate job waits for every other job, so its clock covers the whole suite");
+  assert.match(yml, /node scripts\/src-coverage\.mjs --merge /, "the gate job adds up the shards' coverage");
+  assert.match(yml, /node scripts\/suite-time\.mjs/, "the gate job times the whole run");
+});
+
+test("Tests 5: over 6 minutes fails a pull request; on main it only warns (a red main stops publishing)", async () => {
+  const { verdict, LIMIT } = await import("../scripts/suite-time.mjs");
+  assert.equal(LIMIT, 360);
+  assert.equal(verdict(200, "pull_request").level, "ok");
+  assert.equal(verdict(280, "pull_request").level, "warn");
+  assert.equal(verdict(361, "pull_request").level, "fail");
+  assert.equal(verdict(361, "push").level, "warn");
+  assert.match(verdict(361, "pull_request").text, /6:01/);
+});
+
+test("Tests 11: a read-only workflow counts main's last 30 Tests runs, outside Tests", () => {
+  const yml = read(".github/workflows/main-green.yml");
+  assert.match(yml, /workflow_run:\n\s+workflows: \[Tests\]/, "it runs after each Tests run");
+  assert.match(yml, /branches: \[main\]/);
+  assert.match(yml, /\n {2}schedule:/, "and once a day");
+  assert.match(yml, /\npermissions:\n {2}actions: read\n/, "it may only read");
+  assert.doesNotMatch(yml, /actions\/checkout|npm (run )?test|node --test/, "it checks nothing out and runs no tests");
+  assert.match(yml, /per_page=60/);
+  assert.match(yml, /\[:30\]/, "it looks at exactly the last 30 runs");
+  assert.doesNotMatch(read(".github/workflows/pages.yml"), /Main stays green/, "publishing must not wait on it");
 });
 
 test("Tests 6 and 10: no todo test and no skipped test", () => {
@@ -138,12 +178,15 @@ test("Tests 6 and 10: no todo test and no skipped test", () => {
   assert.deepEqual(skipped, [], "a skipped test checks nothing: fix it or delete it");
 });
 
-test("Tests 7: coverage is a gate (95% of lines, 85% of branches, 90% of functions)", () => {
-  const script = JSON.parse(read("package.json")).scripts["test:coverage"];
-  for (const [flag, least] of [["lines", 95], ["branches", 85], ["functions", 90]]) {
-    const set = Number((script.match(new RegExp(`--test-coverage-${flag}=(\\d+)`)) || [])[1] || 0);
-    assert.ok(set >= least, `test:coverage must fail under ${least}% of ${flag} (it is set to ${set})`);
+// The gate lives in scripts/src-coverage.mjs since the suite was split over machines: Node's own
+// --test-coverage-lines can only see one machine's quarter of the tests.
+test("Tests 7: coverage is a gate (95% of lines, 85% of branches, 90% of functions)", async () => {
+  const { NODE_GATE, NODE_FOLDERS } = await import("../scripts/src-coverage.mjs");
+  for (const [k, least] of [["lines", 95], ["branches", 85], ["functions", 90]]) {
+    assert.ok(NODE_GATE[k] >= least, `the coverage gate must fail under ${least}% of ${k} (it is set to ${NODE_GATE[k]})`);
   }
+  assert.deepEqual(NODE_FOLDERS, ["src/logic/", "src/store/", "src/v2/"]);
+  assert.match(JSON.parse(read("package.json")).scripts["test:coverage"], /node scripts\/src-coverage\.mjs --test /, "npm run test:coverage runs the gate");
 });
 
 test("Tests 9: a test waits for a thing, never for a time (no fixed wait over 100 ms)", () => {

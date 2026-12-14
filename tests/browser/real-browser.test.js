@@ -79,7 +79,9 @@ before(async () => {
   });
   await new Promise((done) => server.listen(0, "127.0.0.1", done));
   origin = `http://127.0.0.1:${server.address().port}`;
-  browser = await chromium.launch();
+  // On GitHub, PW_CHANNEL=chrome opens the Google Chrome the machine already has (test.yml), so
+  // no browser is downloaded. Here, the browser Playwright installed.
+  browser = await chromium.launch(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {});
 });
 after(async () => { await browser?.close(); server?.close(); });
 
