@@ -10,6 +10,7 @@
 import { GENRES } from "../data/genres.js";
 import { decadeOf } from "./catalog.js";
 import { seriesAchievements, seriesCounts } from "./series-badges.js";
+import { commas } from "./commas.js";
 
 export const TIERS = ["bronze", "silver", "gold", "platinum", "diamond"];
 
@@ -40,7 +41,7 @@ function ladder(group, idBase, metric, unit, goals, describe) {
     defs.push({ id: `${idBase}-${goal}`, group, name, desc: describe(goal), goal, metric, unit, tier });
   });
 }
-const plural = (n, one, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+const plural = (n, one, many = `${one}s`) => `${commas(n)} ${n === 1 ? one : many}`;
 
 // ---- Watching ----
 ladder("watching", "hours", (s) => s.hours, "hours", [

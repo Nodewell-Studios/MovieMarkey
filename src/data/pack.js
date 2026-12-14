@@ -40,3 +40,18 @@ export function unpackCatalog(rows, into = null) {
   }
   return out;
 }
+
+// The movie file as text: still plain JSON, but ONE ROW PER LINE, so the browser can read it
+// a stretch of lines at a time (data/movies-v2.js) instead of all ~10,000 rows in one go.
+//
+// If you do this: write it as one long line (JSON.stringify(rows))
+// Then this happens: it still loads (the reader falls back to reading it whole), but an old
+// iPhone freezes for about half a second while it reads and unpacks every movie at once.
+export const catalogText = (rows) => `[\n${rows.map((row) => JSON.stringify(row)).join(",\n")}\n]`;
+// The text split into lines, or null when it isn't in the one-row-per-line shape.
+export function catalogLines(text) {
+  const lines = text.trim().split(/\r?\n/); // an extra line break at the end, or Windows ones, still count
+  return lines.length > 2 && lines[0] === "[" && lines[lines.length - 1] === "]" ? lines.slice(1, -1) : null;
+}
+// The rows on lines from..to (to not included) of catalogLines().
+export const rowsOnLines = (lines, from, to) => JSON.parse(`[${lines.slice(from, to).join("").replace(/,$/, "")}]`);

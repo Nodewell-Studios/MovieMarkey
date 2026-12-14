@@ -77,9 +77,9 @@ let catalogUrl = "";
 let catalogFile = "";
 if (V2) {
   const { CATALOG } = await import("./src/data/movies.js");
-  const { packCatalog } = await import("./src/data/pack.js");
+  const { packCatalog, catalogText } = await import("./src/data/pack.js");
   const { POSTERS } = await import("./src/data/posters.js");
-  catalogFile = JSON.stringify(packCatalog(CATALOG, POSTERS));
+  catalogFile = catalogText(packCatalog(CATALOG, POSTERS)); // one row per line: read a stretch at a time
   catalogUrl = `assets/movies.${createHash("sha256").update(catalogFile).digest("hex").slice(0, 12)}.json`;
 }
 

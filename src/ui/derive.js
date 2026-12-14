@@ -4,7 +4,8 @@
 import { CATALOG } from "../data/movies.js";
 import { catalogFame, isCatalogId } from "../data/catalog-index.js";
 import { computeTaste, tasteMatch } from "../logic/taste.js";
-import { recommend, diversify } from "../logic/recommend.js";
+import { recommend, diversify, warmFacts, factsReady } from "../logic/recommend.js";
+import { warmPeople, peopleReady } from "../logic/person.js";
 import { starText } from "./dom.js";
 import { relationships } from "../logic/friends.js";
 import { isExcluded } from "../logic/exclude.js";
@@ -22,13 +23,48 @@ export const isCatalogMovie = (id) => isCatalogId(id);
 // twice over every movie). So it's done once per change of saved data, and reused while
 // only the screen changes: typing in Search, opening Filters, switching tabs.
 let cached = null;
-export function buildCtx({ store, ui, profiles }) {
+const isCached = ({ store, ui, profiles }) => {
   const s = store.state;
-  const key = `${s.rev}:${s.mode}:${s.meId}`;
-  if (cached && cached.key === key && cached.me === s.me && cached.ui === ui && cached.profiles === profiles) return cached.ctx;
+  return Boolean(cached) && cached.key === `${s.rev}:${s.mode}:${s.meId}` && cached.me === s.me && cached.ui === ui && cached.profiles === profiles;
+};
+export function buildCtx({ store, ui, profiles }) {
+  if (isCached({ store, ui, profiles })) return cached.ctx;
+  const s = store.state;
   const ctx = work({ store, ui, profiles });
-  cached = { key, me: s.me, ui, profiles, ctx };
+  cached = { key: `${s.rev}:${s.mode}:${s.meId}`, me: s.me, ui, profiles, ctx };
   return ctx;
+}
+
+// ---- Think first, then draw (NOD-516) -----------------------------------------------------
+// Working everything out for ~10,000 movies in one go froze an old iPhone for over a second
+// when Home opened. So before a draw, the app (ui/app.js) runs these steps one at a time,
+// letting the phone breathe (scroll, show a tap) between them. Each step only fills in
+// something buildCtx() remembers; when the draw then asks buildCtx(), the answers are ready.
+//
+// The rule that keeps this safe: a step never decides what's drawn. Skip every step and
+// buildCtx() still gives exactly the same answer, just all in one go. So the tests, and any
+// code that needs the answer right now, simply call buildCtx().
+//
+// Is there anything for the steps to do? (When not, the app draws straight away.)
+export function thinkNeeded({ store, ui, profiles }) {
+  if (!isCached({ store, ui, profiles })) return true;
+  return !peopleReady(cached.ctx.movies) || (ui.tab === "home" && !cached.ctx.homeRowsReady());
+}
+
+// Each step answers: 0 = nothing to do, 1 = did its work, 2 = did a slice, call me again.
+export function thinkSteps({ store, ui, profiles }) {
+  const args = { store, ui, profiles };
+  const state = () => store.state;
+  return [
+    () => { const { allowed } = movieLists(state()); return factsReady(allowed) ? 0 : warmFacts(allowed) ? 1 : 2; }, // each movie's facts, for the For You maths
+    () => (isCached(args) || isPrepared(state()) ? 0 : (prepare(state()), 1)),                                    // your taste, your friends, your inbox
+    () => (isCached(args) || rankedReady(prepare(state()).base, "unwatched") ? 0 : (rankedPart(prepare(state()).base, "unwatched"), 1)), // For You: movies you haven't seen
+    () => (isCached(args) || rankedReady(prepare(state()).base, "want") ? 0 : (rankedPart(prepare(state()).base, "want"), 1)),           // For You: your Marked list
+    () => (isCached(args) ? 0 : (buildCtx(args), 1)),                                                             // everything else the screens read
+    () => { const { movies } = buildCtx(args); return peopleReady(movies) ? 0 : warmPeople(movies) ? 1 : 2; },   // who has a page (name links)
+    () => { const c = buildCtx(args); return ui.tab !== "home" || c.homeRowsReady() || c.homeRowsHalfReady() ? 0 : (c.homeRowsHalf(), 1); }, // Home's lower rows, first half
+    () => (ui.tab !== "home" || buildCtx(args).homeRowsReady() ? 0 : (buildCtx(args).homeRows(), 1)),             // Home's lower rows, the rest
+  ];
 }
 
 // The full movie list, the id lookup and the "allowed" list are kept between changes unless
@@ -60,17 +96,48 @@ function movieLists(state) {
 // If you do this: run recommend() on every change again
 // Then this happens: on an iPhone 8 the page freezes ~0.3 s for each of the 4-5 bits of data
 // that arrive while it opens, and after every friend's review loads.
-let recMemo = null;
-function ranked(base) {
-  const sig = [base.myEntries, base.movies, base.starter, base.hidden, base.reviews, ...base.friends.flatMap((f) => [f.id, f.entries]), ...base.inbox];
-  if (recMemo && recMemo.sig.length === sig.length && recMemo.sig.every((x, i) => x === sig[i])) return recMemo.out;
-  const out = { unwatched: recommend({ ...base, limit: 1e6 }), upNext: recommend({ ...base, from: "want", limit: 1e6 }) };
-  recMemo = { sig, out };
+const recMemo = { unwatched: null, want: null, guesses: null };
+const sigOf = (base) => [base.myEntries, base.movies, base.starter, base.hidden, base.reviews, ...base.friends.flatMap((f) => [f.id, f.entries]), ...base.inbox];
+const sameSig = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+const rankedReady = (base, from) => Boolean(recMemo[from]) && sameSig(recMemo[from].sig, sigOf(base));
+// One of the two passes: "unwatched" (movies you haven't seen) or "want" (your Marked list).
+function rankedPart(base, from) {
+  const sig = sigOf(base);
+  if (recMemo[from] && sameSig(recMemo[from].sig, sig)) return recMemo[from].out;
+  const out = recommend({ ...base, from, limit: 1e6 });
+  recMemo[from] = { sig, out };
   return out;
 }
+// Both passes, plus Markey's star guess for every movie in them (id -> stars).
+function ranked(base) {
+  const unwatched = rankedPart(base, "unwatched");
+  const upNext = rankedPart(base, "want");
+  const g = recMemo.guesses;
+  if (!g || g.unwatched !== unwatched || g.upNext !== upNext) {
+    const guesses = new Map();
+    for (const r of unwatched) guesses.set(r.movie.id, r.score);
+    for (const r of upNext) guesses.set(r.movie.id, r.score);
+    recMemo.guesses = { unwatched, upNext, guesses };
+  }
+  return { unwatched, upNext, guesses: recMemo.guesses.guesses };
+}
 
-function work({ store, ui, profiles }) {
-  const state = store.state;
+// Home's extra rows are kept until something they're chosen from changes: the For You list,
+// your movies, your Not interested list, your settings or your taste starter.
+//
+// If you do this: choose the rows again on every change
+// Then this happens: a friend's name or review arriving (nothing to do with your picks)
+// re-walks the ~10,000-long For You list about five times while Home opens.
+let rowsMemo = null;
+let halfMemo = null;
+
+// The first half of work(): your taste, who your friends are and how well you match, your
+// inbox. Kept per change of saved data, so the think-first steps and work() share one copy.
+let prepared = null;
+const revOf = (s) => `${s.rev}:${s.mode}:${s.meId}`;
+const isPrepared = (state) => Boolean(prepared) && prepared.rev === revOf(state) && prepared.me === state.me;
+function prepare(state) {
+  if (isPrepared(state)) return prepared;
   const { movies, byId, allowed } = movieLists(state);
 
   const taste = computeTaste(state.me.entries, byId);
@@ -91,14 +158,6 @@ function work({ store, ui, profiles }) {
     }))
     .sort((a, b) => (b.match.score ?? -1) - (a.match.score ?? -1) || b.taste.watchedCount - a.taste.watchedCount);
 
-  // People whose profile is open to everyone on the page can be viewed without being friends.
-  const publicPeople = rel.others.concat(rel.incoming, rel.outgoing)
-    .filter((id) => state.people.get(id)?.doc.settings?.profileVisibility === "everyone")
-    .map((id) => {
-      const entries = state.people.get(id).doc.entries;
-      return { id, entries, match: tasteMatch(state.me.entries, entries), taste: computeTaste(entries, byId) };
-    });
-
   // Your exclude settings: these movies never appear in picks (and in Search if you chose).
   const settings = state.me.settings;
 
@@ -106,6 +165,24 @@ function work({ store, ui, profiles }) {
     .flatMap((f) => state.people.get(f.id)?.sentToMe || [])
     .filter((r) => !state.me.seen[r.id] && byId.has(r.movieId) && state.me.entries[r.movieId]?.s !== "watched" && !isExcluded(byId.get(r.movieId), settings))
     .sort((a, b) => b.at - a.at);
+
+  const starter = state.me.starter;
+  const base = { myEntries: state.me.entries, friends, movies: allowed, inbox, starter, hidden: state.me.hidden, reviews: state.myReviews };
+  prepared = { rev: revOf(state), me: state.me, movies, byId, allowed, taste, rel, friends, settings, inbox, starter, base };
+  return prepared;
+}
+
+function work({ store, ui, profiles }) {
+  const state = store.state;
+  const { movies, byId, allowed, taste, rel, friends, settings, inbox, starter, base } = prepare(state);
+
+  // People whose profile is open to everyone on the page can be viewed without being friends.
+  const publicPeople = rel.others.concat(rel.incoming, rel.outgoing)
+    .filter((id) => state.people.get(id)?.doc.settings?.profileVisibility === "everyone")
+    .map((id) => {
+      const entries = state.people.get(id).doc.entries;
+      return { id, entries, match: tasteMatch(state.me.entries, entries), taste: computeTaste(entries, byId) };
+    });
 
   // Movie notes: replies under sent movies (v2 only). Inbox cards carry their own replies;
   // threads that left the inbox (marked, dismissed, or ones I sent) show under "Movie notes".
@@ -117,10 +194,7 @@ function work({ store, ui, profiles }) {
     skip: new Set(inbox.map((r) => r.id)), knows: (id) => byId.has(id),
   }) : [];
 
-  const starter = state.me.starter;
-  const base = { myEntries: state.me.entries, friends, movies: allowed, inbox, starter, hidden: state.me.hidden, reviews: state.myReviews };
-  const { unwatched, upNext } = ranked(base);
-  const guesses = new Map([...unwatched, ...upNext].map((r) => [r.movie.id, r.score]));
+  const { unwatched, upNext, guesses } = ranked(base);
 
   // Your achievements, with progress on each (logic/achievements.js).
   const achievements = evaluateAchievements(achievementStats(state.me, byId, { reviews: Object.keys(state.myReviews || {}).length, friends, originalNo: state.originalNo }));
@@ -131,10 +205,21 @@ function work({ store, ui, profiles }) {
 
   // Home's extra rows, worked out only when Home asks (the other tabs don't need them).
   // Each row skips movies already shown above it, so nothing repeats down the page.
-  let rowsMemo = null;
-  const homeRows = () => (rowsMemo ??= buildHomeRows());
-  const buildHomeRows = () => {
-    if (taste.ratedCount < 3) return { because: [], friendsLoved: [], genres: [], more: [], yours: [] };
+  const rowsSig = [unwatched, state.me.entries, state.me.hidden, settings, starter, Boolean(state.me.blankCanvas), byId];
+  const homeRowsReady = () => Boolean(rowsMemo) && sameSig(rowsMemo.sig, rowsSig);
+  const homeRows = () => {
+    if (!homeRowsReady()) rowsMemo = { sig: rowsSig, rows: buildHomeRows() };
+    return rowsMemo.rows;
+  };
+  // The rows are worked out in two halves, so the think-first steps (thinkSteps above) can
+  // let the phone breathe in between. The first half is kept until the second has used it.
+  const homeRowsHalfReady = () => Boolean(halfMemo) && sameSig(halfMemo.sig, rowsSig);
+  const homeRowsHalf = () => {
+    if (!homeRowsHalfReady()) halfMemo = { sig: rowsSig, half: firstRows() };
+    return halfMemo.half;
+  };
+  const firstRows = () => {
+    if (taste.ratedCount < 3) return null;
     const used = new Set(recs.map((r) => r.movie.id));
     // "Finish the series" (ui/series.js) gets first choice of the next movie in each series
     // you've started, so the rows below don't show those posters a second time.
@@ -149,6 +234,13 @@ function work({ store, ui, profiles }) {
     const friendsLoved = unwatched.filter((r) => !used.has(r.movie.id) && r.reasons.some((x) => x.type === "friend")).slice(0, 14);
     friendsLoved.forEach((r) => used.add(r.movie.id));
     const genres = genreRows({ genres: taste.genres, avg: taste.avg, ranked: unwatched, used });
+    return { used, directors, because, friendsLoved, genres };
+  };
+  const buildHomeRows = () => {
+    const half = homeRowsHalf();
+    halfMemo = null; // used up: the second half adds to `used`
+    if (!half) return { because: [], friendsLoved: [], genres: [], more: [], yours: [] };
+    const { used, directors, because, friendsLoved, genres } = half;
     const more = [directors, ...moreRows({ ranked: unwatched, decades: taste.decades, fame: catalogFame(), used })].filter(Boolean);
     // Seven more rows (logic/home-extra.js): five of picks, worked out last so the older rows
     // keep first choice of movies, and two made from movies you've already watched.
@@ -173,6 +265,9 @@ function work({ store, ui, profiles }) {
     // The first n picks, mixed: Home's Shuffle button asks for the batches after the first.
     pickAll: (n) => diversify(unwatched, n),
     homeRows,
+    homeRowsReady,
+    homeRowsHalf,
+    homeRowsHalfReady,
     upNext: upNext.slice(0, 20),
     // "Pick for tonight" (logic/tonight.js): your whole Marked list, best guess first, and
     // your picks to fall back on.

@@ -6,7 +6,9 @@
 //   "Christopher Nolan" -> "christopher-nolan"   (#person/christopher-nolan)
 
 // Accents off, lower case: "Penélope Cruz" and "penelope cruz" are the same person.
-const norm = (s) => String(s || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+// (A name in plain English letters has no accents to take off, so that step is skipped.)
+const PLAIN = /^[\x20-\x7e]*$/;
+const norm = (s) => { const t = String(s || ""); return (PLAIN.test(t) ? t : t.normalize("NFKD").replace(/[̀-ͯ]/g, "")).toLowerCase().trim(); };
 
 // The name as an address. Only a-z, 0-9 and dashes ever come out, so it is always safe
 // to put in a link, whatever the name was.
@@ -25,22 +27,55 @@ const castOf = (m) => (m.cast || []).filter((c) => c && c !== "Unknown");
 //
 // If you do this: build it again each time a page is drawn
 // Then this happens: every tap on a person's page walks ~10,000 movies, and it feels sticky.
+//
+// If you do this: work out the slug again for every name in every movie (it used to)
+// Then this happens: ~60,000 names are cleaned up one by one the first time Home draws a
+// name link, which froze an old iPhone for 0.4 s (NOD-516). Each different name (and each
+// different "director" line) is now cleaned up once and remembered.
 const cache = new WeakMap();
-export function peopleDirectory(movies) {
-  if (cache.has(movies)) return cache.get(movies);
+function startDirectory() {
   const bySlug = new Map();
+  const byName = new Map();   // a name exactly as written -> its person (or null for a blank one)
+  const splits = new Map();   // a "director" line -> the directors in it, each once
   const person = (name) => {
-    const slug = personSlug(name);
-    if (!slug) return null;
-    if (!bySlug.has(slug)) bySlug.set(slug, { name, slug, directed: [], acted: [] });
-    return bySlug.get(slug);
+    let p = byName.get(name);
+    if (p === undefined) {
+      const slug = personSlug(name);
+      p = slug ? bySlug.get(slug) : null;
+      if (p === undefined) bySlug.set(slug, (p = { name, slug, directed: [], acted: [] }));
+      byName.set(name, p);
+    }
+    return p;
   };
-  for (const m of movies) {
-    for (const d of new Set(directorsOf(m))) person(d)?.directed.push(m);
-    for (const c of new Set(castOf(m))) person(c)?.acted.push(m);
-  }
-  cache.set(movies, bySlug);
-  return bySlug;
+  return { bySlug, done: 0, add(m) {
+    let ds = splits.get(m.director);
+    if (ds === undefined) splits.set(m.director, (ds = [...new Set(directorsOf(m))]));
+    for (const d of ds) person(d)?.directed.push(m);
+    const cast = m.cast || [];
+    for (let i = 0; i < cast.length; i++) {
+      const c = cast[i];
+      if (c && c !== "Unknown" && cast.indexOf(c) === i) person(c)?.acted.push(m); // each name once per movie
+    }
+  } };
+}
+export function peopleDirectory(movies) {
+  let d = cache.get(movies);
+  if (!d) cache.set(movies, (d = startDirectory()));
+  for (; d.done < movies.length; d.done++) d.add(movies[d.done]);
+  return d.bySlug;
+}
+
+// Is a list's directory ready?
+export const peopleReady = (movies) => (cache.get(movies)?.done ?? -1) >= movies.length;
+
+// Gets a list's directory ready a slice at a time. Call it again until it says true. The
+// page does this in short steps (ui/derive.js) so the first name link never waits for all
+// ~10,000 movies at once. peopleDirectory() never depends on it: it finishes what's left.
+export function warmPeople(movies, slice = 2500) {
+  let d = cache.get(movies);
+  if (!d) cache.set(movies, (d = startDirectory()));
+  for (const end = Math.min(movies.length, d.done + slice); d.done < end; d.done++) d.add(movies[d.done]);
+  return d.done >= movies.length;
 }
 
 export const findPerson = (movies, slug) => peopleDirectory(movies).get(String(slug || "")) || null;

@@ -25,8 +25,10 @@ let near = null;
 let queue = [];
 let pumping = false;
 
-// Browsers without IntersectionObserver (and the jsdom tests) draw every row in full.
-const canWait = () => typeof window !== "undefined" && "IntersectionObserver" in window;
+// Browsers without IntersectionObserver (and the jsdom tests) draw every row in full. The
+// app's other "do it in steps" tricks (ui/app.js: think first, draw Home a part at a time)
+// follow the same rule, so there is one switch between "in steps" and "all in one go".
+export const canWait = () => typeof window !== "undefined" && "IntersectionObserver" in window;
 
 // The row exactly as a full draw writes it, and as a waiting draw writes it.
 export const fullRow = (id, cards) => `<div class="row" id="${id}">${cards}</div>`;
@@ -82,6 +84,13 @@ function flush() {
 export function watchLaterRows(view) {
   near?.disconnect();
   near = null;
+  // The line of rows waiting to be built is emptied on purpose. Home goes on the page over
+  // several frames (ui/parts.js) and this runs after each one, so no row is built in the
+  // middle of them: the new watcher reports the rows near the screen again once they stop.
+  //
+  // If you do this: keep the line going between those frames
+  // Then this happens: a frame carries its share of Home AND a whole row of posters, about
+  // 0.3 s of work on an old iPhone instead of 0.15 s (measured, NOD-516).
   queue = [];
   const rows = view.querySelectorAll(".row[data-later]");
   if (!rows.length || !canWait()) return;

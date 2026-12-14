@@ -71,15 +71,22 @@ test("the tab under a movie's page waits, then catches up when the page closes",
   const { doc, errors, openMovie } = await openPage();
   const mark = await openMovie(ID);
   await wait(50);
-  const before = doc.querySelector("#view").firstElementChild;
-  mark.click();
+  // What Home shows, as HTML. (Not "is its first element a new one?": since NOD-516 a redraw
+  // changes only the pieces that differ, so the first element usually stays the same one.)
+  const home = () => doc.querySelector("#view").innerHTML;
+  // Home must have finished its own redraws first (a busy test machine can still be at it).
+  for (let last = null, end = Date.now() + 5000; Date.now() < end && last !== home(); await wait(120)) last = home();
+  const before = home();
+  assert.ok(mark, "the movie's page has a Mark it button");
+  // Asked for again: the movie's page has drawn its lower rows by now, which made a new button.
+  doc.querySelector('#sheet .status [data-status="want"]').click();
   await wait(100);
-  assert.equal(doc.querySelector("#view").firstElementChild, before, "Home under the movie's page shouldn't be rebuilt for one tap");
+  assert.equal(home(), before, "Home under the movie's page shouldn't be redrawn for one tap");
   doc.querySelector('#sheet [data-action="close"]').click();
   // Asks again until Home has caught up (up to 5 seconds), instead of one fixed wait: GitHub's
   // 2-core test machine was sometimes slower than the wait, and the test failed at random.
-  for (const end = Date.now() + 5000; Date.now() < end && (doc.querySelector("#sheet .sheet") || doc.querySelector("#view").firstElementChild === before); await wait(10));
-  assert.notEqual(doc.querySelector("#view").firstElementChild, before, "Home should catch up once the movie's page is closed");
+  for (const end = Date.now() + 5000; Date.now() < end && (doc.querySelector("#sheet .sheet") || home() === before); await wait(10));
+  assert.notEqual(home(), before, "Home should catch up once the movie's page is closed");
   assert.deepEqual(errors, []);
 });
 
