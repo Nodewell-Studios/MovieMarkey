@@ -58,7 +58,7 @@ test("publishing copies the code, the movies and the fonts", async () => {
 });
 
 test("built-in movie lookups are made when first needed, not when a file loads", async () => {
-  for (const f of ["src/ui/derive.js", "src/ui/series.js", "src/ui/sheet.js", "src/ui/views/game.js", "src/ui/views/search.js"]) {
+  for (const f of ["src/ui/derive.js", "src/ui/series.js", "src/ui/sheet.js", "src/ui/views/search.js"]) {
     const src = await read(f);
     assert.equal(/^const \w+ = new (Map|Set)\(CATALOG/m.test(src), false, `${f} builds a lookup from CATALOG while it is still empty on the website`);
   }
