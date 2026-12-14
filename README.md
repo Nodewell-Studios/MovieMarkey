@@ -171,6 +171,7 @@ site/fonts/               the website's own fonts (src/styles/fonts.css), not Go
 
 0001-0007 the base (people, reviews, friends, triggers, TV links). Added later, all with row-level security:
 0008 movie note replies, 0009 movie nights (3 tables), 0010 diary (no table, uses your own record), 0011 custom lists (2 tables), 0012 reactions, 0013 challenges (removed in Dec 2026; the tables were dropped in 0033), 0014 public profiles (opt-in, safe fields only), 0015 two-step sign-in, 0016 feedback, 0017 certified original, 0018 block and find by name, 0019 push, 0020 push keys, 0021 contact form, 0022 lock names, 0023 limits, 0024 tighten, 0025 friends read all reviews.
+0037 privacy rules worked out once per read (one "me and my friends" list per read instead of a check on every row; keeps reads fast as members grow).
 
 The live database keeps its OWN list of what ran, with timestamp versions (like `20261213005249`), not these numbers. The two lists differ a little (see "How the files and the live list line up" in `docs/v2-setup.md`). Never run `supabase db push` against it.
 
