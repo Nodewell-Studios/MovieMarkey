@@ -17,12 +17,12 @@ import { EMPTY_FILTERS } from "../logic/filter.js";
 import { prepareSearch } from "../logic/catalog.js";
 import { loadCatalog } from "../data/movies.js";
 import { homeView } from "./views/home.js";
-import { searchView } from "./views/search.js";
+import { searchView, warmSearch } from "./views/search.js";
 import { libraryView } from "./views/library.js";
 import { bindLibrary } from "./library-events.js";
 import { friendsView } from "./views/friends.js";
 import { meView } from "./views/profile.js";
-import { sheetView } from "./sheet.js";
+import { sheetView, sheetLater, sheetFull } from "./sheet.js";
 import { privacyView } from "./privacy.js";
 import { starterView } from "./starter.js";
 import { profileEditView } from "./profile-edit.js";
@@ -211,6 +211,7 @@ let postersAsked = false;
 if (__V2__) usePosters(store.state.posters); // v1 keeps its drawn posters
 let lastViewKey = null;
 let searchReady = false;
+let warmTimer = null;
 function render() {
   if (queued) return;
   queued = true;
@@ -272,6 +273,19 @@ function catchUpSoon() {
     render();
   }), CATCH_UP_AFTER);
 }
+// The same drawing as what's on the page? A poster's picture arriving adds "ploaded" to the
+// HTML (ui/dom.js), but the page already has that class on the element, so it doesn't count.
+//
+// If you do this: compare the HTML as it is
+// Then this happens: every poster that finishes loading makes the next redraw rebuild all of
+// Home (~5,000 elements), which froze an old iPhone for over half a second after opening a movie.
+const unloaded = (html) => html.replaceAll(" ploaded", "");
+function sameDrawing(html, last) {
+  if (html === last) return true;
+  if (last == null || html.length - last.length > 8 * 2000 || last.length - html.length > 8 * 2000) return false;
+  return unloaded(html) === unloaded(last);
+}
+
 function drawView(ctx, key) {
   let main;
   try { main = VIEWS[ui.tab](ctx); } catch (e) {
@@ -281,7 +295,7 @@ function drawView(ctx, key) {
   }
   const view = $("#view");
   view.dataset.tab = ui.tab; // the page width and layout follow the tab (base.css)
-  if (main !== lastMain || view.firstElementChild !== lastFirst) replaceKeeping(view, glassSelects(withInfo(main)));
+  if (!sameDrawing(main, lastMain) || view.firstElementChild !== lastFirst) replaceKeeping(view, glassSelects(withInfo(main)));
   // Every page gets one main heading. Screen reader users jump by heading, and "heading
   // level 1" is how they find where the page starts. Tabs whose own headings start smaller
   // get an invisible one with the tab's name (.sr = for screen readers only).
@@ -306,6 +320,19 @@ function drawView(ctx, key) {
   }
   lastViewKey = key;
   // Search: get its text ready while the page is idle, so the first letter typed is quick.
+  // On any other tab: once things have been quiet for 2 seconds, get Search ready ahead of the tap.
+  // If you do this: work it out only when Search is tapped
+  // Then this happens: the tap waits for ~10,000 movies to be sorted into rows (a third of a
+  // second on an old iPhone) before anything shows.
+  if (ui.tab !== "search") {
+    clearTimeout(warmTimer);
+    warmTimer = setTimeout(() => {
+      if (ui.tab === "search" || ui.signIn || !catalogReady) return;
+      const c = getCtx();
+      warmSearch(c);
+      if (!searchReady) { searchReady = true; setTimeout(() => prepareSearch(c.movies), 0); }
+    }, 2000);
+  }
   if (ui.tab === "search" && !searchReady) {
     searchReady = true;
     (window.requestIdleCallback || setTimeout)(() => prepareSearch(ctx.movies));
@@ -367,9 +394,12 @@ function draw() {
   } catch (e) { console.error(e); ui.sheet = null; ui.settings = false; }
   const slot = $("#sheet");
   if (!ui.justOpened) slot.classList.remove("in"); // the open animation plays once, not on every redraw
-  if (sheet !== lastSheet || slot.firstElementChild !== lastSheetFirst) replaceKeeping(slot, glassSelects(withInfo(sheet, "s"))); // the panel's grey lines fold into ⓘ too
+  if (!sameDrawing(sheet, lastSheet) || slot.firstElementChild !== lastSheetFirst) replaceKeeping(slot, glassSelects(withInfo(sheet, "s"))); // the panel's grey lines fold into ⓘ too
   lastSheet = sheet;
   lastSheetFirst = slot.firstElementChild;
+  // A movie page shows first, its bottom rows a moment later (ui/sheet.js).
+  const laterId = sheetLater();
+  if (laterId) setTimeout(() => requestAnimationFrame(() => { sheetFull(laterId); if (ui.sheet === laterId) render(); }), 30);
   document.body.classList.toggle("no-scroll", Boolean(sheet)); // not "locked": that name is the 🔒 review line's style
   if (ui.justOpened && sheet) {
     const panel = slot.querySelector(".sheet, .side");
