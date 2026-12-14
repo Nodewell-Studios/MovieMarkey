@@ -33,8 +33,9 @@ const TV_IDLE_DAYS = 90;
 // 10 codes per 10 minutes from one internet address, and 2,000 codes waiting at once.
 // The address is the one Supabase's front door saw (rate.js clientAddress), not one the
 // sender wrote, and the 10 are counted in the database (0031), so a restart doesn't reset
-// them. Together that means one person can hold about 15 codes, nowhere near 2,000, so
-// nobody can fill the waiting list and lock every other TV out (NOD-487).
+// them. Codes last 15 minutes, so one address holds at most 20 at once, nowhere near
+// 2,000: one person can't fill the waiting list and lock every other TV out (NOD-487). It
+// would take about 100 addresses working together; codes run out after 15 minutes anyway.
 const startOk = lastingLimiter((name, args) => admin().rpc(name, args), "tv-start", 10, 10 * 60_000);
 const CODES_WAITING_MAX = 2000;
 const ID = /^[a-z0-9][a-z0-9:_-]{0,119}$/;

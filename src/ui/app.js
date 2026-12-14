@@ -508,11 +508,13 @@ registerOffline(__V2__);
 store.start().then(() => {
   // Signed in again to delete your account (ui/settings-events.js "delete-sign-in", NOD-487):
   // open Settings at "Delete your account?" so the next tap finishes it.
-  if (auth.takeDeleteAgain()) { Object.assign(ui, { settings: true, setSection: "account", confirmDelete: true, deleteAgain: "back" });
+  try {
+    if (!auth.takeDeleteAgain()) return;
+    Object.assign(ui, { settings: true, setSection: "account", confirmDelete: true, deleteAgain: "back" });
     render();
     // Scroll down to the delete box.
     requestAnimationFrame(() => document.querySelector("#settings-panel .set-danger")?.scrollIntoView({ block: "center" }));
-  }
+  } catch (e) { console.error(e); } // the app is already running: a hiccup here mustn't stop it
 }, (e) => {
   if (e?.code === "not_signed_in") { ui.signIn = true; render(); return; }
   // Signed in, but 2FA's code or a new password (after a reset link) comes first (ui/signin-events.js).

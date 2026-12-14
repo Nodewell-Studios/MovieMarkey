@@ -67,7 +67,7 @@ export const auth = {
     if (error) {
       let again = false;
       try { again = (await error.context?.json?.())?.again === true; } catch { /* not JSON */ }
-      throw again ? { code: "sign_in_again" } : error;
+      throw again ? Object.assign(new Error("Sign in again first."), { code: "sign_in_again" }) : error;
     }
     await supabase.auth.signOut();
   },
@@ -83,7 +83,7 @@ export const auth = {
       const s = tabStorage();
       const at = Number(s?.getItem("moviemarkey:delete-again"));
       s?.removeItem("moviemarkey:delete-again");
-      return at > 0 && Date.now() - at < 30 * 60_000; // an old, abandoned try doesn't count
+      return at > 0 && Date.now() - at < 15 * 60_000; // an old, abandoned try doesn't count
     } catch { return false; }
   },
 };

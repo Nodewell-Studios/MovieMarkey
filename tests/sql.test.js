@@ -4,6 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 
 const TITUS = "00000000-0000-0000-0000-00000000000a";
@@ -712,6 +713,10 @@ test("limits that last: counted in a table, keyed by a hash, only the server can
   // The id itself is never saved, only its hash.
   const { rows } = await db.query("select key from fn_rate");
   assert.ok(rows.every((r) => /^[0-9a-f]{64}$/.test(r.key)));
+  // Salted: a plain sha256 of the key (easy to reverse for an internet address) isn't what's saved.
+  const plain = createHash("sha256").update("movies:titus").digest("hex");
+  assert.ok(!rows.some((r) => r.key === plain), "keys are salted");
+  await fails(as(db, TITUS, "select * from private.rate_salt"));
   // A window that ended starts again at 1.
   await db.query("update fn_rate set started = now() - interval '10 minutes'");
   assert.equal(await turn("movies:titus"), true);

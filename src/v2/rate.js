@@ -56,9 +56,11 @@ export const DAILY_BUDGET = { triggers: 150, add: 1000 };
 // never mean "no limit".
 export function lastingLimiter(rpc, kind, max, windowMs, memory = makeLimiter(max, windowMs)) {
   return async (id) => {
-    const { data, error } = await rpc("take_turn", { k: `${kind}:${id}`, cap: max, secs: Math.max(1, Math.round(windowMs / 1000)) });
-    if (error) return error?.code === "PGRST202" ? memory(id) : false;
-    return data !== false;
+    try {
+      const { data, error } = await rpc("take_turn", { k: `${kind}:${id}`, cap: max, secs: Math.max(1, Math.round(windowMs / 1000)) });
+      if (error) return error?.code === "PGRST202" ? memory(id) : false;
+      return data !== false;
+    } catch { return false; } // the database couldn't be reached at all: still "no"
   };
 }
 
