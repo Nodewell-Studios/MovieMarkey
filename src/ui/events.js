@@ -498,7 +498,8 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
       const box = form.querySelector("input");
       const words = (box?.value || "").trim();
       if (!words || form.dataset.busy) return;
-      if (wordProblem(words)) { toast(wordProblem(words)); return; }
+      const bad = wordProblem(words);
+      if (bad) { toast(bad); return; }
       form.dataset.busy = "1";
       const ok = await store.sendReply(rec, words);
       delete form.dataset.busy;
@@ -512,7 +513,8 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
       if (!getCtx().rel.friends.includes(to)) { toast("You can only send to friends"); return; }
       if (ui.recTo?.sending) return;
       const note = $("#send-note")?.value || "";
-      if (wordProblem(note)) { toast(wordProblem(note)); return; }
+      const badNote = wordProblem(note);
+      if (badNote) { toast(badNote); return; }
       ui.recTo = { id, to, sending: true };
       render();
       const ok = await store.sendRec(to, id, note);

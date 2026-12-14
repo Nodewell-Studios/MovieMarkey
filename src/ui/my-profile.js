@@ -44,9 +44,11 @@ export function bindMyProfile({ store, ui, render, toast, profiles }) {
       toast("Your display name can't be empty.");
       return;
     }
-    if (wordProblem(want.name, true)) {
+    // Only a name being changed is checked, so an old name never blocks a new picture.
+    const bad = d.name !== undefined && wordProblem(want.name, true);
+    if (bad) {
       ev.stopPropagation(); // keep the editor open so the name can be fixed
-      toast(wordProblem(want.name, true));
+      toast(bad);
       return;
     }
     store.saveProfile(want).then((r) => {

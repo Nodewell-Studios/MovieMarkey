@@ -28,7 +28,7 @@ test("names: swearing is blocked too, tricks included", () => {
 test("normal words are never caught (whole words only)", () => {
   const fine = ["Scunthorpe", "class", "assassin", "Cassie", "Passengers", "spicing up", "spiced rum", "shiitake",
     "Dick Tracy fans", "Sex Education", "Hitchcock", "cocktail", "Grape", "Jess Hitchcock", "Hell or High Water",
-    "Basterds", "Essex", "Analyze This", "Titus MacPhee", "Raccoon City", "Penistone", "Dickens"];
+    "Basterds", "Essex", "Analyze This", "niggardly", "Pornchai", "Titus MacPhee", "Raccoon City", "Penistone", "Dickens"];
   for (const t of fine) assert.equal(hasBlockedWord(t, true), false, t);
   assert.equal(hasBlockedWord("I give it a 5/5"), false, "a score in a review");
 });

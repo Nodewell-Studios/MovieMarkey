@@ -22,17 +22,17 @@
 // The database's copy is the table private.blocked_words (supabase/migrations/0032_block_words.sql).
 export const BLOCKED = {
   always: {
-    exact: ["spic", "spics", "coon", "coons", "paki", "pakis", "fag", "fags", "wop", "wops", "dago", "dagos", "jap", "japs"],
+    exact: ["spic", "spics", "spick", "spicks", "coon", "coons", "paki", "pakis", "fag", "fags", "wop", "wops", "dago", "dagos", "jap", "japs"],
     word: [
       "nigger", "nigga", "nigguh", "niggaz", "faggot", "faggit", "dyke", "tranny", "trannie", "shemale",
       "chink", "gook", "kike", "kyke", "wetback", "beaner", "raghead", "towelhead", "jigaboo",
       "porchmonkey", "zipperhead", "retard", "retarded",
       "cunt", "twat", "whore", "slut", "slutty", "cocksucker",
-      "porn", "porno", "pornhub", "blowjob", "handjob", "rimjob", "footjob", "cumshot", "cumslut",
+      "porn", "porno", "pornhub", "pornstar", "blowjob", "handjob", "rimjob", "footjob", "cumshot", "cumslut",
       "creampie", "dildo", "jizz", "pussy", "pussies", "bukkake", "gangbang", "milf", "dilf",
       "hentai", "onlyfans", "deepthroat", "titfuck", "skullfuck",
     ],
-    inside: ["nigger", "nigga", "faggot"],
+    inside: ["nigger", "faggot"], // not "nigga": it hides in "niggardly"
   },
   names: {
     exact: ["ass", "arse", "cum", "kys", "mf", "xxx", "kkk", "tits", "boob", "boobs"],
@@ -44,6 +44,6 @@ export const BLOCKED = {
       "orgasm", "butthole", "nsfw", "rape", "rapist", "pedo", "pedophile", "paedo", "paedophile",
       "molest", "molester", "heil",
     ],
-    inside: ["fuck", "shit", "bitch", "asshole", "porn", "dickhead", "cocksucker", "wanker"],
+    inside: ["fuck", "shit", "bitch", "asshole", "dickhead", "cocksucker", "wanker"], // not "porn": Pornchai is a Thai name
   },
 };

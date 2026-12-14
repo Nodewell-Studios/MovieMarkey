@@ -209,7 +209,8 @@ export function bindNights({ store, ui, render, toast, getCtx }) {
       const nightId = form.dataset.nightSay;
       const words = (ui.nightDrafts?.[nightId] ?? form.querySelector("input")?.value ?? "").trim();
       if (!words) return;
-      if (wordProblem(words)) { toast(wordProblem(words)); return; } // the block list (NOD-497)
+      const bad = wordProblem(words); // the block list (NOD-497)
+      if (bad) { toast(bad); return; }
       ui.nightDrafts = { ...ui.nightDrafts, [nightId]: "" };
       render();
       if (!(await store.sayInNight(nightId, words))) {
