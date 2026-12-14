@@ -22,7 +22,7 @@ const ICON = {
 
 // What a tap does. Addresses are plain links. The rest are buttons the page already listens to,
 // or ones ui/home-events.js handles (data-home="...").
-function attrs(f, me) {
+function attrs(f) {
   if (f.to.startsWith("#")) return { tag: "a", at: `href="${f.to}"` };
   if (f.to === "tonight") return { tag: "button", at: `type="button" data-home="tonight"` };
   if (f.to === "badges") return { tag: "button", at: `type="button" data-action="badge-case" data-id=""` };
@@ -34,7 +34,7 @@ function attrs(f, me) {
 // pic: a movie for the card's picture ({ id, genres }); its poster fills the card, under a wine tint.
 // The icon sits in a small dark box, a plain icon box (no glow: Titus, Dec 13).
 export function tile(f, state, me, rich = false, pic = null) {
-  const { tag, at } = attrs(f, me);
+  const { tag, at } = attrs(f);
   const locked = featureState(f, state) === "locked";
   if (rich) {
     const url = pic ? posterUrl(pic.id, "w500") : "";

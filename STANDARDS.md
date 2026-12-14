@@ -42,7 +42,7 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 
 1. **No secrets or passwords in the repo.**
 2. **Row Level Security is on for every table, and every rule asks who you are once per query**
-   (`(select auth.uid())`, never a bare `auth.uid()`). (guarded: standards.test.js)
+   (`(select auth.uid())`, never a bare `auth.uid()`). (guarded: the sql tests for RLS; migration-rules.test.js for `(select auth.uid())` from 0033 on; files 0001-0032 aren't checked)
 3. **Every SECURITY DEFINER function is listed in `docs/security.md`** with who may call it and why.
    The Supabase security advisor shows nothing that isn't on that list. (audit)
 4. **The Content Security Policy lists only what the page really uses**: no host that nothing
@@ -125,7 +125,7 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 ## 7. Code
 
 1. **No file over 400 lines** (movie data in `src/data` doesn't count). (guarded: standards.test.js)
-2. **ESLint runs on every pull request with 0 warnings.** (audit until it's in package.json)
+2. **ESLint runs on every pull request with 0 warnings.** (guarded: `npm run lint`)
 3. **A removed feature leaves nothing running**: no code, no styles, no 60-second checks, no
    live-update entries, and (after Titus's yes) no tables. (guarded: standards.test.js)
 4. **One build.** Nothing is built or tested that nobody uses (the old v1 page included).
@@ -136,7 +136,7 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 ## 8. Tests
 
 1. **Coverage is reported on every pull request**: 80% of lines or more in `src/logic`, `src/store`
-   and `src/v2`. (audit until it's in the workflow)
+   and `src/v2`. (reported: `npm run test:coverage` in test.yml)
 2. **Tests cover what jsdom can't see**: live updates, download sizes, and layout in a real browser.
 3. **A test never locks in a bug.**
 4. **Test files are named after the feature they check**, never the session that wrote them.

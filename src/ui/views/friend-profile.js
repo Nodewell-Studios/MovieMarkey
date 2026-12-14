@@ -1,6 +1,6 @@
 // One friend's page: match, Watch together, You vs them, their taste, and their
 // movies with reviews through the privacy gate.
-import { esc, avatar, poster, starText, timeAgo, ICONS, emptyState } from "../dom.js";
+import { esc, avatar, poster, starText, timeAgo, emptyState } from "../dom.js";
 import { friendView } from "../../logic/privacy.js";
 import { watchTogether, youVsThem, matchWord, bothWatched, onTheirList } from "../../logic/friends.js";
 import { tasteBlock, ACCENT_COLOURS } from "./profile.js";

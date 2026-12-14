@@ -111,10 +111,9 @@ src/
                           share-card.js: the Share card page (#share, opened from Taste and Stats): a picture of your taste to save or send;
                           painted by ui/share-card-draw.js, taps and saving in ui/share-card-events.js
                           person.js: an actor's or director's page (#person/christopher-nolan), opened by tapping a name
-                          home.js: the billboard at the top (your top 5 picks, one at a time), then rows of posters
                           recap.js: the "Your year at the movies" card at the top of the Stats page
                           series.js: the Series page (#series) and one series (#series/the-matrix); opens from Library
-                          home.js: the big pick at the top (the hero), then rows of posters
+                          home.js: the billboard at the top (your top 5 picks, one at a time), then rows of posters
   v2/                     v2 only, not in the v1 page: server-side Markey, TMDB, v1 import, push-server.js (who gets a phone pop-up), two-step.js (the 2FA check every server function makes), rate.js (slow-down and daily budget for outside lookups)
 supabase/                 v2 only: the database (migrations/) and server functions (functions/)
 scripts/
@@ -125,7 +124,7 @@ scripts/
 waves/                    wave files waiting to be checked and added (TEMPLATE.json shows the format)
 tests/
   logic.test.js           taste, privacy gate, recommendations, limits
-  polish.test.js          one look for empty spots, and the first-moment toasts
+  empty-states.test.js    one look for empty spots, and the first-moment toasts
   tonight.test.js         "Pick for tonight": the math, and the button in the real page
   letterboxd.test.js      Import from Letterboxd: the file reader, matching, the plan, the zip opener, and the real page
   rows.test.js            Home's "Because you loved" and genre rows, and how "More like this" picks
@@ -170,7 +169,8 @@ site/fonts/               the website's own fonts (src/styles/fonts.css), not Go
 ## Database (supabase/migrations)
 
 0001-0007 the base (people, reviews, friends, triggers, TV links). Added later, all with row-level security:
-0008 movie note replies, 0009 movie nights (3 tables), 0010 diary (no table, uses your own record), 0011 custom lists (2 tables), 0012 reactions, 0013 challenges (removed in Dec 2026; the tables were dropped in 0033), 0014 public profiles (opt-in, safe fields only), 0015 two-step sign-in, 0016 feedback, 0017 certified original, 0018 block and find by name, 0019 push, 0020 push keys, 0021 contact form, 0022 lock names, 0023 limits, 0024 tighten, 0025 friends read all reviews.
+0008 movie note replies, 0009 movie nights (3 tables), 0010 diary (no table, uses your own record), 0011 custom lists (2 tables), 0012 reactions, 0013 challenges (removed in Dec 2026; the tables were dropped in 0033), 0014 public profiles (opt-in, safe fields only), 0015 two-step sign-in, 0016 feedback, 0017 certified original, 0018 block and find by name, 0019 push, 0020 push keys, 0021 contact form, 0022 lock names, 0023 limits, 0024 tighten, 0025 friends read all reviews, 0026 close stranger reads, 0027 private settings (private_prefs), 0028 quiet deletes, 0029 save one movie at a time (patch_me), 0030 an entry needs a status, 0031 lasting limits, 0032 word block list, 0033 drop challenges and faster rules, 0036 certified original stays fast.
+0037 privacy rules worked out once per read (one "me and my friends" list per read instead of a check on every row; keeps reads fast as members grow).
 
 The live database keeps its OWN list of what ran, with timestamp versions (like `20261213005249`), not these numbers. The two lists differ a little (see "How the files and the live list line up" in `docs/v2-setup.md`). Never run `supabase db push` against it.
 

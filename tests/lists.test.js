@@ -15,7 +15,6 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (check, ms = 3000) => { const end = Date.now() + ms; while (!check() && Date.now() < end) await wait(20); };
 const ME = "00000000-0000-0000-0000-00000000000a";
 const SAM = "00000000-0000-0000-0000-00000000000b";
-const ANA = "00000000-0000-0000-0000-00000000000c";
 const ATTACK = `<img src=x onerror="window.__pwned=1"><script>window.__pwned=1</script>`;
 
 const list = (over = {}) => ({ id: "l1", owner: ME, name: "Best heists", at: 10, movies: [], ...over });

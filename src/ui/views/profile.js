@@ -5,7 +5,7 @@
 // Stats page now (views/stats.js), so this page opens straight on "Your taste".
 import { tileShelf, tilePics } from "./tiles.js"; // "Your stuff": tiles for every extra feature (NOD-464)
 import { hasPage, personHash } from "../../logic/person.js";
-import { esc, poster, starText, genreColour, markeySays, ICONS, emptyState } from "../dom.js";
+import { esc, poster, starText, genreColour, ICONS, emptyState } from "../dom.js";
 import { badgeShelf } from "./achievements.js";
 import { GENRES } from "../../data/genres.js";
 import { lengthText, dateText } from "../../logic/library.js";

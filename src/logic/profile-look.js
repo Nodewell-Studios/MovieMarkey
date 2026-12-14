@@ -17,7 +17,7 @@ export const cleanDisplayName = (v) => String(v ?? "").replace(/[\u0000-\u001f\u
 // Then this happens: a stranger sets theirs to a picture on their own server and sends you
 // a friend request. Your browser loads it, and their server learns your IP address and
 // when you were online: a tracking picture.
-const PHOTO_HOSTS = /^https:\/\/(moviemarkey\.com\/av\/[a-z0-9-]+|lh[0-9]\.googleusercontent\.com\/[A-Za-z0-9_=\/.-]+)$/;
+const PHOTO_HOSTS = /^https:\/\/(moviemarkey\.com\/av\/[a-z0-9-]+|lh[0-9]\.googleusercontent\.com\/[A-Za-z0-9_=/.-]+)$/;
 export const safePhoto = (url) => (typeof url === "string" && url.length <= 500 && PHOTO_HOSTS.test(url) ? url : "");
 
 // { name, avatarUrl } -> the same, cleaned, or null if the name is empty or too long.

@@ -658,6 +658,34 @@ export function createStore(chooseAdapter) {
       try { await retryOnce(() => adapter.saveMovie(movie)); return true; } catch (e) { problem(e); return false; }
     },
 
+    // v2: "Find it on TMDB". The server looks the movie up and adds it for everyone.
+    async findMovies(query) {
+      if (!adapter?.findMovies) throw { code: "unavailable" };
+      const list = await adapter.findMovies(query);
+      return (Array.isArray(list) ? list : [])
+        .filter((r) => Number.isInteger(r?.tmdbId) && r.tmdbId > 0 && typeof r.title === "string")
+        .slice(0, 10)
+        .map((r) => ({ tmdbId: r.tmdbId, title: r.title.slice(0, 120), year: Number.isInteger(r.year) ? r.year : null,
+          posterPath: typeof r.posterPath === "string" ? r.posterPath : null }));
+    },
+    // The added movie, or null (problem() has said why).
+    async addFromTmdb(tmdbId) {
+      if (!canChange() || !Number.isInteger(tmdbId) || !adapter?.addFromTmdb) return null;
+      try {
+        const out = await adapter.addFromTmdb(tmdbId);
+        const movie = validateMovie(out?.movie);
+        if (!movie) throw { code: "unavailable" };
+        state.added.set(movie.id, movie);
+        takePosters({ posters: { [movie.id]: out.posterPath ?? null }, tmdbIds: out.tmdbId ? { [movie.id]: out.tmdbId } : {} });
+        emitPosters();
+        emit();
+        return movie;
+      } catch (e) {
+        if (e?.message) { state.note = e.message; emit(); } else problem(e); // e.g. "Too many new movies were added today"
+        return null;
+      }
+    },
+
     // Movie details are read once per movie, not watched live.
     async getDetails(movieId) {
       if (state.details.has(movieId)) return state.details.get(movieId);
@@ -821,14 +849,16 @@ export function createStore(chooseAdapter) {
     },
 
     // v2: real movie posters, shared by everyone.
-    // loadPosters() reads every poster anyone has looked up, once, when the page opens.
+    // loadPosters(builtIn) takes the built-in movies' posters, which came inside the movie
+    // file (NOD-501), and asks Supabase only for the posters of movies people added.
     // askPosters() is called with the movies just drawn on screen that have none yet: the
     // server looks those up on TMDB (20 at a time) and saves them, so the first person to
     // see a movie fetches its poster and everyone after gets it straight from the table.
-    async loadPosters() {
+    async loadPosters(builtIn = null) {
       if (!adapter?.getPosters) return false;
+      if (builtIn) takePosters(builtIn);
       try {
-        takePosters(await adapter.getPosters());
+        takePosters(await adapter.getPosters([...state.added.keys()]));
       } catch { return false; }
       postersReady = true;
       emitPosters();

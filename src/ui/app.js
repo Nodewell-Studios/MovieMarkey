@@ -15,7 +15,7 @@ import { createMarkeyActions } from "./markey-actions.js";
 import { aiAvailable } from "../ai/claude.js";
 import { EMPTY_FILTERS } from "../logic/filter.js";
 import { prepareSearch } from "../logic/catalog.js";
-import { loadCatalog } from "../data/movies.js";
+import { loadCatalog, BUILT_IN_POSTERS } from "../data/movies.js";
 import { homeView } from "./views/home.js";
 import { searchView, warmSearch } from "./views/search.js";
 import { libraryView } from "./views/library.js";
@@ -354,7 +354,7 @@ function draw() {
   // out a whole Home for an empty account, only to throw it away a moment later.
   if (store.state.mode === "loading" && !store.state.note) { $("#mode").textContent = "Loading…"; return; }
   const ctx = getCtx();
-  if ((ctx.state.mode === "shared" || ctx.state.mode === "offline") && !postersAsked) { postersAsked = true; store.loadPosters(); }
+  if ((ctx.state.mode === "shared" || ctx.state.mode === "offline") && !postersAsked) { postersAsked = true; store.loadPosters(BUILT_IN_POSTERS); }
   const { state } = ctx;
   // Names for friends, and for anyone in a movie night with me (a host's other guests
   // might not be my friends).

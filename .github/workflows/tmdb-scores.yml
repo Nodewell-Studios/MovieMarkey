@@ -1,4 +1,5 @@
-# Fetches TMDB's score for every built-in movie (NOD-414) and saves it to src/data/scores.js
+# Fetches TMDB's score and poster for every built-in movie (NOD-414, NOD-501) and saves them to
+# src/data/scores.js and src/data/posters.js
 # on the branch "tmdb-scores-data". Claude then copies that file into a pull request.
 # Free on GitHub Actions. Takes about 15 minutes for the whole catalog.
 #
@@ -17,16 +18,18 @@ on:
         type: boolean
         default: false
   push:
-    branches-ignore: [tmdb-scores-data]
+    branches-ignore: ["tmdb-scores-data*"]
     paths:
       - .github/workflows/tmdb-scores.yml
       - scripts/tmdb-scores.mjs
+      - scripts/posters-file.mjs
 
 permissions:
   contents: write # only to push the "tmdb-scores-data" branch
 
 concurrency:
-  group: tmdb-scores
+  # One run per branch: a run on another branch doesn't cancel this one.
+  group: tmdb-scores-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -35,6 +38,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false # the push key isn't left on disk while the TMDB script runs
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -43,14 +48,21 @@ jobs:
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
         run: node scripts/tmdb-scores.mjs ${{ inputs.all && '--all' || '' }}
       - name: Save them to the tmdb-scores-data branch
+        # Runs started from main save to tmdb-scores-data; runs on other branches to their own
+        # tmdb-scores-data-<run number> branch, so two runs never overwrite each other.
+        env:
+          GH_TOKEN: ${{ github.token }} # handed to this one step only, never written on a command line
+          DATA: ${{ github.ref_name == 'main' && 'tmdb-scores-data' || format('tmdb-scores-data-{0}', github.run_id) }}
         run: |
-          if git diff --quiet -- src/data/scores.js; then
+          if git diff --quiet -- src/data/scores.js src/data/posters.js; then
             echo "No new scores."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -B tmdb-scores-data
-          git add src/data/scores.js
-          git commit -m "TMDB scores for the catalog (from ${GITHUB_SHA::7})"
-          git push --force origin tmdb-scores-data
+          git checkout -B "$DATA"
+          git add src/data/scores.js src/data/posters.js
+          git commit -m "TMDB scores and posters for the catalog (from ${GITHUB_SHA::7})"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git push --force origin "$DATA"
