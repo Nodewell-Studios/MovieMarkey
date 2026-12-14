@@ -229,6 +229,7 @@ const RATED = { "inception-2010": 5, "the-dark-knight-2008": 5, "the-prestige-20
 async function page({ observer }) {
   const html = await testPage();
   const errors = [];
+  let landed = false; // is the whole tab on the page?
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   vc.on("error", (...a) => errors.push(a.map(String).join(" ")));
@@ -240,6 +241,10 @@ async function page({ observer }) {
       window.localStorage.setItem("moviemarkey:v1", JSON.stringify({ me: { joinedAt: 1, welcomed: true, friendTipDone: true, toured: true, entries } }));
       window.setInterval = () => 0;
       window.scrollTo = () => {};
+      // The app says when a draw starts ("mm-drawn") and when the WHOLE tab is on the page
+      // ("mm-landed", ui/tab-parts.js). Between the two, pieces are still going in.
+      window.document.addEventListener("mm-drawn", () => { landed = false; });
+      window.document.addEventListener("mm-landed", () => { landed = true; });
       if (!observer) return;
       window.IntersectionObserver = class {
         constructor(cb) { this.cb = cb; }
@@ -260,7 +265,7 @@ async function page({ observer }) {
     const rows = () => d.querySelector("#row-recs .poster") && d.querySelectorAll("#view > .shelf").length >= 6;
     for (let last = "", same = 0, end = Date.now() + 90000; Date.now() < end && same < 3; await wait(150)) {
       const now = d.querySelector("#view")?.innerHTML || "";
-      same = now && now === last && rows() && !d.querySelector("#view .row[data-later]") ? same + 1 : 0;
+      same = now && now === last && landed && rows() && !d.querySelector("#view .row[data-later]") ? same + 1 : 0;
       last = now;
     }
   };

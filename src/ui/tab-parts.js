@@ -48,10 +48,35 @@ export function createTabParts({ parts, ui, getCtx, viewKey, asks, skip, fresh, 
   // If you do this: leave ui.q out
   // Then this happens: parts written for "d" are drawn after you've typed "da", the box is
   // set back to "d", and the "a" is gone.
-  const look = () => `${ui.billboard}:${ui.bbPaused}:${ui.q}`;
-  const of = (tab) => (broken.has(tab) ? null : parts[tab] || null);
+  //
+  // Every typed letter counts too, in any box: a box can put what you typed in `ui` without
+  // asking for a redraw (the Diary's day box, Library's find box for a moment).
+  //
+  // If you do this: leave `typed` out
+  // Then this happens: a redraw is on its way (a friend's rating arrived) while you type a
+  // day in the Diary; the parts written a frame earlier still hold the day before your last
+  // key, and drawing them puts the box back to it.
+  let typed = 0;
+  if (typeof document !== "undefined") document.addEventListener("input", () => { typed += 1; }, true);
+  const look = () => `${ui.billboard?.at}:${ui.billboard?.id}:${ui.bbPaused}:${ui.q}:${typed}`;
+  // A tab's parts, each named after the screen it's on as well ("friends-<id>-profile").
+  // A tab may answer null: this screen of it is drawn the plain way (the Friends list).
+  //
+  // If you do this: let two screens share part names (one friend's page and the next one's)
+  // Then this happens: going from one to the other, the new page is patched over the old one
+  // piece by piece, and for a few frames you see one friend's top with the other's movies.
+  const named = (list, key) => list && list.map((part) => ({ ...part, key: `${key.replace(/[^A-Za-z0-9_]+/g, "-")}${part.key}` }));
+  const of = (tab) => (broken.has(tab) || !parts[tab] ? null : (ctx) => named(parts[tab](ctx), viewKey()));
+  const landed = () => { if (!patcher?.busy) document.dispatchEvent(new CustomEvent("mm-landed")); };
   return {
     of,
+    // Tells whoever needs the WHOLE tab on the page (the Stats calendar's scroll spot, a box
+    // to put the cursor in) that it is: "mm-landed". ui/app.js calls this after every draw;
+    // while parts are still going in over the next frames nothing is said until the last one.
+    //
+    // If you do this: listen for "mm-drawn" instead (it comes after the first frame's parts)
+    // Then this happens: on an old phone the thing you're looking for isn't on the page yet.
+    landed,
     // The last step of the thinking (ui/in-steps.js): the tab's parts, written out as HTML
     // just ahead of the draw that puts them on the page. Writing Home's HTML takes an old
     // iPhone a tenth of a second, and putting it on the page about as long again; apart,
@@ -89,11 +114,13 @@ export function createTabParts({ parts, ui, getCtx, viewKey, asks, skip, fresh, 
       ahead = null;
       return a && a.ctx === ctx && a.key === key && a.asks === asks() && a.look === look() ? a.list : null;
     },
+    // Is some of the tab still waiting for its frame?
+    get busy() { return Boolean(patcher?.busy); },
     // Puts the parts on the page. Answers false when the tab must be drawn the plain way.
     draw(view, list) {
       patcher ??= createParts({
         view, dress, same: sameDrawing, keeping, rules: RULES,
-        wrote: () => wired(view),
+        wrote: () => { wired(view); landed(); },
         failed: (e) => { console.error(e); broken.add(ui.tab); broke(); },
       });
       if (patcher.draw(list)) return true;
@@ -119,4 +146,21 @@ export function mainHeading(view, name) {
   if (real) { ours?.remove(); return; } // a part with its own heading arrived (Home's billboard)
   if (ours) { if (view.firstElementChild !== ours) view.prepend(ours); return; } // a new first part went in above it
   view.insertAdjacentHTML("afterbegin", `<h1 class="sr" data-tab-name>${esc(name)}</h1>`);
+}
+
+// Slides a tab in when you switch to it. The browser's own animation call starts it without
+// the page being measured first.
+//
+// If you do this: restart a CSS animation the old way (remove the class, read
+// view.offsetWidth, add the class)
+// Then this happens: reading offsetWidth makes the phone style and lay out everything just
+// put on the page right there, inside the draw, before it can show anything.
+export function slideIn(view) {
+  if (typeof view.animate === "function") {
+    view.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 240, easing: "ease-out" });
+    return;
+  }
+  view.classList.remove("enter");
+  void view.offsetWidth;
+  view.classList.add("enter");
 }

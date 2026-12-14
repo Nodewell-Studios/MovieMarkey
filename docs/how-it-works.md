@@ -84,6 +84,27 @@ and the parts are written in a step of their own before the draw, on a tap or a 
 too (`ui/tab-parts.js stale`). The box you type in is never swapped while it shows what you
 typed. Tapping Search went from a 0.47 s freeze to about 0.12 s on the iPhone 8 test.
 
+**So do Series, Stats, Diary, Taste and a friend's page (NOD-517).** Each has a `...Parts`
+function next to its view (`seriesParts`, `statsParts`, `diaryParts`, `meParts`,
+`friendsParts`), listed in `ui/app.js` under `parts`. Their HTML is written in one step and put
+on the page about 150 pieces per frame in the next ones, so no single step is a freeze. Every
+part's name starts with its screen's name (`friends-<id>-profile`), so one friend's page is
+never patched into the next one's. The Friends list answers `null` and is drawn the plain way.
+
+Code that needs the WHOLE tab on the page (the Stats calendar scrolling to this week, the Diary
+putting the cursor in a box) listens for `mm-landed` (`ui/tab-parts.js landed`), which comes
+after the last frame. `mm-drawn` comes after the first.
+
+If you do this: take `stats: statsParts` out of `parts` in `ui/app.js`
+Then this happens: Stats works exactly as before, drawn in one go (a 0.36 s freeze on the
+iPhone 8 test instead of 0.16 s). That is the way to switch one screen back if it misbehaves.
+
+A tab sliding in is started with the browser's own `view.animate()` (`ui/tab-parts.js slideIn`).
+
+If you do this: restart the CSS animation the old way (remove the class, read `offsetWidth`, add it back)
+Then this happens: reading `offsetWidth` makes the phone lay out the whole new tab inside the
+draw, which was a quarter of the freeze on every tab switch.
+
 **The grey poster shimmer only moves near the screen** (`ui/near-posters.js`, `styles/snappy.css`).
 A moving shimmer is re-styled and repainted on every frame, and pictures you can't see are never
 fetched, so before this every hidden poster shimmered for ever: over half of an old iPhone's

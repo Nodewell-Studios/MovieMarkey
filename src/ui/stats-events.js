@@ -54,6 +54,9 @@ export function bindStats({ ui, render }) {
     const view = document.getElementById("view");
     if (view) new MutationObserver(() => { if (onStats()) settleCalendar(); }).observe(view, { childList: true });
   } catch { /* very old browser: the calendar just starts at its left edge */ }
+  // Stats goes on the page over a few frames (ui/parts.js), and the calendar isn't in the
+  // first one: "mm-landed" says the whole page is there (ui/tab-parts.js).
+  document.addEventListener("mm-landed", () => { if (onStats()) settleCalendar(); });
 
   document.addEventListener("click", (ev) => {
     if (!onStats()) return;

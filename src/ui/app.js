@@ -18,15 +18,15 @@ import { loadCatalog, BUILT_IN_POSTERS } from "../data/movies.js";
 import { homeView, homeParts } from "./views/home.js";
 import { sameDrawing } from "./parts.js";
 import { createPosterWatcher } from "./near-posters.js";
-import { createTabParts, mainHeading } from "./tab-parts.js"; // Home goes on the page a part at a time (NOD-516)
+import { createTabParts, mainHeading, slideIn } from "./tab-parts.js"; // Home goes on the page a part at a time (NOD-516)
 import { thinkFirst } from "./in-steps.js";
 import { createSearchWarmer } from "./search-warm.js";
 import { replaceKeeping } from "./keeping.js";
 import { searchView, searchParts } from "./views/search.js";
 import { libraryView } from "./views/library.js";
 import { bindLibrary } from "./library-events.js";
-import { friendsView } from "./views/friends.js";
-import { meView } from "./views/profile.js";
+import { friendsView, friendsParts } from "./views/friends.js";
+import { meView, meParts } from "./views/profile.js";
 import { sheetView, sheetLater, sheetFull } from "./sheet.js";
 import { privacyView } from "./privacy.js";
 import { starterView } from "./starter.js";
@@ -51,7 +51,7 @@ import { bindFriendsEvents } from "./friends-events.js";
 import { bindBell } from "./bell.js";
 import { personView } from "./views/person.js";
 import { bindPerson, openPerson } from "./person-events.js";
-import { seriesView } from "./views/series.js";
+import { seriesView, seriesParts } from "./views/series.js";
 import { bindSeries } from "./series-events.js";
 import { marathonView } from "./views/marathon.js"; // the marathon planner (#marathon), opened from the Series pages
 import { bindMarathon } from "./marathon-events.js";
@@ -60,14 +60,14 @@ import { bindContact } from "./contact.js"; // "Contact us" form (NOD-468)
 import { bindFeedback } from "./feedback.js"; // "How's MovieMarkey treating you?" (NOD-458)
 import { bindHoverPreview } from "./hover-preview.js";
 import { registerOffline } from "../store/offline.js";
-import { statsView } from "./views/stats.js";
+import { statsView, statsParts } from "./views/stats.js";
 import { bindStats } from "./stats-events.js";
 import { shareCardView } from "./views/share-card.js";
 import { bindShareCard } from "./share-card-events.js";
 import { listView } from "./views/list.js"; // one custom list (#list/<id>), NOD-393
 import { bindLists } from "./lists.js";
 import { bindReactions } from "./reactions.js"; // 🍿😂😱 on friends' updates
-import { diaryView } from "./views/diary.js"; // the diary (#diary, NOD-392), opened from Library
+import { diaryView, diaryParts } from "./views/diary.js"; // the diary (#diary, NOD-392), opened from Library
 import { bindDiary } from "./diary-events.js";
 import { bindPublicProfile } from "./public-profile.js"; // Settings → Privacy → Public profile link (NOD-443)
 import { bindSignIn } from "./signin-events.js"; // email + password and the 2FA code at sign-in (NOD-459)
@@ -285,7 +285,7 @@ const viewKey = () => `${ui.tab}:${ui.friend || ""}:${ui.tab === "person" ? ui.p
 const tabCovered = (key) => Boolean(ui.sheet) && !ui.settings && key === lastViewKey && !viewCatchUp;
 const tabName = () => pageTitle(ui).replace(/^\(\d+\) /, "").replace(/ · MovieMarkey$/, "") || "MovieMarkey";
 const tabParts = createTabParts({
-  parts: { home: homeParts, search: searchParts }, ui, getCtx, viewKey,
+  parts: { home: homeParts, search: searchParts, series: seriesParts, stats: statsParts, diary: diaryParts, taste: meParts, friends: friendsParts }, ui, getCtx, viewKey,
   asks: () => asks,
   skip: (key) => tabCovered(key),
   fresh: (key) => { if (key !== lastViewKey) startOver(); }, // a fresh visit: Home's lower rows wait again
@@ -300,7 +300,7 @@ function drawView(ctx, key) {
   let main = null;
   let list = partsOf ? tabParts.take(ctx, key) : null;
   if (!list && key !== lastViewKey) startOver(); // a fresh visit to a tab: Home's lower rows wait again
-  try { if (partsOf) list ??= partsOf(ctx); else main = VIEWS[ui.tab](ctx); } catch (e) {
+  try { if (partsOf) list ??= partsOf(ctx); if (!list) main = VIEWS[ui.tab](ctx); } catch (e) {
     console.error(e);
     list = null;
     main = oopsPage({ title: "This tab tripped over something", text: "Your movies are safe. Reloading usually fixes it.",
@@ -330,9 +330,7 @@ function drawView(ctx, key) {
   watchLaterRows(view);
   // Slide the page in when the tab (or the friend you're looking at) changes.
   if (key !== lastViewKey && lastViewKey !== null && !motionOff()) {
-    view.classList.remove("enter");
-    void view.offsetWidth;
-    view.classList.add("enter");
+    slideIn(view);
   }
   lastViewKey = key;
   warmSearchSoon(ctx);
@@ -425,7 +423,7 @@ function draw() {
 // If you do this: leave this out
 // Then this happens: they only hear about redraws that replaced #view, and a redraw that
 // changed nothing there (draw() skips those) leaves the bell's number and the tab name stale.
-const drawn = () => document.dispatchEvent(new CustomEvent("mm-drawn"));
+const drawn = () => { document.dispatchEvent(new CustomEvent("mm-drawn")); tabParts.landed(); }; // "mm-landed": the whole tab is on the page (ui/tab-parts.js)
 
 // ---- posters (v2): only the ones you can see (ui/near-posters.js) ----------
 const watchPosters = createPosterWatcher({ ask: (batch) => store.askPosters(batch) });

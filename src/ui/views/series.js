@@ -22,10 +22,21 @@ const FILTERS = { all: "All", watched: "Watched", marked: "Marked", going: "In p
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const years = (p) => (p.from && p.to ? (p.from === p.to ? `${p.from}` : `${p.from} to ${p.to}`) : "");
 
-export function seriesView(ctx) {
+// The Series pages as parts (ui/parts.js): the top, then each group or the list, one
+// element each. The app puts them on the page a few pieces per frame (NOD-517).
+//
+// If you do this: hand the app the whole page as one string again (seriesView below)
+// Then this happens: opening Series builds ~1,000 pieces in one go, a third of a second in
+// which an old iPhone shows nothing.
+export function seriesParts(ctx) {
   const f = ctx.ui.series ? franchiseById(ctx.ui.series) : null;
-  if (ctx.ui.series && !f) return notFound();
-  return f ? oneSeries(ctx, f) : listView(ctx);
+  const parts = ctx.ui.series && !f ? [{ key: "none", html: notFound() }] : f ? oneSeries(ctx, f) : listView(ctx);
+  return parts.filter((part) => part.html);
+}
+
+// The whole page as one string (the tests, and the plain way of drawing, use this).
+export function seriesView(ctx) {
+  return seriesParts(ctx).map((part) => part.html).join("\n");
 }
 
 function notFound() {
@@ -86,7 +97,7 @@ function listView(ctx) {
   const lead = t.going || t.done
     ? `You've watched <b>${t.seen}</b> of the ${t.movies.toLocaleString("en-US")} movies in them${t.done ? `, and finished <b>${t.done}</b> of the series` : ""}.`
     : `Watch a movie from any of these and its series shows up under “Keep going”, with a bar that fills as you go.`;
-  return `<section class="sr-head">
+  return [{ key: "head", html: `<section class="sr-head">
     <p class="eyebrow"><a href="#library">Library</a><span aria-hidden="true">›</span><span>Series</span></p>
     <h1 class="lib-t sr-t">Series</h1>
     <p class="sub sr-lead">${t.series} movie series, each one checked by hand. ${lead} <a href="#marathon" id="sr-marathon-any">Plan a marathon</a></p>
@@ -96,13 +107,13 @@ function listView(ctx) {
       <div class="chips sr-chips" role="group" aria-label="Show">${Object.entries(FILTERS).map(([k, label]) =>
         `<button class="chip${k === filter ? " on" : ""}" id="sr-f-${k}" data-series="filter" data-v="${k}" aria-pressed="${k === filter}">${label} <b>${counts[k]}</b></button>`).join("")}</div>
     </div>
-  </section>
-  ${none ? `<section class="sec sr-none">${emptyState({ mood: "think", ...(q ? { title: "No match", text: `No series matches <em>“${esc(q)}”</em>. I only know series that have two or more movies here.` } : { title: "Nothing in this list yet", text: "Watch a movie from a series and it shows up here." }),
-    actions: q || filter !== "all" ? `<button class="btn pri" data-series="clear">Show every series</button>` : "" })}</section>` : ""}
-  ${group("sr-going", "Keep going", "Series you've started. The one you watched from last comes first.", going)}
-  ${group("sr-done", "Finished", "Every movie watched. Nice work.", done)}
-  ${group("sr-fresh", going.length || done.length || filter === "marked" ? "Start a series" : "Every series", "The best-known ones come first.", fresh,
-    freshAll.length > fresh.length ? `<div class="btns sr-more"><button class="btn" id="sr-more" data-series="more">Show ${Math.min(FRESH_PAGE, freshAll.length - fresh.length)} more</button><span class="meta">Showing ${fresh.length} of ${freshAll.length}</span></div>` : "")}`;
+  </section>` },
+  { key: "empty", html: none ? `<section class="sec sr-none">${emptyState({ mood: "think", ...(q ? { title: "No match", text: `No series matches <em>“${esc(q)}”</em>. I only know series that have two or more movies here.` } : { title: "Nothing in this list yet", text: "Watch a movie from a series and it shows up here." }),
+    actions: q || filter !== "all" ? `<button class="btn pri" data-series="clear">Show every series</button>` : "" })}</section>` : "" },
+  { key: "going", html: group("sr-going", "Keep going", "Series you've started. The one you watched from last comes first.", going) },
+  { key: "done", html: group("sr-done", "Finished", "Every movie watched. Nice work.", done) },
+  { key: "fresh", html: group("sr-fresh", going.length || done.length || filter === "marked" ? "Start a series" : "Every series", "The best-known ones come first.", fresh,
+    freshAll.length > fresh.length ? `<div class="btns sr-more"><button class="btn" id="sr-more" data-series="more">Show ${Math.min(FRESH_PAGE, freshAll.length - fresh.length)} more</button><span class="meta">Showing ${fresh.length} of ${freshAll.length}</span></div>` : "") }];
 }
 
 // ---- one series ---------------------------------------------------------------
@@ -185,7 +196,7 @@ function friendsLine(ctx, p) {
 function oneSeries(ctx, f) {
   const want = ctx.ui.seriesOrder?.[f.id] === "story" ? "story" : "release";
   const p = seriesProgress(f, { entries: ctx.state.me.entries, byId: ctx.byId, order: want, skip: ctx.isExcluded });
-  if (!p) return notFound();
+  if (!p) return [{ key: "none", html: notFound() }];
   const toMark = p.items.filter((x) => !x.status).length;
   const facts = [plural(p.total, "movie"), years(p), lengthOf(p.minutes) ? `${lengthOf(p.minutes)} in all` : ""].filter(Boolean);
   const headline = p.done ? "Series complete" : p.started ? `${p.seen} of ${p.total} watched` : "Not started yet";
@@ -195,7 +206,7 @@ function oneSeries(ctx, f) {
     p.best && p.seen > 1 ? `<li><b>${esc(p.best.movie.title)}</b><span>your favourite${p.done ? "" : " so far"}</span></li>` : "",
     p.worst && p.seen > 2 ? `<li><b>${esc(p.worst.movie.title)}</b><span>your least favourite</span></li>` : "",
   ].filter(Boolean).join("");
-  return `<section class="sr-hero${p.done ? " done" : ""}" aria-labelledby="sr-h">
+  return [{ key: "hero", html: `<section class="sr-hero${p.done ? " done" : ""}" aria-labelledby="sr-h">
     <div class="sr-hero-art" aria-hidden="true" inert>${p.items.slice(0, 3).reverse().map((x) => poster(x.movie, { size: "feat" })).join("")}</div>
     <div class="sr-hero-txt">
       <p class="eyebrow"><a href="#series">Series</a><span aria-hidden="true">›</span><span>${esc(p.name)}</span></p>
@@ -217,8 +228,8 @@ function oneSeries(ctx, f) {
       ${goldBadge(ctx, p)}
       ${friendsLine(ctx, p)}
     </div>
-  </section>
-  <section class="sr-list" aria-labelledby="sr-list-h">
+  </section>` },
+  { key: "list", html: `<section class="sr-list" aria-labelledby="sr-list-h">
     <div class="sec-h">
       <h2 id="sr-list-h">${p.order === "story" ? "In story order" : "In release order"}</h2>
       ${p.hasStory ? `<div class="seg small" role="group" aria-label="Watch order">${Object.entries(ORDERS).map(([k, label]) =>
@@ -230,5 +241,5 @@ function oneSeries(ctx, f) {
     : "The order they came out."}</p>
     <ol class="sr-rows">${p.items.map((x) => movieRow(ctx, p, x)).join("")}</ol>
     <div class="btns"><a class="btn" href="#series">${ICONS.left}<span>All series</span></a></div>
-  </section>`;
+  </section>` }];
 }

@@ -10,7 +10,14 @@ export function bindDiary({ store, ui, render, toast, getCtx }) {
   const onDiary = () => ui.tab === "diary";
   const d = () => (ui.diary ||= { year: "", q: "", shown: MONTHS_PAGE, edit: null });
   // Runs after the next draw (render() draws on the next animation frame, in order).
-  const after = (fn) => requestAnimationFrame(() => requestAnimationFrame(fn));
+  // After the redraw just asked for is all on the page: its draw ("mm-drawn"), then the last
+  // of its pieces ("mm-landed": the Diary goes on the page over a few frames, ui/tab-parts.js).
+  //
+  // If you do this: wait two frames instead (it used to)
+  // Then this happens: on a slow phone the frames pass before the draw does, and the cursor
+  // is put in a box that isn't on the page yet, so it lands nowhere.
+  const once = (name, fn) => document.addEventListener(name, fn, { once: true });
+  const after = (fn) => once("mm-drawn", () => once("mm-landed", () => fn()));
   const focus = (sel) => after(() => document.querySelector(sel)?.focus());
   const find = (key) => {
     const ctx = getCtx();

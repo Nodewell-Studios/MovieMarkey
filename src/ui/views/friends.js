@@ -21,8 +21,19 @@ const FEED_FIRST = 8;   // lines of the Feed before "Show more"
 const FIRST_PEOPLE = 6; // people listed under Add friends before "Show all"
 const FRESH = 3 * 24 * 3600 * 1000; // active this recently: a gold ring round their picture
 
+// Whose page is open, if any: a friend, or someone whose page is open to everyone.
+const openPerson = (ctx) => ctx.ui.friend && (ctx.friends.find((f) => f.id === ctx.ui.friend) || ctx.publicPeople.find((f) => f.id === ctx.ui.friend));
+
+// A friend's page as a part (ui/parts.js): one element, written in a step of its own and
+// put on the page a few pieces per frame (NOD-517). The Friends list and Feed answer null:
+// they're light, and are drawn the plain way.
+export function friendsParts(ctx) {
+  const open = openPerson(ctx);
+  return open ? [{ key: "profile", html: friendProfile(ctx, open) }] : null;
+}
+
 export function friendsView(ctx) {
-  const open = ctx.ui.friend && (ctx.friends.find((f) => f.id === ctx.ui.friend) || ctx.publicPeople.find((f) => f.id === ctx.ui.friend));
+  const open = openPerson(ctx);
   if (open) return friendProfile(ctx, open);
   if (ctx.state.mode === "local") {
     return `<section class="sec"><div class="sec-h"><h2>Friends</h2></div>
