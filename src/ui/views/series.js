@@ -9,7 +9,7 @@
 // If you do this: keep a "series progress" number in the database
 // Then this happens: it can disagree with your Watched list (un-watch a movie and the bar
 // stays full). Counting fresh on every draw can never be wrong.
-import { esc, poster, starText, avatar, markeySays, ICONS, emptyState, oopsPage } from "../dom.js";
+import { esc, poster, starText, avatar, ICONS, emptyState, oopsPage } from "../dom.js";
 import { runtimeText, fit } from "../shelves.js";
 import { seriesData, bar, seriesHref, hasMarked } from "../series.js";
 import { franchiseById, seriesProgress, seriesTotals, findSeries, friendProgress, lengthOf, ORDERS } from "../../logic/franchises.js";

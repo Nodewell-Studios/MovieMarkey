@@ -38,6 +38,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false # the push key isn't left on disk while the TMDB script runs
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -49,6 +51,7 @@ jobs:
         # Runs started from main save to tmdb-scores-data; runs on other branches to their own
         # tmdb-scores-data-<run number> branch, so two runs never overwrite each other.
         env:
+          GH_TOKEN: ${{ github.token }} # handed to this one step only, never written on a command line
           DATA: ${{ github.ref_name == 'main' && 'tmdb-scores-data' || format('tmdb-scores-data-{0}', github.run_id) }}
         run: |
           if git diff --quiet -- src/data/scores.js src/data/posters.js; then
@@ -60,4 +63,6 @@ jobs:
           git checkout -B "$DATA"
           git add src/data/scores.js src/data/posters.js
           git commit -m "TMDB scores and posters for the catalog (from ${GITHUB_SHA::7})"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           git push --force origin "$DATA"

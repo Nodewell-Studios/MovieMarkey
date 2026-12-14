@@ -17,7 +17,7 @@ const V2 = process.argv.includes("--v2");
 
 // ---- Content-Security-Policy and no framing (NOD-487, B+ standard Security 4) ----------
 // The website tells the browser exactly what it may load: our own files, our Supabase
-// project, TMDB posters, Google Fonts, Google sign-in photos, Wikidata (cast awards) and
+// project, TMDB posters, our own fonts, Google sign-in photos, Wikidata (cast awards) and
 // YouTube's no-cookie trailer player. Each inline <script> is allowed by its fingerprint
 // (sha256 hash), worked out here after the page is put together, so nothing else can run.
 // GitHub Pages can't send the frame-ancestors header, and a <meta> CSP can't hold it, so a
@@ -40,8 +40,8 @@ function withCsp(page) {
     "default-src 'self'",
     `script-src 'self' ${[...new Set(hashes)].join(" ")}`,
     // Inline styles: the page's own <style> and the style="" the code writes (colours, sizes).
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self'", // our own fonts only (site/fonts/); Google Fonts is gone from both pages
     "img-src 'self' data: blob: https://image.tmdb.org https://*.googleusercontent.com",
     `connect-src 'self' https://${SUPA_HOST} wss://${SUPA_HOST} https://query.wikidata.org https://image.tmdb.org`,
     "frame-src https://www.youtube-nocookie.com",
@@ -175,7 +175,8 @@ if (V2) {
   // with its own small code (src/public/), so a stranger's phone doesn't load the whole app.
   const pub = await build({ entryPoints: ["src/public/u.js"], bundle: true, format: "iife", target: "es2020", write: false, legalComments: "none", minify: true });
   const pubJs = pub.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
-  const pubCss = await readFile("src/styles/public-profile.css", "utf8");
+  // Our own fonts (src/styles/fonts.css, site/fonts/), like the main page: no Google Fonts.
+  const pubCss = (await readFile("src/styles/fonts.css", "utf8")) + (await readFile("src/styles/public-profile.css", "utf8"));
   const pubHtml = withCsp((await readFile("src/public/u.html", "utf8"))
     .replace("<!--CSS-->", () => `<style>\n${pubCss}</style>`)
     .replace("<!--JS-->", () => `<script>\n${pubJs}</script>`)

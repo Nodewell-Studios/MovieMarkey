@@ -80,7 +80,6 @@ function movieView(ctx, m) {
   const guess = !status || status === "want" ? ctx.guessFor(id) : null;
   const trailer = details?.trailer || "";
   const saved = state.myReviews[id]?.text ?? "";
-  const web = state.platform === "web";
   const fr = friendRatings(ctx, id);
   const vs = status === "watched" ? vsFriendsText(e.r, fr.avg, fr.n) : "";
   const ends = status !== "watched" ? endsAround(m.runtime) : "";

@@ -315,7 +315,7 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
     "tonight-next": () => { if (ui.tonight) { ui.tonight = { ...ui.tonight, skip: ui.tonight.skip + 1 }; render(); } },
     "tonight-close": () => { ui.tonight = null; render(); },
     // ---- v2 only ----
-    "sign-in": async (d) => {
+    "sign-in": async () => {
       ui.signingIn = "google"; ui.signInError = ""; render();
       try { await auth.signIn("google"); } // the page leaves for Google here
       catch { ui.signingIn = false; ui.signInError = "Couldn't open Google sign-in. Try again."; render(); }

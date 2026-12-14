@@ -45,7 +45,7 @@ async function openPage() {
 }
 
 test("Mark it lights up the moment it's tapped, then the redraw shows it as Marked", async () => {
-  const { doc, errors, openMovie, shown } = await openPage();
+  const { errors, openMovie, shown } = await openPage();
   const mark = await openMovie(ID);
   assert.equal(mark.getAttribute("aria-pressed"), "false");
   mark.click();
@@ -76,8 +76,9 @@ test("the tab under a movie's page waits, then catches up when the page closes",
   await wait(100);
   assert.equal(doc.querySelector("#view").firstElementChild, before, "Home under the movie's page shouldn't be rebuilt for one tap");
   doc.querySelector('#sheet [data-action="close"]').click();
-  for (const end = Date.now() + 3000; Date.now() < end && doc.querySelector("#sheet .sheet"); await wait(10));
-  await wait(50);
+  // Asks again until Home has caught up (up to 5 seconds), instead of one fixed wait: GitHub's
+  // 2-core test machine was sometimes slower than the wait, and the test failed at random.
+  for (const end = Date.now() + 5000; Date.now() < end && (doc.querySelector("#sheet .sheet") || doc.querySelector("#view").firstElementChild === before); await wait(10));
   assert.notEqual(doc.querySelector("#view").firstElementChild, before, "Home should catch up once the movie's page is closed");
   assert.deepEqual(errors, []);
 });
