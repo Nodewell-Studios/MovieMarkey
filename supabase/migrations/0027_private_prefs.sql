@@ -31,7 +31,9 @@ create table public.private_prefs (
 
 revoke all on public.private_prefs from anon, authenticated;
 grant select, delete on public.private_prefs to authenticated;
-grant insert (owner_id, doc, updated_at), update (doc, updated_at) on public.private_prefs to authenticated;
+-- update includes owner_id because the website saves with upsert (insert ... on conflict do
+-- update), which sets every column it sends. The rules below still only allow your own id.
+grant insert (owner_id, doc, updated_at), update (owner_id, doc, updated_at) on public.private_prefs to authenticated;
 
 alter table public.private_prefs enable row level security;
 -- Only the owner. No friend, stranger or "can_see_person" branch, on purpose.

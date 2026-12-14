@@ -170,16 +170,21 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
   //
   // If you do this: save the private half before it has been read once
   // Then this happens: the empty defaults overwrite your real settings.
+  // prefsLast: the private half from the last good read, used if a later read fails.
   let prefsTable = null;
   let prefsSent = null;
+  let prefsLast = null;
   async function readPrefs() {
     const { data, error } = await supabase.from("private_prefs").select("doc").eq("owner_id", meId).maybeSingle();
     if (noTable(error)) { prefsTable = false; return { priv: null }; }
-    if (error) return { error };
+    // A failed read: carry on with the last good copy. With none, stop (see onError below).
+    if (error) return prefsLast ? { priv: prefsLast } : { error };
     prefsTable = true;
-    const priv = data?.doc && typeof data.doc === "object" ? data.doc : {};
-    prefsSent = JSON.stringify(priv);
-    return { priv };
+    prefsLast = data?.doc && typeof data.doc === "object" ? data.doc : {};
+    // Only the first read sets what's "already saved". A later read can overlap a save,
+    // and then it would hide a change that still needs sending.
+    if (prefsSent === null) prefsSent = JSON.stringify(prefsLast);
+    return { priv: prefsLast };
   }
 
   // Phone pop-ups (NOD-467): after something a friend should hear about has saved, ask the
@@ -233,6 +238,8 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
     watchPeople(cb, onError) {
       refreshPeople = live(supabase, "people", ["people", "friendships"], null, async () => {
         const [{ data, error }, , prefs] = await Promise.all([allRows(() => supabase.from("people").select("id, doc"), "id"), readLinks(), readPrefs()]);
+        // Without your private half, your settings would look empty and the next save would
+        // wipe the real ones, so the whole read waits for the next try instead.
         if (error || prefs.error) { onError?.(error || prefs.error); return; }
         const { iAdded, addedMe } = friendLists(links, meId);
         const docs = new Map();
@@ -323,6 +330,7 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
 
     async saveMe(id, doc) {
       const { friends = [], ...rest } = doc;
+      if (prefsTable === null) await readPrefs(); // learn whether private_prefs is there yet
       // Your record goes to people (friends read it); the private half to private_prefs
       // (only you can read it). Before 0027 there's no private_prefs, so it all goes to people.
       const { pub, priv } = prefsTable === false ? { pub: rest, priv: null } : splitPrivate(rest);
@@ -575,6 +583,7 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
       // Private settings (0027). Before it's applied there's no table, and nothing in it.
       { const { error } = await supabase.from("private_prefs").delete().eq("owner_id", id); if (!noTable(error)) fail(error); }
       prefsSent = null;
+      prefsLast = null;
       fail((await supabase.from("people").update({ doc: {} }).eq("id", id)).error);
       for (const l of links) await supabase.from("friendships").delete().eq("requester", l.requester).eq("addressee", l.addressee);
       links = [];

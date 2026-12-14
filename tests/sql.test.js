@@ -823,3 +823,12 @@ test("private settings: the move takes what's in people records now and leaves t
   assert.deepEqual(rows[0].s, { entries: { "heat-1995": { s: "watched", r: 5 } }, settings: { bellOff: [] }, profile: { line: "hi" } });
   assert.deepEqual((await db.query(`select private.pick_private('{"entries": {}}') as p`)).rows[0].p, {});
 });
+
+test("private settings: the website's save (insert, or update on a second save) works for the owner (0027)", async () => {
+  const db = await setup();
+  const save = "insert into private_prefs (owner_id, doc, updated_at) values ($1, $2, now()) on conflict (owner_id) do update set owner_id = excluded.owner_id, doc = excluded.doc, updated_at = excluded.updated_at";
+  await as(db, TITUS, save, [TITUS, { hidden: { a: 1 } }]);
+  await as(db, TITUS, save, [TITUS, { hidden: { b: 2 } }]);
+  assert.deepEqual((await as(db, TITUS, "select doc from private_prefs")).rows[0].doc, { hidden: { b: 2 } });
+  await fails(as(db, SAM, save, [TITUS, {}]));
+});
