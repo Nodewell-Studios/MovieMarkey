@@ -94,23 +94,38 @@ export function prepareSearch(movies) {
 //
 // If you do this: only compare the text exactly as typed (it used to)
 // Then this happens: "spiderman" finds nothing, because the title has a dash in it.
+// Short forms and the long word count as the same: "ms peregrine" finds Miss Peregrine's
+// Home for Peculiar Children, "mister" finds Mr. Holland's Opus.
+//
+// If you do this: take a pair out of SAME_WORD
+// Then this happens: typing the other spelling of that word finds nothing again.
+const SAME_WORD = [["ms", "miss"], ["mr", "mister"], ["dr", "doctor"], ["st", "saint"], ["vs", "versus"]];
+const OTHER_WORD = new Map(SAME_WORD.flatMap(([a, b]) => [[a, b], [b, a]]));
+// "ms peregrine" -> "miss peregrine"; null when no word has another spelling.
+function swapWords(q) {
+  const out = q.split(/\s+/).map((w) => OTHER_WORD.get(w.replace(/\.$/, "")) || w).join(" ");
+  return out === q ? null : out;
+}
+
 export function searchMovies(movies, query, limit = 40) {
   const q = norm(query).trim();
   if (!q) return [];
   // "&" can be typed either way: the words compared are "fast", "and", "furious".
   const qAnd = q.replace(/\s*&\s*/g, " and ").trim();
   const words = (qAnd || q).split(/\s+/);
+  const qSwap = swapWords(qAnd || q);
+  const alts = words.map((w) => [w, OTHER_WORD.get(w.replace(/\.$/, ""))].filter(Boolean));
   const qs = squish(q);
   const scored = [];
   for (const m of movies) {
     const t = textOf(m);
     const { title, director, cast, hay } = t;
-    const plain = words.every((w) => hay.includes(w));
+    const plain = alts.every((ws) => ws.some((w) => hay.includes(w)));
     const sq = qs.length < SQUISH_MIN ? "" : t.squish.includes(qs) ? t.squish : t.squishOther.includes(qs) ? t.squishOther : "";
     const squished = !!sq;
     if (!plain && !squished) continue;
     let score = 0;
-    const fits = Math.max(titleScore(title, q), t.other ? titleScore(t.other, qAnd || q) : 0);
+    const fits = Math.max(titleScore(title, q), t.other ? titleScore(t.other, qAnd || q) : 0, qSwap ? titleScore(title, qSwap) : 0);
     if (fits) score += fits;
     else if (squished) score += sq === qs ? 90 : sq.startsWith(qs) ? 55 : 35;
     if (director.includes(q)) score += 20;
@@ -142,6 +157,7 @@ export function oneSlipApart(a, b) {
   return la < lb ? a.slice(i) === b.slice(i + 1) : a.slice(i + 1) === b.slice(i);
 }
 
+const LITTLE_WORDS = new Set(["the", "a", "an", "of", "for", "and", "in", "on", "to", "at", "my", "s"]);
 const SLIP_MIN = 4; // a word this short must be typed right: "teh" is one slip from too much
 
 // The closest titles to a search that found nothing, best known first.
@@ -154,6 +170,8 @@ export function didYouMean(movies, query, limit = 6) {
   const typed = norm(query).split(/[^a-z0-9]+/).filter(Boolean);
   if (!typed.length || !typed.some((w) => w.length >= SLIP_MIN)) return [];
   const squished = typed.join("");
+  // The words that say which movie it is ("for", "the", "of" fit half the catalog).
+  const key = typed.filter((w) => !LITTLE_WORDS.has(w));
   const out = [];
   for (const m of movies) {
     const t = textOf(m);
@@ -166,8 +184,17 @@ export function didYouMean(movies, query, limit = 6) {
     });
     // "spidermann": the whole title run together, one slip away
     const whole = !ok && squished.length >= SLIP_MIN && oneSlipApart(squished, t.squish);
-    if (!(ok && slips) && !whole) continue;
-    out.push({ m, slips: whole ? 1 : slips, extra: Math.abs(t.words.length - typed.length) });
+    if (ok && slips || whole) {
+      out.push({ m, slips: whole ? 1 : slips, extra: Math.abs(t.words.length - typed.length) });
+      continue;
+    }
+    // "school for peculiar children": one word is wrong ("Home", not "School"), the rest fit.
+    // Ranked after typo fixes.
+    if (!ok && key.length >= 2) {
+      const fit = (w) => t.words.includes(w) || t.words.includes(OTHER_WORD.get(w));
+      const hits = key.filter((w) => fit(w) || (w.length > 3 && fit(w.replace(/s$/, "")))).length; // "peregrines"
+      if (hits >= 2 && hits >= key.length - 1) out.push({ m, slips: 2, extra: Math.abs(t.words.length - typed.length) });
+    }
   }
   // Fewest slips first, then titles about as long as what was typed. The sort keeps the
   // catalog's own order (best known first) for ties.
