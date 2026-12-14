@@ -75,7 +75,7 @@ export function waveEntry(raw, today = new Date()) {
   if (!genres.length || !directors.length || !cast.length || runtime < 40 || runtime > 600 || rating === "NC-17") return null;
   if (risky(raw) || isSkipped(title, year)) return null;
   const director = (directors.length > 2 ? `${directors.slice(0, 2).join(", ")} & others` : directors.join(" & ")).slice(0, 80);
-  return { title, year, genres, director, runtime, cast, rating, tmdbId: raw.id, score: raw.vote_average, votes: raw.vote_count ?? 0 };
+  return { title, year, genres, director, runtime, cast, rating, tmdbId: raw.id, score: raw.vote_average, votes: raw.vote_count ?? 0, posterPath: raw.poster_path ?? null };
 }
 
 // The title check (findDuplicate) misses a film we have under another title:

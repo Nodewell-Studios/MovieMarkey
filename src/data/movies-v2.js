@@ -12,6 +12,8 @@ export { QUICK_START_IDS, QUICK_RATINGS, QUICK_START_GOAL } from "./quick-start.
 
 // Filled in place by loadCatalog(), so every file that imported it sees the movies.
 export const CATALOG = [];
+// The built-in movies' posters, which come in the same file (NOD-501): store.loadPosters takes them.
+export const BUILT_IN_POSTERS = { posters: {}, tmdbIds: {} };
 
 let loading = null;
 export function loadCatalog() {
@@ -21,7 +23,7 @@ export function loadCatalog() {
     // The page's head may have started it already (build.mjs, when someone is signed in).
     .then(() => { const early = window.mmMovies; window.mmMovies = null; return early || fetch(__CATALOG_URL__, { credentials: "same-origin" }); })
     .then((res) => { if (!res.ok) throw new Error(`movies ${res.status}`); return res.json(); })
-    .then((rows) => { CATALOG.push(...unpackCatalog(rows)); return CATALOG; })
+    .then((rows) => { CATALOG.push(...unpackCatalog(rows, BUILT_IN_POSTERS)); return CATALOG; })
     .catch((e) => { loading = null; throw e; }); // a later try can ask again
   return loading;
 }

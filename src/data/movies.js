@@ -185,3 +185,5 @@ export { QUICK_START_IDS, QUICK_RATINGS, QUICK_START_GOAL } from "./quick-start.
 
 // v1 has every movie built in, so there is nothing to wait for (movies-v2.js loads them).
 export const loadCatalog = () => Promise.resolve(CATALOG);
+// v1 has no real posters; the website (data/movies-v2.js) fills this from its movie file.
+export const BUILT_IN_POSTERS = { posters: {}, tmdbIds: {} };

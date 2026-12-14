@@ -14,11 +14,15 @@ const want = (at) => ({ s: "want", r: null, at });
 // A pretend Supabase that keeps one shared database, so two "devices" (two adapters) can
 // use it at once. patch_me works like the real one (applyChanges). Live updates go to
 // every device that listens, with the changed row's id, like Supabase sends them.
-function fakeDb(people, { patchMe = true } = {}) {
+// carry: live updates carry the whole changed row, like real Supabase ones do (NOD-501).
+function fakeDb(people, { patchMe = true, carry = false } = {}) {
   const db = { people, private_prefs: [] };
   const listeners = [];
   const log = [];
-  const tell = (id) => { for (const fn of listeners) fn({ new: { id } }); };
+  const tell = (id) => {
+    const row = db.people.find((r) => r.id === id);
+    for (const fn of listeners) fn(carry && row ? { eventType: "UPDATE", new: structuredClone(row), errors: null } : { new: { id } });
+  };
   // offline.deaf: that device hears no live updates.
   function client(userId, { offline = null } = {}) {
     const builder = (table) => {
@@ -181,4 +185,34 @@ test("a save still on its way when you delete your data doesn't bring the old re
   // Worked out against the empty record: heat-1995 and up-2009 aren't "taken off" again,
   // because after the delete the server has nothing.
   assert.deepEqual(Object.keys(sent[1].entries), ["nope-2022"]);
+});
+
+// ---- NOD-501 (cold review H3): a live update that carries the record downloads nothing ----
+test("a live update that carries the record is used as it is: nothing is downloaded again", async () => {
+  const fake = fakeDb([
+    { id: "u_me", doc: { joinedAt: 1 } },
+    { id: "u_f", doc: { joinedAt: 2, entries: {} } },
+  ], { carry: true });
+  const store = await device(fake);
+  const before = fake.log.length;
+  fake.db.people[1].doc = { joinedAt: 2, entries: { "heat-1995": seen(4, 9) } };
+  await fake.client("u_f").from("people").update({ doc: fake.db.people[1].doc }).eq("id", "u_f");
+  // Your own save coming back to you is not read again either (your private half included).
+  store.setStatus("up-2009", "want");
+  await wait(700);
+  const reads = fake.log.slice(before).filter((w) => w.op === "select" && (w.table === "people" || w.table === "private_prefs"));
+  assert.deepEqual(reads, []);
+  assert.ok(store.state.me.entries["up-2009"]);
+});
+
+test("a live update too big to carry its record (or a delete) still reads that one row", async () => {
+  const fake = fakeDb([{ id: "u_me", doc: { joinedAt: 1 } }, { id: "u_f", doc: { joinedAt: 2, entries: {} } }]);
+  await device(fake);
+  const before = fake.log.length;
+  fake.db.people[1].doc = { joinedAt: 2, entries: { "heat-1995": seen(4, 9) } };
+  await fake.client("u_f").from("people").update({ doc: fake.db.people[1].doc }).eq("id", "u_f"); // no record in it
+  await wait(300);
+  const reads = fake.log.slice(before).filter((w) => w.table === "people" && w.op === "select");
+  assert.equal(reads.length, 1);
+  assert.deepEqual(reads[0].filters, [["id", ["u_f"]]]);
 });
