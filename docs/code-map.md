@@ -88,11 +88,17 @@ The movie waves in `src/data/waves/` are left out.
 
 ## src/store/
 
+- `account.js`: Your account's extras: Copy my data, Import from Letterboxd's reviews, the public profile link, your name and picture, phone pop-ups on this device, feedback and Contact us.
 - `auth-email.js`: v2: email + password sign-in and 2FA (an authenticator-app code), through Supabase Auth.
 - `auth.js`: Signing in with Google or email + password (store/auth-email.js), through Supabase.
 - `changes.js`: Saving only what changed (NOD-488, migration 0029).
 - `connect.js`: Where data is saved: MovieMarkey's Supabase database.
+- `list-saves.js`: Custom lists (v2): make, rename, delete, and put a movie on or off one of yours.
+- `live.js`: What arrives live from the database after start-up, apart from people and reviews (store/store.js): movie notes, added movies, lists, reactions, movie nights, and the people...
+- `movie-info.js`: A movie's extra facts, each read when asked: adding one from TMDB, its details, where to watch it, and trigger warnings.
 - `offline.js`: Offline mode (v2 website): a copy of your movies kept on this device, so the installed app still opens with no internet and shows your Library and Want to watch.
+- `posters.js`: Real movie posters (v2), shared by everyone.
+- `social.js`: You and your friends: Find by name and Block, sending a movie, movie notes, reactions and movie nights.
 - `store.js`: The store: holds your data and everyone else's, and saves your changes.
 
 ## src/store/adapters/

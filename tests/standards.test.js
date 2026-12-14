@@ -34,7 +34,6 @@ const KNOWN_GAPS = {
   // Code 1: files over 400 lines, with the most lines each may have until it's split.
   longFiles: {
     "src/store/adapters/supabase.js": 948,
-    "src/store/store.js": 829,
   },
   // Visual 2: how many font sizes under 12 px each CSS file may still hold (clamp() minimums count).
   tinyText: {},
@@ -71,7 +70,6 @@ const KNOWN_GAPS = {
   // Code 1: files over 30 KB, with the most KB each may weigh until it's split.
   bigFiles: {
     "src/store/adapters/supabase.js": 49,
-    "src/store/store.js": 42,
     "src/styles/components.css": 32,
   },
   // Tests 6 and 10: `todo` tests per file (each is a written-down bug waiting for its fix).
