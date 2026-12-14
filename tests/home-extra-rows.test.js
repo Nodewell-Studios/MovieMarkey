@@ -119,8 +119,11 @@ async function page() {
       window.scrollTo = () => {};
     },
   });
-  await wait(250);
   const doc = dom.window.document;
+  // The movies come in their own file, read a stretch at a time (data/movies-v2.js), so wait
+  // for Home itself instead of a fixed time: a busy GitHub runner can take a few seconds.
+  for (const end = Date.now() + 15_000; Date.now() < end && !doc.querySelector("#view .bb-slide .hero-t, #view [data-home=genre]"); ) await wait(50);
+  await wait(100);
   const key = (el, k) => el.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
   return {
     window: dom.window, doc, errors, key,

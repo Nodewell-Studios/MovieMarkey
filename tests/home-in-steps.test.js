@@ -251,10 +251,11 @@ async function page({ observer }) {
   });
   const d = dom.window.document;
   const settle = async () => {
-    // Settled: nothing in Home has changed for a moment and no row is still waiting.
+    // Settled: Home is drawn (the movies arrive in their own file, a stretch at a time), nothing
+    // in it has changed for a moment and no row is still waiting.
     for (let last = "", same = 0, end = Date.now() + 15000; Date.now() < end && same < 3; await wait(150)) {
       const now = d.querySelector("#view")?.innerHTML || "";
-      same = now && now === last && !d.querySelector("#view .row[data-later]") ? same + 1 : 0;
+      same = now && now === last && d.querySelector("#row-recs .poster") && !d.querySelector("#view .row[data-later]") ? same + 1 : 0;
       last = now;
     }
   };
