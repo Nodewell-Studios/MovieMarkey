@@ -61,12 +61,12 @@ export function sheetView(ctx, id) {
   const look = lookOf(id);
   const lookStyle = look ? ` style="--mm-bg:${look.bg};--mm-glow:${look.glow};--mm-accent:${look.accent};--mm-on:${look.onAccent}"` : "";
   return `<div class="sheet-bg" data-action="close"></div>
-  <article id="movie-sheet" tabindex="-1" class="sheet t-${titleStyle(m.genres)}${look ? " themed" : ""}"${lookStyle} role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+  <div id="movie-sheet" tabindex="-1" class="sheet t-${titleStyle(m.genres)}${look ? " themed" : ""}"${lookStyle} role="dialog" aria-modal="true" aria-labelledby="sheet-title">
     <div class="sh-bg" aria-hidden="true" style="--a:${genreColour(m.genres[0])};--b:${genreColour(m.genres[1] || m.genres[0])}">${posterUrl(id) ? `<img src="${posterUrl(id)}" alt="">` : ""}</div>
     <div class="sh-tools${notInterestedButton(ctx, id) ? " trio" : ""}">${notInterestedButton(ctx, id)}${ctx.state.platform === "web" ? `<button class="x" data-sheet="share" data-id="${esc(id)}" aria-label="Share this movie" title="Share this movie: a link that opens MovieMarkey on it">${ICONS.share}</button>` : ""}
     <button class="x" data-action="close" aria-label="Close" title="Close (Esc)">${ICONS.close}</button></div>
     ${ctx.ui.triggers?.id === id ? triggersView(ctx, m) : movieView(ctx, m)}
-  </article>`;
+  </div>`;
 }
 
 // The movie itself: status, rating, review, details, friends, recommending.

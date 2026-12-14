@@ -19,6 +19,13 @@
 // on their next visit. needsTutorial() below only lets brand-new accounts in.
 //
 // Replay: Settings → Your picks → "Replay the tutorial" (sets ui.tutorialAsk).
+//
+// Skip: a "Skip" button sits in the top corner from the very first screen (Esc does the same).
+// Skipping the first run saves `toured: true` too, so it never comes back by itself.
+//
+// If you do this: take the Skip button off the first run
+// Then this happens: someone who just wants to look around is stuck clicking through six
+// practice steps before they can see the site (cold review M1).
 import { esc, poster, markey, starInput, RATING_WORDS } from "./dom.js";
 import { searchMovies } from "../logic/catalog.js";
 import { recommend, diversify } from "../logic/recommend.js";
@@ -116,7 +123,8 @@ export function tutorialView(st, ctx) {
   const m = st.pick && ctx.byId.get(st.pick);
   const say = lines(st, m?.title);
   const big = st.step === "hi" || st.step === "go";
-  return `${st.replay ? `<button class="tut-x" data-tut="close" aria-label="Close the tutorial">✕</button>` : ""}
+  // Skip from the first screen (a replay says Close, since there's nothing left to skip).
+  return `${st.step === "go" ? "" : `<button class="tut-x" data-tut="close" aria-label="${st.replay ? "Close the tutorial" : "Skip the tutorial"}">${st.replay ? "Close" : "Skip"}</button>`}
     <div class="tut-in ${big ? "big" : ""}" data-step="${st.step}">
       ${dots(st.step) || `<p class="tut-tag">${st.step === "go" ? "Tutorial complete" : "Tutorial"}</p>
         <h2 class="tut-head">${st.step === "go" ? "Your turn!" : "Welcome to MovieMarkey"}</h2>`}
@@ -213,7 +221,7 @@ export function bindTutorial({ store, ui, render }) {
       const b = t.getBoundingClientRect();
       popcorn({ x: b.left + b.width / 2, y: b.top });
       close(true);
-    } else if (a === "close") close(false);
+    } else if (a === "close") close(!st.replay); // skipping the first run counts as done
   });
 
   root.addEventListener("input", (ev) => {
@@ -225,7 +233,13 @@ export function bindTutorial({ store, ui, render }) {
   root.addEventListener("keydown", (ev) => {
     if (!st) return;
     ev.stopPropagation(); // the page's shortcuts (/, W, 1-5...) stay quiet while practising
-    if (ev.key === "Escape" && st.replay) { ev.preventDefault(); close(false); return; }
+    if (ev.key === "Escape") {
+      ev.preventDefault();
+      // In the practice search box with words in it, Esc clears the words, like any search box.
+      if (ev.target.id === "tut-q" && st.q) { st.q = ""; paint(); return; }
+      close(!st.replay);
+      return;
+    }
     if (ev.key === "Enter" && ev.target.id === "tut-q") {
       const first = root.querySelector(".tut-grid [data-open]");
       if (first) { ev.preventDefault(); first.click(); }

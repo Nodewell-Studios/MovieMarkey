@@ -104,7 +104,7 @@ function feature(ctx, f, { label, line }) {
     ${poster(m, { size: "md", badge: ctx.badge(m.id) })}
     <div class="pp-feat-txt">
       <p class="eyebrow">${esc(label)}</p>
-      <h3>${esc(m.title)}</h3>
+      <h2>${esc(m.title)}</h2>
       <p class="meta">${[m.year, runtimeText(m.runtime), (m.genres || []).slice(0, 2).join(", ")].filter(Boolean).map(esc).join(" · ")}</p>
       <p class="pp-feat-line">${line}</p>
       <div class="btns">

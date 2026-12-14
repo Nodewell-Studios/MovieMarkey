@@ -338,13 +338,6 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
   document.addEventListener("click", (ev) => {
     if (ev.target.closest(".side")) return; // the settings sidebar has its own handler
     const t = ev.target.closest("[data-scroll],[data-bb],[data-addgenre],[data-quick],[data-open],[data-status],[data-rate],[data-action],[data-lib],[data-friend],[data-ftab],[data-sgenre],[data-era],[data-fgenre],[data-fperson],[data-gmode],[data-fdecade],[data-fstatus],[data-fremove]");
-    // Quick start on a phone: the first tap on a poster shows its rating buttons, a tap anywhere else hides them.
-    // (Computers show them on hover instead, so a click there opens the movie as usual.)
-    const rc = ev.target.closest?.(".rate-card");
-    for (const c of document.querySelectorAll(".rate-card.shown")) if (c !== rc) c.classList.remove("shown");
-    if (rc && !ev.target.closest(".rbtns") && !rc.classList.contains("shown") && window.matchMedia?.("(hover: none)").matches) {
-      ev.preventDefault(); rc.classList.add("shown"); return;
-    }
     if (!t) return;
     const d = t.dataset;
 
