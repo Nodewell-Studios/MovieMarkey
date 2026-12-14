@@ -35,6 +35,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false # the push key isn't left on disk while the TMDB script runs
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -43,6 +45,8 @@ jobs:
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
         run: node scripts/tmdb-scores.mjs ${{ inputs.all && '--all' || '' }}
       - name: Save them to the tmdb-scores-data branch
+        env:
+          GH_TOKEN: ${{ github.token }} # handed to this one step only
         run: |
           if git diff --quiet -- src/data/scores.js; then
             echo "No new scores."
@@ -53,4 +57,4 @@ jobs:
           git checkout -B tmdb-scores-data
           git add src/data/scores.js
           git commit -m "TMDB scores for the catalog (from ${GITHUB_SHA::7})"
-          git push --force origin tmdb-scores-data
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" tmdb-scores-data

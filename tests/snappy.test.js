@@ -45,7 +45,7 @@ async function openPage() {
 }
 
 test("Mark it lights up the moment it's tapped, then the redraw shows it as Marked", async () => {
-  const { doc, errors, openMovie, shown } = await openPage();
+  const { errors, openMovie, shown } = await openPage();
   const mark = await openMovie(ID);
   assert.equal(mark.getAttribute("aria-pressed"), "false");
   mark.click();

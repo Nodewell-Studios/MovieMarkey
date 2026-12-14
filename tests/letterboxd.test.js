@@ -52,11 +52,10 @@ Second line, with a ""quote"" and a comma.",,2024-06-01
   "lists/best-ever.csv": `Letterboxd list export v7\nDate,Name,Tags,URL,Description\n2024-01-01,Best,,https://boxd.it/l,\n\nPosition,Name,Year,URL,Description\n1,Jaws,1975,https://boxd.it/x,\n`,
 };
 const asFiles = (names = Object.keys(FILES)) => names.map((name) => ({ name, text: FILES[name] }));
-const byId = new Map(CATALOG.map((m) => [m.id, m]));
 
 // ---- the spreadsheet reader ----
 test("csv: commas, quotes and line breaks inside quotes stay in their cell", () => {
-  const rows = parseCsv(`﻿a,b,c\r\n1,"two, with comma","say ""hi""\nnext line"\r\n,,\n4,5,6`);
+  const rows = parseCsv(`\uFEFFa,b,c\r\n1,"two, with comma","say ""hi""\nnext line"\r\n,,\n4,5,6`);
   assert.deepEqual(rows, [["a", "b", "c"], ["1", "two, with comma", 'say "hi"\nnext line'], ["", "", ""], ["4", "5", "6"]]);
   assert.deepEqual(parseCsv(""), []);
   assert.deepEqual(parseCsv(null), []);

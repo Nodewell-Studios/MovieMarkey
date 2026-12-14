@@ -5,7 +5,6 @@ import { ACHIEVEMENTS, GROUPS, achievementStats, evaluateAchievements, newlyEarn
 import { CATALOG } from "../src/data/movies.js";
 import { GENRES } from "../src/data/genres.js";
 import { validatePerson, validateProfile, validateEntries } from "../src/logic/validate.js";
-import { createStore } from "../src/store/store.js";
 
 const byId = new Map(CATALOG.map((m) => [m.id, m]));
 const NOW = new Date(2026, 11, 9, 20, 0).getTime();

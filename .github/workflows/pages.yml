@@ -1,14 +1,21 @@
 # Publishes the website (v2) to GitHub Pages: https://moviemarkey.com/
-# Builds dist/v2/index.html, adds the Privacy Policy and Terms from site/, runs the tests,
-# then publishes. A failing test stops the publish, so a broken site never goes live.
+# Runs once "Tests" (test.yml) has passed on main, so the tests run once per change, not twice.
+# Builds dist/v2/index.html, adds the Privacy Policy and Terms from site/, then publishes.
 # One-time setup in GitHub: Settings -> Pages -> Source: "GitHub Actions".
+#
+# If you do this: rename the "Tests" workflow (the name: line in test.yml)
+# Then this happens: nothing ever publishes again, because this waits for a workflow by that name.
+#
+# If you do this: push to main and the tests fail
+# Then this happens: the publish job is skipped, so a broken site never goes live.
 name: Publish website
 
 on:
-  push:
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
     branches: [main]
-    paths: ["src/**", "site/**", "roku/**", "scripts/roku-zip.mjs", "build.mjs", "package.json", "package-lock.json", ".github/workflows/pages.yml"]
-  workflow_dispatch:
+  workflow_dispatch: # the "Run workflow" button: publishes main as it is now
 
 permissions:
   contents: read
@@ -21,6 +28,12 @@ concurrency:
 
 jobs:
   publish:
+    # Only a green test run from a push to main in this repo (not a pull request from a copy of it).
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
@@ -30,12 +43,14 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+          # The exact commit the tests passed on (a newer push gets its own run).
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test # builds both versions first (pretest)
+      - run: npm run build:v2 # the tests already passed on this commit (test.yml)
       - name: Put the site together
         run: |
           mkdir -p public

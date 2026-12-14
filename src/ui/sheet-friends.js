@@ -30,7 +30,7 @@ function friendBar(ctx, f, id, onReview) {
 // a Recommend button on anyone who hasn't seen it, and one
 // "Plan a movie night" button. The first few show; "View all" shows the rest.
 const FRIENDS_SHOWN = 5;
-export function friendsBlock(ctx, id, myStatus) {
+export function friendsBlock(ctx, id, _myStatus) {
   if (ctx.state.mode !== "shared" || !ctx.friends.length) return "";
   const all = ctx.friends.map((f) => ({ f, e: ctx.state.people.get(f.id)?.doc?.entries?.[id], rv: ctx.state.people.get(f.id)?.reviews?.[id] }));
   // Seen first (written reviews, then the highest ratings), then Marked, then the rest.
