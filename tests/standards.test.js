@@ -44,9 +44,6 @@ const KNOWN_GAPS = {
   // Visual 2: different literal font-size values across all CSS (most allowed). 0: every
   // font-size is a variable from themes.css (8 text sizes, headline and poster-title sizes).
   fontSizeCount: 0,
-  // Visual 2: different sizes written inside font: shorthands (mostly display-font headlines),
-  // found Dec 14. The goal is 0: each one uses a --fs-h* variable.
-  shorthandSizeCount: 48,
   // Security 2 / Performance: database rules that call auth.uid() once per row ("table.policy").
   slowPolicies: [],
   // Security 10: write rights signed-in people still have on shared or checked data.
@@ -84,7 +81,8 @@ test("Code 1: no file over 400 lines", () => {
 
 // The size in a `font:` shorthand ("font:800 clamp(28px,3vw,46px)/1 var(--disp)"): the part
 // before the "/" line height, without the weight and style words. "" when it's a variable.
-const shorthandSize = (v) => (v.split("/")[0].match(/(clamp|min|max)\([^)]*\)|\d*\.?\d+(px|rem|em|vw)\b/) || [""])[0];
+// A size built from a variable ("min(var(--fs-xl), ...)") counts as named.
+const shorthandSize = (v) => { const head = v.split("/")[0]; return head.includes("var(--fs-") ? "" : (head.match(/(clamp|min|max)\([^)]*\)|\d*\.?\d+(px|rem|em|vw)\b/) || [""])[0]; };
 const FONT_SHORTHAND = /(?:^|[;{\s])font\s*:\s*([^;}]+)/g;
 
 // font-size values in px or rem (a clamp() or min() counts by its smallest number), and the

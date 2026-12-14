@@ -45,7 +45,7 @@
 .ft-box{flex:none;display:grid;place-items:center;width:46px;height:64px;border-radius:var(--r-md);background:radial-gradient(120% 80% at 50% 0%,var(--wine-1),var(--ink-dark));box-shadow:inset 0 0 0 1px var(--w-16);color:var(--cream)}
 .ft-box svg{width:26px;height:26px}
 .ft-rich .ft-tx{gap:3px;min-width:0}
-.ft-rich .ft-tx b{font:900 26px/1 var(--disp);text-transform:uppercase;color:var(--cream);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ft-rich .ft-tx b{font:900 var(--fs-8)/1 var(--disp);text-transform:uppercase;color:var(--cream);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ft-rich .ft-tx span{font-size:var(--fs-3);line-height:1.35;color:var(--muted)}
 .ft-rich.ft-lock{opacity:.6}
 .ft-rich.ft-lock:hover{transform:none;border-color:var(--line)}

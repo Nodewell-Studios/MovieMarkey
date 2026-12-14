@@ -153,11 +153,11 @@ console.log(`Built ${out}/sw.js (version ${version})`);
 const pub = await build({ entryPoints: ["src/public/u.js"], bundle: true, format: "iife", target: "es2020", write: false, legalComments: "none", minify: true });
 const pubJs = pub.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
 // Our own fonts (src/styles/fonts.css, site/fonts/), like the main page: no Google Fonts.
-// Its colours are the classic look's (the first :root block in themes.css), so a colour is
-// written down in one place only (STANDARDS 4.1).
+// Its colours and sizes are the app's (the first two :root blocks in themes.css: the classic
+// look's colours, then corners, text sizes and layers), so each is written down once (STANDARDS 4.1, 4.2).
 // If you do this: give public-profile.css its own copy of the colours again
 // Then this happens: change a colour in themes.css and the public page keeps the old one.
-const classicLook = (await readFile("src/styles/themes.css", "utf8")).replace(/\/\*[\s\S]*?\*\//g, "").match(/:root\{[^}]*\}/)[0];
+const classicLook = (await readFile("src/styles/themes.css", "utf8")).replace(/\/\*[\s\S]*?\*\//g, "").match(/:root\{[^}]*\}/g).slice(0, 2).join("\n");
 const pubCss = (await readFile("src/styles/fonts.css", "utf8")) + classicLook + "\n" + (await readFile("src/styles/public-profile.css", "utf8"));
 const pubHtml = withCsp((await readFile("src/public/u.html", "utf8"))
   .replace("<!--CSS-->", () => `<style>\n${pubCss}</style>`)

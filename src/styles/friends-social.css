@@ -10,7 +10,7 @@
 .fr-me-pic{padding:0;border:0;background:none;border-radius:var(--r-round);cursor:pointer}
 .fr-me-pic:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .fr-me-t{display:flex;flex-direction:column;gap:4px;flex:1;min-width:140px}
-.fr-me-t strong{font:800 24px/1.1 var(--disp);color:var(--ink)}
+.fr-me-t strong{font:800 var(--fs-7)/1.1 var(--disp);color:var(--ink)}
 .fr-me-stats{display:flex;gap:16px;color:var(--muted)}
 .fr-me-stats b{color:var(--ink)}
 .fr-me-btns{flex-wrap:wrap}
