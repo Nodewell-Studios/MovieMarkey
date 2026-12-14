@@ -607,3 +607,24 @@ test("private settings: before 0027 is applied, everything stays in the record l
   const save = sb.writes.find((w) => w.table === "people" && w.op === "update");
   assert.ok(save.payload.doc.hidden["up-2009"]);
 });
+
+test("Find it on TMDB: the server adds the movie; the page never writes to the movie list (NOD-501)", async () => {
+  const sb = fakeSupabase({ people: [{ id: ME, doc: { joinedAt: 1 } }] }, { userId: ME });
+  sb.functions.invoke = async (name, { body }) => {
+    sb.writes.push({ fn: name, body });
+    if (body.search) return { data: { results: [{ tmdbId: 7, title: "Some Film", year: 2021, posterPath: "/sf.jpg" }, { tmdbId: "x", title: "Bad" }] }, error: null };
+    if (body.tmdbId === 7) return { data: { movie: { id: "some-film-2021", title: "Some Film", year: 2021, genres: ["Drama"], director: "A. Person", runtime: 99, cast: [] }, posterPath: "/sf.jpg", tmdbId: 7 }, error: null };
+    return { data: null, error: { message: "no" } };
+  };
+  const store = createStore(async () => createSupabaseAdapter(sb));
+  await store.start();
+  await wait(250);
+  const found = await store.findMovies("some film");
+  assert.deepEqual(found, [{ tmdbId: 7, title: "Some Film", year: 2021, posterPath: "/sf.jpg" }]);
+  const movie = await store.addFromTmdb(7);
+  assert.equal(movie.id, "some-film-2021");
+  assert.ok(store.state.added.has("some-film-2021"));
+  assert.equal(store.state.posters.get("some-film-2021"), "/sf.jpg");
+  assert.equal(sb.writes.filter((w) => w.table === "movies").length, 0, "nothing written to movies from the page");
+  await assert.rejects((await createSupabaseAdapter(sb)).saveMovie({ id: "x-2000" }));
+});

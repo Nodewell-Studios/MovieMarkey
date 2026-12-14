@@ -14,7 +14,7 @@
 // If you do this: draw every movie when the box is empty (it used to)
 // Then this happens: ~10,000 posters on screen, and the tab takes seconds to open.
 import { esc, poster, isPhone, emptyState } from "../dom.js";
-import { GENRES, didYouMean } from "../../logic/catalog.js";
+import { GENRES, didYouMean, makeMovieId } from "../../logic/catalog.js";
 import { filterMovies, matches, peopleIndex, decadesIn, activeCount, runtimeText, typedFilter, waysOut, SORTS, EXTRAS, LENGTH_EXTRAS, EMPTY_FILTERS } from "../../logic/filter.js";
 import { catalogFame } from "../../data/catalog-index.js";
 import { findPeople } from "../../logic/people-search.js";
@@ -375,9 +375,11 @@ function foundBlock(ctx, found) {
   return `<div class="addbox"><p class="sub">Found on TMDB. Which one?</p>
     <ul class="tmdb-found">${found.map((r) => {
       const img = tmdbImg(r.posterPath);
+      const have = findDuplicate({ id: makeMovieId(r.title, r.year), title: r.title, year: r.year }, ctx.allMovies);
       return `<li>${img ? `<img src="${img}" alt="" loading="lazy" decoding="async" width="46" height="69">` : `<span class="tmdb-found-blank" aria-hidden="true"></span>`}
         <span class="tmdb-found-t">${esc(r.title)} <span class="yr">${esc(r.year || "")}</span></span>
-        <button class="btn sm" data-action="add-tmdb" data-tmdb="${r.tmdbId}" aria-label="Add ${esc(r.title)}${r.year ? ` (${r.year})` : ""}">Add</button></li>`;
+        ${have ? `<button class="btn sm" data-open="${esc(have.id)}">Open it</button>`
+          : `<button class="btn sm" data-action="add-tmdb" data-tmdb="${r.tmdbId}" aria-label="Add ${esc(r.title)}${r.year ? ` (${r.year})` : ""}">Add</button>`}</li>`;
     }).join("")}</ul>
     <div class="btns"><button class="btn sm" data-action="add-cancel">Cancel</button></div></div>`;
 }
