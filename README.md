@@ -94,7 +94,7 @@ src/
     in-steps.js           long work done in short steps so an old phone doesn't freeze: think first, then draw (NOD-516)
     parts.js              the long screens go on the page a part at a time, and a redraw changes only the pieces that differ
     tab-parts.js          the wiring between app.js and parts.js (which tabs are drawn in parts: Home, Search, Library, Series, Stats, Diary, Taste, a friend's page); says "mm-landed" when a whole tab is on the page
-    near-posters.js       posters near the screen: looked up when they have no picture, and only those shimmer (NOD-517)
+    near-posters.js       posters near the screen: only those are looked up when they have no picture (NOD-517)
     keeping.js            what a redraw would lose and gets back: the keyboard's cursor, a row's sideways scroll
     search-warm.js        gets Search ready ahead of the tap, a slice at a time
     events.js             every tap and form

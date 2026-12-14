@@ -352,6 +352,35 @@ test("Search drawn in steps ends up the same Search as drawn in one go", async (
   assert.deepEqual(oneGo.errors, []);
 });
 
+// Two quiet seconds on Home and Search's rows are worked out ahead of the tap
+// (ui/search-warm.js), a slice per turn so a scroll or a tap fits in between.
+test("Search got ready a slice at a time is the same Search as one opened cold", async () => {
+  const cold = await page({ observer: false }); // opened straight away: its rows worked out in one go
+  const warm = await page({ observer: true, hash: "home" });
+  await wait(2600); // the quiet spell, then the slices
+  warm.window.location.hash = "#search";
+  for (let end = Date.now() + 15000; !warm.doc.querySelector("#q") && Date.now() < end;) await wait(25);
+  await warm.settle();
+  assert.ok(warm.doc.querySelectorAll("#view > .shelf").length >= 5, "Search with its rows");
+  assert.deepEqual(shown(warm.doc), shown(cold.doc));
+  assert.deepEqual(warm.errors, []);
+  cold.window.close();
+  warm.window.close();
+});
+
+test("warmSearch: the rows are worked out over several short steps, and only once", async () => {
+  const { warmSearch } = await import("../src/ui/views/search.js");
+  const genres = ["Action", "Drama", "Comedy", "Horror"];
+  const movies = Array.from({ length: 4000 }, (_, i) => ({ id: `m-${i}`, year: 1950 + (i % 70), genres: [genres[i % 4]] }));
+  const ctx = { movies, state: { me: { entries: { "m-0": { s: "watched" } } } }, taste: { genres: [] }, guessFor: (id) => Number(id.slice(2)) % 50 / 10 };
+  const step = warmSearch(ctx);
+  let steps = 1;
+  while (step()) steps += 1;
+  assert.ok(steps >= 5, `more than a couple of steps (${steps})`);
+  assert.equal(step(), false, "done stays done");
+  assert.equal(warmSearch(ctx)(), false, "the same saved data is not worked out twice");
+});
+
 test("Typing in Search in steps: same results as in one go, and the box you type in is never swapped", async () => {
   const oneGo = await page({ observer: false });
   const steps = await page({ observer: true });

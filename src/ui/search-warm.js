@@ -2,7 +2,7 @@
 //
 // On Search itself: every movie's search text is got ready while the page is idle, so the
 // first letter typed is quick. On any other tab: once things have been quiet for 2 seconds,
-// Search's rows are worked out too, so tapping Search only has to draw them.
+// Search's rows are worked out too, a slice at a time, so tapping Search only has to draw them.
 //
 // If you do this: work it out only when Search is tapped
 // Then this happens: the tap waits for ~10,000 movies to be sorted into rows (a third of a
@@ -10,6 +10,7 @@
 import { prepareSearch } from "../logic/catalog.js";
 import { warmSearch } from "./views/search.js";
 import { inSlices } from "./in-steps.js";
+import { canWait } from "./later-rows.js";
 
 const SLICE = 1500;  // movies whose search text is got ready per turn
 const QUIET = 2000;  // ms without a redraw before Search is warmed from another tab
@@ -18,15 +19,29 @@ const QUIET = 2000;  // ms without a redraw before Search is warmed from another
 export function createSearchWarmer({ ui, getCtx, ready }) {
   let textReady = false;
   let timer = null;
+  let warming = null; // the saved data whose rows are being worked out right now
   const texts = (movies) => inSlices(movies.length, SLICE, (from, to) => prepareSearch(movies, from, to));
+  // Search's rows, a slice per turn (all at once where nothing is drawn in steps: the tests).
+  const rows = (c) => {
+    if (warming === c) return;
+    warming = c;
+    const more = warmSearch(c);
+    const turn = () => {
+      if (getCtx() !== c) { if (warming === c) warming = null; return; } // saved data changed: the next quiet spell starts over
+      let left = more();
+      while (left && !canWait()) left = more();
+      if (left) { setTimeout(turn, 0); return; }
+      warming = null;
+      if (!textReady) { textReady = true; setTimeout(() => texts(c.movies), 0); }
+    };
+    turn();
+  };
   return (ctx) => {
     if (ui.tab !== "search") {
       clearTimeout(timer);
       timer = setTimeout(() => {
         if (ui.tab === "search" || !ready()) return;
-        const c = getCtx();
-        warmSearch(c);
-        if (!textReady) { textReady = true; setTimeout(() => texts(c.movies), 0); }
+        rows(getCtx());
       }, QUIET);
     }
     if (ui.tab === "search" && !textReady) {

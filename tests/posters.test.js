@@ -52,18 +52,19 @@ test("posters: a picture that fails to load falls back to the drawn poster with 
   usePosters(null);
 });
 
-test("posters: the shimmer has its styles, and they only apply while a picture is loading", async () => {
-  const css = await readFile(new URL("../src/styles/components.css", import.meta.url), "utf8");
-  const snappy = await readFile(new URL("../src/styles/snappy.css", import.meta.url), "utf8");
-  assert.match(snappy, /\.poster\.img\[data-near\]:not\(\.ploaded\)\{[^}]*animation:shimmer/);
-  assert.match(css, /@keyframes shimmer/);
-});
-
 // A moving shimmer re-styles its poster on every frame. Posters you can't see never get their
-// picture, so theirs would run for ever (NOD-517): only posters near the screen may move.
-test("posters: a waiting poster that isn't near the screen is still grey, not moving", async () => {
-  const css = await readFile(new URL("../src/styles/components.css", import.meta.url), "utf8");
+// picture, so theirs would run for ever (NOD-517). Titus picked plain grey: no poster shimmers.
+test("posters: a waiting poster is plain, still grey: nothing in any stylesheet makes it move", async () => {
+  const { readdir } = await import("node:fs/promises");
+  const dir = new URL("../src/styles/", import.meta.url);
+  const css = await readFile(new URL("components.css", dir), "utf8");
   const still = css.match(/\.poster\.img:not\(\.ploaded\)\{[^}]*\}/)[0];
-  assert.match(still, /background:linear-gradient/, "the grey stand-in is still there");
-  assert.doesNotMatch(still, /animation/, "and it doesn't move by itself");
+  assert.match(still, /background:var\(--sk-grey\)/, "the grey stand-in is there");
+  assert.doesNotMatch(still, /animation|gradient/, "and it's plain and still");
+  for (const file of (await readdir(dir)).filter((f) => f.endsWith(".css"))) {
+    const text = await readFile(new URL(file, dir), "utf8");
+    for (const rule of text.match(/[^{}]*\.poster[^{}]*\{[^}]*\}/g) || []) {
+      assert.doesNotMatch(rule, /animation:\s*shimmer/, `${file}: a poster rule with the shimmer`);
+    }
+  }
 });
