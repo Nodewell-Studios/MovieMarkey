@@ -102,6 +102,47 @@ export function collage(covers, big = false) {
   return `<span class="lst-cover${covers.length === 1 ? " one" : ""}${big ? " big" : ""}" aria-hidden="true">${covers.length === 1 ? tiles[0] : tiles.join("")}</span>`;
 }
 
+// What each [data-list-act] button does, by its name. `deps` is bindLists' own.
+const LIST_TAPS = {
+  pick(d, { ui, render }) { ui.listPick = ui.listPick === d.movie ? null : d.movie; ui.listNew = null; render(); },
+  "new-open"(d, { ui, render, focusSoon }) { ui.listNew = { from: d.from, name: "", error: "", saving: false }; render(); focusSoon("lst-new-name"); },
+  "new-close"(d, { ui, render }) { ui.listNew = null; render(); },
+  async toggle(d, { store, toast }) {
+    const list = store.state.lists.find((l) => l.id === d.list);
+    if (!list) return;
+    const on = !list.movies.some((m) => m.id === d.movie);
+    const ok = await store.setInList(d.list, d.movie, on);
+    toast(!ok ? (on && list.movies.length >= 500 ? "That list is full (500 movies)." : "That didn't save. Try again.") : on ? `Added to ${list.name}` : `Taken off ${list.name}`);
+  },
+  rename(d, { store, ui, render, focusSoon }) {
+    const list = store.state.lists.find((l) => l.id === d.list);
+    if (list) { ui.listEdit = { id: list.id, name: list.name, error: "", saving: false }; render(); focusSoon("lst-rename"); }
+  },
+  "rename-close"(d, { ui, render }) { ui.listEdit = null; render(); },
+  delete(d, { ui, render, focusSoon }) { ui.listDelete = d.list; render(); focusSoon("lst-del-no"); },
+  "delete-no"(d, { ui, render }) { ui.listDelete = null; render(); },
+  async "delete-yes"(d, { store, ui, render, toast }) {
+    const list = store.state.lists.find((l) => l.id === d.list);
+    ui.listDelete = null;
+    if (await store.deleteList(d.list)) { toast(`Deleted ${list?.name || "the list"}`); location.hash = "#taste"; }
+    else { toast("That didn't delete. Try again."); render(); }
+  },
+  async add(d, { store, toast }) {
+    if (await store.setInList(d.list, d.movie, true)) toast("Added");
+    else toast("That didn't save. Try again.");
+  },
+  async remove(d, { store, toast }) {
+    const ok = await store.setInList(d.list, d.movie, false);
+    toast(ok ? "Taken off the list" : "That didn't save. Try again.");
+  },
+  back(d, { ui }) {
+    // Back to wherever you tapped the list. Opened straight from a link: your lists.
+    if ((ui.routed || 0) > 1) window.history.back(); else window.location.hash = "#taste";
+  },
+  sort(d, { ui, render }) { ui.listSort = d.v; render(); },
+  "find-clear"(d, { ui, render, focusSoon }) { ui.listQ = ""; render(); focusSoon("lst-find"); },
+};
+
 // ---- taps and typing -------------------------------------------------------------
 export function bindLists({ store, ui, render, toast }) {
   ui.list = listFromHash(location.hash);
@@ -121,6 +162,7 @@ export function bindLists({ store, ui, render, toast }) {
   });
 
   const focusSoon = (id) => setTimeout(() => document.getElementById(id)?.focus(), 30);
+  const deps = { store, ui, render, toast, focusSoon };
 
   document.addEventListener("click", async (ev) => {
     // A link to a list from inside an open movie: close the movie so the page shows.
@@ -129,43 +171,7 @@ export function bindLists({ store, ui, render, toast }) {
     if (!t) return;
     const d = t.dataset;
     play("click");
-    if (d.listAct === "pick") { ui.listPick = ui.listPick === d.movie ? null : d.movie; ui.listNew = null; render(); }
-    else if (d.listAct === "new-open") { ui.listNew = { from: d.from, name: "", error: "", saving: false }; render(); focusSoon("lst-new-name"); }
-    else if (d.listAct === "new-close") { ui.listNew = null; render(); }
-    else if (d.listAct === "toggle") {
-      const list = store.state.lists.find((l) => l.id === d.list);
-      if (!list) return;
-      const on = !list.movies.some((m) => m.id === d.movie);
-      const ok = await store.setInList(d.list, d.movie, on);
-      toast(!ok ? (on && list.movies.length >= 500 ? "That list is full (500 movies)." : "That didn't save. Try again.") : on ? `Added to ${list.name}` : `Taken off ${list.name}`);
-    }
-    else if (d.listAct === "rename") {
-      const list = store.state.lists.find((l) => l.id === d.list);
-      if (list) { ui.listEdit = { id: list.id, name: list.name, error: "", saving: false }; render(); focusSoon("lst-rename"); }
-    }
-    else if (d.listAct === "rename-close") { ui.listEdit = null; render(); }
-    else if (d.listAct === "delete") { ui.listDelete = d.list; render(); focusSoon("lst-del-no"); }
-    else if (d.listAct === "delete-no") { ui.listDelete = null; render(); }
-    else if (d.listAct === "delete-yes") {
-      const list = store.state.lists.find((l) => l.id === d.list);
-      ui.listDelete = null;
-      if (await store.deleteList(d.list)) { toast(`Deleted ${list?.name || "the list"}`); location.hash = "#taste"; }
-      else { toast("That didn't delete. Try again."); render(); }
-    }
-    else if (d.listAct === "add") {
-      if (await store.setInList(d.list, d.movie, true)) toast("Added");
-      else toast("That didn't save. Try again.");
-    }
-    else if (d.listAct === "remove") {
-      const ok = await store.setInList(d.list, d.movie, false);
-      toast(ok ? "Taken off the list" : "That didn't save. Try again.");
-    }
-    else if (d.listAct === "back") {
-      // Back to wherever you tapped the list. Opened straight from a link: your lists.
-      if ((ui.routed || 0) > 1) window.history.back(); else window.location.hash = "#taste";
-    }
-    else if (d.listAct === "sort") { ui.listSort = d.v; render(); }
-    else if (d.listAct === "find-clear") { ui.listQ = ""; render(); focusSoon("lst-find"); }
+    if (Object.hasOwn(LIST_TAPS, d.listAct)) await LIST_TAPS[d.listAct](d, deps);
   });
 
   // Typing is kept as you go, because the page redraws whenever saved data changes (a

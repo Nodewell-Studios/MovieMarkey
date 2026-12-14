@@ -26,6 +26,26 @@ function friendBar(ctx, f, id, onReview) {
     : reactBar(ctx, { owner: f.id, movieId: id, target: "mark", about: `${name}'s ${ctx.state.people.get(f.id)?.doc?.entries?.[id]?.r ? "rating" : "watch"} of ${title}` });
 }
 
+// A friend's line: Seen (with their stars, and "same as you"), Marked it, or Not seen.
+function friendState(e, mine) {
+  return e?.s === "watched"
+    ? `<span class="fr-st seen">${ICONS.check}<span>Seen</span>${e.r ? ` <b class="gold">${esc(starText(e.r))}</b>` : ""}</span>${mine?.s === "watched" && mine.r && mine.r === e.r ? ` <span class="meta same">same as you</span>` : ""}`
+    : e?.s === "want" ? `<span class="fr-st want">Marked it</span>` : `<span class="fr-st">Not seen</span>`;
+}
+
+// Recommend it to a friend who hasn't seen it ("Recommended" once sent), and its note box.
+function recButton({ id, f, name, rec, sent }) {
+  return sent.has(f.id) ? `<span class="fr-sent">${ICONS.check}<span>Recommended</span></span>`
+    : `<button class="btn sm${rec?.to === f.id ? " pri" : ""}" data-sheet="rec" data-id="${esc(id)}" data-v="${esc(f.id)}" aria-expanded="${rec?.to === f.id}" aria-label="Recommend it to ${name}">${ICONS.send}<span>Recommend</span></button>`;
+}
+function recForm({ id, f, name, rec }) {
+  return `<form class="fr-rec" data-form="send" data-id="${esc(id)}" data-to="${esc(f.id)}">
+        <label class="sr" for="send-note">A note for ${name} (optional)</label>
+        <input id="send-note" maxlength="280" placeholder="Add a note (optional), like “You'd love the ending”">
+        <button class="btn sm pri" type="submit" ${rec.sending ? "disabled" : ""}>${rec.sending ? "Sending…" : "Send"}</button>
+        <button class="btn sm" type="button" data-sheet="rec-cancel">Cancel</button></form>`;
+}
+
 // Friends: one section. Every friend, with Seen (and their stars) or Not seen, their review,
 // a Recommend button on anyone who hasn't seen it, and one
 // "Plan a movie night" button. The first few show; "View all" shows the rest.
@@ -52,17 +72,9 @@ export function friendsBlock(ctx, id, _myStatus) {
   const rec = ctx.ui.recTo?.id === id ? ctx.ui.recTo : null;
   const row = ({ f, e, rv }) => {
     const name = esc(ctx.nameOf(f.id));
-    const state = e?.s === "watched"
-      ? `<span class="fr-st seen">${ICONS.check}<span>Seen</span>${e.r ? ` <b class="gold">${esc(starText(e.r))}</b>` : ""}</span>${mine?.s === "watched" && mine.r && mine.r === e.r ? ` <span class="meta same">same as you</span>` : ""}`
-      : e?.s === "want" ? `<span class="fr-st want">Marked it</span>` : `<span class="fr-st">Not seen</span>`;
-    const action = e?.s === "watched" ? ""
-      : sent.has(f.id) ? `<span class="fr-sent">${ICONS.check}<span>Recommended</span></span>`
-      : `<button class="btn sm${rec?.to === f.id ? " pri" : ""}" data-sheet="rec" data-id="${esc(id)}" data-v="${esc(f.id)}" aria-expanded="${rec?.to === f.id}" aria-label="Recommend it to ${name}">${ICONS.send}<span>Recommend</span></button>`;
-    const form = rec?.to === f.id ? `<form class="fr-rec" data-form="send" data-id="${esc(id)}" data-to="${esc(f.id)}">
-        <label class="sr" for="send-note">A note for ${name} (optional)</label>
-        <input id="send-note" maxlength="280" placeholder="Add a note (optional), like “You'd love the ending”">
-        <button class="btn sm pri" type="submit" ${rec.sending ? "disabled" : ""}>${rec.sending ? "Sending…" : "Send"}</button>
-        <button class="btn sm" type="button" data-sheet="rec-cancel">Cancel</button></form>` : "";
+    const state = friendState(e, mine);
+    const action = e?.s === "watched" ? "" : recButton({ id, f, name, rec, sent });
+    const form = rec?.to === f.id ? recForm({ id, f, name, rec }) : "";
     return `<li class="fr-li">
       ${whoLink(ctx, f.id, avatar(ctx.profileOf(f.id)))}
       <div class="rv"><div class="fr-top"><strong>${whoLink(ctx, f.id, name)}</strong>${state}${rv?.text && rv.at && e?.s === "watched" ? ` <span class="meta rv-when">${esc(timeAgo(rv.at))}</span>` : ""}<span class="fr-act">${action}</span></div>

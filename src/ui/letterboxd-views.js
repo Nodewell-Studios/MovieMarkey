@@ -59,6 +59,28 @@ export function pickView(lb, { blocked }) {
     <p class="meta lb-fine">MovieMarkey isn't part of Letterboxd. This only reads the file Letterboxd gives you.</p>`);
 }
 
+// The close matches, folded: each can be unticked if it's the wrong movie.
+function closeSection(lb, close) {
+  return close.length ? `<section class="lb-sec">
+      <button class="lb-fold" data-lb="fold-close" aria-expanded="${lb.showClose}"><span><b>${s(close.length, "close match", "close matches")}</b> <span class="meta">Worth a look</span></span>${lb.showClose ? ICONS.left : ICONS.right}</button>
+      ${lb.showClose ? `<p class="meta">The title or year was slightly different. Untick any that are the wrong movie.</p>
+      <ul class="lb-close">${close.map((m) => `<li><label><input type="checkbox" data-lb-skip="${esc(m.film.key)}" data-fk="skip-${esc(m.film.key)}" ${lb.skip.has(m.film.key) ? "" : "checked"}>
+          <span><span class="lb-from">${esc(m.film.name)} <span class="meta">${esc(m.film.year || "no year")} on Letterboxd</span></span>
+          <span class="lb-to">${esc(m.movie.title)} <span class="meta">${esc(m.movie.year || "")} here</span></span></span></label></li>`).join("")}</ul>` : ""}
+    </section>` : "";
+}
+
+// The films MovieMarkey doesn't have, folded, with a button to copy their names.
+function missingSection(lb, missing, catalogSize) {
+  return missing.length ? `<section class="lb-sec">
+      <button class="lb-fold" data-lb="fold-missing" aria-expanded="${lb.showMissing}"><span><b>${n(missing.length)} not in MovieMarkey yet</b> <span class="meta">Skipped</span></span>${lb.showMissing ? ICONS.left : ICONS.right}</button>
+      ${lb.showMissing ? `<p class="meta">MovieMarkey has ${n(catalogSize)} movies, and ${missing.length === 1 ? "this one isn't" : "these aren't"} among them (TV shows and short films mostly aren't). Skipping them changes nothing else. You can add a movie yourself from the Search tab.</p>
+      <ul class="lb-miss">${missing.slice(0, SHOW_MISSING).map((f) => `<li>${esc(f.name)} <span class="meta">${esc(f.year || "")}${f.watched ? "" : " · watchlist"}</span></li>`).join("")}</ul>
+      ${missing.length > SHOW_MISSING ? `<p class="meta">And ${n(missing.length - SHOW_MISSING)} more. Copy the list to see them all.</p>` : ""}
+      <button class="btn sm" data-lb="copy-missing">Copy this list</button>` : ""}
+    </section>` : "";
+}
+
 export function previewView(lb, { plan, entries, byId, catalogSize }) {
   const { data, match } = lb;
   const found = match.matched.length;
@@ -95,22 +117,9 @@ export function previewView(lb, { plan, entries, byId, catalogSize }) {
     return poster(m, { badge: e.s === "watched" ? (e.r ? `★ ${e.r}` : "✓") : "Marked" });
   }).join("")}</div>` : "";
 
-  const closeHtml = close.length ? `<section class="lb-sec">
-      <button class="lb-fold" data-lb="fold-close" aria-expanded="${lb.showClose}"><span><b>${s(close.length, "close match", "close matches")}</b> <span class="meta">Worth a look</span></span>${lb.showClose ? ICONS.left : ICONS.right}</button>
-      ${lb.showClose ? `<p class="meta">The title or year was slightly different. Untick any that are the wrong movie.</p>
-      <ul class="lb-close">${close.map((m) => `<li><label><input type="checkbox" data-lb-skip="${esc(m.film.key)}" data-fk="skip-${esc(m.film.key)}" ${lb.skip.has(m.film.key) ? "" : "checked"}>
-          <span><span class="lb-from">${esc(m.film.name)} <span class="meta">${esc(m.film.year || "no year")} on Letterboxd</span></span>
-          <span class="lb-to">${esc(m.movie.title)} <span class="meta">${esc(m.movie.year || "")} here</span></span></span></label></li>`).join("")}</ul>` : ""}
-    </section>` : "";
-
+  const closeHtml = closeSection(lb, close);
   const missing = match.missing;
-  const missHtml = missing.length ? `<section class="lb-sec">
-      <button class="lb-fold" data-lb="fold-missing" aria-expanded="${lb.showMissing}"><span><b>${n(missing.length)} not in MovieMarkey yet</b> <span class="meta">Skipped</span></span>${lb.showMissing ? ICONS.left : ICONS.right}</button>
-      ${lb.showMissing ? `<p class="meta">MovieMarkey has ${n(catalogSize)} movies, and ${missing.length === 1 ? "this one isn't" : "these aren't"} among them (TV shows and short films mostly aren't). Skipping them changes nothing else. You can add a movie yourself from the Search tab.</p>
-      <ul class="lb-miss">${missing.slice(0, SHOW_MISSING).map((f) => `<li>${esc(f.name)} <span class="meta">${esc(f.year || "")}${f.watched ? "" : " · watchlist"}</span></li>`).join("")}</ul>
-      ${missing.length > SHOW_MISSING ? `<p class="meta">And ${n(missing.length - SHOW_MISSING)} more. Copy the list to see them all.</p>` : ""}
-      <button class="btn sm" data-lb="copy-missing">Copy this list</button>` : ""}
-    </section>` : "";
+  const missHtml = missingSection(lb, missing, catalogSize);
 
   const absent = ["watched", "ratings", "reviews", "watchlist"].filter((k) => !kinds.has(k) && !(k === "watched" && kinds.has("diary")));
   const filesLine = `Read ${data.used.map((u) => `${esc(u.name.split("/").pop())} (${n(u.rows)})`).join(", ")}.${absent.length ? ` Not in what you chose: ${absent.map((k) => `${k}.csv`).join(", ")}.` : ""}`;

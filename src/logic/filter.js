@@ -45,6 +45,17 @@ export function activeCount(f) {
   return f.genres.length + f.people.length + f.decades.length + (f.status !== "all" ? 1 : 0) + (f.extras?.length || 0);
 }
 
+// The extra picks (Search's chips) a movie has to pass, by name. Unknown names are ignored.
+const EXTRA_TESTS = {
+  short: (m) => isShort(m),
+  quick: (m) => isQuick(m),
+  long: (m) => isLong(m),
+  fresh: (m) => isFresh(m),
+  gems: (m, fame) => isGem(m, fame),
+};
+const EXTRA_LIST = Object.entries(EXTRA_TESTS);
+const passesExtras = (movie, extras, fame) => EXTRA_LIST.every(([name, ok]) => !extras.includes(name) || ok(movie, fame));
+
 export function matches(movie, f, entries, fame) {
   if (f.genres.length) {
     const has = (g) => movie.genres.includes(g);
@@ -52,11 +63,7 @@ export function matches(movie, f, entries, fame) {
   }
   if (f.people.length && !f.people.every((p) => hasPerson(movie, p))) return false;
   if (f.decades.length && !f.decades.includes(decadeOf(movie.year))) return false;
-  if (f.extras?.includes("short") && !isShort(movie)) return false;
-  if (f.extras?.includes("quick") && !isQuick(movie)) return false;
-  if (f.extras?.includes("long") && !isLong(movie)) return false;
-  if (f.extras?.includes("fresh") && !isFresh(movie)) return false;
-  if (f.extras?.includes("gems") && !isGem(movie, fame)) return false;
+  if (f.extras?.length && !passesExtras(movie, f.extras, fame)) return false;
   const s = entries?.[movie.id]?.s;
   if (f.status === "unseen" && s === "watched") return false;
   if (f.status === "want" && s !== "want") return false;

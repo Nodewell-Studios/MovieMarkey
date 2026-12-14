@@ -86,6 +86,31 @@ function trophyGrid(done, { isMe, on, earned }) {
   }).join("");
 }
 
+// "Latest: <badge>, earned 2 days ago", or "" before the first one.
+function latestLine(earned) {
+  const [latestId, latestAt] = Object.entries(earned).filter(([id, at]) => byAchievementId.has(id) && typeof at === "number").sort((a, b) => b[1] - a[1])[0] || [];
+  return latestId ? `<p class="meta ach-latest">Latest: <b>${esc(byAchievementId.get(latestId).name)}</b>, earned ${esc(timeAgo(latestAt))}</p>` : "";
+}
+
+// The case itself: earned badges as a trophy grid (a friend's, or your Earned filter), else
+// "Closest to earning" and every group, folded.
+function caseList({ isMe, filter, list, shown, next, evaluated, on, earned, ui, opts }) {
+  return filter === "earned" || !isMe ? trophyGrid(list.filter((a) => a.done), { isMe, on, earned }) : `
+    ${next.length ? `<h4>Closest to earning</h4><ul class="ach-list">${next.map((a) => tile(a, opts(a))).join("")}</ul>` : ""}
+    ${GROUPS.map(([g, label, icon]) => {
+      const items = shown.filter((a) => a.group === g);
+      if (!items.length) return "";
+      const open = ui.achOpen?.has(g);
+      const doneHere = list.filter((a) => a.group === g && a.done).length;
+      const allHere = evaluated ? list.filter((a) => a.group === g).length : null;
+      return `<div class="ach-group">
+        <button class="ach-head" data-action="ach-group" data-id="${g}" aria-expanded="${Boolean(open)}">
+          <span>${icon} ${esc(label)}</span><span class="meta">${doneHere}${allHere != null ? ` / ${allHere}` : ""} ${open ? "▲" : "▼"}</span></button>
+        ${open ? `<ul class="ach-list">${items.map((a) => tile(a, opts(a))).join("")}</ul>` : ""}
+      </div>`;
+    }).join("")}`;
+}
+
 // who: "" for you, or a friend's id.
 export function badgeCaseView(ctx, { who = "" } = {}) {
   const ui = ctx.ui;
@@ -103,7 +128,6 @@ export function badgeCaseView(ctx, { who = "" } = {}) {
   const filter = isMe ? ui.achFilter || "all" : "all";
   const shown = list.filter((a) => (filter === "earned" ? a.done : filter === "locked" ? !a.done : true));
   const next = evaluated ? upNext(evaluated, 3) : [];
-  const [latestId, latestAt] = Object.entries(earned).filter(([id, at]) => byAchievementId.has(id) && typeof at === "number").sort((a, b) => b[1] - a[1])[0] || [];
   const opts = (a) => ({ isMe, equipped: on.some((x) => x.id === a.id), earnedAt: earned[a.id] ?? null, full: on.length >= EQUIP_MAX });
   const pct = Math.round((earnedCount / total) * 100);
 
@@ -116,22 +140,9 @@ export function badgeCaseView(ctx, { who = "" } = {}) {
       <span class="ach-total" role="img" aria-label="${pct}% of all badges earned"><span style="width:${pct}%"></span></span>
       <span class="meta"><b>${earnedCount}</b> of ${total} earned${isMe ? ` · <b>${on.length}</b> of ${EQUIP_MAX} equipped` : ""}</span>
     </div>
-    ${latestId ? `<p class="meta ach-latest">Latest: <b>${esc(byAchievementId.get(latestId).name)}</b>, earned ${esc(timeAgo(latestAt))}</p>` : ""}
+    ${latestLine(earned)}
     ${isMe ? `<div class="seg small">${FILTERS.map(([k, label]) => `<button data-action="ach-filter" data-id="${k}" aria-pressed="${filter === k}">${label}</button>`).join("")}</div>` : ""}
-    ${filter === "earned" || !isMe ? trophyGrid(list.filter((a) => a.done), { isMe, on, earned }) : `
-    ${next.length ? `<h4>Closest to earning</h4><ul class="ach-list">${next.map((a) => tile(a, opts(a))).join("")}</ul>` : ""}
-    ${GROUPS.map(([g, label, icon]) => {
-      const items = shown.filter((a) => a.group === g);
-      if (!items.length) return "";
-      const open = ui.achOpen?.has(g);
-      const doneHere = list.filter((a) => a.group === g && a.done).length;
-      const allHere = evaluated ? list.filter((a) => a.group === g).length : null;
-      return `<div class="ach-group">
-        <button class="ach-head" data-action="ach-group" data-id="${g}" aria-expanded="${Boolean(open)}">
-          <span>${icon} ${esc(label)}</span><span class="meta">${doneHere}${allHere != null ? ` / ${allHere}` : ""} ${open ? "▲" : "▼"}</span></button>
-        ${open ? `<ul class="ach-list">${items.map((a) => tile(a, opts(a))).join("")}</ul>` : ""}
-      </div>`;
-    }).join("")}`}
+    ${caseList({ isMe, filter, list, shown, next, evaluated, on, earned, ui, opts })}
     ${filter === "earned" && !earnedCount ? `<p class="mm-none">Nothing earned yet. Mark a movie Watched to get your first badge.</p>` : ""}
   </div>`;
 }

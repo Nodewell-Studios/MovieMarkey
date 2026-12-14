@@ -288,52 +288,61 @@ export function matchFilms(films, movies) {
 export function planImport({ matched, entries = {}, reviews = {}, options = {}, skip = new Set(), now = Date.now() }) {
   const opt = { watched: true, watchlist: true, reviews: true, ...options };
   const next = { ...entries };
-  const addReviews = [];
   const counts = { watched: 0, ratings: 0, marked: 0, moved: 0, filled: 0, kept: 0, reviews: 0, cut: 0 };
-  let room = MAX_ENTRIES - Object.keys(entries).length;
-  const changed = []; // movie ids this plan adds or changes, best rated first (for the preview's posters)
+  // room: how many more movies fit. changed: movie ids this plan adds or changes, best rated
+  // first (for the preview's posters).
+  const plan = { opt, entries, reviews, now, next, counts, room: MAX_ENTRIES - Object.keys(entries).length, changed: [], addReviews: [] };
 
   for (const { film, movie } of matched) {
     if (skip.has(film.key)) continue;
-    const id = movie.id;
-    const old = entries[id];
-    const rating = validRating(film.rating) ? film.rating : null;
-    if (film.watched && opt.watched) {
-      if (!old) {
-        if (room <= 0) { counts.cut += 1; continue; }
-        room -= 1;
-        next[id] = { s: "watched", r: rating, at: film.at || now };
-        counts.watched += 1;
-        if (rating) counts.ratings += 1;
-        changed.push(id);
-      } else if (old.s === "want") {
-        next[id] = { s: "watched", r: rating, at: film.at || now, l: true }; // l: it was on your list first
-        counts.moved += 1;
-        if (rating) counts.ratings += 1;
-        changed.push(id);
-      } else if (!old.r && rating) {
-        next[id] = { ...old, r: rating };
-        counts.filled += 1;
-        counts.ratings += 1;
-        changed.push(id);
-      } else counts.kept += 1;
-      // The review goes with a watched movie only: your friends can read it.
-      if (opt.reviews && film.review && !reviews[id] && next[id]?.s === "watched") {
-        addReviews.push({ movieId: id, review: { text: film.review.text, at: film.review.at || film.at || now } });
-        counts.reviews += 1;
-      }
-    } else if (film.watchlist && !film.watched && opt.watchlist) {
-      if (old) { counts.kept += 1; continue; }
-      if (room <= 0) { counts.cut += 1; continue; }
-      room -= 1;
-      next[id] = { s: "want", r: null, at: film.wantAt || now };
-      counts.marked += 1;
-      changed.push(id);
-    }
+    if (film.watched && opt.watched) planWatched(plan, film, movie.id);
+    else if (film.watchlist && !film.watched && opt.watchlist) planWant(plan, film, movie.id);
   }
+  const { changed, addReviews } = plan;
   changed.sort((a, b) => (next[b].r || 0) - (next[a].r || 0) || next[b].at - next[a].at);
   const total = counts.watched + counts.marked + counts.moved + counts.filled;
   return { entries: next, addReviews, counts, changed, total, nothing: total + counts.reviews === 0 };
+}
+
+// A film you watched on Letterboxd (and its review).
+function planWatched(plan, film, id) {
+  const { opt, entries, reviews, now, next, counts, changed } = plan;
+  const old = entries[id];
+  const rating = validRating(film.rating) ? film.rating : null;
+  if (!old) {
+    if (plan.room <= 0) { counts.cut += 1; return; }
+    plan.room -= 1;
+    next[id] = { s: "watched", r: rating, at: film.at || now };
+    counts.watched += 1;
+    if (rating) counts.ratings += 1;
+    changed.push(id);
+  } else if (old.s === "want") {
+    next[id] = { s: "watched", r: rating, at: film.at || now, l: true }; // l: it was on your list first
+    counts.moved += 1;
+    if (rating) counts.ratings += 1;
+    changed.push(id);
+  } else if (!old.r && rating) {
+    next[id] = { ...old, r: rating };
+    counts.filled += 1;
+    counts.ratings += 1;
+    changed.push(id);
+  } else counts.kept += 1;
+  // The review goes with a watched movie only: your friends can read it.
+  if (opt.reviews && film.review && !reviews[id] && next[id]?.s === "watched") {
+    plan.addReviews.push({ movieId: id, review: { text: film.review.text, at: film.review.at || film.at || now } });
+    counts.reviews += 1;
+  }
+}
+
+// A film only on your Letterboxd watchlist.
+function planWant(plan, film, id) {
+  const { counts } = plan;
+  if (plan.entries[id]) { counts.kept += 1; return; }
+  if (plan.room <= 0) { counts.cut += 1; return; }
+  plan.room -= 1;
+  plan.next[id] = { s: "want", r: null, at: film.wantAt || plan.now };
+  counts.marked += 1;
+  plan.changed.push(id);
 }
 
 // The missing films as plain text, to copy somewhere: "Title (Year)" per line.

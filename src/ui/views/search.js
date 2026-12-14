@@ -276,6 +276,22 @@ function nothing(ctx, q, n) {
     <div class="grid cards" id="did-you-mean">${close.map((m) => searchCard(ctx, m)).join("")}</div>` : ""}`;
 }
 
+// Typed a genre or a decade? Offer it as a filter, one tap (never forced: see typedFilter).
+function typedOffer(ctx, q) {
+  const { ui } = ctx;
+  const tf = typedFilter(q, genresShown(ctx), decadesIn(ctx.movies));
+  return tf && !(tf.kind === "genre" ? ui.filters.genres : ui.filters.decades).includes(tf.value)
+    ? `<p class="shint">Looking for ${tf.kind === "genre" ? "the genre" : "the decade"}? <button class="btn sm" data-s="typed-${tf.kind}" data-v="${esc(tf.value)}">${tf.kind === "genre" ? `Show all ${esc(tf.value)} movies` : `Show movies from the ${esc(tf.value)}`}</button></p>` : "";
+}
+
+// The results' heading: what you searched, how many, how many you've seen, Surprise me.
+function resultsHead({ q, top, list, seen, lucky }) {
+  return `<div class="sec-h"><h2>${q ? `${top ? "More results" : "Results"} for <em>“${esc(q)}”</em>` : "Results"}</h2>
+      <span class="count" role="status">${movieCount(list.length)}</span>
+      ${seen ? `<span class="meta seen-n">${seen === list.length ? "you've watched them all" : `you've watched ${num(seen)}`}</span>` : ""}
+      ${lucky ? `<button class="link lucky" data-open="${esc(lucky.id)}" title="Open one of these at random">Surprise me</button>` : ""}</div>`;
+}
+
 function results(ctx, q, n, list) {
   const { ui } = ctx;
   // A title match gets the spotlight, like Home's big pick. Not on a phone: there the best
@@ -288,10 +304,7 @@ function results(ctx, q, n, list) {
   const rest = top ? list.slice(1) : list;
   const shownCount = ui.searchMore?.key === resultsKey(ui) ? ui.searchMore.shown : PAGE;
   const page = rest.slice(0, shownCount);
-  // Typed a genre or a decade? Offer it as a filter, one tap (never forced: see typedFilter).
-  const tf = q ? typedFilter(q, genresShown(ctx), decadesIn(ctx.movies)) : null;
-  const offer = tf && !(tf.kind === "genre" ? ui.filters.genres : ui.filters.decades).includes(tf.value)
-    ? `<p class="shint">Looking for ${tf.kind === "genre" ? "the genre" : "the decade"}? <button class="btn sm" data-s="typed-${tf.kind}" data-v="${esc(tf.value)}">${tf.kind === "genre" ? `Show all ${esc(tf.value)} movies` : `Show movies from the ${esc(tf.value)}`}</button></p>` : "";
+  const offer = q ? typedOffer(ctx, q) : "";
   const entries = ctx.state.me.entries;
   const seen = ui.filters.status === "all" ? list.reduce((k, m) => k + (entries[m.id]?.s === "watched" ? 1 : 0), 0) : 0;
   // "Surprise me": one of these results, picked fresh each time the page is drawn.
@@ -303,10 +316,7 @@ function results(ctx, q, n, list) {
     { key: "top", html: top ? hero(ctx, { movie: top, score: ctx.guessFor(top.id), eyebrow: "Top result", id: "search-top", compact: true }) : "" },
     ...(q ? peopleRows(ctx, q) : []),
     { key: "results", html: `<section class="sec results">
-    ${top && !rest.length ? "" : `<div class="sec-h"><h2>${q ? `${top ? "More results" : "Results"} for <em>“${esc(q)}”</em>` : "Results"}</h2>
-      <span class="count" role="status">${movieCount(list.length)}</span>
-      ${seen ? `<span class="meta seen-n">${seen === list.length ? "you've watched them all" : `you've watched ${num(seen)}`}</span>` : ""}
-      ${lucky ? `<button class="link lucky" data-open="${esc(lucky.id)}" title="Open one of these at random">Surprise me</button>` : ""}</div>`}
+    ${top && !rest.length ? "" : resultsHead({ q, top, list, seen, lucky })}
     ${list.length
       ? page.length ? `<div class="grid cards">${page.map((m) => searchCard(ctx, m)).join("")}</div>` : ""
       : nothing(ctx, q, n)}

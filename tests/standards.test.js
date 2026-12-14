@@ -61,7 +61,7 @@ const KNOWN_GAPS = {
   // is over 120 lines any more (max-lines-per-function), so that rule isn't listed: one can't come
   // back. These are the totals of eslint-suppressions.json, so adding a line there to hide a new
   // tangled function fails here.
-  bigFunctions: { complexity: 18 },
+  bigFunctions: { complexity: 1 },
   // Code 11: type errors and code checker problems in the server functions. The total of KNOWN in
   // scripts/check-functions.mjs, so adding a line there to hide a new problem fails here. Fixing
   // them changes the functions, so they go in one batch with a deploy (Titus's yes, Security 11).

@@ -77,11 +77,81 @@ function checkInView(ctx, asks, now, rate = false) {
   </section>`;
 }
 
+// The list itself, or what to show when it's empty (with a few picks to start Marked with).
+function libBody(ctx, { tab, all, list, page, q, genre, filter, name, sort, now }) {
+  // Every card in Marked would say "Marked", so only Watched gets a badge (your stars).
+  const badge = (m) => (tab === "watched" ? ctx.badge(m.id) : "");
+  const empty = tab === "watched"
+    ? { title: "Nothing here yet", text: "Open any movie and tap <b>I've seen it</b>. Your stars and reviews are kept here." }
+    : { title: "Nothing marked yet", text: "Open any movie and tap <b>Mark it</b> to save it for later." };
+  // An empty Marked list offers a few of your picks to start it with.
+  const starters = tab === "want" && !all.length ? (ctx.recs || []).slice(0, 6) : [];
+  return list.length
+    ? `<div class="grid cards">${page.map((x) => card(ctx, x.movie, caption(ctx, x, tab, sort, now), { badge: badge(x.movie) })).join("")}</div>`
+    : all.length
+      ? emptyState({ cls: "lib-empty", title: q ? "No match" : "Nothing fits that filter", text: q ? `No movie in your ${name} list matches <em>“${esc(q)}”</em>${genre || filter !== "all" ? " with those filters" : ""}.` : `Your ${name} list has ${all.length} ${all.length === 1 ? "movie" : "movies"} without it.`,
+        actions: `<button class="btn pri" data-lib-reset>Show all ${all.length}</button>` })
+      : `${emptyState({ cls: "lib-empty", ...empty, actions: `<a class="btn pri" href="#search">Find a movie</a>${tab === "watched" ? `<button class="btn" data-lb="open">Import from Letterboxd</button>` : ""}` })}
+        ${starters.length ? `<h2 class="h3 lib-start-h">Markey would start with these</h2>
+        <p class="meta">Picked from your ratings. Tap the + on one to Mark it.</p>
+        <div class="grid cards lib-start">${starters.map((r) => card(ctx, r.movie, `<span>${esc(String(r.movie.year || ""))}</span>`, { quick: "mark" })).join("")}</div>` : ""}`;
+}
+
+// The bar: the title, the Watched / Marked switch, sort, and the small buttons.
+function libBar(ctx, { tab, all, name, sort, now }) {
+  const { ui, taste } = ctx;
+  if (drawnTab !== null && drawnTab !== tab) switchedAt = now;
+  drawnTab = tab;
+  const slid = now - switchedAt < SLIDE_FOR;
+  return `<section class="lbar">
+    <h1 class="lib-t">Library</h1>
+    <div class="seg" role="tablist" aria-label="Your lists">
+      <button role="tab" id="lib-tab-watched" aria-controls="lib-panel" aria-selected="${tab === "watched"}" tabindex="${tab === "watched" ? 0 : -1}" data-lib="watched">Watched <b>${taste.watchedCount}</b></button>
+      <button role="tab" id="lib-tab-want" aria-controls="lib-panel" aria-selected="${tab === "want"}" tabindex="${tab === "want" ? 0 : -1}" data-lib="want">Marked <b>${taste.wantCount}</b></button>
+    </div>
+    ${all.length ? `<div class="ftools">
+      <label class="sr" for="lib-sort">Sort your ${name} list</label>
+      <select id="lib-sort">${Object.entries(SORTS[tab])
+        .map(([k, v]) => `<option value="${k}" ${k === sort ? "selected" : ""}>${v}</option>`).join("")}</select>
+    </div>` : ""}
+    ${tab === "watched" && all.length ? diaryLink() : ""}
+    ${seriesButton(ctx, tab, slid)}
+    ${tonightButton(ui)}
+  </section>`;
+}
+
+// The find tools: the find box, the genre picker, Surprise me and the quick filter chips.
+function libFind(ui, { name, genres, genre, lucky, list, chips, filter, counts }) {
+  return `<div class="lib-tools">
+    <label class="search small lib-find" for="lib-q"><span class="sr">Find in your ${name} list</span>
+      <input id="lib-q" type="search" autocomplete="off" enterkeyhint="search" placeholder="Find in ${name}: title, director or actor" value="${esc(ui.libQ || "")}"></label>
+    ${genres.length > 1 ? `<label class="sr" for="lib-genre">Show one genre of your ${name} list</label>
+      <select id="lib-genre"><option value="">All genres</option>${genres.map((g) =>
+        `<option value="${esc(g.name)}" ${g.name === genre ? "selected" : ""}>${esc(g.name)} (${g.count})</option>`).join("")}</select>` : ""}
+    ${lucky ? `<button class="btn sm lib-lucky" data-open="${esc(lucky.movie.id)}" title="Opens one of these ${list.length} movies by chance">Surprise me</button>` : ""}
+    ${chips.length > 1 ? `<div class="chips lib-chips" role="group" aria-label="Filter your ${name} list">${chips.map(([k, f]) =>
+      `<button class="chip${k === filter ? " on" : ""}" data-libf="${k}" aria-pressed="${k === filter}">${f.label}${k === "all" ? "" : ` <span class="lib-n">${counts[k]}</span>`}</button>`).join("")}</div>` : ""}
+  </div>`;
+}
+
+// How many show ("12 of 80 movies · about 25 hours"), the list, and Show more.
+function libPanel(body, { tab, all, list, page, left, narrowed }) {
+  const hrs = narrowed ? hoursOf(list) : 0;
+  return `<section class="sec lib" id="lib-panel" role="tabpanel" aria-labelledby="lib-tab-${tab}">
+    ${all.length ? `<p class="meta lib-count" role="status">${narrowed
+      ? `${list.length} of ${plural(all.length, "movie")}${hrs ? ` · about ${plural(hrs, "hour")}` : ""}${list.length ? ` <button class="link lib-clear" data-lib-reset>Clear</button>` : ""}`
+      : left > 0 ? `Showing ${page.length} of ${all.length} movies` : plural(all.length, "movie")}</p>` : ""}
+    ${body}
+    ${left > 0 ? `<div class="btns center"><button class="btn" id="lib-more" data-action="lib-more">Show ${Math.min(PAGE, left)} more (${left} left)</button></div>` : ""}
+    ${page.length > PAGE ? `<div class="btns center"><button class="btn ghost" data-lib-top>Back to top</button></div>` : ""}
+  </section>`;
+}
+
 // Library as parts (ui/parts.js): the bar, tonight's pick, the find tools, the check-in and
 // the list, each one element. Their HTML is written in a step of its own, then put on the
 // page a few pieces per frame (NOD-517).
 export function libraryParts(ctx) {
-  const { ui, state, taste } = ctx;
+  const { ui, state } = ctx;
   const tab = ui.lib === "want" ? "want" : "watched";
   const now = Date.now();
   const all = Object.entries(state.me.entries)
@@ -108,66 +178,16 @@ export function libraryParts(ctx) {
   const shown = ui.libMore?.key === libKey(ui) ? ui.libMore.shown : PAGE;
   const page = list.slice(0, shown);
   const left = list.length - page.length;
-  // Every card in Marked would say "Marked", so only Watched gets a badge (your stars).
-  const badge = (m) => (tab === "watched" ? ctx.badge(m.id) : "");
-
-  const empty = tab === "watched"
-    ? { title: "Nothing here yet", text: "Open any movie and tap <b>I've seen it</b>. Your stars and reviews are kept here." }
-    : { title: "Nothing marked yet", text: "Open any movie and tap <b>Mark it</b> to save it for later." };
   const name = tab === "watched" ? "Watched" : "Marked";
   const chips = Object.entries(FILTERS).filter(([k]) => k === "all" || counts[k]);
   const plainList = !q && !genre && filter === "all";
   const asks = !plainList ? [] : tab === "want" ? checkIns(all, { now, skipped: ui.ciSkip }) : needStars(all, { skipped: ui.ciSkip });
-  // An empty Marked list offers a few of your picks to start it with.
-  const starters = tab === "want" && !all.length ? (ctx.recs || []).slice(0, 6) : [];
 
-  const body = list.length
-    ? `<div class="grid cards">${page.map((x) => card(ctx, x.movie, caption(ctx, x, tab, sort, now), { badge: badge(x.movie) })).join("")}</div>`
-    : all.length
-      ? emptyState({ cls: "lib-empty", title: q ? "No match" : "Nothing fits that filter", text: q ? `No movie in your ${name} list matches <em>“${esc(q)}”</em>${genre || filter !== "all" ? " with those filters" : ""}.` : `Your ${name} list has ${all.length} ${all.length === 1 ? "movie" : "movies"} without it.`,
-        actions: `<button class="btn pri" data-lib-reset>Show all ${all.length}</button>` })
-      : `${emptyState({ cls: "lib-empty", ...empty, actions: `<a class="btn pri" href="#search">Find a movie</a>${tab === "watched" ? `<button class="btn" data-lb="open">Import from Letterboxd</button>` : ""}` })}
-        ${starters.length ? `<h2 class="h3 lib-start-h">Markey would start with these</h2>
-        <p class="meta">Picked from your ratings. Tap the + on one to Mark it.</p>
-        <div class="grid cards lib-start">${starters.map((r) => card(ctx, r.movie, `<span>${esc(String(r.movie.year || ""))}</span>`, { quick: "mark" })).join("")}</div>` : ""}`;
-  const hrs = narrowed ? hoursOf(list) : 0;
-
-  if (drawnTab !== null && drawnTab !== tab) switchedAt = now;
-  drawnTab = tab;
-  const slid = now - switchedAt < SLIDE_FOR;
-  const bar = `<section class="lbar">
-    <h1 class="lib-t">Library</h1>
-    <div class="seg" role="tablist" aria-label="Your lists">
-      <button role="tab" id="lib-tab-watched" aria-controls="lib-panel" aria-selected="${tab === "watched"}" tabindex="${tab === "watched" ? 0 : -1}" data-lib="watched">Watched <b>${taste.watchedCount}</b></button>
-      <button role="tab" id="lib-tab-want" aria-controls="lib-panel" aria-selected="${tab === "want"}" tabindex="${tab === "want" ? 0 : -1}" data-lib="want">Marked <b>${taste.wantCount}</b></button>
-    </div>
-    ${all.length ? `<div class="ftools">
-      <label class="sr" for="lib-sort">Sort your ${name} list</label>
-      <select id="lib-sort">${Object.entries(SORTS[tab])
-        .map(([k, v]) => `<option value="${k}" ${k === sort ? "selected" : ""}>${v}</option>`).join("")}</select>
-    </div>` : ""}
-    ${tab === "watched" && all.length ? diaryLink() : ""}
-    ${seriesButton(ctx, tab, slid)}
-    ${tonightButton(ui)}
-  </section>`;
-  const find = tools ? `<div class="lib-tools">
-    <label class="search small lib-find" for="lib-q"><span class="sr">Find in your ${name} list</span>
-      <input id="lib-q" type="search" autocomplete="off" enterkeyhint="search" placeholder="Find in ${name}: title, director or actor" value="${esc(ui.libQ || "")}"></label>
-    ${genres.length > 1 ? `<label class="sr" for="lib-genre">Show one genre of your ${name} list</label>
-      <select id="lib-genre"><option value="">All genres</option>${genres.map((g) =>
-        `<option value="${esc(g.name)}" ${g.name === genre ? "selected" : ""}>${esc(g.name)} (${g.count})</option>`).join("")}</select>` : ""}
-    ${lucky ? `<button class="btn sm lib-lucky" data-open="${esc(lucky.movie.id)}" title="Opens one of these ${list.length} movies by chance">Surprise me</button>` : ""}
-    ${chips.length > 1 ? `<div class="chips lib-chips" role="group" aria-label="Filter your ${name} list">${chips.map(([k, f]) =>
-      `<button class="chip${k === filter ? " on" : ""}" data-libf="${k}" aria-pressed="${k === filter}">${f.label}${k === "all" ? "" : ` <span class="lib-n">${counts[k]}</span>`}</button>`).join("")}</div>` : ""}
-  </div>` : "";
-  const panel = `<section class="sec lib" id="lib-panel" role="tabpanel" aria-labelledby="lib-tab-${tab}">
-    ${all.length ? `<p class="meta lib-count" role="status">${narrowed
-      ? `${list.length} of ${plural(all.length, "movie")}${hrs ? ` · about ${plural(hrs, "hour")}` : ""}${list.length ? ` <button class="link lib-clear" data-lib-reset>Clear</button>` : ""}`
-      : left > 0 ? `Showing ${page.length} of ${all.length} movies` : plural(all.length, "movie")}</p>` : ""}
-    ${body}
-    ${left > 0 ? `<div class="btns center"><button class="btn" id="lib-more" data-action="lib-more">Show ${Math.min(PAGE, left)} more (${left} left)</button></div>` : ""}
-    ${page.length > PAGE ? `<div class="btns center"><button class="btn ghost" data-lib-top>Back to top</button></div>` : ""}
-  </section>`;
+  const v = { tab, all, list, page, left, narrowed, q, genre, genres, filter, counts, chips, lucky, name, sort, now };
+  const body = libBody(ctx, v);
+  const bar = libBar(ctx, v);
+  const find = tools ? libFind(ui, v) : "";
+  const panel = libPanel(body, v);
   return [
     { key: "bar", html: bar },
     { key: "tonight", html: tonightView(ctx) },

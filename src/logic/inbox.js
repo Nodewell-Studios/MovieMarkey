@@ -92,23 +92,22 @@ export function buildInbox({ meId, me, rel, people, mySent = [], replies = new M
   const muted = new Set(BELL_GROUPS.filter((g) => off.includes(g.id)).flatMap((g) => g.kinds));
   const mem = cleanMemory(memory);
   const next = { since: mem.since || now, read: { ...mem.read }, first: { ...mem.first }, asked: mem.asked };
-  let changed = !mem.since;
-  const friendIds = new Set(rel.friends);
-  const entries = me.entries || {};
   const items = [];
+  // What every kind of line below works from. `changed` turns true once the memory differs.
+  const b = { meId, me, rel, people, mySent, replies, nights, reactions, myReviews, knows, now, mem, next, changed: !mem.since, friendIds: new Set(rel.friends), entries: me.entries || {} };
 
   // Things with no time of their own (a friend request, an answer to an invite) get the
   // moment the bell first noticed them.
   //   quiet: on a device's first run, old news like this starts out read.
-  const noticed = (key, { quiet = true } = {}) => {
+  b.noticed = (key, { quiet = true } = {}) => {
     if (!next.first[key]) {
       next.first[key] = now;
-      changed = true;
+      b.changed = true;
       if (quiet && firstRun) next.read[key] = now;
     }
     return next.first[key];
   };
-  const add = (item) => {
+  b.add = (item) => {
     if (muted.has(item.kind)) return;
     // `done` = already dealt with somewhere else on the site, so it never counts as new.
     // On a device's first run, anything older than a few days starts out read as well.
@@ -116,7 +115,23 @@ export function buildInbox({ meId, me, rel, people, mySent = [], replies = new M
     items.push({ ...item, unread: !item.done && !old && !next.read[item.key] });
   };
 
-  // ---- friend requests ------------------------------------------------------
+  friendLines(b);
+  const recsToMe = sentLines(b);
+  replyLines(b, recsToMe);
+  watchedLines(b);
+  for (const n of upcomingNights(nights, meId, now)) nightLines(b, n);
+  reviewLines(b);
+  reactionLines(b);
+
+  items.sort((x, y) => y.at - x.at || (x.key < y.key ? -1 : 1));
+  const trimmedRead = trim(next.read);
+  const trimmedFirst = trim(next.first);
+  return { items: items.slice(0, INBOX_MAX), memory: { ...next, read: trimmedRead, first: trimmedFirst }, changed: b.changed };
+}
+
+// ---- friend requests ------------------------------------------------------
+function friendLines(b) {
+  const { rel, people, now, mem, next, add, noticed } = b;
   for (const id of rel.incoming) {
     const key = `request:${id}`;
     add({ key, kind: "request", who: id, at: noticed(key, { quiet: false }), needsAnswer: true });
@@ -136,9 +151,12 @@ export function buildInbox({ meId, me, rel, people, mySent = [], replies = new M
     for (const id of rel.outgoing) asked.add(id);
   }
   const askedList = [...asked].sort();
-  if (askedList.join() !== [...mem.asked].sort().join()) { next.asked = askedList; changed = true; }
+  if (askedList.join() !== [...mem.asked].sort().join()) { next.asked = askedList; b.changed = true; }
+}
 
-  // ---- movies friends sent me -------------------------------------------------
+// ---- movies friends sent me -------------------------------------------------
+// Returns them, for the movie notes below.
+function sentLines({ me, rel, people, knows, now, entries, add }) {
   const recsToMe = rel.friends.flatMap((id) => people.get(id)?.sentToMe || []);
   for (const r of recsToMe) {
     if (!knows(r.movieId)) continue;
@@ -146,8 +164,11 @@ export function buildInbox({ meId, me, rel, people, mySent = [], replies = new M
     if (done && now - r.at > KEEP_DAYS * DAY) continue;
     add({ key: `sent:${r.id}`, kind: "sent", who: r.from, movieId: r.movieId, at: r.at, text: r.note, recId: r.id, done, canMark: !done && !entries[r.movieId] });
   }
+  return recsToMe;
+}
 
-  // ---- movie notes: the newest reply from the other person, per sent movie ----------
+// ---- movie notes: the newest reply from the other person, per sent movie ----------
+function replyLines({ meId, mySent, replies, knows, now, friendIds, add }, recsToMe) {
   for (const rec of [...mySent, ...recsToMe]) {
     const other = rec.from === meId ? rec.to : rec.from;
     if (!friendIds.has(other) || !knows(rec.movieId)) continue;
@@ -159,42 +180,46 @@ export function buildInbox({ meId, me, rel, people, mySent = [], replies = new M
     const done = list[list.length - 1].from === meId;
     add({ key: `reply:${last.id}`, kind: "reply", who: other, movieId: rec.movieId, at: last.at, text: last.text, recId: rec.id, done, more: theirs.length - 1 });
   }
+}
 
-  // ---- a friend watched the movie I sent them ------------------------------------
+// ---- a friend watched the movie I sent them ------------------------------------
+function watchedLines({ mySent, people, knows, now, friendIds, add }) {
   for (const rec of mySent) {
     if (!friendIds.has(rec.to) || !knows(rec.movieId)) continue;
     const e = people.get(rec.to)?.doc?.entries?.[rec.movieId];
     if (e?.s !== "watched" || !e.at || e.at < rec.at || now - e.at > KEEP_DAYS * DAY) continue;
     add({ key: `watched:${rec.id}`, kind: "watched", who: rec.to, movieId: rec.movieId, at: e.at, rating: typeof e.r === "number" ? e.r : null });
   }
+}
 
-  // ---- movie nights ---------------------------------------------------------------
-  for (const n of upcomingNights(nights, meId, now)) {
-    if (!n.hosting && n.myReply === "invited") {
-      const key = `invite:${n.id}`;
-      add({ key, kind: "invite", who: n.host, movieId: n.movieId, nightId: n.id, nightAt: n.at, at: noticed(key, { quiet: false }), text: n.note, needsAnswer: true });
-    }
-    if (n.hosting) {
-      for (const i of n.invites) {
-        if (i.reply === "invited") continue;
-        const key = `rsvp:${n.id}:${i.person}:${i.reply}`;
-        add({ key, kind: "rsvp", who: i.person, movieId: n.movieId, nightId: n.id, nightAt: n.at, at: noticed(key), going: i.reply === "going" });
-      }
-    }
-    const theirs = n.comments.filter((c) => c.person !== meId);
-    const last = theirs[theirs.length - 1];
-    if (last) {
-      const done = n.comments[n.comments.length - 1].person === meId;
-      add({ key: `chat:${last.id}`, kind: "chat", who: last.person, movieId: n.movieId, nightId: n.id, nightAt: n.at, at: last.at, text: last.text, done, more: theirs.length - 1 });
-    }
-    const coming = n.hosting || n.myReply === "going";
-    if (coming && n.at - now < SOON) {
-      const key = `soon:${n.id}`;
-      add({ key, kind: "soon", who: n.hosting ? "" : n.host, movieId: n.movieId, nightId: n.id, nightAt: n.at, at: noticed(key, { quiet: false }), hosting: n.hosting, started: n.at <= now });
+// ---- movie nights: one night's lines ----------------------------------------------
+function nightLines({ meId, now, add, noticed }, n) {
+  if (!n.hosting && n.myReply === "invited") {
+    const key = `invite:${n.id}`;
+    add({ key, kind: "invite", who: n.host, movieId: n.movieId, nightId: n.id, nightAt: n.at, at: noticed(key, { quiet: false }), text: n.note, needsAnswer: true });
+  }
+  if (n.hosting) {
+    for (const i of n.invites) {
+      if (i.reply === "invited") continue;
+      const key = `rsvp:${n.id}:${i.person}:${i.reply}`;
+      add({ key, kind: "rsvp", who: i.person, movieId: n.movieId, nightId: n.id, nightAt: n.at, at: noticed(key), going: i.reply === "going" });
     }
   }
+  const theirs = n.comments.filter((c) => c.person !== meId);
+  const last = theirs[theirs.length - 1];
+  if (last) {
+    const done = n.comments[n.comments.length - 1].person === meId;
+    add({ key: `chat:${last.id}`, kind: "chat", who: last.person, movieId: n.movieId, nightId: n.id, nightAt: n.at, at: last.at, text: last.text, done, more: theirs.length - 1 });
+  }
+  const coming = n.hosting || n.myReply === "going";
+  if (coming && n.at - now < SOON) {
+    const key = `soon:${n.id}`;
+    add({ key, kind: "soon", who: n.hosting ? "" : n.host, movieId: n.movieId, nightId: n.id, nightAt: n.at, at: noticed(key, { quiet: false }), hosting: n.hosting, started: n.at <= now });
+  }
+}
 
-  // ---- friends' reviews ------------------------------------------------------------
+// ---- friends' reviews ------------------------------------------------------------
+function reviewLines({ rel, people, knows, now, add }) {
   for (const id of rel.friends) {
     const p = people.get(id);
     if (!p) continue;
@@ -205,21 +230,18 @@ export function buildInbox({ meId, me, rel, people, mySent = [], replies = new M
       add({ key: `review:${id}:${row.movieId}:${at}`, kind: "review", who: id, movieId: row.movieId, at, text: row.review, rating: row.rating });
     }
   }
+}
 
-  // ---- reactions to my updates ----------------------------------------------------
-  // One line per update, led by the newest reaction. Its key holds who and when, so a new
-  // reaction to the same update shows as new again.
+// ---- reactions to my updates ----------------------------------------------------
+// One line per update, led by the newest reaction. Its key holds who and when, so a new
+// reaction to the same update shows as new again.
+function reactionLines({ meId, reactions, myReviews, knows, now, friendIds, entries, add }) {
   const toMe = reactionsToMe({ reactions, meId, friendIds, myEntries: entries, myReviews });
   for (const g of bellGroups(toMe, { now, days: KEEP_DAYS })) {
     if (!knows(g.movieId)) continue;
     const r = g.latest;
     add({ key: `react:${g.movieId}:${g.target}:${r.from}:${r.kind}:${r.at}`, kind: "reaction", who: r.from, movieId: g.movieId, at: r.at, emoji: g.kinds, others: g.others, onWhat: targetWords(g.target, entries[g.movieId]) });
   }
-
-  items.sort((a, b) => b.at - a.at || (a.key < b.key ? -1 : 1));
-  const trimmedRead = trim(next.read);
-  const trimmedFirst = trim(next.first);
-  return { items: items.slice(0, INBOX_MAX), memory: { ...next, read: trimmedRead, first: trimmedFirst }, changed };
 }
 
 // How many lines are new.
