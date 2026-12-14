@@ -10,7 +10,7 @@
 .lst-chip svg{width:16px;height:16px;flex:none}
 .lst-chip:hover{border-color:var(--muted)}
 .lst-chip:active{transform:scale(.96)}
-.lst-chip.on{background:var(--red);border-color:var(--red);color:#fff}
+.lst-chip.on{background:var(--red);border-color:var(--red);color:var(--white)}
 .lst-chip.add{border-style:dashed;color:var(--muted)}
 .lst-chip.add:hover{color:var(--ink)}
 
@@ -28,16 +28,16 @@
 .lst-row{gap:14px}
 .lst-card{flex:none;width:clamp(150px,20vw,210px);display:flex;flex-direction:column;gap:2px;color:var(--ink);text-decoration:none;scroll-snap-align:start;border-radius:10px}
 .lst-card .lst-cover{transition:transform .2s ease,box-shadow .2s ease}
-.lst-card:hover .lst-cover,.lst-card:focus-visible .lst-cover{transform:scale(1.04);box-shadow:0 10px 26px #0009,0 0 0 2px var(--ink)}
+.lst-card:hover .lst-cover,.lst-card:focus-visible .lst-cover{transform:scale(1.04);box-shadow:0 10px 26px var(--k-60),0 0 0 2px var(--ink)}
 .lst-name{margin-top:8px;font-weight:800;font-size:16px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* The 2x2 of posters. One movie fills the whole square. */
-.lst-cover{display:grid;grid-template-columns:1fr 1fr;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--raised);box-shadow:0 4px 14px #0006}
+.lst-cover{display:grid;grid-template-columns:1fr 1fr;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--raised);box-shadow:0 4px 14px var(--k-40)}
 .lst-cover.one{grid-template-columns:1fr}
 .lst-cover.big{width:clamp(160px,26vw,280px);flex:none}
 .lst-tile{position:relative;display:flex;align-items:flex-end;padding:6px;background:linear-gradient(150deg,var(--a,var(--raised)),var(--b,var(--surface)));overflow:hidden;min-width:0}
 .lst-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.lst-tile b{position:relative;font-size:11px;line-height:1.15;color:#fff;text-shadow:0 1px 3px #000a;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.lst-tile b{position:relative;font-size:11px;line-height:1.15;color:var(--white);text-shadow:0 1px 3px var(--k-67);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .lst-cover.one .lst-tile b{font-size:15px}
 .lst-tile.none{background:var(--surface);border:1px solid var(--raised)}
 
@@ -73,7 +73,7 @@
 /* Take it off: always there on a phone, on hover or keyboard focus on a computer. */
 .lst-x{position:absolute;top:6px;right:6px;z-index:2;display:grid;place-items:center;width:34px;height:34px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;opacity:.92;transition:opacity .15s ease,background .15s ease}
 .lst-x svg{width:16px;height:16px}
-.lst-x:hover,.lst-x:focus-visible{background:var(--red);border-color:var(--red);color:#fff;opacity:1}
+.lst-x:hover,.lst-x:focus-visible{background:var(--red);border-color:var(--red);color:var(--white);opacity:1}
 @media (hover:hover) and (pointer:fine){
   .lst-grid .lst-x{opacity:0}
   .lst-grid .card:hover .lst-x,.lst-grid .lst-x:focus-visible{opacity:1}

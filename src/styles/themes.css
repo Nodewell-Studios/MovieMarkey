@@ -5,14 +5,60 @@
    a block below that gives those variables new values. ui/prefs.js puts the chosen theme's
    name on the page as <html data-skin="...">.
 
-   The classic look, Marquee, has NO block here: picking it removes data-skin, and the page
-   uses the original colours.
+   The classic look, Marquee, is the plain :root block just below: picking it removes
+   data-skin, so nothing overrides those colours.
 
    If you do this: write a colour straight into a rule (background:#3a1220)
    Then this happens: that piece stays plum in every theme. Use a variable instead.
 
    If you do this: name the attribute data-theme
    Then this happens: it clashes with Claude's own page, which sets data-theme for light/dark. */
+
+/* ---------- Marquee, the classic look: the site's whole colour box ----------
+   THE ONE PLACE A HEX COLOUR MAY BE WRITTEN (tests/design-rules.test.js checks every other
+   style file). Everything else says var(--name). The theme blocks below only swap the first
+   group; the rest stay the same in every look.
+
+   If you do this: write background:#3a1220 in components.css
+   Then this happens: the design-rules test fails and names the file and line. Add a name here
+   (or use one that's already here) and write var(--that-name) instead.
+
+   If you do this: change a colour in this block
+   Then this happens: every piece that uses it changes at once, all over the site. */
+:root{
+  /* The look's own colours (every theme swaps these). */
+  --bg:#140a10;--surface:#1f1119;--raised:#2a1822;--line:#3d2632;--ink:#fbeee4;--muted:#d6bcc6;
+  --red:#de2a35;--red-d:#b01e35;--gold:#ffd23f;
+  /* Plain light and dark. */
+  --white:#fff;--black:#000;--cream:#fff7e6;--night:#0b0b0b;--shade:#0d0609;
+  --ink-dark:#1b0b10;   /* text on a gold or light fill */
+  --ink-soft:#f3dfe6;   /* long lines of text over pictures */
+  --dim-ink:#a88c98;    /* placeholders and locked clues */
+  --raised-hi:#3a2330;  /* a raised button you're pointing at */
+  /* See-through white and black, for lines and shadows over pictures (the number is how solid). */
+  --w-03:#ffffff08;--w-06:#ffffff0f;--w-08:#ffffff14;--w-12:#ffffff1f;--w-16:#ffffff29;
+  --w-22:#ffffff38;--w-25:#ffffff40;--w-35:#ffffff59;--w-45:#ffffff73;--w-55:#ffffff8c;
+  --w-70:#ffffffb3;--w-85:#ffffffd9;
+  --k-13:#00000022;--k-20:#00000033;--k-27:#00000044;--k-35:#00000059;--k-40:#00000066;
+  --k-50:#00000080;--k-60:#00000099;--k-67:#000000aa;--k-80:#000000cc;
+  /* Wine and brass, for the deep backgrounds of banners and cards. */
+  --wine-1:#7a1a2e;--wine-2:#5a1424;--wine-3:#3a1420;--wine-4:#2a0d18;
+  --brass-1:#3a2414;--brass-2:#2c2010;--bulb-off:#5a3d30;
+  /* Warnings: wine red in every look, on purpose. */
+  --danger:#c0263a;--danger-bg:#3b1a22;--danger-line:#6b2a36;--danger-edge:#8a2d3a;
+  --err:#ff9aa3;--err-pale:#ffd9dd;
+  /* Good news and streaks. */
+  --ok:#35c46a;--ok-ink:#5fd38d;--fire:#ff8a2a;
+  /* Badge medals (the public profile page, styles/public-profile.css, keeps its own copy). */
+  --medal-bronze:#c8834d;--medal-silver:#c9ced6;--medal-gold:#f5b83d;--medal-platinum:#8fe3e0;
+  --medal-diamond:#9bd2ff;--medal-diamond-2:#e5b3ff;--medal-original:#e0313f;
+  /* Grey loading shimmer on posters, Google's own button colours, stand-in poster art. */
+  --sk-grey:#2b262c;--sk-grey-hi:#403a42;--google-ink:#1f1f1f;--google-hover:#f1f1f1;
+  --poster-blue:#2164d4;--poster-blue-d:#12305f;--poster-gold:#f2b705;--poster-gold-d:#8a5a00;
+  /* "More contrast" on the device (base.css): brighter quiet text and lines. */
+  --hc-muted:#f3e3ea;--hc-line:#8a6577;
+  --spot:#fff3c8;       /* the warm light that follows the mouse over a poster */
+}
 
 /* ---------- Midnight: pure black, one bold red ---------- */
 :root[data-skin=midnight]{
@@ -96,7 +142,7 @@
 @keyframes mm-sweep{0%{opacity:0;transform:translateX(-240px)}3%{opacity:1}24%{opacity:1}27%,100%{opacity:0;transform:translateX(calc(100vw - 100%))}}
 
 /* Midnight: a thin streak of white-hot light runs along the red line every 10 seconds. */
-:root[data-skin=midnight] .top::before{height:2px;background:linear-gradient(90deg,transparent,#ff6a70 35%,#fff 50%,#ff6a70 65%,transparent);box-shadow:0 0 8px #e50914aa}
+:root[data-skin=midnight] .top::before{height:2px;background:linear-gradient(90deg,transparent,#ff6a70 35%,#fff 50%,#ff6a70 65%,transparent)}
 
 /* Noir: the film strip advances four frames, like a projector pulling film through, then rests.
    The moving layer is the same sprocket row as the strip, started 72px further left, so it
