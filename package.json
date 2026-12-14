@@ -14,7 +14,8 @@
     "v2:shared": "node scripts/sync-shared.mjs",
     "lab": "node scripts/for-you-lab.mjs",
     "movies:check": "node scripts/add-wave.mjs check",
-    "movies:add": "node scripts/add-wave.mjs add"
+    "movies:add": "node scripts/add-wave.mjs add",
+    "movies:bot": "node scripts/movie-bot.mjs"
   },
   "author": "",
   "license": "ISC",
