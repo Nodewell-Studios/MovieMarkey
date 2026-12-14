@@ -33,7 +33,10 @@ function placeTaps({ open }) {
   return {
     scroll: (d) => { scrollRail(d.row, Number(d.scroll) || 1); },
     bb: (d) => { showPick(Number(d.bb)); }, // a dot on Home's billboard
-    open: (d, t, ev) => { ev.preventDefault(); open(d.open, t); },
+    open: (d, t, ev) => {
+      ev.preventDefault();
+      open(d.open, t);
+    },
   };
 }
 
@@ -45,7 +48,10 @@ function markTaps({ store, ui, render, toast, did, setStatus }) {
       // it also wipes the rating and review (the box is in ui/sheet.js).
       const now = store.state.me.entries[d.id]?.s;
       if (d.status && d.status === now) {
-        if (d.status === "watched") { ui.removeAsk = d.id; render(); } else setStatus(d.id, "");
+        if (d.status === "watched") {
+          ui.removeAsk = d.id;
+          render();
+        } else setStatus(d.id, "");
         return;
       }
       setStatus(d.id, d.status, undefined, t);
@@ -62,8 +68,17 @@ function markTaps({ store, ui, render, toast, did, setStatus }) {
       if (!undo) lightUp(t);
       ui.quick = true;
       const now = ratedCount();
-      if (before === 2 && now === 3) { play("chime"); popcorn(center(t)); toast("Your picks are ready! Keep going to sharpen them."); }
-      else if (before < QUICK_START_GOAL && now === QUICK_START_GOAL) { play("chime"); popcorn(center(t)); toast("Markey's got your taste!"); window.scrollTo(0, 0); }
+      if (before === 2 && now === 3) {
+        play("chime");
+        popcorn(center(t));
+        toast("Your picks are ready! Keep going to sharpen them.");
+      }
+      else if (before < QUICK_START_GOAL && now === QUICK_START_GOAL) {
+        play("chime");
+        popcorn(center(t));
+        toast("Markey's got your taste!");
+        window.scrollTo(0, 0);
+      }
       else play(undo ? "whoosh" : "star");
     },
     rate: (d, t) => {
@@ -74,17 +89,31 @@ function markTaps({ store, ui, render, toast, did, setStatus }) {
       if (next) lightUp(t);
       ui.pop = next ? { id: d.id, r: next } : null;
       // Big moments get popcorn: a 5-star rating, and your 3rd rating (onboarding done).
-      if (next === 5) { play("chime"); popcorn(center(t)); }
-      else if (before === 2 && ratedCount() === 3) { play("chime"); popcorn(center(t)); toast("Your picks are ready!"); }
+      if (next === 5) {
+        play("chime");
+        popcorn(center(t));
+      }
+      else if (before === 2 && ratedCount() === 3) {
+        play("chime");
+        popcorn(center(t));
+        toast("Your picks are ready!");
+      }
       else play("star");
     },
-    lib: (d) => { ui.lib = d.lib === "want" ? "want" : "watched"; if (ui.tab !== "library") location.hash = "#library"; render(); },
+    lib: (d) => {
+      ui.lib = d.lib === "want" ? "want" : "watched";
+      if (ui.tab !== "library") location.hash = "#library";
+      render();
+    },
   };
 }
 
 // Search's filters.
 function filterTaps({ ui, render }) {
-  const set = (change) => { ui.filters = { ...ui.filters, ...change }; render(); };
+  const set = (change) => {
+    ui.filters = { ...ui.filters, ...change };
+    render();
+  };
   return {
     fgenre: (d, t) => {
       if (t.classList.contains("more")) window.scrollTo(0, 0); // "See all" under a browse row
@@ -127,7 +156,10 @@ function friendTaps({ ui, render, getCtx }) {
       const pal = ui.friend && getCtx().friends.find((x) => x.id === ui.friend);
       if (pal && pal.match.score >= 90 && !celebrated(`match:${pal.id}`)) setTimeout(() => popcorn(), 250);
     },
-    ftab: (d) => { ui.friendTab = d.ftab; render(); },
+    ftab: (d) => {
+      ui.friendTab = d.ftab;
+      render();
+    },
   };
 }
 

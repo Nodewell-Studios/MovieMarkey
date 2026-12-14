@@ -34,7 +34,9 @@ import { QUICK_START_IDS, QUICK_RATINGS, QUICK_START_GOAL } from "../../data/mov
 export function homeParts(ctx) {
   const { taste } = ctx;
   const parts = [];
-  const put = (key, html) => { if (html) parts.push({ key, html }); };
+  const put = (key, html) => {
+    if (html) parts.push({ key, html });
+  };
   const me = ctx.state.me;
   const enough = taste.ratedCount >= 3;
   // Someone tapping through the quick start keeps it until 8 ratings or "Show my picks".
@@ -57,7 +59,10 @@ function topParts(ctx, put, { ready, rating, enough, top }) {
   const { taste } = ctx;
   const me = ctx.state.me;
   const title = (id) => ctx.byId.get(id)?.title || "a favourite";
-  const why = (r) => { const b = bestReason(r.reasons); return b ? reasonText(b, title, ctx.nameOf) : ""; };
+  const why = (r) => {
+    const b = bestReason(r.reasons);
+    return b ? reasonText(b, title, ctx.nameOf) : "";
+  };
 
   // Onboarding: welcome, rate 3, then a tip about friends. Each step disappears once done.
   // Someone who just did (or skipped) Markey's tutorial has heard his hello already, so the
@@ -70,11 +75,16 @@ function topParts(ctx, put, { ready, rating, enough, top }) {
     put("billboard", billboard(ctx, top.map((r) => ({ movie: r.movie, score: r.score, why: why(r) })),
       billboardSpot(ctx.ui.billboard, top.map((r) => r.movie.id))));
   } else if (!ready && ctx.recs.length && !enough) {
-    put("first-guess", `<section class="sec">${markeySays(taste.ratedCount ? "Here's my first guess. It gets sharper with every movie you rate." : "Here's a start from the genres you picked. Rate a few movies and I'll get sharper.", "happy", 44)}</section>`);
+    const guess = taste.ratedCount
+      ? "Here's my first guess. It gets sharper with every movie you rate."
+      : "Here's a start from the genres you picked. Rate a few movies and I'll get sharper.";
+    put("first-guess", `<section class="sec">${markeySays(guess, "happy", 44)}</section>`);
   }
   // You've run Markey dry (rare: usually a lot of genres are switched off in Settings).
   if (ready && !ctx.recs.length) {
-    put("dry", `<section class="sec">${emptyState({ mood: "think", title: "You've been through every pick", text: "You've been through every movie I'd pick for you. Rate a few more so I can dig deeper.", actions: `<a class="btn pri" href="#search">Look around in Search</a>` })}</section>`);
+    put("dry",
+      `<section class="sec">${emptyState({ mood: "think", title: "You've been through every pick",
+      text: "You've been through every movie I'd pick for you. Rate a few more so I can dig deeper.", actions: `<a class="btn pri" href="#search">Look around in Search</a>` })}</section>`);
   }
   const undo = justHidden(ctx);
   if (undo) {
@@ -86,7 +96,8 @@ function topParts(ctx, put, { ready, rating, enough, top }) {
       <button class="link" data-action="friend-tip-done">Hide this</button></section>`);
   }
   if (ctx.inbox.length) put("inbox", inboxSection(ctx));
-  if (ready) put("play-plan", tileShelf({ title: "Play and plan", ids: ["tonight", "series", "diary"], state: { watched: ctx.taste.watchedCount, shared: ctx.state.mode === "shared" }, id: "play-plan", pics: tilePics(ctx), level: 2 }));
+  if (ready) put("play-plan", tileShelf({ title: "Play and plan", ids: ["tonight", "series", "diary"], state: { watched: ctx.taste.watchedCount,
+    shared: ctx.state.mode === "shared" }, id: "play-plan", pics: tilePics(ctx), level: 2 }));
   if (ctx.notes?.length) put("notes", notesSection(ctx));
 }
 
@@ -113,7 +124,8 @@ function pickRows(ctx, put, { ready, top, rows }) {
     put("row-recs", shelf({ id: "row-recs", title: shuffled ? "More picks for you" : "Top picks for you", recs: true,
       note: shuffled ? `Batch ${page + 1} of ${SHUFFLE_PAGES}. Still good guesses, just further down Markey's list.`
         : n ? `Worked out from your ${n} rating${n === 1 ? "" : "s"}. Every movie you rate sharpens these.` : "",
-      more: ready && ctx.pickAll ? `<button class="more link" id="recs-shuffle" data-home="shuffle" title="Show different picks">${shuffled && page === SHUFFLE_PAGES - 1 ? "Back to the best" : "Shuffle"}</button>` : "",
+      more: ready && ctx.pickAll ? `<button class="more link" id="recs-shuffle" data-home="shuffle"
+        title="Show different picks">${shuffled && page === SHUFFLE_PAGES - 1 ? "Back to the best" : "Shuffle"}</button>` : "",
       cards: picks.map((r) => card(ctx, r.movie, caption(r), { quick: true })) }));
   }
   if (ctx.upNext.length) {
@@ -128,7 +140,8 @@ function laterRows(ctx, put, rows) {
   // From here down, a row's posters are built when you scroll near it (ui/later-rows.js).
   // The billboard, Top picks and Up next above are drawn in full: they're on the first screen.
   const later = true;
-  rows.because.forEach((row, i) => put(`row-because-${i}`, shelf({ id: `row-because-${i}`, later, note: seedNote(ctx, row.seed), title: `Because you loved <a class="seed" href="#home" data-open="${esc(row.seed.id)}" title="Open ${esc(row.seed.title)}"><em>${esc(row.seed.title)}</em></a>`,
+  rows.because.forEach((row, i) => put(`row-because-${i}`, shelf({ id: `row-because-${i}`, later, note: seedNote(ctx, row.seed),
+    title: `Because you loved <a class="seed" href="#home" data-open="${esc(row.seed.id)}" title="Open ${esc(row.seed.title)}"><em>${esc(row.seed.title)}</em></a>`,
     cards: row.items.map((r) => card(ctx, r.movie, fit(r.score), { quick: true })) })));
   if (rows.friendsLoved.length) {
     put("row-friends", shelf({ id: "row-friends", later, title: "Your friends loved these", more: `<a class="more" href="#friends">See friends</a>`,
@@ -243,7 +256,8 @@ function rateCard(ctx, m) {
   // Exact stars: tap the poster itself, it opens the movie.
   // Once rated, a small badge on the poster shows which one you picked.
   const picked = Object.keys(QUICK_RATINGS).find((k) => mine === QUICK_RATINGS[k]);
-  const mark = picked ? `<span class="rmark ${picked}" role="img" aria-label="${picked === "love" ? "Loved it" : picked === "like" ? "Liked it" : "Not for me"}">${picked === "love" ? ICONS.heart : picked === "like" ? ICONS.like : ICONS.nope}</span>` : "";
+  const mark = picked ? `<span class="rmark ${picked}" role="img"
+    aria-label="${picked === "love" ? "Loved it" : picked === "like" ? "Liked it" : "Not for me"}">${picked === "love" ? ICONS.heart : picked === "like" ? ICONS.like : ICONS.nope}</span>` : "";
   return `<div class="rate-card">${poster(m, { badge: ctx.badge(m.id) })}${mark}
     <div class="rbtns">${btn("love", "Loved it", ICONS.heart)}${btn("like", "Liked it", ICONS.like)}${btn("nope", "Not for me", ICONS.nope)}</div></div>`;
 }
@@ -262,7 +276,8 @@ function quickStart(ctx, quiet) {
   return `<section class="sec quick">
     ${quiet ? "" : markeySays(esc(line), n ? "wow" : "happy", 68)}
     <div class="sec-h"><h2>Rate movies you've seen</h2><span class="count">${n < FIRST_PICKS ? `${n} of ${FIRST_PICKS}` : `${n} rated`}</span></div>
-    <div class="meter" role="progressbar" aria-label="Movies rated" aria-valuemin="0" aria-valuemax="${FIRST_PICKS}" aria-valuenow="${Math.min(n, FIRST_PICKS)}" aria-valuetext="${n < FIRST_PICKS ? `${n} of ${FIRST_PICKS} movies rated` : `${n} movies rated, enough for picks`}"><span style="width:${Math.min(100, (n / FIRST_PICKS) * 100)}%"></span></div>
+    <div class="meter" role="progressbar" aria-label="Movies rated" aria-valuemin="0" aria-valuemax="${FIRST_PICKS}" aria-valuenow="${Math.min(n, FIRST_PICKS)}"
+      aria-valuetext="${n < FIRST_PICKS ? `${n} of ${FIRST_PICKS} movies rated` : `${n} movies rated, enough for picks`}"><span style="width:${Math.min(100, (n / FIRST_PICKS) * 100)}%"></span></div>
     <p class="sub">One tap each: ${ICONS.heart} loved it, ${ICONS.like} liked it, ${ICONS.nope} not for me. Haven't seen it? Skip it. Tap a poster for exact stars.</p>
     ${ctx.state.me.starter ? "" : `<button class="link" data-action="starter-open">Or give Markey a head start with your favourite genres</button>`}
     <div class="grid rate">${movies.map((m) => rateCard(ctx, m)).join("")}</div>
@@ -288,7 +303,8 @@ function thread(ctx, recKey, replies) {
       ${r.from === me ? `<button class="link" data-action="reply-delete" data-id="${esc(r.id)}" aria-label="Delete your reply">Delete</button>` : ""}
     </li>`).join("")}</ul>` : ""}
     <form class="reply" data-form="reply" data-rec="${esc(recKey)}">
-      <input id="reply-${esc(recKey.replace(/[^a-z0-9-]/gi, "-"))}" data-draft="reply:${esc(recKey)}" value="${esc(draft)}" maxlength="280" placeholder="Reply…" aria-label="Reply about this movie" autocomplete="off">
+      <input id="reply-${esc(recKey.replace(/[^a-z0-9-]/gi, "-"))}" data-draft="reply:${esc(recKey)}" value="${esc(draft)}" maxlength="280" placeholder="Reply…"
+        aria-label="Reply about this movie" autocomplete="off">
       <button class="btn sm" type="submit">Reply</button>
     </form>`;
 }

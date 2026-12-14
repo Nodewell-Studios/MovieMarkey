@@ -14,7 +14,8 @@ export function listView(ctx) {
   const { state, ui } = ctx;
   if (state.mode === "loading" || (listsOn(ctx) && !state.listsReady)) return loading();
   if (!listsOn(ctx)) {
-    return gone(state.mode === "offline" ? "You're offline" : "Lists need the real site", state.mode === "offline" ? "Lists need the internet. They'll be here when you're back online." : "Lists live on MovieMarkey's website.");
+    return gone(state.mode === "offline" ? "You're offline" : "Lists need the real site",
+      state.mode === "offline" ? "Lists need the internet. They'll be here when you're back online." : "Lists live on MovieMarkey's website.");
   }
   const list = state.lists.find((l) => l.id === ui.list);
   if (!list) return gone("This list isn't here", "It may have been deleted, or you're not friends with its owner anymore.");
@@ -24,6 +25,7 @@ export function listView(ctx) {
   const movies = list.movies.map((m) => ctx.byId.get(m.id)).filter(Boolean);
   const shown = ui.listSort === "title" ? [...movies].sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: "base" })) : movies;
   const id = esc(list.id);
+  const seenOf = !isMe && s.count ? ` · <b>you've seen ${s.seen} of ${s.count}</b>` : "";
 
   return `<section class="sec lst-page">
     <button class="back" data-list-act="back">‹ Back</button>
@@ -32,7 +34,7 @@ export function listView(ctx) {
       <div class="lst-hero-b">
         <p class="eyebrow">${isMe ? "Your list" : `<a href="#friends" data-friend="${esc(list.owner)}">${avatar(ctx.profileOf(list.owner))}<span>${esc(owner)}'s list</span></a>`}</p>
         ${isMe && ui.listEdit?.id === list.id ? renameForm(ui.listEdit) : `<h2 class="lst-title">${esc(list.name)}</h2>`}
-        <p class="meta lst-facts">${movieCount(s.count)}${s.minutes ? ` · ${esc(runtimeText(s.minutes))} back to back` : ""}${!isMe && s.count ? ` · <b>you've seen ${s.seen} of ${s.count}</b>` : ""}</p>
+        <p class="meta lst-facts">${movieCount(s.count)}${s.minutes ? ` · ${esc(runtimeText(s.minutes))} back to back` : ""}${seenOf}</p>
         ${isMe ? ownerButtons(ctx, list) : ""}
       </div>
     </header>
@@ -46,9 +48,11 @@ export function listView(ctx) {
       </div>` : ""}</div>
     ${movies.length ? `<ul class="grid cards lst-grid">${shown.map((m) => `<li class="card">
         ${poster(m, { badge: !isMe && state.me.entries[m.id]?.s === "watched" ? "Seen" : "" })}
-        ${isMe ? `<button class="lst-x" data-list-act="remove" data-list="${id}" data-movie="${esc(m.id)}" aria-label="Take ${esc(m.title)} off this list" title="Take it off this list">${ICONS.close}</button>` : ""}
+        ${isMe ? `<button class="lst-x" data-list-act="remove" data-list="${id}" data-movie="${esc(m.id)}" aria-label="Take ${esc(m.title)} off this list"
+          title="Take it off this list">${ICONS.close}</button>` : ""}
       </li>`).join("")}</ul>`
-      : emptyState({ cls: "lst-empty", mood: "think", ...(isMe ? { title: "Nothing on this list yet", text: "Find movies above, or open any movie and tick this list under <b>Your lists</b>." } : { title: `${esc(owner)} hasn't added any movies yet`, text: "Check back later." }) })}
+      : emptyState({ cls: "lst-empty", mood: "think", ...(isMe ? { title: "Nothing on this list yet",
+        text: "Find movies above, or open any movie and tick this list under <b>Your lists</b>." } : { title: `${esc(owner)} hasn't added any movies yet`, text: "Check back later." }) })}
   </section>`;
 }
 
@@ -86,19 +90,22 @@ function finder(ctx, list) {
   const id = esc(list.id);
   return `<form class="lst-find" data-list-find role="search" aria-label="Add movies to this list">
     <label class="h3" for="lst-find">Add movies</label>
-    <div class="lst-find-box">${ICONS.search}<input id="lst-find" type="text" enterkeyhint="search" data-list-field="find" autocomplete="off" placeholder="${full ? "This list is full (500 movies)" : "Type a title, director or actor"}" value="${esc(q)}"${full ? " disabled" : ""} aria-controls="lst-found">
+    <div class="lst-find-box">${ICONS.search}<input id="lst-find" type="text" enterkeyhint="search" data-list-field="find" autocomplete="off"
+      placeholder="${full ? "This list is full (500 movies)" : "Type a title, director or actor"}" value="${esc(q)}"${full ? " disabled" : ""} aria-controls="lst-found">
       ${q ? `<button class="link" type="button" data-list-act="find-clear">Clear</button>` : ""}</div>
     <ul class="lst-found" id="lst-found" aria-live="polite">${q.trim() && !found.length ? `<li class="meta">No movie matches “${esc(q.trim())}”.</li>` : found.map((m) => `<li>
       ${poster(m, { size: "xs" })}
       <span class="lst-found-t"><b>${esc(m.title)}</b> <span class="meta">${esc(m.year || "")}${m.director ? ` · ${esc(m.director)}` : ""}</span></span>
-      ${on.has(m.id) ? `<button class="btn sm" data-list-act="remove" data-list="${id}" data-movie="${esc(m.id)}" aria-pressed="true" aria-label="${esc(m.title)} is on this list. Take it off">${ICONS.check}<span>On the list</span></button>`
+      ${on.has(m.id) ? `<button class="btn sm" data-list-act="remove" data-list="${id}" data-movie="${esc(m.id)}" aria-pressed="true"
+        aria-label="${esc(m.title)} is on this list. Take it off">${ICONS.check}<span>On the list</span></button>`
         : `<button class="btn sm see-through" data-list-act="add" data-list="${id}" data-movie="${esc(m.id)}" aria-label="Add ${esc(m.title)}">${ICONS.plus}<span>Add</span></button>`}
     </li>`).join("")}</ul>
   </form>`;
 }
 
 function loading() {
-  return `<section class="sec lst-page" aria-busy="true"><div class="lst-hero lst-skel"><span class="lst-cover big"></span><div class="lst-hero-b"><p class="sub pulse">Loading the list…</p></div></div></section>`;
+  return `<section class="sec lst-page"
+    aria-busy="true"><div class="lst-hero lst-skel"><span class="lst-cover big"></span><div class="lst-hero-b"><p class="sub pulse">Loading the list…</p></div></div></section>`;
 }
 
 function gone(title, text) {

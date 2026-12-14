@@ -5,7 +5,9 @@
 /* ---- on a movie: tick the lists it's on ---- */
 .lst-blk-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .lst-chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}
-.lst-chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;max-width:100%;padding:6px 14px 6px 10px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;font-size:var(--fs-3);cursor:pointer;transition:background .15s ease,border-color .15s ease,transform .12s ease}
+.lst-chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;max-width:100%;padding:6px 14px 6px 10px;border-radius:var(--r-pill);
+  border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;font-size:var(--fs-3);cursor:pointer;
+  transition:background .15s ease,border-color .15s ease,transform .12s ease}
 .lst-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lst-chip svg{width:16px;height:16px;flex:none}
 .lst-chip:hover{border-color:var(--muted)}
@@ -37,12 +39,14 @@
 .lst-cover.big{width:clamp(160px,26vw,280px);flex:none}
 .lst-tile{position:relative;display:flex;align-items:flex-end;padding:6px;background:linear-gradient(150deg,var(--a,var(--raised)),var(--b,var(--surface)));overflow:hidden;min-width:0}
 .lst-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.lst-tile b{position:relative;font-size:var(--fs-1);line-height:1.15;color:var(--white);text-shadow:0 1px 3px var(--k-67);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.lst-tile b{position:relative;font-size:var(--fs-1);line-height:1.15;color:var(--white);text-shadow:0 1px 3px var(--k-67);display:-webkit-box;
+  -webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .lst-cover.one .lst-tile b{font-size:var(--fs-4)}
 .lst-tile.none{background:var(--surface);border:1px solid var(--raised)}
 
 /* ---- the page for one list ---- */
-.lst-hero{display:flex;align-items:flex-end;gap:clamp(18px,3vw,40px);margin:6px 0 22px;padding:clamp(16px,3vw,32px);border-radius:var(--r-xl);background:linear-gradient(120deg,var(--raised),var(--surface) 60%,var(--bg))}
+.lst-hero{display:flex;align-items:flex-end;gap:clamp(18px,3vw,40px);margin:6px 0 22px;padding:clamp(16px,3vw,32px);border-radius:var(--r-xl);
+  background:linear-gradient(120deg,var(--raised),var(--surface) 60%,var(--bg))}
 .lst-hero-b{min-width:0;flex:1}
 .lst-hero .eyebrow a{display:inline-flex;align-items:center;gap:8px;color:inherit;text-decoration:none}
 .lst-hero .eyebrow a:hover{text-decoration:underline}
@@ -71,7 +75,8 @@
 .lst-grid{list-style:none;padding:0}
 .lst-grid .card{position:relative}
 /* Take it off: always there on a phone, on hover or keyboard focus on a computer. */
-.lst-x{position:absolute;top:6px;right:6px;z-index:2;display:grid;place-items:center;width:34px;height:34px;padding:0;border-radius:var(--r-round);border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;opacity:.92;transition:opacity .15s ease,background .15s ease}
+.lst-x{position:absolute;top:6px;right:6px;z-index:2;display:grid;place-items:center;width:34px;height:34px;padding:0;border-radius:var(--r-round);
+  border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;opacity:.92;transition:opacity .15s ease,background .15s ease}
 .lst-x svg{width:16px;height:16px}
 .lst-x:hover,.lst-x:focus-visible{background:var(--red);border-color:var(--red);color:var(--white);opacity:1}
 @media (hover:hover) and (pointer:fine){

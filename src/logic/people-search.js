@@ -69,7 +69,10 @@ export function findPeople(movies, query, max = MAX_PEOPLE) {
   // above the movie you wanted.
   const whole = hits.filter((h) => h.score >= 2);
   if (whole.length) hits = whole;
-  else { if (q.length < HALF_NAME_LETTERS) return []; max = Math.min(max, 1); }
+  else {
+    if (q.length < HALF_NAME_LETTERS) return [];
+    max = Math.min(max, 1);
+  }
   hits.sort((a, b) => b.score - a.score || b.all.length - a.all.length || a.p.name.localeCompare(b.p.name));
   // The best fit always shows. A second person needs 5 movies (or their whole name typed),
   // so a small name that shares a word doesn't push the title results down the page.

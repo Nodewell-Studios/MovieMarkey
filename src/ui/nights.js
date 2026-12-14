@@ -20,7 +20,8 @@ const mine = (ctx) => upcomingNights(ctx.state.nights, ctx.state.meId);
 // ui/events.js; data-night-plan opens the planner, in bindNights below).
 export function nightQuick(ctx, movie) {
   if (!on(ctx) || !ctx.friends.length) return "";
-  return `<button class="qbtn" data-open="${esc(movie.id)}" data-night-plan="${esc(movie.id)}" aria-label="Plan a movie night for ${esc(movie.title)}" data-tip="Plan a movie night">${ICONS.calendar}</button>`;
+  return `<button class="qbtn" data-open="${esc(movie.id)}" data-night-plan="${esc(movie.id)}" aria-label="Plan a movie night for ${esc(movie.title)}"
+    data-tip="Plan a movie night">${ICONS.calendar}</button>`;
 }
 
 // The "Plan a movie night" button in a movie's Friends section: opens the planner below.
@@ -54,7 +55,8 @@ export function nightBlock(ctx, id) {
       <label>Note (optional)<input id="night-note" data-night-field="note" maxlength="${NOTE_MAX}" value="${esc(form.note)}" placeholder="My place. Bring snacks."></label>
     </div>
     <fieldset class="night-pick"><legend>Who's invited?</legend>
-      ${ctx.friends.map((f) => `<label class="night-friend"><input type="checkbox" data-night-invite="${esc(f.id)}"${picked.has(f.id) ? " checked" : ""}>${avatar(ctx.profileOf(f.id))}<span>${esc(ctx.nameOf(f.id))}</span></label>`).join("")}
+      ${ctx.friends.map((f) => `<label class="night-friend"><input type="checkbox"
+        data-night-invite="${esc(f.id)}"${picked.has(f.id) ? " checked" : ""}>${avatar(ctx.profileOf(f.id))}<span>${esc(ctx.nameOf(f.id))}</span></label>`).join("")}
     </fieldset>
     ${form.error ? `<p class="sub err" role="alert">${esc(form.error)}</p>` : ""}
     <div class="btns"><button class="btn sm pri" type="submit"${form.saving ? " disabled" : ""}>${ICONS.calendar}<span>${form.saving ? "Saving…" : "Save movie night"}</span></button>
@@ -69,7 +71,8 @@ export function nightsSection(ctx) {
   const list = mine(ctx);
   if (!list.length) {
     return ctx.friends.length ? `<h3 class="h3" id="nights">Movie nights</h3>
-      ${emptyState({ small: true, mood: "happy", title: "Nothing planned yet", text: "Open any movie and tap <b>Plan a movie night</b> to pick a time and invite friends.", actions: `<a class="btn sm" href="#library">Pick from my Library</a>` })}` : "";
+      ${emptyState({ small: true, mood: "happy", title: "Nothing planned yet", text: "Open any movie and tap <b>Plan a movie night</b> to pick a time and invite friends.", actions: `<a class="btn sm"
+        href="#library">Pick from my Library</a>` })}` : "";
   }
   return `<h3 class="h3" id="nights">Movie nights</h3><ul class="nights">${list.map((n) => nightCard(ctx, n)).join("")}</ul>`;
 }
@@ -82,11 +85,14 @@ function nightCard(ctx, n) {
   const title = m ? esc(m.title) : "A movie";
   const guests = n.invites.map((i) => {
     const you = i.person === ctx.state.meId;
-    return `<li class="guest ${i.reply}">${whoLink(ctx, i.person, avatar(ctx.profileOf(i.person)))}<span><b>${you ? "You" : whoLink(ctx, i.person, esc(ctx.nameOf(i.person)))}</b> <span class="meta">${you && i.reply === "invited" ? "haven't answered" : REPLY_WORD[i.reply]}</span></span></li>`;
+    return `<li class="guest ${i.reply}">${whoLink(ctx, i.person, avatar(ctx.profileOf(i.person)))}<span><b>${you ? "You" : whoLink(ctx, i.person, esc(ctx.nameOf(i.person)))}</b>
+      <span class="meta">${you && i.reply === "invited" ? "haven't answered" : REPLY_WORD[i.reply]}</span></span></li>`;
   }).join("");
   const answer = n.hosting ? `<button class="btn sm" data-night-act="cancel" data-night="${id}">Cancel this night</button>`
-    : `<button class="btn sm${n.myReply === "going" ? " pri" : ""}" data-night-act="reply" data-reply="going" data-night="${id}" aria-pressed="${n.myReply === "going"}">${n.myReply === "going" ? "✓ Going" : "Going"}</button>
-       <button class="btn sm${n.myReply === "no" ? " pri" : ""}" data-night-act="reply" data-reply="no" data-night="${id}" aria-pressed="${n.myReply === "no"}">${n.myReply === "no" ? "✓ Can't make it" : "Can't make it"}</button>`;
+    : `<button class="btn sm${n.myReply === "going" ? " pri" : ""}" data-night-act="reply" data-reply="going" data-night="${id}"
+      aria-pressed="${n.myReply === "going"}">${n.myReply === "going" ? "✓ Going" : "Going"}</button>
+       <button class="btn sm${n.myReply === "no" ? " pri" : ""}" data-night-act="reply" data-reply="no" data-night="${id}"
+         aria-pressed="${n.myReply === "no"}">${n.myReply === "no" ? "✓ Can't make it" : "Can't make it"}</button>`;
   const confirm = ctx.ui.nightCancel === n.id;
   return `<li class="night${n.myReply === "invited" ? " new" : ""}">
     ${m ? poster(m, { size: "sm" }) : ""}
@@ -95,7 +101,8 @@ function nightCard(ctx, n) {
       <strong class="night-t">${title}</strong>
       <span class="meta">${n.hosting ? "You're hosting" : `${esc(ctx.nameOf(n.host))} invited you`} · ${n.going.length} going${m?.runtime ? ` · ${m.runtime} min` : ""}</span>
       ${n.note ? `<p class="night-note">“${esc(n.note)}”</p>` : ""}
-      <ul class="guests"><li class="guest going">${whoLink(ctx, n.host, avatar(ctx.profileOf(n.host)))}<span><b>${n.hosting ? "You" : whoLink(ctx, n.host, esc(ctx.nameOf(n.host)))}</b> <span class="meta">hosting</span></span></li>${guests}</ul>
+      <ul class="guests"><li class="guest going">${whoLink(ctx, n.host, avatar(ctx.profileOf(n.host)))}<span><b>${n.hosting ? "You" : whoLink(ctx, n.host, esc(ctx.nameOf(n.host)))}</b>
+        <span class="meta">hosting</span></span></li>${guests}</ul>
       ${confirm ? `<div class="btns"><span class="sub">Cancel it for everyone? The chat goes too.</span>
           <button class="btn sm danger-btn" data-night-act="cancel-yes" data-night="${id}">Yes, cancel it</button>
           <button class="btn sm" data-night-act="cancel-no">Keep it</button></div>`
@@ -126,6 +133,54 @@ function chat(ctx, n) {
 }
 
 // ---- taps and typing ------------------------------------------------------------
+// Sending the planner form, or a chat line under a movie night.
+async function onNightSubmit(ev, { store, ui, render, toast, getCtx }) {
+  const form = ev.target;
+  if (form.dataset?.nightForm && ui.night) {
+    ev.preventDefault();
+    const f = ui.night;
+    const at = fromLocalInput(f.when);
+    const wrong = checkNight({ at, invite: f.invite, friends: getCtx().rel.friends });
+    if (wrong) {
+      f.error = wrong;
+      render();
+      return;
+    }
+    f.saving = true;
+    f.error = "";
+    render();
+    const problem = await store.planNight({ movieId: f.id, at, note: f.note, invite: f.invite });
+    if (problem) {
+      f.saving = false;
+      f.error = problem;
+      render();
+      return;
+    }
+    ui.night = null;
+    play("chime");
+    toast("Movie night planned! Your friends will see it on their Friends tab.");
+    render();
+  }
+  if (form.dataset?.nightSay) {
+    ev.preventDefault();
+    const nightId = form.dataset.nightSay;
+    const words = (ui.nightDrafts?.[nightId] ?? form.querySelector("input")?.value ?? "").trim();
+    if (!words) return;
+    const bad = wordProblem(words); // the block list (NOD-497)
+    if (bad) {
+      toast(bad);
+      return;
+    }
+    ui.nightDrafts = { ...ui.nightDrafts, [nightId]: "" };
+    render();
+    if (!(await store.sayInNight(nightId, words))) {
+      ui.nightDrafts = { ...ui.nightDrafts, [nightId]: words }; // give the words back to try again
+      toast("That didn't send. Try again.");
+      render();
+    }
+  }
+}
+
 export function bindNights({ store, ui, render, toast, getCtx }) {
   const openForm = (id) => {
     ui.nightAsk = null;
@@ -137,9 +192,18 @@ export function bindNights({ store, ui, render, toast, getCtx }) {
 
   document.addEventListener("click", (ev) => {
     const ask = ev.target.closest("[data-night-ask]");
-    if (ask) { play("click"); ui.nightAsk = ask.dataset.nightAsk; render(); return; }
+    if (ask) {
+      play("click");
+      ui.nightAsk = ask.dataset.nightAsk;
+      render();
+      return;
+    }
     const plan = ev.target.closest("[data-night-plan]");
-    if (plan) { play("click"); openForm(plan.dataset.nightPlan); return; }
+    if (plan) {
+      play("click");
+      openForm(plan.dataset.nightPlan);
+      return;
+    }
     if (ev.target.closest("[data-night-go]")) {
       // A link to the Friends tab from inside a movie: close the movie so the tab shows.
       Object.assign(ui, { sheet: null, friend: null });
@@ -150,16 +214,29 @@ export function bindNights({ store, ui, render, toast, getCtx }) {
     if (!t) return;
     const d = t.dataset;
     play("click");
-    if (d.nightAct === "ask-cancel") { ui.nightAsk = null; render(); return; }
-    if (d.nightAct === "form-close") { ui.night = null; render(); }
+    if (d.nightAct === "ask-cancel") {
+      ui.nightAsk = null;
+      render();
+      return;
+    }
+    if (d.nightAct === "form-close") {
+      ui.night = null;
+      render();
+    }
     if (d.nightAct === "reply") {
       // Tapping the lit answer again takes it back to "hasn't answered".
       const now = mineOf(d.night)?.myReply;
       const reply = now === d.reply ? "invited" : d.reply;
       store.replyNight(d.night, reply).then((ok) => toast(!ok ? "That didn't save. Try again." : reply === "going" ? "You're going!" : reply === "no" ? "Marked as can't make it" : "Answer cleared"));
     }
-    if (d.nightAct === "cancel") { ui.nightCancel = d.night; render(); }
-    if (d.nightAct === "cancel-no") { ui.nightCancel = null; render(); }
+    if (d.nightAct === "cancel") {
+      ui.nightCancel = d.night;
+      render();
+    }
+    if (d.nightAct === "cancel-no") {
+      ui.nightCancel = null;
+      render();
+    }
     if (d.nightAct === "cancel-yes") {
       ui.nightCancel = null;
       store.cancelNight(d.night).then((ok) => toast(ok ? "Movie night cancelled" : "That didn't cancel. Try again."));
@@ -179,43 +256,12 @@ export function bindNights({ store, ui, render, toast, getCtx }) {
     const id = ev.target.dataset?.nightInvite;
     if (!id || !ui.night) return;
     const set = new Set(ui.night.invite);
-    if (ev.target.checked) set.add(id); else set.delete(id);
+    if (ev.target.checked) set.add(id);
+    else set.delete(id);
     ui.night.invite = [...set];
     ui.night.error = set.size > MAX_GUESTS ? `You can invite up to ${MAX_GUESTS} friends.` : "";
     render();
   });
 
-  document.addEventListener("submit", async (ev) => {
-    const form = ev.target;
-    if (form.dataset?.nightForm && ui.night) {
-      ev.preventDefault();
-      const f = ui.night;
-      const at = fromLocalInput(f.when);
-      const wrong = checkNight({ at, invite: f.invite, friends: getCtx().rel.friends });
-      if (wrong) { f.error = wrong; render(); return; }
-      f.saving = true; f.error = "";
-      render();
-      const problem = await store.planNight({ movieId: f.id, at, note: f.note, invite: f.invite });
-      if (problem) { f.saving = false; f.error = problem; render(); return; }
-      ui.night = null;
-      play("chime");
-      toast("Movie night planned! Your friends will see it on their Friends tab.");
-      render();
-    }
-    if (form.dataset?.nightSay) {
-      ev.preventDefault();
-      const nightId = form.dataset.nightSay;
-      const words = (ui.nightDrafts?.[nightId] ?? form.querySelector("input")?.value ?? "").trim();
-      if (!words) return;
-      const bad = wordProblem(words); // the block list (NOD-497)
-      if (bad) { toast(bad); return; }
-      ui.nightDrafts = { ...ui.nightDrafts, [nightId]: "" };
-      render();
-      if (!(await store.sayInNight(nightId, words))) {
-        ui.nightDrafts = { ...ui.nightDrafts, [nightId]: words }; // give the words back to try again
-        toast("That didn't send. Try again.");
-        render();
-      }
-    }
-  });
+  document.addEventListener("submit", (ev) => onNightSubmit(ev, { store, ui, render, toast, getCtx }));
 }

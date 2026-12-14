@@ -69,7 +69,10 @@ function topGenre(watched) {
     for (const name of x.movie.genres || []) {
       const g = groups.get(name) || { name, count: 0, rated: 0, sum: 0 };
       g.count += 1;
-      if (x.rating != null) { g.rated += 1; g.sum += x.rating; }
+      if (x.rating != null) {
+        g.rated += 1;
+        g.sum += x.rating;
+      }
       groups.set(name, g);
     }
   }

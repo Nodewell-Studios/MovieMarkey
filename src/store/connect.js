@@ -22,7 +22,11 @@ export async function chooseAdapter() {
   // Came back from a password reset email? Remember it in this tab: if 2FA is on, the
   // code step comes first and reloads the page, which would lose ?reset=1.
   const store = tabStorage();
-  if (url.searchParams.has("reset")) { try { store?.setItem("moviemarkey:reset", "1"); } catch { /* blocked */ } }
+  if (url.searchParams.has("reset")) {
+    try {
+      store?.setItem("moviemarkey:reset", "1");
+    } catch { /* blocked */ }
+  }
   if (url.searchParams.has("code") || url.searchParams.has("reset")) {
     url.searchParams.delete("code");
     url.searchParams.delete("reset");
@@ -32,7 +36,10 @@ export async function chooseAdapter() {
   // 2FA on and the code not typed yet: the database would refuse everything (migration 0015).
   if (await auth.email.needsCode()) throw { code: "needs_code" };
   let resetting = false;
-  try { resetting = store?.getItem("moviemarkey:reset") === "1"; store?.removeItem("moviemarkey:reset"); } catch { /* blocked */ }
+  try {
+    resetting = store?.getItem("moviemarkey:reset") === "1";
+    store?.removeItem("moviemarkey:reset");
+  } catch { /* blocked */ }
   if (resetting) throw { code: "new_password" };
   // Opened a friend link (?friend=<their id>)? Show that person so you can add them.
   const friend = takeFriend(url.toString(), tabStorage());

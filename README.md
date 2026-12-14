@@ -71,7 +71,8 @@ src/
     person.js             actor and director pages: who is in the catalog, "7 of 12 seen", your average for them, who they work with
     tonight.js            "Pick for tonight": one movie from your Marked list that fits your time (math only)
     franchises.js         the franchise tracker's math: progress through each series, up next, Home's "Finish the series" row
-    letterboxd.js         Import from Letterboxd: reads the export's .csv files, matches films to the catalog, plans what changes
+    letterboxd.js         Import from Letterboxd: reads the export's .csv files, plans what changes
+    letterboxd-match.js   Import from Letterboxd: matches each film to a movie in the catalog (title and year)
     unzip.js              opens a .zip in the browser, only the files asked for (the Letterboxd import uses it)
     movie-check.js        the checker every new movie passes (waves and the Add form)
     first-moments.js      first Watched, rating, Mark, friend: what the badge toast adds (the next step)
@@ -106,6 +107,7 @@ src/
       batch-reads.js      one shared reader for everyone's reviews and for movies sent to you
   ui/
     app.js                START HERE: drawing the current tab and the panel over it
+    app-start.js          getting going: the built-in movies, friends' names, the store's first answer
     ui-state.js           what's on screen that isn't saved: the tab, what's typed, which panel is open
     routes.js             the pages and their addresses (#home, #series/<name>, #friends/<id>, ...)
     bind-screens.js       wires up every screen's own taps once, at start-up
@@ -119,7 +121,8 @@ src/
     search-warm.js        gets Search ready ahead of the tap, a slice at a time
     events.js             every tap and form: opening and closing a movie, Mark it, keyboard shortcuts
     tap-events.js         taps on data-open, data-status, data-rate, Search's filters, a friend's page
-    actions.js            taps on data-action="..." (Settings, the quick start, friends, lists), one function each
+    actions.js            taps on data-action="..." (Settings, friends, lists), one function each
+    taste-actions.js      the data-action taps for first steps (welcome, quick start) and your taste page and badges
     typing-events.js      forms and typing: replies, Search's box, Find by name
     refused.js            what a toast says when a change is refused (still loading, read-only, or a full Library)
     shortcuts.js          keyboard shortcuts: / for search, M to Mark, and when they stay quiet
@@ -144,10 +147,11 @@ src/
     person-link.js        a name that opens that person's page, used by Home and the billboard
     letterboxd.js         Import from Letterboxd: the full-screen steps (drop the file, check the preview, import, undo)
     letterboxd-views.js   what each of those steps looks like (letterboxd.js handles the taps and saving)
+    letterboxd-file.js    opens the chosen file in the browser (a .zip is unzipped here), never uploading it
     views/                one file per tab: home, search, library, friends (+ friend-profile), profile (Taste)
                           stats.js: the Stats page (#stats, opened from Taste): your watching as charts; its taps are ui/stats-events.js
                           share-card.js: the Share card page (#share, opened from Taste and Stats): a picture of your taste to save or send;
-                          painted by ui/share-card-draw.js (its fonts, colours and canvas tools in ui/share-card-paint.js), taps and saving in ui/share-card-events.js
+                          painted by ui/share-card-draw.js (its frame in ui/share-card-frame.js, its fonts, colours and canvas tools in ui/share-card-paint.js), taps and saving in ui/share-card-events.js
                           person.js: an actor's or director's page (#person/christopher-nolan), opened by tapping a name
                           recap.js: the "Your year at the movies" card at the top of the Stats page
                           series.js: the Series page (#series) and one series (#series/the-matrix); opens from Library

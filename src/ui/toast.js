@@ -19,8 +19,12 @@ export function toast(text, kind = "") {
   if (say) {
     say.textContent = ""; // emptied first, so the same message twice in a row is read twice
     clearTimeout(sayTimer);
-    sayTimer = setTimeout(() => { say.textContent = text; }, 60);
+    sayTimer = setTimeout(() => {
+      say.textContent = text;
+    }, 60);
   }
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, toastTime(text)); // longer messages stay up longer
+  toastTimer = setTimeout(() => {
+    t.hidden = true;
+  }, toastTime(text)); // longer messages stay up longer
 }

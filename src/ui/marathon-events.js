@@ -12,7 +12,9 @@ export function marathonFromHash(hash) {
   const [tab, kind, ...rest] = String(hash || "").replace(/^#/, "").split("/");
   if (tab !== "marathon" || !["series", "director", "marked"].includes(kind)) return null;
   let id = rest.join("/");
-  try { id = decodeURIComponent(id); } catch { /* keep it as typed */ }
+  try {
+    id = decodeURIComponent(id);
+  } catch { /* keep it as typed */ }
   return { kind, id };
 }
 
@@ -38,11 +40,28 @@ export function bindMarathon({ ui, render, toast, getCtx }) {
     if (!t) return;
     const m = ui.marathon;
     const d = t.dataset;
-    if (d.marathon === "kind") { if (m.kind !== d.v) Object.assign(m, { kind: d.v, id: "", order: "release", skip: {} }); render(); }
-    else if (d.marathon === "break") { m.breakMins = Number(d.v) || 0; render(); }
-    else if (d.marathon === "skip") { m.skip = { ...m.skip, [d.id]: true }; render(); }
-    else if (d.marathon === "unskip-one") { const s = { ...m.skip }; delete s[d.id]; m.skip = s; render(); }
-    else if (d.marathon === "unskip") { m.skip = {}; render(); }
+    if (d.marathon === "kind") {
+      if (m.kind !== d.v) Object.assign(m, { kind: d.v, id: "", order: "release", skip: {} });
+      render();
+    }
+    else if (d.marathon === "break") {
+      m.breakMins = Number(d.v) || 0;
+      render();
+    }
+    else if (d.marathon === "skip") {
+      m.skip = { ...m.skip, [d.id]: true };
+      render();
+    }
+    else if (d.marathon === "unskip-one") {
+      const s = { ...m.skip };
+      delete s[d.id];
+      m.skip = s;
+      render();
+    }
+    else if (d.marathon === "unskip") {
+      m.skip = {};
+      render();
+    }
     else if (d.marathon === "skip-seen") {
       const p = plan();
       const entries = p?.ctx.state.me.entries || {};
@@ -51,7 +70,10 @@ export function bindMarathon({ ui, render, toast, getCtx }) {
     } else if (d.marathon === "copy") {
       const p = plan();
       if (!p?.plan.count) return;
-      try { await navigator.clipboard.writeText(planText(p.src.title, p.plan)); toast("Schedule copied. Paste it anywhere."); }
+      try {
+        await navigator.clipboard.writeText(planText(p.src.title, p.plan));
+        toast("Schedule copied. Paste it anywhere.");
+      }
       catch { toast("Your browser didn't let me copy it"); }
     } else if (d.marathon === "night") {
       // The button also has data-open, so ui/events.js opens the first movie; this fills in

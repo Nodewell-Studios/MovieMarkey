@@ -37,7 +37,10 @@ const RETIRED = { tiers: "taste", challenges: "friends", bracket: "library", swi
 
 // The tier list maker (removed Dec 2026) kept its lists in this browser. Forget them.
 export function forgetRetired() {
-  try { localStorage.removeItem("moviemarkey:tiers"); localStorage.removeItem("moviemarkey:daily-game"); } catch { /* storage is blocked: nothing was kept */ }
+  try {
+    localStorage.removeItem("moviemarkey:tiers");
+    localStorage.removeItem("moviemarkey:daily-game");
+  } catch { /* storage is blocked: nothing was kept */ }
 }
 
 // route() reads the address and opens that page. app.js runs it at start and on every hashchange.
@@ -47,7 +50,9 @@ export function makeRoute({ ui, render }) {
     // The very first time, a link with no #tab opens the tab picked in Settings → Browsing.
     // replaceState swaps the address without adding a Back step.
     if (!routed && !location.hash && getPrefs().startTab !== "home") {
-      try { history.replaceState(null, "", `#${getPrefs().startTab}`); } catch { /* the address can't change: Home */ }
+      try {
+        history.replaceState(null, "", `#${getPrefs().startTab}`);
+      } catch { /* the address can't change: Home */ }
     }
     routed = true;
     // "#person/christopher-nolan": the part after the slash says whose page (ui/person-events.js).
@@ -55,7 +60,9 @@ export function makeRoute({ ui, render }) {
     let [h, who = ""] = location.hash.slice(1).split("/");
     if (Object.hasOwn(RETIRED, h)) {
       [h, who] = [RETIRED[h], ""];
-      try { history.replaceState(null, "", `#${h}`); } catch { /* the address can't change: the tab still opens */ }
+      try {
+        history.replaceState(null, "", `#${h}`);
+      } catch { /* the address can't change: the tab still opens */ }
     }
     const before = ui.tab;
     const personBefore = ui.person?.slug;
@@ -74,7 +81,10 @@ export function makeRoute({ ui, render }) {
     // If you do this: leave this out
     // Then this happens: scroll halfway down Home, tap Library, and Library opens halfway
     // down too, because the page never moved.
-    if (ui.tab !== before || (ui.tab === "person" && ui.person.slug !== personBefore) || ui.tab === "list" || (ui.tab === "friends" && who)) { toTop(); document.body.classList.remove("top-away"); }
+    if (ui.tab !== before || (ui.tab === "person" && ui.person.slug !== personBefore) || ui.tab === "list" || (ui.tab === "friends" && who)) {
+      toTop();
+      document.body.classList.remove("top-away");
+    }
     // "/" asks for the cursor in the search box. If you end up on any other tab, the ask
     // is dropped, so the box can't grab the cursor on some later visit to Search.
     if (ui.tab !== "search") ui.focusSearch = false;

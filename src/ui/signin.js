@@ -33,7 +33,12 @@ function wall() {
     .join("")}</div></div>`;
 }
 
-const STAR = (fill) => `<svg viewBox="0 0 24 24" width="22" height="22">${fill === "half" ? '<defs><clipPath id="si-h"><rect width="12" height="24"/></clipPath></defs>' : ""}<path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" fill="var(--line)"/>${fill ? `<path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" fill="var(--gold)"${fill === "half" ? ' clip-path="url(#si-h)"' : ""}/>` : ""}</svg>`;
+const STAR_D = "M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z";
+const HALF_CLIP = '<defs><clipPath id="si-h"><rect width="12" height="24"/></clipPath></defs>';
+const STAR = (fill) => {
+  const gold = fill ? `<path d="${STAR_D}" fill="var(--gold)"${fill === "half" ? ' clip-path="url(#si-h)"' : ""}/>` : "";
+  return `<svg viewBox="0 0 24 24" width="22" height="22">${fill === "half" ? HALF_CLIP : ""}<path d="${STAR_D}" fill="var(--line)"/>${gold}</svg>`;
+};
 
 // What MovieMarkey does, one slide each. Every line is something the site really does.
 const SHOW = [
@@ -45,7 +50,8 @@ const SHOW = [
 
 function showcase() {
   return `<div class="si-show" style="--n:${SHOW.length}">
-    <ul class="si-slides">${SHOW.map((s, i) => `<li class="si-slide" style="--i:${i}"><div class="si-vis" aria-hidden="true">${s.v()}</div><div><b>${s.h}</b><span>${s.p}</span></div></li>`).join("")}</ul>
+    <ul class="si-slides">${SHOW.map((s, i) => `<li class="si-slide" style="--i:${i}"><div class="si-vis"
+      aria-hidden="true">${s.v()}</div><div><b>${s.h}</b><span>${s.p}</span></div></li>`).join("")}</ul>
     <div class="si-dots" aria-hidden="true">${SHOW.map((_, i) => `<i style="--i:${i}"></i>`).join("")}</div>
   </div>`;
 }

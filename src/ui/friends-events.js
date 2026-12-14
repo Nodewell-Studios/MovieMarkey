@@ -26,10 +26,21 @@ export function bindFriendsEvents({ ui, render }) {
       ui.friendsView = d.frView === "list" ? "list" : "feed";
       if (ui.friendsView === "feed") ui.peopleQ = ""; // a search keeps you on Friends, so let it go
     } else if (d.frSort !== undefined) ui.friendSort = d.frSort;
-    else if (d.frFeed !== undefined) { ui.feedKind = d.frFeed; ui.feedAll = false; }
-    else if (d.frMsort !== undefined) { ui.theirSort = d.frMsort; ui.theirShown = THEIR_PAGE; }
+    else if (d.frFeed !== undefined) {
+      ui.feedKind = d.frFeed;
+      ui.feedAll = false;
+    }
+    else if (d.frMsort !== undefined) {
+      ui.theirSort = d.frMsort;
+      ui.theirShown = THEIR_PAGE;
+    }
     else if (d.frMore !== undefined) ui.theirShown = (ui.theirShown || THEIR_PAGE) + THEIR_PAGE;
-    else { ui.theirShown = THEIR_PAGE; ui.theirSort = "recent"; return; } // another friend, or another list: start short again (ui/events.js redraws)
+    else {
+      // another friend, or another list: start short again (ui/events.js redraws)
+      ui.theirShown = THEIR_PAGE;
+      ui.theirSort = "recent";
+      return;
+    }
     render();
   });
 

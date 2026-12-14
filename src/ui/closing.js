@@ -20,12 +20,20 @@ import { isPhone } from "./dom.js";
 export const panelOpen = (ui) => Boolean(ui.sheet || ui.privacy || ui.starter || ui.settings || ui.profileEdit || ui.badgeCase);
 
 const MARK = "mmPanel";
-const marked = () => { try { return Boolean(window.history.state?.[MARK]); } catch { return false; } };
+const marked = () => {
+  try {
+    return Boolean(window.history.state?.[MARK]);
+  } catch {
+    return false;
+  }
+};
 let leaving = false; // a step back of ours is on its way: don't ask for a second one
 const stepOff = () => {
   if (leaving) return;
   leaving = true;
-  setTimeout(() => { leaving = false; }, 800); // in case the browser never answers
+  setTimeout(() => {
+    leaving = false;
+  }, 800); // in case the browser never answers
   window.history.back();
 };
 
@@ -53,7 +61,11 @@ export function bindBack({ isOpen, close }) {
 export function syncBack(isOpen) {
   try {
     if (isOpen() && !marked()) window.history.pushState({ [MARK]: true }, "");
-    else if (!isOpen() && marked()) setTimeout(() => { try { if (!isOpen() && marked()) stepOff(); } catch { /* same as below */ } }, 0);
+    else if (!isOpen() && marked()) setTimeout(() => {
+      try {
+        if (!isOpen() && marked()) stepOff();
+      } catch { /* same as below */ }
+    }, 0);
   } catch { /* this page isn't allowed to touch the list (some embedded pages): Back works the old way */ }
 }
 
@@ -70,11 +82,17 @@ export function bindSwipeClose({ close }) {
     drag = null;
     if (!d?.on || !d.panel.isConnected) return;
     const bg = document.querySelector("#sheet .sheet-bg");
-    if (shut) { close(); return; } // fades out from where you let go
+    if (shut) {
+      // fades out from where you let go
+      close();
+      return;
+    }
     d.panel.style.transition = "transform .18s ease";
     d.panel.style.transform = "";
     if (bg) bg.style.opacity = "";
-    setTimeout(() => { if (d.panel.isConnected) d.panel.style.transition = ""; }, 200);
+    setTimeout(() => {
+      if (d.panel.isConnected) d.panel.style.transition = "";
+    }, 200);
   };
   document.addEventListener("touchstart", (ev) => {
     drag = null;
@@ -89,7 +107,10 @@ export function bindSwipeClose({ close }) {
     const dy = ev.touches[0].clientY - drag.y;
     if (!drag.on) {
       // Sideways (a row of posters) or upwards (scrolling down the movie): not a close.
-      if (dy < -4 || (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) || drag.panel.scrollTop > 0) { drag = null; return; }
+      if (dy < -4 || (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) || drag.panel.scrollTop > 0) {
+        drag = null;
+        return;
+      }
       if (dy < 10) return;
       drag.on = true;
       drag.panel.style.transition = "none";

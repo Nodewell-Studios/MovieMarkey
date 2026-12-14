@@ -13,11 +13,11 @@
 // The steps, in order:
 //   1. parseCsv        text -> rows
 //   2. readExport      the files -> one record per film (watched? rating? review? watchlist?)
-//   3. matchFilms      each film -> a movie in MovieMarkey's catalog (by title and year)
+//   3. matchFilms      each film -> a movie in MovieMarkey's catalog (by title and year),
+//                      in logic/letterboxd-match.js
 //   4. planImport      what would change in your Library, WITHOUT changing it (the preview)
 // The page (ui/letterboxd.js) shows the plan, and only saves it when you say so.
-import { otherSpelling } from "./catalog.js";
-import { validRating, isSafeId, MAX_ENTRIES } from "./validate.js";
+import { validRating, MAX_ENTRIES } from "./validate.js";
 
 export { MAX_ENTRIES }; // the most movies one person's record holds (logic/validate.js)
 const MAX_ROWS = 60000;           // rows read from one file: far past any real account
@@ -37,18 +37,32 @@ export function parseCsv(textIn) {
   let cell = "";
   let quoted = false;
   let i = 0;
-  const endRow = () => { row.push(cell); cell = ""; if (row.length > 1 || row[0] !== "") rows.push(row); row = []; };
+  const endRow = () => {
+    row.push(cell);
+    cell = "";
+    if (row.length > 1 || row[0] !== "") rows.push(row);
+    row = [];
+  };
   while (i < text.length && rows.length < MAX_ROWS) {
     const c = text[i];
     if (quoted) {
       if (c === '"') {
-        if (text[i + 1] === '"') { cell += '"'; i += 2; continue; }
+        if (text[i + 1] === '"') {
+          cell += '"';
+          i += 2;
+          continue;
+        }
         quoted = false;
       } else cell += c;
     } else if (c === '"' && cell === "") quoted = true;
-    else if (c === ",") { row.push(cell); cell = ""; }
+    else if (c === ",") {
+      row.push(cell);
+      cell = "";
+    }
     else if (c === "\n") endRow();
-    else if (c === "\r") { if (text[i + 1] !== "\n") endRow(); }
+    else if (c === "\r") {
+      if (text[i + 1] !== "\n") endRow();
+    }
     else cell += c;
     i += 1;
   }
@@ -131,28 +145,49 @@ export function readExport(files) {
     const y = Number.parseInt(r.Year, 10);
     const year = y >= 1880 && y <= 2100 ? y : null;
     const key = filmKey(name, year);
-    if (!films.has(key)) films.set(key, { key, name, year, watched: false, at: 0, rating: null, ratedAt: 0, diaryRating: null, diaryRatedAt: 0, review: null, watchlist: false, wantAt: 0, rewatches: 0 });
+    if (!films.has(key)) films.set(key, { key, name, year, watched: false, at: 0, rating: null, ratedAt: 0, diaryRating: null, diaryRatedAt: 0, review: null,
+      watchlist: false, wantAt: 0, rewatches: 0 });
     return films.get(key);
   };
-  const stars = (v) => { const n = Number.parseFloat(v); return validRating(n) ? n : null; };
+  const stars = (v) => {
+    const n = Number.parseFloat(v);
+    return validRating(n) ? n : null;
+  };
 
   for (const f of Array.isArray(files) ? files : []) {
     const { head, rows } = table(f?.text);
     const kind = fileKind(f?.name, head);
-    if (!kind || !head.includes("Name")) { skipped.push(String(f?.name || "")); continue; }
+    if (!kind || !head.includes("Name")) {
+      skipped.push(String(f?.name || ""));
+      continue;
+    }
     used.push({ name: String(f.name), kind, rows: rows.length });
     for (const r of rows) {
       const m = film(r);
       if (!m) continue;
       const logged = dayToTime(r.Date);
-      if (kind === "watchlist") { m.watchlist = true; m.wantAt = Math.max(m.wantAt, logged); continue; }
+      if (kind === "watchlist") {
+        m.watchlist = true;
+        m.wantAt = Math.max(m.wantAt, logged);
+        continue;
+      }
       m.watched = true;
       // The day you watched it (diary and reviews know) beats the day you logged it.
       const seen = dayToTime(r["Watched Date"]) || logged;
-      if (kind === "watched") { if (!m.at) m.at = seen; } else m.at = Math.max(m.at, seen);
+      if (kind === "watched") {
+        if (!m.at) m.at = seen;
+      } else m.at = Math.max(m.at, seen);
       const r5 = stars(r.Rating);
-      if (kind === "ratings") { if (r5) { m.rating = r5; m.ratedAt = logged; } }
-      else if (r5 && seen >= m.diaryRatedAt) { m.diaryRating = r5; m.diaryRatedAt = seen; }
+      if (kind === "ratings") {
+        if (r5) {
+          m.rating = r5;
+          m.ratedAt = logged;
+        }
+      }
+      else if (r5 && seen >= m.diaryRatedAt) {
+        m.diaryRating = r5;
+        m.diaryRatedAt = seen;
+      }
       if (kind === "diary" && /^yes$/i.test(r.Rewatch || "")) m.rewatches += 1;
       if (kind === "reviews") {
         const text = cleanReview(r.Review);
@@ -176,98 +211,6 @@ export function readExport(files) {
       watchlist: count((m) => m.watchlist && !m.watched),
     },
   };
-}
-
-// ---- 3. films -> movies in the catalog ---------------------------------------------------
-const norm = (s) => String(s || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
-const squish = (s) => s.replace(/[^a-z0-9]+/g, "");
-const noArticle = (s) => s.replace(/^(the|a|an)\s+/, "");
-// The ways one title gets written: as printed, with "II" as "2" and "&" as "and", and
-// without a leading "The". All squished to letters and numbers, so "Spider-Man" and
-// "Spider Man" are the same.
-function spellings(title) {
-  const t = norm(title).trim();
-  const other = otherSpelling(t);
-  return [...new Set([t, other, noArticle(t), noArticle(other)].map(squish).filter(Boolean))];
-}
-
-// Looks up every catalog movie by each spelling of its title, once, so matching a
-// thousand films is a thousand quick look-ups and not a thousand walks through the catalog.
-export function buildIndex(movies) {
-  const byTitle = new Map(); // squished title -> movies with that title (any year)
-  const byYear = new Map();  // year -> [{ movie, title }]
-  for (const m of movies) {
-    if (!m || !isSafeId(m.id)) continue;
-    for (const s of spellings(m.title)) {
-      if (!byTitle.has(s)) byTitle.set(s, []);
-      if (!byTitle.get(s).includes(m)) byTitle.get(s).push(m);
-    }
-    if (m.year) {
-      if (!byYear.has(m.year)) byYear.set(m.year, []);
-      byYear.get(m.year).push({ movie: m, title: norm(m.title).trim() });
-    }
-  }
-  return { byTitle, byYear };
-}
-
-// One title is the other with a subtitle on the end: "Borat" and "Borat: Cultural Learnings...".
-const SUBTITLE = /^\s*(:|-|–|—)/;
-const extends_ = (long, short) => long.length > short.length && long.startsWith(short) && SUBTITLE.test(long.slice(short.length));
-
-// Finds the catalog movie for one Letterboxd film. Returns { movie, how } or null.
-//   how "exact"  same title (allowing spelling) and same year: safe to bring in
-//   how "close"  nearly: the year is one off, or one title has a subtitle the other lacks.
-//                The preview lists these so the person can untick a wrong one.
-//
-// If you do this: match on the title alone and ignore the year
-// Then this happens: someone's rating for Dune (1984) lands on Dune (2021), and their taste
-// profile quietly learns something that isn't true.
-export function matchFilm(film, index) {
-  const names = spellings(film.name);
-  const withYear = (year) => {
-    for (const s of names) {
-      const hit = (index.byTitle.get(s) || []).find((m) => m.year === year);
-      if (hit) return hit;
-    }
-    return null;
-  };
-  if (film.year) {
-    const exact = withYear(film.year);
-    if (exact) return { movie: exact, how: "exact" };
-    // Sites disagree by a year when a film opened at a festival one year and in cinemas the next.
-    const near = withYear(film.year - 1) || withYear(film.year + 1);
-    if (near) return { movie: near, how: "close" };
-    const title = norm(film.name).trim();
-    if (title.length >= 3) {
-      const subs = (index.byYear.get(film.year) || []).filter((c) => extends_(c.title, title) || extends_(title, c.title));
-      if (subs.length === 1) return { movie: subs[0].movie, how: "close" };
-    }
-    return null;
-  }
-  // No year on the Letterboxd side: only when exactly one movie has that title.
-  for (const s of names) {
-    const all = index.byTitle.get(s) || [];
-    if (all.length === 1) return { movie: all[0], how: "close" };
-  }
-  return null;
-}
-
-// Every film, matched. Two films that land on the same movie are joined into one.
-export function matchFilms(films, movies) {
-  const index = buildIndex(movies);
-  const byMovie = new Map();
-  const missing = [];
-  for (const film of films) {
-    const hit = matchFilm(film, index);
-    if (!hit) { missing.push(film); continue; }
-    const had = byMovie.get(hit.movie.id);
-    if (!had) { byMovie.set(hit.movie.id, { film, movie: hit.movie, how: hit.how }); continue; }
-    if (had.how !== "exact" && hit.how === "exact") { byMovie.set(hit.movie.id, { film, movie: hit.movie, how: "exact" }); }
-  }
-  const matched = [...byMovie.values()];
-  // Films you watched come first in the missing list (they matter more than a watchlist miss), newest first.
-  missing.sort((a, b) => Number(b.watched) - Number(a.watched) || (b.year || 0) - (a.year || 0) || a.name.localeCompare(b.name));
-  return { matched, missing, exact: matched.filter((m) => m.how === "exact").length, close: matched.filter((m) => m.how === "close").length };
 }
 
 // ---- 4. the plan --------------------------------------------------------------------------
@@ -310,7 +253,10 @@ function planWatched(plan, film, id) {
   const old = entries[id];
   const rating = validRating(film.rating) ? film.rating : null;
   if (!old) {
-    if (plan.room <= 0) { counts.cut += 1; return; }
+    if (plan.room <= 0) {
+      counts.cut += 1;
+      return;
+    }
     plan.room -= 1;
     next[id] = { s: "watched", r: rating, at: film.at || now };
     counts.watched += 1;
@@ -337,8 +283,14 @@ function planWatched(plan, film, id) {
 // A film only on your Letterboxd watchlist.
 function planWant(plan, film, id) {
   const { counts } = plan;
-  if (plan.entries[id]) { counts.kept += 1; return; }
-  if (plan.room <= 0) { counts.cut += 1; return; }
+  if (plan.entries[id]) {
+    counts.kept += 1;
+    return;
+  }
+  if (plan.room <= 0) {
+    counts.cut += 1;
+    return;
+  }
   plan.room -= 1;
   plan.next[id] = { s: "want", r: null, at: film.wantAt || plan.now };
   counts.marked += 1;

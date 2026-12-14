@@ -41,7 +41,8 @@ function tile(f, state, me, rich = false, pic = null) {
     const cols = pic ? ` style="--a:${genreColour(pic.genres?.[0])};--b:${genreColour(pic.genres?.[1] || pic.genres?.[0])}"` : "";
     // A picture that won't load just disappears, leaving the genre colours (ui/dom.js watchPosters;
     // no onerror= here: the site's Content-Security-Policy blocks inline handlers, NOD-487).
-    const art = `<span class="ft-pic" aria-hidden="true">${url ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async">` : ""}</span><span class="ft-box" aria-hidden="true">${ICON[f.id] || ""}</span>`;
+    const art = `<span class="ft-pic" aria-hidden="true">${url ? `<img src="${esc(url)}" alt="" loading="lazy"
+      decoding="async">` : ""}</span><span class="ft-box" aria-hidden="true">${ICON[f.id] || ""}</span>`;
     const words = `<span class="ft-tx"><b>${esc(f.name)}</b><span>${esc(locked ? lockText(f) : f.sub)}</span></span>`;
     return locked
       ? `<span class="ft ft-rich ft-lock ft-${esc(f.id)}"${cols} role="group" aria-label="${esc(f.name)}, locked. ${esc(lockText(f))}">${art}${words}</span>`

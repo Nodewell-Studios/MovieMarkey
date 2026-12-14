@@ -28,12 +28,18 @@ async function inflate(bytes, limit) {
     if (done) break;
     size += value.length;
     // A "zip bomb" is a tiny file that opens into gigabytes. Stop long before that.
-    if (size > limit) { reader.cancel().catch(() => {}); throw new Error("too big"); }
+    if (size > limit) {
+      reader.cancel().catch(() => {});
+      throw new Error("too big");
+    }
     parts.push(value);
   }
   const out = new Uint8Array(size);
   let at = 0;
-  for (const p of parts) { out.set(p, at); at += p.length; }
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.length;
+  }
   return out;
 }
 
@@ -44,7 +50,10 @@ export async function readZip(bytes, want = () => true) {
   // The table of contents' own address is in the last few bytes of the file.
   let end = -1;
   for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 65535); i--) {
-    if (view.getUint32(i, true) === 0x06054b50) { end = i; break; }
+    if (view.getUint32(i, true) === 0x06054b50) {
+      end = i;
+      break;
+    }
   }
   if (end < 0) throw new Error("not a zip");
   const count = Math.min(view.getUint16(end + 10, true), MAX_FILES);
@@ -70,7 +79,11 @@ export async function readZip(bytes, want = () => true) {
     let raw;
     if (method === 0) raw = data;                       // stored as it is
     else if (method === 8) {                            // squeezed
-      try { raw = await inflate(data, MAX_FILE); } catch { continue; }
+      try {
+        raw = await inflate(data, MAX_FILE);
+      } catch {
+        continue;
+      }
     } else continue;                                    // a kind of squeezing browsers can't open
     out.push({ name, text: decoder.decode(raw) });
   }

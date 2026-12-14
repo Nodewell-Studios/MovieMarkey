@@ -46,8 +46,14 @@ export function withInfo(html, key = "v") {
     // Find the heading this line belongs to: the <b> of a settings row, or a heading above.
     let h = null;
     let host = null;
-    if (el.matches(".set-note")) { host = el.parentElement; h = host.querySelector("h2, h3, h4"); }
-    else if (el.matches("span.meta")) { host = el.parentElement; h = el.previousElementSibling; }
+    if (el.matches(".set-note")) {
+      host = el.parentElement;
+      h = host.querySelector("h2, h3, h4");
+    }
+    else if (el.matches("span.meta")) {
+      host = el.parentElement;
+      h = el.previousElementSibling;
+    }
     else {
       for (let prev = el.previousElementSibling, i = 0; prev && i < 8 && !host; prev = prev.previousElementSibling, i++) {
         if (prev.matches(HEAD)) host = prev;
@@ -71,7 +77,8 @@ export function withInfo(html, key = "v") {
       continue;
     }
     if (el.matches("p") && host.nextElementSibling !== el && host.parentElement === el.parentElement) host.after(el); // the bubble opens right under its heading
-    h.insertAdjacentHTML("beforeend", `<button type="button" class="info-i" data-info="${id}" aria-controls="${id}" aria-expanded="${isOpen}" aria-label="More about ${words(h).replace(/"/g, "")}">${ICONS.info}</button>`);
+    h.insertAdjacentHTML("beforeend", `<button type="button" class="info-i" data-info="${id}" aria-controls="${id}" aria-expanded="${isOpen}"
+      aria-label="More about ${words(h).replace(/"/g, "")}">${ICONS.info}</button>`);
     btnOf.set(h, h.lastElementChild);
   }
   return t.innerHTML;
@@ -90,7 +97,8 @@ export function bindInfo() {
     const show = says[0].classList.contains("info-shut");
     for (const p of says) {
       p.classList.toggle("info-shut", !show);
-      if (show) open.add(words(p)); else open.delete(words(p));
+      if (show) open.add(words(p));
+      else open.delete(words(p));
     }
     b.setAttribute("aria-expanded", String(show));
   }, true);

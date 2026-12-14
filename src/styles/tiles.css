@@ -1,7 +1,9 @@
 /* Tile shelves (NOD-464): Home "Play and plan", Taste "Your stuff", Search feature tiles. */
 .ft-shelf{margin-top:18px}
 .ft-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
-.ft{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 14px;border-radius:var(--r-lg);border:1px solid var(--line);background:linear-gradient(100deg,var(--raised),var(--surface));color:var(--ink);text-align:left;text-decoration:none;font:inherit;cursor:pointer;transition:border-color .15s,transform .15s}
+.ft{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 14px;border-radius:var(--r-lg);border:1px solid var(--line);
+  background:linear-gradient(100deg,var(--raised),var(--surface));color:var(--ink);text-align:left;text-decoration:none;font:inherit;cursor:pointer;
+  transition:border-color .15s,transform .15s}
 .ft:hover{border-color:color-mix(in srgb,var(--gold) 50%,transparent);transform:translateY(-2px)}
 .ft:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .ft-ic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:var(--r-lg);background:var(--w-08);color:var(--gold)}
@@ -40,9 +42,11 @@
 .ft-rich:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--gold) 50%,transparent)}
 .ft-pic{position:absolute;inset:0;z-index:-1}
 .ft-pic img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 32%;transition:transform .5s ease}
-.ft-pic::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,color-mix(in srgb,var(--raised) 97%,transparent) 0%,color-mix(in srgb,var(--raised) 92%,transparent) 50%,color-mix(in srgb,var(--wine-3) 72%,transparent) 100%)}
+.ft-pic::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(100deg,color-mix(in srgb,var(--raised) 97%,transparent) 0%,color-mix(in srgb,var(--raised) 92%,transparent) 50%,color-mix(in srgb,var(--wine-3) 72%,transparent) 100%)}
 .ft-rich:hover .ft-pic img{transform:scale(1.05)}
-.ft-box{flex:none;display:grid;place-items:center;width:46px;height:64px;border-radius:var(--r-md);background:radial-gradient(120% 80% at 50% 0%,var(--wine-1),var(--ink-dark));box-shadow:inset 0 0 0 1px var(--w-16);color:var(--cream)}
+.ft-box{flex:none;display:grid;place-items:center;width:46px;height:64px;border-radius:var(--r-md);
+  background:radial-gradient(120% 80% at 50% 0%,var(--wine-1),var(--ink-dark));box-shadow:inset 0 0 0 1px var(--w-16);color:var(--cream)}
 .ft-box svg{width:26px;height:26px}
 .ft-rich .ft-tx{gap:3px;min-width:0}
 .ft-rich .ft-tx b{font:900 var(--fs-8)/1 var(--disp);text-transform:uppercase;color:var(--cream);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

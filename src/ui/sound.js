@@ -10,7 +10,11 @@ function audio() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
-    try { ctx = new AC(); } catch { return null; }
+    try {
+      ctx = new AC();
+    } catch {
+      return null;
+    }
   }
   if (ctx.state === "suspended") ctx.resume().catch(() => {});
   return ctx;
@@ -23,7 +27,10 @@ function audio() {
 // Then this happens: the first tap of a visit (often: opening a movie) waits for it, in the
 // same step as the tap's own work.
 if (typeof document !== "undefined") {
-  document.addEventListener("pointerdown", () => { const p = getPrefs(); if (!p.muted && p.volume > 0) audio(); }, { once: true, capture: true, passive: true });
+  document.addEventListener("pointerdown", () => {
+    const p = getPrefs();
+    if (!p.muted && p.volume > 0) audio();
+  }, { once: true, capture: true, passive: true });
 }
 
 // One short tone. type: sine | triangle | square | sawtooth
@@ -65,7 +72,10 @@ function noise(a, { start = 0, dur = 0.2, from = 400, to = 2400, gain = 0.5, q =
 
 const SOUNDS = {
   click: (a) => tone(a, { freq: 1400, to: 900, dur: 0.035, type: "triangle", gain: 0.25 }),
-  mark: (a) => { tone(a, { freq: 520, to: 780, dur: 0.09, type: "triangle", gain: 0.5 }); tone(a, { freq: 1040, dur: 0.07, start: 0.07, gain: 0.3 }); },
+  mark: (a) => {
+    tone(a, { freq: 520, to: 780, dur: 0.09, type: "triangle", gain: 0.5 });
+    tone(a, { freq: 1040, dur: 0.07, start: 0.07, gain: 0.3 });
+  },
   star: (a) => tone(a, { freq: 880, to: 1320, dur: 0.06, type: "sine", gain: 0.35 }),
   chime: (a) => [523, 659, 784, 1047].forEach((f, i) => tone(a, { freq: f, dur: 0.35, start: i * 0.07, gain: 0.45 })),
   whoosh: (a) => noise(a, { dur: 0.22, from: 300, to: 2600, gain: 0.35, q: 0.7 }),
@@ -79,5 +89,7 @@ export function play(name) {
   if (p.muted || p.volume <= 0 || !Object.hasOwn(SOUNDS, name)) return;
   const a = audio();
   if (!a) return;
-  try { SOUNDS[name](a); } catch { /* sound is a nicety; never break a tap */ }
+  try {
+    SOUNDS[name](a);
+  } catch { /* sound is a nicety; never break a tap */ }
 }

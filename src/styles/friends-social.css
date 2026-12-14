@@ -5,7 +5,8 @@
 .av-art{display:block;border-radius:var(--r-round);background:none}
 
 /* You, at the top of Friends */
-.fr-me{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:8px 0 6px;padding:16px 18px;border-radius:var(--r-xl);background:linear-gradient(135deg,var(--t-warm,#3b1a22),var(--surface));border:1px solid var(--line)}
+.fr-me{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:8px 0 6px;padding:16px 18px;border-radius:var(--r-xl);
+  background:linear-gradient(135deg,var(--t-warm,#3b1a22),var(--surface));border:1px solid var(--line)}
 .fr-me .av.lg{width:76px;height:76px;box-shadow:0 0 0 3px var(--gold)}
 .fr-me-pic{padding:0;border:0;background:none;border-radius:var(--r-round);cursor:pointer}
 .fr-me-pic:focus-visible{outline:2px solid var(--gold);outline-offset:3px}

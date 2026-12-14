@@ -45,7 +45,10 @@ export function listMethods({ supabase }) {
     watchLists(cb, onError) {
       refreshLists = live(supabase, "lists", ["lists", "list_movies"], null, async () => {
         const { data, error } = await readLists(supabase);
-        if (error) { onError?.(error); return; }
+        if (error) {
+          onError?.(error);
+          return;
+        }
         cb(data);
       });
     },

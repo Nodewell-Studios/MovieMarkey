@@ -24,7 +24,11 @@ export function bindSearchEvents({ ui, render, getCtx }) {
     box.dispatchEvent(new Event("input", { bubbles: true }));
     if (focus) box.focus();
   };
-  const toTop = () => { try { window.scrollTo(0, 0); } catch { /* nothing to scroll */ } };
+  const toTop = () => {
+    try {
+      window.scrollTo(0, 0);
+    } catch { /* nothing to scroll */ }
+  };
 
   document.addEventListener("click", (ev) => {
     const t = ev.target.closest("[data-s]");
@@ -51,11 +55,15 @@ export function bindSearchEvents({ ui, render, getCtx }) {
     if (t.dataset.s === "see-newest") {
       ui.filters = { ...f, status: "unseen" };
       ui.searchSort = "newest";
-      toTop(); play("click"); render();
+      toTop();
+      play("click");
+      render();
     }
     if (t.dataset.s === "decade") {
       if (!f.decades.includes(v)) ui.filters = { ...f, decades: [...f.decades, v] };
-      toTop(); play("click"); render();
+      toTop();
+      play("click");
+      render();
     }
     if (t.dataset.s === "extra" && Object.hasOwn(EXTRAS, t.dataset.v)) {
       const now = ui.filters.extras || [];
@@ -75,7 +83,10 @@ export function bindSearchEvents({ ui, render, getCtx }) {
     if (ev.key !== "Escape" || !ui.filtersOpen || ui.tab !== "search") return;
     if (ui.sheet || ui.privacy || ui.starter || ui.settings || ui.profileEdit || ui.signIn) return;
     if (ev.target.id === "q" && ev.target.value) return;
-    if (ev.target.id === "person-input" && ev.target.value) { ev.target.value = ""; return; }
+    if (ev.target.id === "person-input" && ev.target.value) {
+      ev.target.value = "";
+      return;
+    }
     ui.filtersOpen = false;
     render();
   }, true);
@@ -83,12 +94,18 @@ export function bindSearchEvents({ ui, render, getCtx }) {
   document.addEventListener("keydown", (ev) => {
     const t = ev.target;
     if (t.id === "q") {
-      if (ev.key === "Escape") { if (t.value) emptyBox(t); else t.blur(); }
+      if (ev.key === "Escape") {
+        if (t.value) emptyBox(t);
+        else t.blur();
+      }
       if (ev.key === "Enter" && isPhone()) t.blur();
       // Down arrow: into the results. From there Tab and Enter do the rest.
       if (ev.key === "ArrowDown") {
         const first = document.querySelector("#view .hero [data-open], #view .results [data-open], #view .shelf [data-open]");
-        if (first) { ev.preventDefault(); first.focus(); }
+        if (first) {
+          ev.preventDefault();
+          first.focus();
+        }
       }
     }
     // If you do this: only accept a name typed out in full (it used to)

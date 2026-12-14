@@ -73,7 +73,10 @@ function fits(fresh, room) {
 // in as its empty outer element first, and is then filled as far as the frame has room.
 // Answers true when all of it is in.
 function put(parent, fresh, before, room) {
-  if (fresh.nodeType !== 1) { parent.insertBefore(fresh, before); return true; }
+  if (fresh.nodeType !== 1) {
+    parent.insertBefore(fresh, before);
+    return true;
+  }
   if (!fits(fresh, room)) return false;
   const size = sizeOf(fresh);
   if (goesWhole(size, room)) {
@@ -103,7 +106,10 @@ export function match(old, fresh, room = { spent: 0, most: Infinity }, rules = N
   for (let i = 0; i < news.length; i++) {
     const o = olds[i];
     const f = news[i];
-    if (!o) { if (!put(old, f, null, room)) return false; continue; }
+    if (!o) {
+      if (!put(old, f, null, room)) return false;
+      continue;
+    }
     if (o.isEqualNode(f)) continue;
     if (o.nodeType === 1 && f.nodeType === 1 && o.tagName === f.tagName && sameAttributes(o, f, rules.loose)) {
       rules.kept?.(o, f);
@@ -117,6 +123,43 @@ export function match(old, fresh, room = { spent: 0, most: Infinity }, rules = N
   }
   for (let i = news.length; i < olds.length; i++) olds[i].remove();
   return true;
+}
+
+// A part that needs work, made only when its turn comes (making all of Home every frame is
+// slow). Its element is changed in place where it can be; else a new one goes in. Answers
+// null when the part isn't exactly one element.
+function redoPart(part, was, room, { make, rules }) {
+  const fresh = make(part);
+  if (!fresh) return null;
+  let el = was?.el;
+  let done;
+  if (el && el.tagName === fresh.tagName && sameAttributes(el, fresh, rules.loose)) done = match(el, fresh, room, rules);
+  else if (room.most === Infinity) {
+    el?.remove();
+    el = fresh;
+    done = true;
+  }
+  else { // a new part (or one whose outer element changed): its outer element, then filled
+    el?.remove();
+    el = fresh.cloneNode(false);
+    room.spent += 1;
+    done = match(el, fresh, room);
+  }
+  return { key: part.key, html: part.html, dressed: part.dressed, el, done };
+}
+
+// The next element after el that is one of ours (anything else in the view is stepped over).
+function nextOfOurs(el, ours) {
+  let n = el.nextElementSibling;
+  while (n && !ours.has(n)) n = n.nextElementSibling;
+  return n;
+}
+
+// aria-busy on the view while parts still wait for their frame: a screen reader holds its
+// reading until the screen is whole, and a test knows when the drawing is finished.
+function busy(view, on) {
+  if (on) view.setAttribute("aria-busy", "true");
+  else view.removeAttribute("aria-busy");
 }
 
 //   view     the element the parts live in (#view)
@@ -171,7 +214,6 @@ export function createParts({ view, dress, same, keeping, wrote, failed, rules =
     // Our own elements in the view. Anything else in there (the hidden page heading that
     // ui/tab-parts.js adds) is stepped over when checking a part is in its place.
     const ours = new Set(now.map((p) => p.el));
-    const nextOfOurs = (el) => { let n = el.nextElementSibling; while (n && !ours.has(n)) n = n.nextElementSibling; return n; };
     const apply = () => {
       if (wipe) view.textContent = "";
       for (const p of gone) p.el.remove();
@@ -184,25 +226,22 @@ export function createParts({ view, dress, same, keeping, wrote, failed, rules =
             if (!was) continue;
             on = { ...was, done: false };
           } else {
-            const fresh = make(part); // made only when its turn comes: making all of Home every frame is slow
-            if (!fresh) { broke = true; return; }
-            let el = was?.el;
-            let done;
-            if (el && el.tagName === fresh.tagName && sameAttributes(el, fresh, rules.loose)) done = match(el, fresh, room, rules);
-            else if (room.most === Infinity) { el?.remove(); el = fresh; done = true; }
-            else { // a new part (or one whose outer element changed): its outer element, then filled
-              el?.remove();
-              el = fresh.cloneNode(false);
-              room.spent += 1;
-              done = match(el, fresh, room);
+            on = redoPart(part, was, room, { make, rules });
+            if (!on) {
+              broke = true;
+              return;
             }
-            if (!done) { waiting = true; room.spent = Math.max(room.spent, room.most); } // the parts below wait their turn
-            on = { key: part.key, html: part.html, dressed: part.dressed, el, done };
+            // Not finished in this frame: the parts below wait their turn.
+            if (!on.done) {
+              waiting = true;
+              room.spent = Math.max(room.spent, room.most);
+            }
           }
         }
         // In its place? A part that's new, or that moved, goes right after the one above it.
-        if (prev ? nextOfOurs(prev) !== on.el : on.el.parentNode !== view) {
-          if (prev) prev.after(on.el); else view.prepend(on.el);
+        if (prev ? nextOfOurs(prev, ours) !== on.el : on.el.parentNode !== view) {
+          if (prev) prev.after(on.el);
+          else view.prepend(on.el);
         }
         ours.add(on.el);
         prev = on.el;
@@ -210,29 +249,31 @@ export function createParts({ view, dress, same, keeping, wrote, failed, rules =
       }
     };
     const touched = wipe ? [view] : [...gone, ...jobs.filter((j) => j.work && j.was).map((j) => j.was)].map((p) => p.el);
-    if (touched.length || jobs.some((j) => j.work)) keeping(view, touched, apply); else apply();
+    if (touched.length || jobs.some((j) => j.work)) keeping(view, touched, apply);
+    else apply();
     if (broke) return false; // the caller draws the whole tab the plain way, over whatever got changed
     now = next;
     if (waiting) frame = requestAnimationFrame(later);
     else want = null;
-    busy(waiting);
+    busy(view, waiting);
     return true;
-  }
-
-  // aria-busy on the view while parts still wait for their frame: a screen reader holds its
-  // reading until the screen is whole, and a test knows when the drawing is finished.
-  function busy(on) {
-    if (on) view.setAttribute("aria-busy", "true");
-    else view.removeAttribute("aria-busy");
   }
 
   // A step that can't be done, or that trips over something, answers false: the caller then
   // draws the whole tab the plain way, over whatever this step had changed.
   function tryStep() {
-    try { return step(); } catch (e) { console.error(e); return false; }
+    try {
+      return step();
+    } catch (e) {
+      console.error(e);
+      return false;
+    }
   }
   function later() {
-    if (tryStep() !== false) { wrote(); return; }
+    if (tryStep() !== false) {
+      wrote();
+      return;
+    }
     stop();
     now = [];
     failed(new Error("a part of this tab couldn't be drawn by itself: drawing the tab the plain way"));
@@ -242,7 +283,7 @@ export function createParts({ view, dress, same, keeping, wrote, failed, rules =
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
     want = null;
-    busy(false);
+    busy(view, false);
   }
 
   return {
@@ -257,7 +298,10 @@ export function createParts({ view, dress, same, keeping, wrote, failed, rules =
       return false;
     },
     // The view is being drawn some other way (another tab, the sign-in screen): let go.
-    stop() { stop(); now = []; },
+    stop() {
+      stop();
+      now = [];
+    },
     // A row was filled in on the page itself (ui/later-rows.js): the saved drawing follows, so
     // the next draw doesn't count it as a change.
     patch(from, to) {

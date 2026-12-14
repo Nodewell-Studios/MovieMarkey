@@ -30,7 +30,10 @@ export function movieInfoMethods(core) {
         emit();
         return movie;
       } catch (e) {
-        if (e?.message) { state.note = e.message; emit(); } else problem(e); // e.g. "Too many new movies were added today"
+        if (e?.message) {
+          state.note = e.message;
+          emit();
+        } else problem(e); // e.g. "Too many new movies were added today"
         return null;
       }
     },
@@ -39,7 +42,9 @@ export function movieInfoMethods(core) {
     async getDetails(movieId) {
       if (state.details.has(movieId)) return state.details.get(movieId);
       let found = null;
-      try { found = validateDetails(await core.adapter.getDetails(movieId)); } catch { /* treat as missing */ }
+      try {
+        found = validateDetails(await core.adapter.getDetails(movieId));
+      } catch { /* treat as missing */ }
       if (found && (found.overview || found.cast.length)) state.details.set(movieId, found);
       return state.details.get(movieId) || null;
     },
@@ -49,7 +54,12 @@ export function movieInfoMethods(core) {
       if (state.watch.has(movieId)) return state.watch.get(movieId);
       if (!core.adapter?.getWatch) return null;
       let found = null;
-      try { found = cleanWatch(await core.adapter.getWatch(movieId)); } catch { return null; } // not remembered: the next open tries again
+      try {
+        found = cleanWatch(await core.adapter.getWatch(movieId));
+      } catch {
+        // not remembered: the next open tries again
+        return null;
+      }
       state.watch.set(movieId, found);
       return found;
     },

@@ -24,6 +24,11 @@ export function friendProfile(ctx, f) {
   const seenBoth = bothWatched(ctx.state.me.entries, person.doc.entries);
   const theirList = together.length ? [] : onTheirList(ctx.state.me.entries, person.doc.entries, { hidden: ctx.state.me.hidden }).filter((m) => ctx.byId.has(m));
   const isFriend = ctx.friends.some((x) => x.id === id);
+  const matchLine = f.match.score != null
+    ? `<b class="match">${f.match.score}%</b> taste match from ${f.match.shared} movies you've both rated`
+    : `Rate ${3 - f.match.shared} more of the same movie${3 - f.match.shared === 1 ? "" : "s"} to see your taste match`;
+  const matchWordHtml = f.match.score != null ? `<b class="match-word">${matchWord(f.match.score)}</b> · ` : "";
+  const bothLine = seenBoth ? `You've both watched ${seenBoth} movie${seenBoth === 1 ? "" : "s"}` : "No movies you've both watched yet";
 
   const profile = person.doc.profile || {};
   return `<section class="sec taste-page" style="--accent:${ACCENT_COLOURS[profile.accent] || ACCENT_COLOURS.red}">
@@ -31,8 +36,8 @@ export function friendProfile(ctx, f) {
     <div class="fhead">
       ${avatar(p, true)}
       <div><h2>${esc(name)}</h2>
-        <p class="meta">${f.match.score != null ? `<b class="match">${f.match.score}%</b> taste match from ${f.match.shared} movies you've both rated` : `Rate ${3 - f.match.shared} more of the same movie${3 - f.match.shared === 1 ? "" : "s"} to see your taste match`}</p>
-        <p class="meta fhead-more">${f.match.score != null ? `<b class="match-word">${matchWord(f.match.score)}</b> · ` : ""}${seenBoth ? `You've both watched ${seenBoth} movie${seenBoth === 1 ? "" : "s"}` : "No movies you've both watched yet"}</p></div>
+        <p class="meta">${matchLine}</p>
+        <p class="meta fhead-more">${matchWordHtml}${bothLine}</p></div>
     </div>
 
     <h3 class="h3">Watch together</h3>

@@ -205,10 +205,10 @@ test("lists on a movie: one button (Add to list or Create a list), its picker, a
   const block = listBlock(ctxWith({ lists: two, ui: { listPick: HEAT.id } }), HEAT.id);
   assert.match(block, /data-list-act="toggle" data-list="l1"[^>]*aria-pressed="true"/);
   assert.match(block, /data-list-act="toggle" data-list="l2"[^>]*aria-pressed="false"/);
-  assert.match(block, /data-list-act="new-open" data-from="heat-1995"/);
+  assert.match(block, /data-list-act="new-open"\s+data-from="heat-1995"/);
   const first = listButton(ctxWith(), HEAT.id);
   assert.match(first, /Create a list/);
-  assert.match(first, /data-list-act="new-open" data-from="heat-1995"/);
+  assert.match(first, /data-list-act="new-open"\s+data-from="heat-1995"/);
   const typing = listBlock(ctxWith({ ui: { listNew: { from: HEAT.id, name: "Heists", error: "You already have a list called “Heists”.", saving: false } } }), HEAT.id);
   assert.match(typing, /aria-invalid="true"/);
   assert.match(typing, /role="alert"/);
@@ -221,7 +221,7 @@ test("list cards: mine on Taste (with an empty state), a friend's only when they
   const empty = listsShelf(ctxWith(), ME, { isMe: true });
   assert.match(empty, /Your lists/);
   assert.match(empty, /Add movies from any movie's page/);
-  assert.match(empty, /data-list-act="new-open" data-from="shelf"/);
+  assert.match(empty, /data-list-act="new-open"\s+data-from="shelf"/);
   assert.equal(listsShelf(ctxWith(), SAM, { name: "Sam" }), "", "a friend with no lists: no empty heading");
 
   const sams = listsShelf(ctxWith({ lists: [list({ id: "s1", owner: SAM, name: ATTACK, movies: [{ id: HEAT.id, at: 1 }, { id: UP.id, at: 2 }] })], entries: { [UP.id]: { s: "watched" } } }), SAM, { name: ATTACK });

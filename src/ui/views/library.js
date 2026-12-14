@@ -89,9 +89,12 @@ function libBody(ctx, { tab, all, list, page, q, genre, filter, name, sort, now 
   return list.length
     ? `<div class="grid cards">${page.map((x) => card(ctx, x.movie, caption(ctx, x, tab, sort, now), { badge: badge(x.movie) })).join("")}</div>`
     : all.length
-      ? emptyState({ cls: "lib-empty", title: q ? "No match" : "Nothing fits that filter", text: q ? `No movie in your ${name} list matches <em>“${esc(q)}”</em>${genre || filter !== "all" ? " with those filters" : ""}.` : `Your ${name} list has ${all.length} ${all.length === 1 ? "movie" : "movies"} without it.`,
+      ? emptyState({ cls: "lib-empty", title: q ? "No match" : "Nothing fits that filter",
+        text: q ? `No movie in your ${name} list matches <em>“${esc(q)}”</em>${genre || filter !== "all" ? " with those filters" : ""}.`
+        : `Your ${name} list has ${all.length} ${all.length === 1 ? "movie" : "movies"} without it.`,
         actions: `<button class="btn pri" data-lib-reset>Show all ${all.length}</button>` })
-      : `${emptyState({ cls: "lib-empty", ...empty, actions: `<a class="btn pri" href="#search">Find a movie</a>${tab === "watched" ? `<button class="btn" data-lb="open">Import from Letterboxd</button>` : ""}` })}
+      : `${emptyState({ cls: "lib-empty", ...empty, actions: `<a class="btn pri" href="#search">Find a movie</a>${tab === "watched" ? `<button class="btn"
+        data-lb="open">Import from Letterboxd</button>` : ""}` })}
         ${starters.length ? `<h2 class="h3 lib-start-h">Markey would start with these</h2>
         <p class="meta">Picked from your ratings. Tap the + on one to Mark it.</p>
         <div class="grid cards lib-start">${starters.map((r) => card(ctx, r.movie, `<span>${esc(String(r.movie.year || ""))}</span>`, { quick: "mark" })).join("")}</div>` : ""}`;
@@ -106,7 +109,8 @@ function libBar(ctx, { tab, all, name, sort, now }) {
   return `<section class="lbar">
     <h1 class="lib-t">Library</h1>
     <div class="seg" role="tablist" aria-label="Your lists">
-      <button role="tab" id="lib-tab-watched" aria-controls="lib-panel" aria-selected="${tab === "watched"}" tabindex="${tab === "watched" ? 0 : -1}" data-lib="watched">Watched <b>${taste.watchedCount}</b></button>
+      <button role="tab" id="lib-tab-watched" aria-controls="lib-panel" aria-selected="${tab === "watched"}" tabindex="${tab === "watched" ? 0 : -1}"
+        data-lib="watched">Watched <b>${taste.watchedCount}</b></button>
       <button role="tab" id="lib-tab-want" aria-controls="lib-panel" aria-selected="${tab === "want"}" tabindex="${tab === "want" ? 0 : -1}" data-lib="want">Marked <b>${taste.wantCount}</b></button>
     </div>
     ${all.length ? `<div class="ftools">
@@ -130,7 +134,8 @@ function libFind(ui, { name, genres, genre, lucky, list, chips, filter, counts }
         `<option value="${esc(g.name)}" ${g.name === genre ? "selected" : ""}>${esc(g.name)} (${g.count})</option>`).join("")}</select>` : ""}
     ${lucky ? `<button class="btn sm lib-lucky" data-open="${esc(lucky.movie.id)}" title="Opens one of these ${list.length} movies by chance">Surprise me</button>` : ""}
     ${chips.length > 1 ? `<div class="chips lib-chips" role="group" aria-label="Filter your ${name} list">${chips.map(([k, f]) =>
-      `<button class="chip${k === filter ? " on" : ""}" data-libf="${k}" aria-pressed="${k === filter}">${f.label}${k === "all" ? "" : ` <span class="lib-n">${counts[k]}</span>`}</button>`).join("")}</div>` : ""}
+      `<button class="chip${k === filter ? " on" : ""}" data-libf="${k}"
+        aria-pressed="${k === filter}">${f.label}${k === "all" ? "" : ` <span class="lib-n">${counts[k]}</span>`}</button>`).join("")}</div>` : ""}
   </div>`;
 }
 

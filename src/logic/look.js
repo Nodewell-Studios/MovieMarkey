@@ -8,7 +8,9 @@
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 function toHsl(r, g, b) {
-  r /= 255; g /= 255; b /= 255;
+  r /= 255;
+  g /= 255;
+  b /= 255;
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
   const l = (max + min) / 2;
@@ -30,12 +32,17 @@ export function paletteFromPixels(pixels) {
     if (pixels[i + 3] < 128) continue;
     const c = toHsl(pixels[i], pixels[i + 1], pixels[i + 2]);
     total += 1;
-    sumS += c.s; sumL += c.l;
+    sumS += c.s;
+    sumL += c.l;
     // Average hue weighted by how colourful each pixel is (greys have no real hue).
-    sumH += c.h * c.s; weightH += c.s;
+    sumH += c.h * c.s;
+    weightH += c.s;
     const key = `${Math.round(c.h / 20)}:${Math.round(c.s * 4)}:${Math.round(c.l * 4)}`;
     const b = buckets.get(key) || { n: 0, h: 0, s: 0, l: 0 };
-    b.n += 1; b.h += c.h; b.s += c.s; b.l += c.l;
+    b.n += 1;
+    b.h += c.h;
+    b.s += c.s;
+    b.l += c.l;
     buckets.set(key, b);
   }
   if (!total) return null;
@@ -50,7 +57,10 @@ export function paletteFromPixels(pixels) {
     const f = Math.round(c.h / 30) % 12;
     const w = bk.n * c.s;
     const fam = fams.get(f) || { w: 0, h: 0, s: 0, l: 0 };
-    fam.w += w; fam.h += c.h * w; fam.s += c.s * w; fam.l += c.l * w;
+    fam.w += w;
+    fam.h += c.h * w;
+    fam.s += c.s * w;
+    fam.l += c.l * w;
     fams.set(f, fam);
   }
   let best = null;
@@ -68,17 +78,25 @@ export function paletteFromPixels(pixels) {
   // If you do this: pick dark or white by lightness alone
   // Then this happens: mid blues and reds get white words at about 4.2 to 1, a bit too faint.
   let on = bestOn(accent);
-  for (let i = 0; i < 12 && on.ratio < 4.5; i++) { accent.l = Math.min(0.8, accent.l + 0.02); on = bestOn(accent); }
+  for (let i = 0; i < 12 && on.ratio < 4.5; i++) {
+    accent.l = Math.min(0.8, accent.l + 0.02);
+    on = bestOn(accent);
+  }
   return { bg: hsl(bg), glow: hsl(glow), accent: hsl(accent), onAccent: on.ink };
 }
 
 const DARK_INK = "#160b10";
 // How bright DARK_INK is, worked out from the colour itself so the two can't drift apart.
-const DARK_LUM = [1, 3, 5].map((i) => parseInt(DARK_INK.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+const DARK_LUM = [1, 3, 5].map((i) => parseInt(DARK_INK.slice(i, i + 2),
+  16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
 // How bright a colour looks to the eye, 0 (black) to 1 (white): WCAG's "relative luminance".
 function luminance({ h, s, l }) {
   const a = s * Math.min(l, 1 - l);
-  const ch = (n) => { const k = (n + h / 30) % 12; const v = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const ch = (n) => {
+    const k = (n + h / 30) % 12;
+    const v = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
   return 0.2126 * ch(0) + 0.7152 * ch(8) + 0.0722 * ch(4);
 }
 // hsl() in CSS rounds to whole numbers, so measure the rounded colour: that is what gets drawn.

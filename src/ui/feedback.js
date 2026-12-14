@@ -26,8 +26,18 @@ import { shouldAsk, afterAsk, countAsk, cleanAskState, usage, MAX_TEXT, STAR_WOR
 export const ASK_KEY = "moviemarkey:feedback-ask";
 const IDLE_MS = 4000; // the page must sit still this long before it asks by itself
 
-const readAsk = () => { try { return cleanAskState(JSON.parse(localStorage.getItem(ASK_KEY) || "null")); } catch { return cleanAskState(null); } };
-const writeAsk = (s) => { try { localStorage.setItem(ASK_KEY, JSON.stringify(s)); } catch { /* blocked: it may ask again next visit */ } };
+const readAsk = () => {
+  try {
+    return cleanAskState(JSON.parse(localStorage.getItem(ASK_KEY) || "null"));
+  } catch {
+    return cleanAskState(null);
+  }
+};
+const writeAsk = (s) => {
+  try {
+    localStorage.setItem(ASK_KEY, JSON.stringify(s));
+  } catch { /* blocked: it may ask again next visit */ }
+};
 
 const fresh = () => ({ open: false, auto: false, stars: 0, text: "", step: "form", error: "" }); // step: form | sending | done
 
@@ -72,6 +82,38 @@ export function feedbackView(fb, { movies = 0 } = {}) {
       ${fb.auto ? `<button class="link" data-fb="never" ${sending ? "disabled" : ""}>Don't ask again</button>` : ""}
     </div>
   </section>`;
+}
+
+// A key pressed while the card is open (fb and root are the card's current ones).
+function feedbackKey(ev, fb, { root, close, send, pickStar }) {
+  if (ev.key === "Escape") {
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    close(fb.step === "done" ? "sent" : fb.auto ? "later" : "close");
+    return;
+  }
+  if (ev.key === "Tab") {
+    const card = root?.querySelector(".fb-card");
+    const go = card && nextStop(tabStops(card).filter((el) => !el.matches(".fb-star[tabindex='-1']")), document.activeElement, ev.shiftKey);
+    if (go) {
+      ev.preventDefault();
+      go.focus();
+    }
+    ev.stopImmediatePropagation();
+    return;
+  }
+  const star = ev.target.closest?.("[data-fb-star]");
+  if (star && ["ArrowRight", "ArrowUp", "ArrowLeft", "ArrowDown"].includes(ev.key)) {
+    ev.preventDefault();
+    pickStar((fb.stars || Number(star.dataset.fbStar)) + (ev.key === "ArrowRight" || ev.key === "ArrowUp" ? 1 : -1), true);
+  } else if (star && /^[1-5]$/.test(ev.key)) {
+    ev.preventDefault();
+    pickStar(Number(ev.key), true);
+  } else if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey) && ev.target.id === "fb-text") {
+    ev.preventDefault();
+    send();
+  }
+  if (ev.target.closest?.("#fb")) ev.stopImmediatePropagation(); // typing here isn't a page shortcut
 }
 
 export function bindFeedback({ store, ui, render }) {
@@ -160,7 +202,10 @@ export function bindFeedback({ store, ui, render }) {
     }
     if (!fb.open || !ev.target.closest?.("#fb")) return;
     const star = ev.target.closest("[data-fb-star]");
-    if (star) { pickStar(Number(star.dataset.fbStar)); return; }
+    if (star) {
+      pickStar(Number(star.dataset.fbStar));
+      return;
+    }
     const what = ev.target.closest("[data-fb]")?.dataset.fb;
     if (what === "send") send();
     else if (what === "close" || what === "later" || what === "never") close(fb.step === "done" ? "sent" : what);
@@ -174,27 +219,7 @@ export function bindFeedback({ store, ui, render }) {
   });
   // Keys are caught first (capture) so the page's own shortcuts stay quiet while it's open.
   window.addEventListener("keydown", (ev) => {
-    if (!fb.open) return;
-    if (ev.key === "Escape") { ev.preventDefault(); ev.stopImmediatePropagation(); close(fb.step === "done" ? "sent" : fb.auto ? "later" : "close"); return; }
-    if (ev.key === "Tab") {
-      const card = root?.querySelector(".fb-card");
-      const go = card && nextStop(tabStops(card).filter((el) => !el.matches(".fb-star[tabindex='-1']")), document.activeElement, ev.shiftKey);
-      if (go) { ev.preventDefault(); go.focus(); }
-      ev.stopImmediatePropagation();
-      return;
-    }
-    const star = ev.target.closest?.("[data-fb-star]");
-    if (star && ["ArrowRight", "ArrowUp", "ArrowLeft", "ArrowDown"].includes(ev.key)) {
-      ev.preventDefault();
-      pickStar((fb.stars || Number(star.dataset.fbStar)) + (ev.key === "ArrowRight" || ev.key === "ArrowUp" ? 1 : -1), true);
-    } else if (star && /^[1-5]$/.test(ev.key)) {
-      ev.preventDefault();
-      pickStar(Number(ev.key), true);
-    } else if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey) && ev.target.id === "fb-text") {
-      ev.preventDefault();
-      send();
-    }
-    if (ev.target.closest?.("#fb")) ev.stopImmediatePropagation(); // typing here isn't a page shortcut
+    if (fb.open) feedbackKey(ev, fb, { root, close, send, pickStar });
   }, true);
 
   askWhenStill({ store, ui, isOpen: () => fb.open, open });
@@ -222,12 +247,19 @@ function askWhenStill({ store, ui, isOpen, open }) {
     timer = null;
     if (asked || !store.canFeedback?.() || !store.state.meId || store.state.mode === "offline") return;
     if (!shouldAsk(store.state.me?.entries, readAsk())) return;
-    if (busy()) { later(); return; }
+    if (busy()) {
+      later();
+      return;
+    }
     asked = true;
     open({ auto: true });
   };
   // Every change (a mark, a redraw) restarts the wait, so it only asks once the page is still.
-  const later = () => { if (asked) return; clearTimeout(timer); timer = setTimeout(check, IDLE_MS); };
+  const later = () => {
+    if (asked) return;
+    clearTimeout(timer);
+    timer = setTimeout(check, IDLE_MS);
+  };
   store.subscribe(later);
   for (const t of ["click", "keydown", "scroll", "touchstart"]) window.addEventListener(t, later, { passive: true, capture: true });
 }

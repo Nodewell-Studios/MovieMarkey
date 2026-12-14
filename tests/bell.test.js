@@ -371,5 +371,5 @@ test("the website has the bell too, and the privacy pages say what it keeps on t
   // "Read" lives on the device: the bell's code never asks the store to save anything.
   const bell = await read("src/ui/bell.js");
   assert.equal(/store\.(patchMe|setSeen|save|send)/.test(bell), false);
-  assert.match(await read("src/ui/settings-events.js"), /"sign-out": \(\) => \{ clearRecent\(\); forgetBell\(\);/);
+  assert.match(await read("src/ui/settings-events.js"), /"sign-out": \(\) => \{\s*clearRecent\(\);\s*forgetBell\(\);/);
 });

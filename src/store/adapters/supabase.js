@@ -41,7 +41,9 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
   // can't make anything up. Never waits and never fails anything: a missed pop-up is fine,
   // the bell still has it.
   function ping(ask) {
-    try { supabase.functions.invoke("push", { body: ask }).catch(() => {}); } catch { /* no functions here */ }
+    try {
+      supabase.functions.invoke("push", { body: ask }).catch(() => {});
+    } catch { /* no functions here */ }
   }
 
   async function readLinks() {
@@ -65,8 +67,12 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
     const done = await Promise.all(jobs);
     for (const r of done) if (r?.error) console.warn("Friend change not saved:", r.error.message);
     // Phone pop-ups for the people asked or said yes to (only the ones that saved).
-    c.send.forEach((id, i) => { if (!done[i]?.error) ping({ kind: "request", to: id }); });
-    c.accept.forEach((id, i) => { if (!done[c.send.length + i]?.error) ping({ kind: "accepted", to: id }); });
+    c.send.forEach((id, i) => {
+      if (!done[i]?.error) ping({ kind: "request", to: id });
+    });
+    c.accept.forEach((id, i) => {
+      if (!done[c.send.length + i]?.error) ping({ kind: "accepted", to: id });
+    });
     refreshPeople();
   }
 

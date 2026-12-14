@@ -54,14 +54,14 @@ const KNOWN_GAPS = {
   workflowsKeepingToken: [],
   // Performance 10: published pictures over 150 KB.
   bigImages: [],
-  // Code 1: lines over 200 characters in src (most allowed, total). A file kept under 400 lines by
-  // joining lines is no easier to read, so the count can only go down.
-  longLines: { total: 401 },
-  // Code 8: functions still over the limits, per rule: complexity (more than 30 paths). No function
-  // is over 120 lines any more (max-lines-per-function), so that rule isn't listed: one can't come
-  // back. These are the totals of eslint-suppressions.json, so adding a line there to hide a new
-  // tangled function fails here.
-  bigFunctions: { complexity: 1 },
+  // Code 1: lines over 200 characters in src (most allowed, total). The one left is in
+  // src/logic/recommend.js, which the For You work is changing; it goes when that lands.
+  longLines: { total: 1 },
+  // Code 1 and 8: what the checker still lets off, per rule (the totals of eslint-suppressions.json),
+  // all in src/logic/recommend.js: one function with more than 30 paths, one long line and 6 lines
+  // with more than one statement. No function is over 120 lines any more, so that rule isn't
+  // listed: one can't come back. Adding a line to eslint-suppressions.json to hide a new break fails here.
+  checkerLetOff: { complexity: 1, "max-len": 1, "max-statements-per-line": 6 },
   // Code 11: type errors and code checker problems in the server functions. The total of KNOWN in
   // scripts/check-functions.mjs, so adding a line there to hide a new problem fails here. Fixing
   // them changes the functions, so they go in one batch with a deploy (Titus's yes, Security 11).
@@ -114,9 +114,10 @@ test("Code 1: no line over 200 characters, no file over 30 KB", () => {
   ratchet("files over 30 KB", big, KNOWN_GAPS.bigFiles);
 });
 
-// The code checker holds Code 8 (function size and paths) and Code 9 (a comment can't switch a
-// rule off). This pins its settings, and the list of functions it lets off can only shrink.
-test("Code 8 and 9: the checker limits every function, and no comment can switch a rule off", async () => {
+// The code checker holds Code 1 (line length, one statement a line), Code 8 (function size and
+// paths) and Code 9 (a comment can't switch a rule off). This pins its settings, and the list of
+// breaks it lets off can only shrink.
+test("Code 1, 8 and 9: the checker limits every line and function, and no comment can switch a rule off", async () => {
   const config = (await import(join(ROOT, "eslint.config.js"))).default;
   const options = config.map((c) => c.linterOptions).filter(Boolean);
   assert.ok(options.some((o) => o.noInlineConfig === true), "eslint.config.js sets noInlineConfig: true, so an eslint-disable comment does nothing (and the checker warns about it)");
@@ -125,15 +126,17 @@ test("Code 8 and 9: the checker limits every function, and no comment can switch
   const rule = (name) => src.map((c) => c.rules[name]).filter(Boolean).at(-1);
   assert.deepEqual(rule("max-lines-per-function"), ["error", { max: 120, skipBlankLines: true, skipComments: true, IIFEs: true }], "src: no function over 120 lines");
   assert.deepEqual(rule("complexity"), ["error", 30], "src: no function with more than 30 paths");
+  assert.deepEqual(rule("max-len"), ["error", { code: 200 }], "src: no line over 200 characters");
+  assert.deepEqual(rule("max-statements-per-line"), ["error", { max: 1 }], "src: one statement per line");
   assert.match(read("package.json"), /"lint": "eslint \. --max-warnings 0"/, "npm run lint fails on any warning");
   const letOff = {};
   for (const [file, rules] of Object.entries(JSON.parse(read("eslint-suppressions.json")))) {
     for (const [name, { count }] of Object.entries(rules)) {
-      assert.ok(name in KNOWN_GAPS.bigFunctions, `eslint-suppressions.json lets ${file} off ${name}: only the Code 8 limits may be listed there`);
+      assert.ok(name in KNOWN_GAPS.checkerLetOff, `eslint-suppressions.json lets ${file} off ${name}: only the Code 1 and 8 limits may be listed there`);
       letOff[name] = (letOff[name] || 0) + count;
     }
   }
-  ratchet("functions over the Code 8 limits (eslint-suppressions.json)", letOff, KNOWN_GAPS.bigFunctions);
+  ratchet("breaks of the Code 1 and 8 limits (eslint-suppressions.json)", letOff, KNOWN_GAPS.checkerLetOff);
 });
 
 const TESTS = walk("tests", (p) => p.endsWith(".js"));

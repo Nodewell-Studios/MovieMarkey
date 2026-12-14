@@ -79,7 +79,11 @@ export function fromLocalInput(text) {
 export function whenText(at, now = Date.now()) {
   const d = new Date(at);
   const time = d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-  const dayStart = (ms) => { const x = new Date(ms); x.setHours(0, 0, 0, 0); return x.getTime(); };
+  const dayStart = (ms) => {
+    const x = new Date(ms);
+    x.setHours(0, 0, 0, 0);
+    return x.getTime();
+  };
   const days = Math.round((dayStart(at) - dayStart(now)) / 86400000);
   const day = days === 0 ? (d.getHours() >= 17 ? "Tonight" : "Today")
     : days === 1 ? "Tomorrow"

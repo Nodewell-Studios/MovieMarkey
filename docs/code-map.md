@@ -42,6 +42,7 @@ The movie waves in `src/data/waves/` are left out.
 - `home-extra.js`: Seven more Home rows (NOD-424), on top of the ones in logic/rows.js: "With actors you love" unseen movies with actors you rate 4 stars or more "New and recent for you" good...
 - `hover-preview.js`: The thinking behind the hover preview (ui/hover-preview.js draws it): how big the card is, where it sits, how long you have to point before it opens, and the words in it.
 - `inbox.js`: The notification bell's thinking: one list of everything friends did that involves you.
+- `letterboxd-match.js`: Import from Letterboxd, step 3: each Letterboxd film -> a movie in MovieMarkey's catalog, by title and year (logic/letterboxd.js has the other steps; tests/letterboxd.test.js...
 - `letterboxd.js`: Import from Letterboxd: the thinking part.
 - `library.js`: The Library tab's thinking: which orders you can sort by, the quick filters, the find box, and the "Did you watch it?" check-ins.
 - `links.js`: Links to other sites.
@@ -158,7 +159,8 @@ The movie waves in `src/data/waves/` are left out.
 ## src/ui/
 
 - `achievement-sync.js`: Saves achievements as you earn them, and celebrates each new one.
-- `actions.js`: The taps that carry data-action="..." (buttons all over the site), one function each: opening Settings, your taste page and the badge case, the quick start, friends and...
+- `actions.js`: The taps that carry data-action="..." (buttons all over the site), one function each: opening Settings, friends and blocking, Triggers, Find it on TMDB, your friend link, your...
+- `app-start.js`: How the app gets going (ui/app.js uses these): the built-in movies, friends' names, and what happens once the store has its first answer (signed in, signed out, or a 2FA step).
 - `app.js`: START HERE.
 - `avatars.js`: Drawn profile pictures (NOD-461).
 - `awards.js`: Cast awards: asks Wikidata (straight from this browser) which major acting awards the cast won for a movie, and keeps the answer on this device so a movie opened again shows...
@@ -185,6 +187,7 @@ The movie waves in `src/data/waves/` are left out.
 - `info.js`: Info icons instead of grey subtitle text (Titus: "the sub title text under things needs to go, change it out for an icon that hovering over or clicking on shows that info").
 - `keeping.js`: Redraws swap HTML on the page.
 - `later-rows.js`: Home draws its first rows straight away, and builds the rest only as you scroll toward them (NOD-514).
+- `letterboxd-file.js`: Import from Letterboxd: opening the file you chose, in this browser (it's never uploaded).
 - `letterboxd-views.js`: Import from Letterboxd: what each step of the screen looks like (pick, preview, saving, done).
 - `letterboxd.js`: Import from Letterboxd: the screen.
 - `library-events.js`: The Library tab's own taps, typing and keys (the shared ones are in ui/events.js): the find box, the quick filters, Sort (each list remembers its own), "Not yet" on a check-in,...
@@ -217,6 +220,7 @@ The movie waves in `src/data/waves/` are left out.
 - `settings.js`: The settings panel, in sections: Appearance, Browsing and Sound (kept on this device), Your picks and Privacy (saved to your account), Watch on TV, Your data, Account.
 - `share-card-draw.js`: Paints the share card onto a canvas (NOD-435).
 - `share-card-events.js`: The Share card page's taps (the page is ui/views/share-card.js): the shape, time, name, switches and glow, painting the picture after every change, and Save / Copy / Share.
+- `share-card-frame.js`: The share card's frame (ui/share-card-draw.js paints the rest inside it): the night-sky background, the marquee header with MovieMarkey's name, and the footer.
 - `share-card-paint.js`: The share card's paint box: its fonts and colours, small canvas tools, Markey and one poster.
 - `sheet-events.js`: The movie page's own small behaviours, kept apart from events.js: links a genre, the director or a cast name opens Search showing their movies remove asks once more before a...
 - `sheet-friends.js`: A movie's friends (the movie page, ui/sheet.js): the "Recommended by" line at the top, and the one Friends section further down.
@@ -233,6 +237,7 @@ The movie waves in `src/data/waves/` are left out.
 - `stats-events.js`: The Stats page's own taps (the page is ui/views/stats.js): the "All time / 2026 / 2025" buttons, the Movies / Hours switch on the month chart, and the small label that shows...
 - `tab-parts.js`: A tab drawn a part at a time: the wiring between the app's draw (ui/app.js) and the part patcher (ui/parts.js).
 - `tap-events.js`: Taps on buttons that carry a data-* word other than data-action: open a movie, mark it, rate it, Search's filters, a friend's page, the quick start.
+- `taste-actions.js`: The data-action taps for a new person's first steps and for your taste page: the welcome, the quick start, the taste starter, hiding a movie, the taste page's editor and badges.
 - `theme-picker.js`: The theme picker at the top of Settings: one card per look (logic/themes.js), each a tiny drawing of the site in that look.
 - `tips.js`: Starter tips: the first time you open each main tab, Markey says in a line or two what the tab is for and the one thing to try there.
 - `toast.js`: The gold pill at the bottom ("Saved", "Marked it!"), and the same words for screen readers.

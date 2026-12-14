@@ -9,7 +9,8 @@
    The columns share the width evenly instead (the --n on each chart is how many). */
 #view[data-tab=stats]{max-width:1240px}
 .taste-btns{display:inline-flex;gap:8px;flex-wrap:wrap}
-.st-promo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;margin:12px 0;padding:14px 16px;border-radius:var(--r-lg);text-decoration:none;background:linear-gradient(135deg,var(--t-warm,#3a1220),var(--surface));border:1px solid var(--line);transition:border-color .15s,transform .15s}
+.st-promo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;margin:12px 0;padding:14px 16px;border-radius:var(--r-lg);
+  text-decoration:none;background:linear-gradient(135deg,var(--t-warm,#3a1220),var(--surface));border:1px solid var(--line);transition:border-color .15s,transform .15s}
 .st-promo:hover{border-color:var(--gold);transform:translateY(-1px)}
 .st-promo b{font:800 var(--fs-7)/1.05 var(--disp);color:var(--gold)}
 .st-promo span{grid-column:1;color:var(--muted);font-size:var(--fs-3)}
@@ -143,6 +144,7 @@ button.st-name:hover,.st-fact-m:hover{text-decoration:underline;color:var(--gold
 .st-table thead th{color:var(--muted);font-weight:500}
 
 /* The small label that follows the part of a chart you point at (ui/stats-events.js) */
-.st-tip{position:fixed;z-index:var(--z-over);max-width:min(300px,calc(var(--vw100,100vw) - 16px));padding:7px 11px;border-radius:var(--r-md);background:var(--shade);border:1px solid var(--t-edge,#6b3d4f);color:var(--ink);font-size:var(--fs-2);line-height:1.35;box-shadow:0 6px 20px var(--k-67);pointer-events:none}
+.st-tip{position:fixed;z-index:var(--z-over);max-width:min(300px,calc(var(--vw100,100vw) - 16px));padding:7px 11px;border-radius:var(--r-md);
+  background:var(--shade);border:1px solid var(--t-edge,#6b3d4f);color:var(--ink);font-size:var(--fs-2);line-height:1.35;box-shadow:0 6px 20px var(--k-67);pointer-events:none}
 .st-tip[hidden]{display:none}
 @media (forced-colors:active){.st-colbar i,.st-track i,.st-day,.st-split i,.st-stack b{forced-color-adjust:none}}

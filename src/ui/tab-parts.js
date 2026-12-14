@@ -57,7 +57,9 @@ export function createTabParts({ parts, ui, getCtx, viewKey, asks, skip, fresh, 
   // day in the Diary; the parts written a frame earlier still hold the day before your last
   // key, and drawing them puts the box back to it.
   let typed = 0;
-  if (typeof document !== "undefined") document.addEventListener("input", () => { typed += 1; }, true);
+  if (typeof document !== "undefined") document.addEventListener("input", () => {
+    typed += 1;
+  }, true);
   const look = () => `${ui.billboard?.at}:${ui.billboard?.id}:${ui.bbPaused}:${ui.q}:${typed}`;
   // A tab's parts, each named after the screen it's on as well ("friends-<id>-profile").
   // A tab may answer null: this screen of it is drawn the plain way (the Friends list).
@@ -67,7 +69,9 @@ export function createTabParts({ parts, ui, getCtx, viewKey, asks, skip, fresh, 
   // piece by piece, and for a few frames you see one friend's top with the other's movies.
   const named = (list, key) => list && list.map((part) => ({ ...part, key: `${key.replace(/[^A-Za-z0-9_]+/g, "-")}${part.key}` }));
   const of = (tab) => (broken.has(tab) || !parts[tab] ? null : (ctx) => named(parts[tab](ctx), viewKey()));
-  const landed = () => { if (!patcher?.busy) document.dispatchEvent(new CustomEvent("mm-landed")); };
+  const landed = () => {
+    if (!patcher?.busy) document.dispatchEvent(new CustomEvent("mm-landed"));
+  };
   return {
     of,
     // Tells whoever needs the WHOLE tab on the page (the Stats calendar's scroll spot, a box
@@ -120,8 +124,15 @@ export function createTabParts({ parts, ui, getCtx, viewKey, asks, skip, fresh, 
     draw(view, list) {
       patcher ??= createParts({
         view, dress, same: sameDrawing, keeping, rules: RULES,
-        wrote: () => { wired(view); landed(); },
-        failed: (e) => { console.error(e); broken.add(ui.tab); broke(); },
+        wrote: () => {
+          wired(view);
+          landed();
+        },
+        failed: (e) => {
+          console.error(e);
+          broken.add(ui.tab);
+          broke();
+        },
       });
       if (patcher.draw(list)) return true;
       broken.add(ui.tab);
@@ -143,8 +154,16 @@ export function createTabParts({ parts, ui, getCtx, viewKey, asks, skip, fresh, 
 export function mainHeading(view, name) {
   const ours = view.querySelector(":scope > h1.sr[data-tab-name]");
   const real = [...view.querySelectorAll("h1")].some((h) => h !== ours);
-  if (real) { ours?.remove(); return; } // a part with its own heading arrived (Home's billboard)
-  if (ours) { if (view.firstElementChild !== ours) view.prepend(ours); return; } // a new first part went in above it
+  if (real) {
+    // a part with its own heading arrived (Home's billboard)
+    ours?.remove();
+    return;
+  }
+  if (ours) {
+    // a new first part went in above it
+    if (view.firstElementChild !== ours) view.prepend(ours);
+    return;
+  }
   view.insertAdjacentHTML("afterbegin", `<h1 class="sr" data-tab-name>${esc(name)}</h1>`);
 }
 

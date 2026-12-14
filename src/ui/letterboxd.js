@@ -16,9 +16,10 @@
 import { posterAsk } from "./dom.js";
 import { play } from "./sound.js";
 import { popcorn } from "./confetti.js";
-import { readExport, matchFilms, planImport, missingText, fileKind, skipByName } from "../logic/letterboxd.js";
-import { readZip, canUnzip, looksLikeZip } from "../logic/unzip.js";
-import { MAX_UPLOAD, n, s, fresh, pickView, previewView, savingView, doneView } from "./letterboxd-views.js";
+import { readExport, planImport, missingText } from "../logic/letterboxd.js";
+import { matchFilms } from "../logic/letterboxd-match.js";
+import { n, s, fresh, pickView, previewView, savingView, doneView } from "./letterboxd-views.js";
+import { readFiles } from "./letterboxd-file.js";
 
 // ---- the screen ----------------------------------------------------------------------
 // `c` is everything the screen's parts share: what bindLetterboxd() was given, plus
@@ -27,7 +28,10 @@ import { MAX_UPLOAD, n, s, fresh, pickView, previewView, savingView, doneView } 
 //   cameFrom  what to put the cursor back on when it closes
 // Always read c.lb, never a copy: closing replaces it, and a file still being read
 // checks c.lb.open to know the screen was closed under it.
-const moviesNow = (c) => { const ctx = c.getCtx(); return { movies: ctx.allMovies || ctx.movies || [], byId: ctx.byId }; };
+const moviesNow = (c) => {
+  const ctx = c.getCtx();
+  return { movies: ctx.allMovies || ctx.movies || [], byId: ctx.byId };
+};
 const planNow = (c) => planImport({ matched: c.lb.match.matched, entries: c.store.state.me.entries, reviews: c.store.state.myReviews, options: c.lb.opts, skip: c.lb.skip });
 // Saving isn't possible yet (still loading) or at all (read-only): say so instead of a drop area.
 const blocked = ({ store }) => (store.state.mode === "loading" ? "Your saved movies are still loading. Give it a moment."
@@ -60,7 +64,10 @@ function draw(c) {
   root.innerHTML = stepView(c);
   root.dataset.step = lb.step;
   const box = root.querySelector(".lb-scroll");
-  if (stepWas === lb.step) { if (box) box.scrollTop = scroll; } // a new step starts at its top
+  if (stepWas === lb.step) {
+    // a new step starts at its top
+    if (box) box.scrollTop = scroll;
+  }
   const back = fk && root.querySelector(`[data-fk="${CSS.escape(fk)}"]`);
   if (back && stepWas === lb.step) back.focus({ preventScroll: true });
   else (root.querySelector("[data-fk='go']:not([disabled]), [data-fk='to-library']") || root.querySelector(".lb-x"))?.focus({ preventScroll: true });
@@ -75,11 +82,22 @@ function draw(c) {
 // The phone's Back button should close this screen, not leave the page with it still up.
 // Same trick as ui/closing.js: opening adds one spare place to the browser's Back list.
 const MARK = "mmLb";
-const marked = () => { try { return Boolean(window.history.state?.[MARK]); } catch { return false; } };
+const marked = () => {
+  try {
+    return Boolean(window.history.state?.[MARK]);
+  } catch {
+    return false;
+  }
+};
 // then() runs once Back has landed, or after 600 ms if it never says so.
 const whenBackLands = (then) => {
   let ran = false;
-  const once = () => { if (ran) return; ran = true; window.removeEventListener("popstate", once); then(); };
+  const once = () => {
+    if (ran) return;
+    ran = true;
+    window.removeEventListener("popstate", once);
+    then();
+  };
   window.addEventListener("popstate", once);
   setTimeout(once, 600);
   return once;
@@ -87,7 +105,9 @@ const whenBackLands = (then) => {
 const settled = (then) => {
   // Settings is closing and stepping off its own spare place: wait for that to land first.
   let waitingOn = false;
-  try { waitingOn = Boolean(window.history.state?.mmPanel); } catch { /* no history here */ }
+  try {
+    waitingOn = Boolean(window.history.state?.mmPanel);
+  } catch { /* no history here */ }
   if (!waitingOn) return then();
   whenBackLands(then);
 };
@@ -103,9 +123,16 @@ function open(c, from) {
   document.body.classList.add("lb-on");
   draw(c);
   play("whoosh");
-  c.stopStore = store.subscribe(() => { if (c.lb.open && (c.lb.step === "preview" || c.lb.step === "pick")) draw(c); });
+  c.stopStore = store.subscribe(() => {
+    if (c.lb.open && (c.lb.step === "preview" || c.lb.step === "pick")) draw(c);
+  });
   c.settling = true; // Settings is still stepping off its own spare Back place
-  settled(() => { c.settling = false; try { if (c.lb.open && !marked()) window.history.pushState({ [MARK]: true }, ""); } catch { /* Back works the old way */ } });
+  settled(() => {
+    c.settling = false;
+    try {
+      if (c.lb.open && !marked()) window.history.pushState({ [MARK]: true }, "");
+    } catch { /* Back works the old way */ }
+  });
 }
 
 function shut(c) {
@@ -126,52 +153,34 @@ function close(c, then) {
   };
   if (!marked()) return after();
   const once = whenBackLands(after);
-  try { window.history.back(); } catch { once(); }
+  try {
+    window.history.back();
+  } catch {
+    once();
+  }
 }
 function onBack(c) {
   if (!c.lb.open || marked() || c.settling) return;
   // Back while saving: stay put (the save can't be stopped half way), and keep the spare place.
-  if (c.lb.step === "saving") { try { window.history.pushState({ [MARK]: true }, ""); } catch { /* fine */ } return; }
+  if (c.lb.step === "saving") {
+    try {
+      window.history.pushState({ [MARK]: true }, "");
+    } catch { /* fine */ }
+    return;
+  }
   shut(c);
 }
 
-// ---- reading the file ----
-const readAs = (file, how) => new Promise((resolve, reject) => {
-  const r = new FileReader();
-  r.onload = () => resolve(r.result);
-  r.onerror = () => reject(r.error || new Error("read failed"));
-  if (how === "text") r.readAsText(file); else r.readAsArrayBuffer(file);
-});
-
-// Each file's text, or { error } with what to tell you.
-async function readFiles(files) {
-  const texts = [];
-  try {
-    for (const f of files) {
-      if (f.size > MAX_UPLOAD) return { error: "That file is far bigger than a Letterboxd export. Check it's the right one." };
-      const name = String(f.name || "");
-      if (/\.zip$/i.test(name) || /zip/i.test(f.type || "")) {
-        const bytes = new Uint8Array(await readAs(f, "bytes"));
-        if (!looksLikeZip(bytes)) return { error: "That .zip file couldn't be opened. Download it from Letterboxd again." };
-        if (!canUnzip()) return { error: "This browser can't open .zip files. Unzip it yourself, then choose the .csv files inside (watched, ratings, diary, reviews, watchlist)." };
-        // Only the five movie lists are opened. Everything else in the zip is passed over by name.
-        texts.push(...(await readZip(bytes, (inside) => Boolean(fileKind(inside)))));
-      } else if (!skipByName(name)) {
-        texts.push({ name, text: await readAs(f, "text") });
-      }
-    }
-  } catch {
-    return { error: "That file couldn't be read. Download it from Letterboxd again and try once more." };
-  }
-  return { texts };
-}
-
+// ---- reading the file (ui/letterboxd-file.js) ----
 async function take(c, fileList) {
   const files = [...(fileList || [])];
   if (!files.length || c.lb.step === "reading" || blocked(c)) return;
   Object.assign(c.lb, { step: "reading", error: "", over: false });
   draw(c);
-  const fail = (msg) => { Object.assign(c.lb, { step: "pick", error: msg }); draw(c); };
+  const fail = (msg) => {
+    Object.assign(c.lb, { step: "pick", error: msg });
+    draw(c);
+  };
   const { texts, error } = await readFiles(files);
   if (error) return fail(error);
   const data = readExport(texts);
@@ -230,7 +239,8 @@ async function undo(c) {
   if (!u) return;
   const entries = { ...store.state.me.entries };
   for (const id of u.changed) {
-    if (u.before[id]) entries[id] = u.before[id]; else delete entries[id];
+    if (u.before[id]) entries[id] = u.before[id];
+    else delete entries[id];
   }
   if (u.changed.length && !store.patchMe({ entries })) return toast("That couldn't be undone just now. Try again.");
   Object.assign(lb, { step: "saving", undoing: true, progress: { done: 0, total: 0 } });
@@ -245,25 +255,52 @@ async function undo(c) {
 
 const makeActions = (c) => ({
   close: () => close(c),
-  again: () => { Object.assign(c.lb, { step: "pick", data: null, match: null, error: "" }); draw(c); },
+  again: () => {
+    Object.assign(c.lb, { step: "pick", data: null, match: null, error: "" });
+    draw(c);
+  },
   go: () => go(c),
   undo: () => undo(c),
-  "fold-close": () => { c.lb.showClose = !c.lb.showClose; draw(c); },
-  "fold-missing": () => { c.lb.showMissing = !c.lb.showMissing; draw(c); },
+  "fold-close": () => {
+    c.lb.showClose = !c.lb.showClose;
+    draw(c);
+  },
+  "fold-missing": () => {
+    c.lb.showMissing = !c.lb.showMissing;
+    draw(c);
+  },
   "copy-missing": async () => {
-    try { await navigator.clipboard.writeText(missingText(c.lb.match.missing)); c.toast(`Copied ${s(c.lb.match.missing.length, "title")}`); }
+    try {
+      await navigator.clipboard.writeText(missingText(c.lb.match.missing));
+      c.toast(`Copied ${s(c.lb.match.missing.length, "title")}`);
+    }
     catch { c.toast("Couldn't copy. Your browser blocked it."); }
   },
-  to: (el) => { const tab = el.dataset.to === "taste" ? "taste" : "library"; close(c, () => { c.ui.lib = "watched"; if (location.hash === `#${tab}`) c.render(); else location.hash = `#${tab}`; }); },
+  to: (el) => {
+    const tab = el.dataset.to === "taste" ? "taste" : "library";
+    close(c, () => {
+      c.ui.lib = "watched";
+      if (location.hash === `#${tab}`) c.render();
+      else location.hash = `#${tab}`;
+    });
+  },
 });
 
 function onChange(ev, c) {
   const el = ev.target;
   if (!c.root?.contains(el)) return;
-  if (el.id === "lb-file") { take(c, el.files); return; }
-  if (el.dataset.lbOpt && Object.hasOwn(c.lb.opts, el.dataset.lbOpt)) { c.lb.opts[el.dataset.lbOpt] = el.checked; draw(c); play("click"); }
+  if (el.id === "lb-file") {
+    take(c, el.files);
+    return;
+  }
+  if (el.dataset.lbOpt && Object.hasOwn(c.lb.opts, el.dataset.lbOpt)) {
+    c.lb.opts[el.dataset.lbOpt] = el.checked;
+    draw(c);
+    play("click");
+  }
   else if (el.dataset.lbSkip !== undefined) {
-    if (el.checked) c.lb.skip.delete(el.dataset.lbSkip); else c.lb.skip.add(el.dataset.lbSkip);
+    if (el.checked) c.lb.skip.delete(el.dataset.lbSkip);
+    else c.lb.skip.add(el.dataset.lbSkip);
     draw(c);
   }
 }
@@ -275,7 +312,10 @@ function bindDrop(c) {
   document.addEventListener("dragover", (ev) => {
     if (!c.lb.open || !hasFiles(ev)) return;
     ev.preventDefault();
-    if (c.lb.step === "pick" && !c.lb.over) { c.lb.over = true; c.root?.querySelector(".lb-drop")?.classList.add("over"); }
+    if (c.lb.step === "pick" && !c.lb.over) {
+      c.lb.over = true;
+      c.root?.querySelector(".lb-drop")?.classList.add("over");
+    }
   });
   document.addEventListener("dragleave", (ev) => {
     if (!c.lb.open || ev.relatedTarget) return; // only when the drag leaves the window
@@ -295,13 +335,23 @@ function onKey(ev, c) {
   const { root } = c;
   if (!c.lb.open || !root) return;
   ev.stopPropagation();
-  if (ev.key === "Escape") { ev.preventDefault(); close(c); return; }
+  if (ev.key === "Escape") {
+    ev.preventDefault();
+    close(c);
+    return;
+  }
   if (ev.key !== "Tab") return;
   const stops = [...root.querySelectorAll("a[href], button:not([disabled]), input:not([disabled])")].filter((el) => !el.closest("[inert]"));
   if (!stops.length) return;
   const at = stops.indexOf(document.activeElement);
-  if (ev.shiftKey && at <= 0) { ev.preventDefault(); stops[stops.length - 1].focus(); }
-  else if (!ev.shiftKey && (at < 0 || at === stops.length - 1)) { ev.preventDefault(); stops[0].focus(); }
+  if (ev.shiftKey && at <= 0) {
+    ev.preventDefault();
+    stops[stops.length - 1].focus();
+  }
+  else if (!ev.shiftKey && (at < 0 || at === stops.length - 1)) {
+    ev.preventDefault();
+    stops[0].focus();
+  }
 }
 
 export function bindLetterboxd({ store, ui, render, toast, getCtx }) {
@@ -317,7 +367,10 @@ export function bindLetterboxd({ store, ui, render, toast, getCtx }) {
       return;
     }
     if (!c.root?.contains(el) || el.disabled) return;
-    if (Object.hasOwn(actions, el.dataset.lb)) { actions[el.dataset.lb](el); play("click"); }
+    if (Object.hasOwn(actions, el.dataset.lb)) {
+      actions[el.dataset.lb](el);
+      play("click");
+    }
   });
   document.addEventListener("change", (ev) => onChange(ev, c));
   bindDrop(c);

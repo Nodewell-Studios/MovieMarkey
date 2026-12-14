@@ -16,7 +16,8 @@ export function loadLook(id, posterPath, done) {
   img.onload = () => {
     try {
       const c = document.createElement("canvas");
-      c.width = 24; c.height = 36;
+      c.width = 24;
+      c.height = 36;
       const g = c.getContext("2d", { willReadFrequently: true });
       g.drawImage(img, 0, 0, 24, 36);
       looks.set(id, paletteFromPixels(g.getImageData(0, 0, 24, 36).data));
@@ -24,6 +25,9 @@ export function loadLook(id, posterPath, done) {
     loading.delete(id);
     done?.();
   };
-  img.onerror = () => { looks.set(id, null); loading.delete(id); };
+  img.onerror = () => {
+    looks.set(id, null);
+    loading.delete(id);
+  };
   img.src = `https://image.tmdb.org/t/p/w92${posterPath}`;
 }

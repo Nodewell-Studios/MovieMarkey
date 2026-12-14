@@ -1,5 +1,6 @@
 /* Buttons, chips, form fields */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--raised);font-weight:700;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:var(--r-lg);
+  border:1px solid var(--line);background:var(--raised);font-weight:700;cursor:pointer;text-decoration:none;white-space:nowrap}
 .btn:hover{border-color:var(--t-edge,#6b3d4f)}
 .btn:active{transform:translateY(1px)}
 .btn.pri{background:var(--red);border-color:var(--red);color:var(--white)}
@@ -10,7 +11,8 @@
 .btn svg{width:18px;height:18px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 .link{background:none;border:0;padding:8px 0;min-height:40px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;color:var(--muted)}
-.chip{display:inline-flex;align-items:center;min-height:36px;padding:6px 14px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--surface);font-size:var(--fs-3);font-weight:500;white-space:nowrap;cursor:pointer}
+.chip{display:inline-flex;align-items:center;min-height:36px;padding:6px 14px;border-radius:var(--r-pill);border:1px solid var(--line);
+  background:var(--surface);font-size:var(--fs-3);font-weight:500;white-space:nowrap;cursor:pointer}
 .chip.on{background:var(--gold);border-color:var(--gold);color:var(--ink-dark);font-weight:700}
 .chips{display:flex;gap:8px;padding:12px 0 4px;overflow-x:auto;scrollbar-width:none}
 input,select,textarea{width:100%;font-size:var(--fs-5);background:var(--bg);border:1px solid var(--line);border-radius:var(--r-lg);padding:11px 14px;min-height:46px}
@@ -21,10 +23,16 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0
 .form label{display:block;font-size:var(--fs-3);color:var(--muted);margin-top:10px}
 .form label input,.form label select{margin-top:4px;color:var(--ink)}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:0 12px}
-.search input{min-height:54px;font-size:var(--fs-6);padding-left:46px;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c9aab5' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") 14px 50%/22px no-repeat}
+/* A \ at the very end of a line inside quotes joins it to the next line (CSS drops both), so the icon stays one address. */
+.search input{min-height:54px;font-size:var(--fs-6);padding-left:46px;
+  background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c9aab5' stroke-width='2'%3E\
+%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") 14px 50%/22px no-repeat}
 
 /* Posters: drawn from genre colours, with a pattern picked from the movie's id */
-.poster{position:relative;display:flex;flex-direction:column;justify-content:flex-end;width:100%;aspect-ratio:2/3;padding:8%;border:0;border-radius:var(--r-lg);overflow:hidden;text-align:left;color:var(--white);cursor:pointer;container-type:inline-size;background:linear-gradient(160deg,var(--a) 10%,color-mix(in oklab,var(--b) 55%,var(--black)) 100%);box-shadow:inset 0 0 0 1px var(--w-08),0 4px 14px var(--k-40);transition:transform .15s}
+.poster{position:relative;display:flex;flex-direction:column;justify-content:flex-end;width:100%;aspect-ratio:2/3;padding:8%;border:0;border-radius:var(--r-lg);
+  overflow:hidden;text-align:left;color:var(--white);cursor:pointer;container-type:inline-size;
+  background:linear-gradient(160deg,var(--a) 10%,color-mix(in oklab,var(--b) 55%,var(--black)) 100%);
+  box-shadow:inset 0 0 0 1px var(--w-08),0 4px 14px var(--k-40);transition:transform .15s}
 .poster:hover{transform:translateY(-3px)}
 .poster::before,.poster::after{content:"";position:absolute;inset:0;pointer-events:none}
 .poster.p0::before{background:radial-gradient(circle at var(--x) var(--y),transparent 0 22%,var(--w-16) 23% 29%,transparent 30%)}
@@ -35,7 +43,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0
 .poster.l .pt{font-size:var(--fs-pt)}
 .poster.xl .pt{font-size:var(--fs-pt)}
 .pm{position:relative;z-index:1;font-size:var(--fs-pt);opacity:.85;margin-top:3%}
-.pb{position:absolute;z-index:2;top:6px;right:6px;background:color-mix(in srgb,var(--shade) 85%,transparent);color:var(--gold);font-size:var(--fs-pt);font-weight:700;padding:2px 7px;border-radius:var(--r-pill);white-space:nowrap}
+.pb{position:absolute;z-index:2;top:6px;right:6px;background:color-mix(in srgb,var(--shade) 85%,transparent);color:var(--gold);font-size:var(--fs-pt);
+  font-weight:700;padding:2px 7px;border-radius:var(--r-pill);white-space:nowrap}
 /* v2: a real TMDB poster covers the drawn one. The title is already on the poster art,
    so the drawn title hides (screen readers still get the button's label). */
 .poster img{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;background:transparent}
@@ -45,7 +54,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0
 .poster.img:not(.ploaded)::before{display:none}
 @keyframes shimmer{to{background-position:0 0}}
 /* Pointing at a real poster shows its title and year along the bottom. */
-.po{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:30% 8% 7%;background:linear-gradient(180deg,transparent,var(--k-80));font-size:var(--fs-pt);line-height:1.25;opacity:0;transition:opacity .18s}
+.po{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:30% 8% 7%;background:linear-gradient(180deg,transparent,var(--k-80));font-size:var(--fs-pt);
+  line-height:1.25;opacity:0;transition:opacity .18s}
 .po b{display:block;font-weight:700}
 .po span{opacity:.8}
 .poster:hover .po,.poster:focus-visible .po{opacity:1}
@@ -57,7 +67,10 @@ body.signed-out .tabs,body.signed-out .gear{display:none}
    Only transform and opacity move, so phones stay smooth. Reduce animations = still wall, features as a list. */
 .signin{display:grid;place-items:center;min-height:calc(100vh - 140px);min-height:calc(100svh - 140px);padding:28px 0 36px}
 .si-bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-.si-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 38% 60% at 50% 50%,color-mix(in srgb,var(--bg) 70%,transparent),transparent 100%),radial-gradient(ellipse 85% 85% at 50% 50%,transparent 45%,var(--bg) 100%),linear-gradient(180deg,color-mix(in srgb,var(--bg) 35%,transparent),color-mix(in srgb,var(--bg) 20%,transparent) 50%,var(--bg))}
+.si-bg::after{content:"";position:absolute;inset:0;
+  background:radial-gradient(ellipse 38% 60% at 50% 50%,color-mix(in srgb,var(--bg) 70%,transparent),transparent 100%),
+    radial-gradient(ellipse 85% 85% at 50% 50%,transparent 45%,var(--bg) 100%),
+    linear-gradient(180deg,color-mix(in srgb,var(--bg) 35%,transparent),color-mix(in srgb,var(--bg) 20%,transparent) 50%,var(--bg))}
 .si-wall{position:absolute;left:-25%;right:-25%;top:-40%;bottom:-40%;display:flex;gap:16px;opacity:.9;transform:rotate(-14deg) scale(1.05);animation:si-pan 46s ease-in-out infinite alternate}
 .si-col{flex:1;display:flex;flex-direction:column;animation:si-up 70s linear infinite;will-change:transform}
 .si-col:nth-child(even){animation-name:si-down;animation-duration:84s}
@@ -65,12 +78,16 @@ body.signed-out .tabs,body.signed-out .gear{display:none}
 @keyframes si-up{to{transform:translateY(-50%)}}
 @keyframes si-down{from{transform:translateY(-50%)}to{transform:none}}
 @keyframes si-pan{from{transform:rotate(-14deg) scale(1.05) translateX(-2%)}to{transform:rotate(-11deg) scale(1.15) translateX(2%)}}
-.signin-card{position:relative;width:min(440px,100%);text-align:center;display:grid;justify-items:center;gap:12px;padding:28px clamp(18px,5vw,36px) 24px;border-radius:var(--r-xl);background:color-mix(in srgb,var(--bg) 82%,transparent);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);box-shadow:0 30px 80px var(--k-67)}
+.signin-card{position:relative;width:min(440px,100%);text-align:center;display:grid;justify-items:center;gap:12px;padding:28px clamp(18px,5vw,36px) 24px;
+  border-radius:var(--r-xl);background:color-mix(in srgb,var(--bg) 82%,transparent);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);
+  box-shadow:0 30px 80px var(--k-67)}
 .signin-card h1{font:900 var(--fs-hp)/1 var(--disp);text-transform:uppercase;margin:0;color:var(--t-red-ink,var(--red));letter-spacing:.01em;text-shadow:0 2px 0 var(--k-50)}
 .signin-card .sub{margin:0;color:var(--ink)}
 .si-show{width:100%;margin:4px 0 6px}
 .si-slides{list-style:none;margin:0;padding:0;display:grid}
-.si-slide{grid-area:1/1;display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;text-align:left;padding:12px;border-radius:var(--r-lg);background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--line);opacity:0;box-shadow:0 10px 30px var(--k-50);animation:si-slide calc(var(--n) * 4.5s) calc((var(--i) - var(--n)) * 4.5s) infinite}
+.si-slide{grid-area:1/1;display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;text-align:left;padding:12px;border-radius:var(--r-lg);
+  background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--line);opacity:0;box-shadow:0 10px 30px var(--k-50);
+  animation:si-slide calc(var(--n) * 4.5s) calc((var(--i) - var(--n)) * 4.5s) infinite}
 .si-slide b{display:block;font:800 var(--fs-7)/1.05 var(--disp);text-transform:uppercase;letter-spacing:.01em}
 .si-slide span{display:block;margin-top:4px;font-size:var(--fs-3);line-height:1.4;color:var(--muted)}
 @keyframes si-slide{0%{opacity:0;transform:translateY(10px)}4%,21%{opacity:1;transform:none}25%,100%{opacity:0;transform:translateY(-10px)}}
@@ -100,7 +117,8 @@ body.signed-out .tabs,body.signed-out .gear{display:none}
   .signin-card > .markey{width:52px;height:65px}
   .signin-card h1{font-size:var(--fs-h3)}
   .signin-card .sub,.signin-card .meta{text-shadow:0 1px 6px var(--black)}
-  .si-bg::after{background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 30%,transparent),color-mix(in srgb,var(--bg) 78%,transparent) 30%,color-mix(in srgb,var(--bg) 78%,transparent) 75%,var(--bg))}
+  .si-bg::after{
+    background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 30%,transparent),color-mix(in srgb,var(--bg) 78%,transparent) 30%,color-mix(in srgb,var(--bg) 78%,transparent) 75%,var(--bg))}
   .si-slide{grid-template-columns:72px 1fr;gap:12px;padding:10px}.si-vis{height:72px}
   .si-slide b{font-size:var(--fs-6)}
 }

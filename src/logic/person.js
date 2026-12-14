@@ -8,7 +8,10 @@
 // Accents off, lower case: "Penélope Cruz" and "penelope cruz" are the same person.
 // (A name in plain English letters has no accents to take off, so that step is skipped.)
 const PLAIN = /^[\x20-\x7e]*$/;
-const norm = (s) => { const t = String(s || ""); return (PLAIN.test(t) ? t : t.normalize("NFKD").replace(/[̀-ͯ]/g, "")).toLowerCase().trim(); };
+const norm = (s) => {
+  const t = String(s || "");
+  return (PLAIN.test(t) ? t : t.normalize("NFKD").replace(/[̀-ͯ]/g, "")).toLowerCase().trim();
+};
 
 // The name as an address. Only a-z, 0-9 and dashes ever come out, so it is always safe
 // to put in a link, whatever the name was.

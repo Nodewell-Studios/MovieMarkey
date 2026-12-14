@@ -26,10 +26,20 @@ function importMethods(core) {
       let ok = true;
       for (const { movieId, review: raw } of list) {
         const review = validateReview(raw);
-        if (!isSafeId(movieId) || !review || state.myReviews[movieId] || state.me.entries[movieId]?.s !== "watched") { onProgress(saved.length, list.length); continue; }
+        if (!isSafeId(movieId) || !review || state.myReviews[movieId] || state.me.entries[movieId]?.s !== "watched") {
+          onProgress(saved.length, list.length);
+          continue;
+        }
         pendingReviews[movieId] = review;
-        try { await retryOnce(() => core.adapter.saveReview(state.meId, movieId, review)); }
-        catch (e) { delete pendingReviews[movieId]; problem(e); ok = false; break; }
+        try {
+          await retryOnce(() => core.adapter.saveReview(state.meId, movieId, review));
+        }
+        catch (e) {
+          delete pendingReviews[movieId];
+          problem(e);
+          ok = false;
+          break;
+        }
         state.myReviews = { ...state.myReviews, [movieId]: review };
         delete pendingReviews[movieId];
         saved.push(movieId);
@@ -66,11 +76,21 @@ function extraMethods(core) {
     },
     async savePublic(row) {
       if (!canChange() || !core.adapter?.savePublic) return { ok: false, code: "unavailable" };
-      try { await core.adapter.savePublic(state.meId, row); return { ok: true }; } catch (e) { return { ok: false, code: e?.code || "unavailable" }; }
+      try {
+        await core.adapter.savePublic(state.meId, row);
+        return { ok: true };
+      } catch (e) {
+        return { ok: false, code: e?.code || "unavailable" };
+      }
     },
     async removePublic() {
       if (!canChange() || !core.adapter?.deletePublic) return { ok: false, code: "unavailable" };
-      try { await core.adapter.deletePublic(state.meId); return { ok: true }; } catch (e) { return { ok: false, code: e?.code || "unavailable" }; }
+      try {
+        await core.adapter.deletePublic(state.meId);
+        return { ok: true };
+      } catch (e) {
+        return { ok: false, code: e?.code || "unavailable" };
+      }
     },
 
     // Your display name and picture (NOD-461): the profiles table that
@@ -80,11 +100,20 @@ function extraMethods(core) {
       const p = validProfileLook(raw);
       if (!p) return { ok: false, code: "invalid" };
       if (!canChange() || !core.adapter?.saveProfile) return { ok: false, code: "unavailable" };
-      try { await core.adapter.saveProfile(state.meId, p); return { ok: true, profile: p }; } catch (e) { return { ok: false, code: e?.code || "unavailable" }; }
+      try {
+        await core.adapter.saveProfile(state.meId, p);
+        return { ok: true, profile: p };
+      } catch (e) {
+        return { ok: false, code: e?.code || "unavailable" };
+      }
     },
     // The photo from the account you signed in with (Google), so you can go back to it.
     async signInPhoto() {
-      try { return (await core.adapter?.signInPhoto?.()) || ""; } catch { return ""; }
+      try {
+        return (await core.adapter?.signInPhoto?.()) || "";
+      } catch {
+        return "";
+      }
     },
 
     // Feedback for the MovieMarkey team (NOD-458). Answers { ok, code }:
@@ -98,18 +127,30 @@ function extraMethods(core) {
     },
     async savePushDevice(sub) {
       if (!canChange() || state.mode !== "shared" || !core.adapter?.savePushDevice) return false;
-      try { await core.adapter.savePushDevice(state.meId, sub); return true; } catch { return false; }
+      try {
+        await core.adapter.savePushDevice(state.meId, sub);
+        return true;
+      } catch {
+        return false;
+      }
     },
     async forgetPushDevice(endpoint) {
       if (!state.meId || !core.adapter?.forgetPushDevice) return;
-      try { await core.adapter.forgetPushDevice(state.meId, endpoint); } catch { /* gone already, or offline: the server drops dead devices itself */ }
+      try {
+        await core.adapter.forgetPushDevice(state.meId, endpoint);
+      } catch { /* gone already, or offline: the server drops dead devices itself */ }
     },
 
     async sendFeedback(raw) {
       const fb = validFeedback(raw);
       if (!fb) return { ok: false, code: "invalid" };
       if (!canChange() || !core.adapter?.sendFeedback || !state.meId) return { ok: false, code: "unavailable" };
-      try { await core.adapter.sendFeedback(state.meId, fb); return { ok: true }; } catch (e) { return { ok: false, code: e?.code === "limit" ? "limit" : "unavailable" }; }
+      try {
+        await core.adapter.sendFeedback(state.meId, fb);
+        return { ok: true };
+      } catch (e) {
+        return { ok: false, code: e?.code === "limit" ? "limit" : "unavailable" };
+      }
     },
 
     // Contact us (NOD-468): a bug, suggestion or question for the team. Same answers as sendFeedback.
@@ -118,7 +159,12 @@ function extraMethods(core) {
       const c = validContact(raw);
       if (!c) return { ok: false, code: "invalid" };
       if (!canChange() || !core.adapter?.sendContact || !state.meId) return { ok: false, code: "unavailable" };
-      try { await core.adapter.sendContact(state.meId, c); return { ok: true }; } catch (e) { return { ok: false, code: e?.code === "limit" ? "limit" : "unavailable" }; }
+      try {
+        await core.adapter.sendContact(state.meId, c);
+        return { ok: true };
+      } catch (e) {
+        return { ok: false, code: e?.code === "limit" ? "limit" : "unavailable" };
+      }
     },
   };
 }

@@ -54,7 +54,10 @@ export function watchPeople(core, cb, onError) {
     const [{ data, error }, , prefs] = await Promise.all([allRows(() => supabase.from("people").select("id, doc"), "id"), core.readLinks(), core.readPrefs()]);
     // Without your private half, your settings would look empty and the next save would
     // wipe the real ones, so the whole read waits for the next try instead.
-    if (error || prefs.error) { onError?.(error || prefs.error); return; }
+    if (error || prefs.error) {
+      onError?.(error || prefs.error);
+      return;
+    }
     docs.clear();
     for (const r of data || []) keep(r);
     priv = prefs.priv;
@@ -92,9 +95,16 @@ export function watchPeople(core, cb, onError) {
   const soon = (id) => {
     if (typeof id === "string") named.add(id);
     clearTimeout(timer);
-    timer = setTimeout(() => { const ids = [...named]; named.clear(); if (ids.length) readSome(ids); }, 150);
+    timer = setTimeout(() => {
+      const ids = [...named];
+      named.clear();
+      if (ids.length) readSome(ids);
+    }, 150);
   };
-  core.setRefreshPeople(() => { clearTimeout(timer); timer = setTimeout(readAll, 150); });
+  core.setRefreshPeople(() => {
+    clearTimeout(timer);
+    timer = setTimeout(readAll, 150);
+  });
   readAll();
   // A live update already carries the changed record (as the database rules allow this
   // person to see it). Use it as it is instead of downloading the same row again (cold
@@ -108,8 +118,15 @@ export function watchPeople(core, cb, onError) {
     const id = row?.id ?? change?.old?.id;
     if (typeof id !== "string") return;
     const usable = change?.eventType !== "DELETE" && !(change?.errors?.length) && row?.doc && typeof row.doc === "object";
-    if (!usable || !lastFull) { soon(id); return; }
-    if (id === core.meId && Date.now() - core.savedAt() > ECHO_MS) { soon(id); return; } // another device: its private half may have changed too
+    if (!usable || !lastFull) {
+      soon(id);
+      return;
+    }
+    if (id === core.meId && Date.now() - core.savedAt() > ECHO_MS) {
+      // another device: its private half may have changed too
+      soon(id);
+      return;
+    }
     keep(row);
     clearTimeout(drawTimer);
     drawTimer = setTimeout(deliver, 50); // several updates at once draw once

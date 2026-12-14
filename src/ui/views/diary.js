@@ -29,7 +29,8 @@ function watchesFor(ctx) {
   return list;
 }
 
-const diaryIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v18M11 8h5M11 12h5"/></svg>`;
+const diaryIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+  aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v18M11 8h5M11 12h5"/></svg>`;
 // The way in, on the Library tab.
 export const diaryLink = (cls = "btn") => `<a class="${cls} dy-link" href="#diary">${diaryIcon}<span>Diary</span></a>`;
 
@@ -85,6 +86,7 @@ function row(ctx, w, { showDay, edit, offline }) {
   const what = w.first ? (w.of > 1 ? "First watch" : "Watched") : `${ordinal(w.n)} watch`;
   const label = `${m.title}, ${what.toLowerCase()}, ${when}${w.r ? `, ${w.r} stars` : ""}`;
   const dis = offline ? " disabled" : "";
+  const dayAsk = `${w.day ? "Change day" : "Set day"}: ${what === "Watched" ? "when you watched" : `your ${esc(what.toLowerCase())} of`} ${esc(m.title)}`;
   const meta = [m.year, m.director && m.director !== "Unknown" ? m.director : ""].filter(Boolean).map(esc).join(" · ");
   return `<li class="dy-row${w.first ? "" : " re"}${open ? " editing" : ""}" aria-label="${esc(label)}">
     <div class="dy-day${showDay ? "" : " same"}" aria-hidden="true">${w.day ? `<b>${Number(w.day.slice(8))}</b><span>${weekday(w.day)}</span>` : "<b>?</b>"}</div>
@@ -100,13 +102,14 @@ function row(ctx, w, { showDay, edit, offline }) {
     <div class="dy-r">${w.r ? `<span class="dy-gold" aria-hidden="true">${starText(w.r)}</span><span class="sr">${w.r} stars</span>` : `<span class="meta">No stars</span>`}</div>
     <div class="dy-acts">
       <button class="btn sm ghost" data-dy="day" data-dy-key="${esc(w.key)}" aria-expanded="${open && edit.kind === "day"}"${dis}
-        aria-label="${w.day ? "Change day" : "Set day"}: ${what === "Watched" ? "when you watched" : `your ${esc(what.toLowerCase())} of`} ${esc(m.title)}">${ICONS.pen}<span>${w.day ? "Change day" : "Set day"}</span></button>
+        aria-label="${dayAsk}">${ICONS.pen}<span>${w.day ? "Change day" : "Set day"}</span></button>
       ${w.n === w.of ? `<button class="btn sm ghost" data-dy="again" data-dy-key="${esc(w.key)}" aria-expanded="${open && edit.kind === "again"}"${dis}
         aria-label="Watched again: log a rewatch of ${esc(m.title)}">${REWATCH}<span>Watched again</span></button>` : ""}
     </div>
   </li>${open ? editForm(ctx, w, edit) : ""}`;
 }
-const REWATCH = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/></svg>`;
+const REWATCH = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+  aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/></svg>`;
 
 function rows(ctx, list, opts) {
   let lastDay = null;
@@ -169,14 +172,16 @@ export function diaryView(ctx) {
     <p class="meta dy-count" role="status">${narrowed
       ? `${watches(list.length)} of ${num(all.length)}${list.length ? ` <button class="link" data-dy="clear">Clear</button>` : ""}`
       : `${plural(totals.movies, "movie")}, ${watches(totals.watches)}`}</p>
-    ${!list.length ? emptyState({ cls: "dy-empty", title: q ? "No match" : `Nothing logged in ${esc(year)}`, text: q ? `Nothing in your diary matches <em>“${esc(d.q.trim())}”</em>${year ? ` in ${year}` : ""}.` : "",
+    ${!list.length ? emptyState({ cls: "dy-empty", title: q ? "No match" : `Nothing logged in ${esc(year)}`,
+      text: q ? `Nothing in your diary matches <em>“${esc(d.q.trim())}”</em>${year ? ` in ${year}` : ""}.` : "",
       actions: `<button class="btn pri" data-dy="clear">Show every watch</button>` }) : ""}
     ${page.map((m) => `<section class="dy-month" aria-labelledby="dy-m-${m.key}">
       <h2 class="dy-mh" id="dy-m-${m.key}">${m.month} <span>${m.year}</span></h2>
       <p class="meta dy-mn">${plural(m.items.length, "movie")}${m.rewatches ? ` · ${plural(m.rewatches, "rewatch", "rewatches")}` : ""}</p>
       <ol class="dy-list">${rows(ctx, m.items, opts)}</ol>
     </section>`).join("")}
-    ${left > 0 ? `<div class="btns center"><button class="btn" data-dy="more">Show ${Math.min(MONTHS_PAGE, left)} more month${Math.min(MONTHS_PAGE, left) === 1 ? "" : "s"} (${left} left)</button></div>` : ""}
+    ${left > 0 ? `<div class="btns center"><button class="btn"
+      data-dy="more">Show ${Math.min(MONTHS_PAGE, left)} more month${Math.min(MONTHS_PAGE, left) === 1 ? "" : "s"} (${left} left)</button></div>` : ""}
     ${undated.length && (!left || narrowed) ? `<section class="dy-month" aria-labelledby="dy-m-none">
       <h2 class="dy-mh" id="dy-m-none">No day yet</h2>
       <p class="meta dy-mn">Watched, but the day wasn't saved. Set it and the movie moves to its month.</p>

@@ -15,7 +15,9 @@ export function scrollRail(rowId, dir) {
 
 // Marks a rail as at its start or end, so that arrow fades out. Also used when a
 // waiting Home row gets its posters (ui/later-rows.js).
-export function markRow(row) { mark(row); }
+export function markRow(row) {
+  mark(row);
+}
 function mark(row) {
   const rail = row.closest(".rail");
   if (!rail) return;
@@ -69,10 +71,16 @@ function arrowKeys(ev) {
 let near = null;
 export function updateRails() {
   const rows = document.querySelectorAll(".rail .row");
-  if (!("IntersectionObserver" in window)) { rows.forEach(mark); return; }
+  if (!("IntersectionObserver" in window)) {
+    rows.forEach(mark);
+    return;
+  }
   near?.disconnect();
   near = new IntersectionObserver((hits) => {
-    for (const h of hits) if (h.isIntersecting) { near.unobserve(h.target); mark(h.target); }
+    for (const h of hits) if (h.isIntersecting) {
+      near.unobserve(h.target);
+      mark(h.target);
+    }
   }, { rootMargin: "300px 0px" });
   rows.forEach((row) => near.observe(row));
 }

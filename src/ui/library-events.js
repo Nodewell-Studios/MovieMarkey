@@ -24,7 +24,11 @@ export function bindLibrary({ ui, render }) {
   });
 
   document.addEventListener("change", (ev) => {
-    if (ev.target.id === "lib-genre") { ui.libGenre = ev.target.value; render(); return; }
+    if (ev.target.id === "lib-genre") {
+      ui.libGenre = ev.target.value;
+      render();
+      return;
+    }
     if (ev.target.id !== "lib-sort") return;
     ui.sorts = { ...ui.sorts, [ui.lib]: ev.target.value };
     // Settings → Browsing → "Remember how I sort my Library": kept on this device.
@@ -53,10 +57,21 @@ export function bindLibrary({ ui, render }) {
     if (!onLibrary()) return;
     const t = ev.target.closest("[data-libf],[data-ci-skip],[data-lib-reset],[data-lib-top],#lib-more");
     if (!t) return;
-    if (t.dataset.libf !== undefined) { ui.libFilter = t.dataset.libf; render(); return; }
-    if (t.dataset.ciSkip !== undefined) { ui.ciSkip = { ...ui.ciSkip, [t.dataset.ciSkip]: true }; render(); return; }
+    if (t.dataset.libf !== undefined) {
+      ui.libFilter = t.dataset.libf;
+      render();
+      return;
+    }
+    if (t.dataset.ciSkip !== undefined) {
+      ui.ciSkip = { ...ui.ciSkip, [t.dataset.ciSkip]: true };
+      render();
+      return;
+    }
     if (t.dataset.libReset !== undefined) {
-      ui.libQ = ""; ui.libFilter = "all"; ui.libGenre = ""; render();
+      ui.libQ = "";
+      ui.libFilter = "all";
+      ui.libGenre = "";
+      render();
       afterDraw(() => document.getElementById("lib-q")?.focus());
       return;
     }
@@ -89,7 +104,13 @@ export function bindLibrary({ ui, render }) {
     }
     if (ev.key !== "Escape") return;
     // Esc empties the find box first, then closes "Pick for tonight".
-    if (ev.target.id === "lib-q" && ui.libQ) { ev.preventDefault(); ui.libQ = ""; ev.target.value = ""; render(); return; }
+    if (ev.target.id === "lib-q" && ui.libQ) {
+      ev.preventDefault();
+      ui.libQ = "";
+      ev.target.value = "";
+      render();
+      return;
+    }
     if (ui.tonight) {
       ui.tonight = null;
       render();

@@ -25,13 +25,19 @@ export function splitPrivate(doc) {
   const pub = { ...(isObj(doc) ? doc : {}) };
   const priv = {};
   for (const k of PRIVATE_KEYS) {
-    if (k in pub) { priv[k] = pub[k]; delete pub[k]; }
+    if (k in pub) {
+      priv[k] = pub[k];
+      delete pub[k];
+    }
   }
   if (isObj(pub.settings)) {
     const settings = { ...pub.settings };
     const mine = {};
     for (const k of PRIVATE_SETTINGS) {
-      if (k in settings) { mine[k] = settings[k]; delete settings[k]; }
+      if (k in settings) {
+        mine[k] = settings[k];
+        delete settings[k];
+      }
     }
     pub.settings = settings;
     if (Object.keys(mine).length) priv.settings = mine;

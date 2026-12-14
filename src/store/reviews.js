@@ -41,14 +41,18 @@ export function createReviews(core) {
     if (!canChange() || !isSafeId(movieId)) return false;
     const review = validateReview({ text, at: Date.now() });
     const next = { ...state.myReviews };
-    if (review) next[movieId] = review; else delete next[movieId];
+    if (review) next[movieId] = review;
+    else delete next[movieId];
     state.myReviews = next;
     pendingReviews[movieId] = review || undefined;
     emit();
     try {
       await retryOnce(() => core.adapter.saveReview(state.meId, movieId, review));
       return true;
-    } catch (e) { problem(e); return false; }
+    } catch (e) {
+      problem(e);
+      return false;
+    }
     finally { delete pendingReviews[movieId]; }
   }
   return { person, watchPerson, pending: pendingReviews, save: saveMyReview };

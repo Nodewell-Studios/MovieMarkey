@@ -125,7 +125,10 @@ export function posterJobs(asks, rows) {
     const doc = saved.get(a.id);
     if (!doc || typeof doc !== "object") continue;
     const tmdbId = Number.isInteger(doc.tmdbId) && doc.tmdbId > 0 ? doc.tmdbId : null;
-    if (tmdbId) { out.push({ id: a.id, posterPath: posterUrl(doc.posterPath) ? doc.posterPath : null, tmdbId }); continue; }
+    if (tmdbId) {
+      out.push({ id: a.id, posterPath: posterUrl(doc.posterPath) ? doc.posterPath : null, tmdbId });
+      continue;
+    }
     const title = typeof doc.title === "string" ? doc.title.trim().slice(0, 120) : "";
     if (!title) continue;
     out.push({ id: a.id, title, year: Number.isInteger(doc.year) && doc.year >= 1880 && doc.year <= 2100 ? doc.year : null });

@@ -50,7 +50,9 @@ export function startOver() {
 
 // app.js: told about each row put in, so it can keep its saved drawing in step and mark
 // the row's arrows (ui/rails.js).
-export function bindLaterRows(h) { hooks = { ...hooks, ...h }; }
+export function bindLaterRows(h) {
+  hooks = { ...hooks, ...h };
+}
 
 function fill(el) {
   if (!el?.isConnected || !el.hasAttribute("data-later")) return;
@@ -104,7 +106,9 @@ export function watchLaterRows(view) {
 // The keyboard: Tab never skips a row that's about to be built, and landing on a waiting
 // row's title link (a screen reader jumping by heading, say) builds that row straight away.
 export function bindLaterKeys(doc) {
-  doc.addEventListener("keydown", (ev) => { if (ev.key === "Tab" && queue.length) flush(); }, true);
+  doc.addEventListener("keydown", (ev) => {
+    if (ev.key === "Tab" && queue.length) flush();
+  }, true);
   doc.addEventListener("focusin", (ev) => {
     const r = ev.target instanceof Element && ev.target.closest(".shelf")?.querySelector(".row[data-later]");
     if (r) fill(r);

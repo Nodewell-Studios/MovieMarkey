@@ -1,11 +1,12 @@
 // Import from Letterboxd: reading the file, matching titles, planning the changes
-// (src/logic/letterboxd.js, src/logic/unzip.js), saving (store), then the real page.
+// (src/logic/letterboxd.js, src/logic/letterboxd-match.js, src/logic/unzip.js), saving (store), then the real page.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { deflateRawSync } from "node:zlib";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { CATALOG } from "../src/data/movies.js";
-import { parseCsv, readExport, fileKind, skipByName, cleanReview, dayToTime, matchFilm, matchFilms, buildIndex, planImport, missingText, MAX_ENTRIES } from "../src/logic/letterboxd.js";
+import { parseCsv, readExport, fileKind, skipByName, cleanReview, dayToTime, planImport, missingText, MAX_ENTRIES } from "../src/logic/letterboxd.js";
+import { matchFilm, matchFilms, buildIndex } from "../src/logic/letterboxd-match.js";
 import { readZip, looksLikeZip } from "../src/logic/unzip.js";
 import { validateEntries } from "../src/logic/validate.js";
 import { createStore } from "../src/store/store.js";

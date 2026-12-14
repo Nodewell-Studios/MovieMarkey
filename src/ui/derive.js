@@ -53,13 +53,25 @@ export function thinkSteps({ store, ui, profiles }) {
   const args = { store, ui, profiles };
   const state = () => store.state;
   return [
-    () => { const { allowed } = movieLists(state()); return factsReady(allowed) ? 0 : warmFacts(allowed) ? 1 : 2; }, // each movie's facts, for the For You maths
+    () => {
+      // each movie's facts, for the For You maths
+      const { allowed } = movieLists(state());
+      return factsReady(allowed) ? 0 : warmFacts(allowed) ? 1 : 2;
+    },
     () => (isCached(args) || isPrepared(state()) ? 0 : (prepare(state()), 1)),                                    // your taste, your friends, your inbox
     () => (isCached(args) || rankedReady(prepare(state()).base, "unwatched") ? 0 : (rankedPart(prepare(state()).base, "unwatched"), 1)), // For You: movies you haven't seen
     () => (isCached(args) || rankedReady(prepare(state()).base, "want") ? 0 : (rankedPart(prepare(state()).base, "want"), 1)),           // For You: your Marked list
     () => (isCached(args) ? 0 : (buildCtx(args), 1)),                                                             // everything else the screens read
-    () => { const { movies } = buildCtx(args); return peopleReady(movies) ? 0 : warmPeople(movies) ? 1 : 2; },   // who has a page (name links)
-    () => { const c = buildCtx(args); return ui.tab !== "home" || c.homeRowsReady() || c.homeRowsHalfReady() ? 0 : (c.homeRowsHalf(), 1); }, // Home's lower rows, first half
+    () => {
+      // who has a page (name links)
+      const { movies } = buildCtx(args);
+      return peopleReady(movies) ? 0 : warmPeople(movies) ? 1 : 2;
+    },
+    () => {
+      // Home's lower rows, first half
+      const c = buildCtx(args);
+      return ui.tab !== "home" || c.homeRowsReady() || c.homeRowsHalfReady() ? 0 : (c.homeRowsHalf(), 1);
+    },
     () => (ui.tab !== "home" || buildCtx(args).homeRowsReady() ? 0 : (buildCtx(args).homeRows(), 1)),             // Home's lower rows, the rest
   ];
 }
