@@ -150,15 +150,15 @@ button.sr-step:hover{border-color:var(--muted)}
   .sr-name{font-size:var(--fs-7)}
   .sr-open{flex:1}
   /* The Library's Series button on phones (NOD-452): it sits under the chosen tab and steps
-     in a little, so the tab and the button make a staircase. Red (the theme's accent) under
-     Watched, gray under Marked. ".lbar >" order puts it straight under the switch without
+     in a little, so the tab and the button make a staircase. Soft white glass under
+     Watched, gray under Marked (red is kept for the screen's one main button, NOD-492). ".lbar >" order puts it straight under the switch without
      moving it in the page, so keyboard order stays: switch, Series, the rest. */
   .lbar>*{order:2}
   .lbar>.seg{order:0}
   .lbar>.sr-open{order:1;flex:0 0 calc(50% - 6px);margin:-8px calc(50% + 6px) 0 0;transition:transform .38s cubic-bezier(.2,.8,.2,1),background-color .38s,color .38s,border-color .38s}
-  .lbar>.sr-open.sr-on-watched{transform:translateX(var(--sr-step));background:var(--red);border-color:var(--red);color:var(--white)}
+  .lbar>.sr-open.sr-on-watched{transform:translateX(var(--sr-step));background:var(--w-16);border-color:var(--glass-line);color:var(--white)}
   .lbar>.sr-open.sr-on-marked{transform:translateX(calc(100% + 12px - var(--sr-step)));background:var(--raised);border-color:var(--line);color:var(--muted)}
-  .lbar>.sr-open.sr-on-watched:hover{background:var(--red-d)}
+  .lbar>.sr-open.sr-on-watched:hover{background:var(--w-22)}
   .lbar>.sr-open.sr-on-marked:hover{color:var(--ink)}
   .lbar>.sr-open.sr-on-marked b{background:var(--line);color:var(--ink)}
   .lbar>.sr-open.sr-on-watched b{background:var(--white);color:var(--red-d)}
@@ -168,7 +168,7 @@ button.sr-step:hover{border-color:var(--muted)}
   .lbar{--sr-step:28px}
 }
 @keyframes sr-to-watched{from{transform:translateX(calc(100% + 12px - var(--sr-step)));background:var(--raised);color:var(--muted)}}
-@keyframes sr-to-marked{from{transform:translateX(var(--sr-step));background:var(--red);color:var(--white)}}
+@keyframes sr-to-marked{from{transform:translateX(var(--sr-step));background:var(--w-16);color:var(--white)}}
 @media (prefers-reduced-motion:reduce){.sr-tile,.sr-fan .poster,.sr-bar i,.lbar>.sr-open{transition:none;animation:none!important}}
 
 

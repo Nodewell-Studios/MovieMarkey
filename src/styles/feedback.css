@@ -46,5 +46,5 @@ body.fb-on{overflow:hidden}
 .ct-kinds{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 .ct-kind{min-height:44px;padding:0 18px;border-radius:var(--r-pill);border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
 .ct-kind:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
-.ct-kind.on{background:var(--red);border-color:var(--red);color:var(--white)}
+.ct-kind.on{background:var(--w-16);border-color:var(--glass-line);color:var(--white)}
 .ct-kind:focus-visible{outline:3px solid var(--gold);outline-offset:2px}

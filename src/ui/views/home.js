@@ -185,7 +185,7 @@ function welcome() {
       <li><b>Mark it</b><span>Save a movie to watch later. Your Marked list is your watchlist.</span></li>
       <li><b>Friends</b><span>See each other's taste and read each other's reviews.</span></li>
     </ol>
-    <div class="btns"><button class="btn pri" data-action="welcome-done">Let's go</button>
+    <div class="btns"><button class="btn see-through" data-action="welcome-done">Let's go</button>
     <button class="btn" data-action="starter-open">Start my taste profile (optional)</button></div>
   </section>`;
 }
@@ -294,7 +294,7 @@ function inboxSection(ctx) {
           <h3>${esc(m.title)} <span class="yr">${esc(m.year || "")}</span></h3>
           ${r.note ? `<p class="note">“${esc(r.note)}”</p>` : ""}
           <div class="btns">
-            <button class="btn sm pri" data-action="inbox-add" data-rec="${esc(r.id)}" data-id="${esc(m.id)}">Mark it</button>
+            <button class="btn sm see-through" data-action="inbox-add" data-rec="${esc(r.id)}" data-id="${esc(m.id)}">Mark it</button>
             <button class="btn sm" data-action="inbox-dismiss" data-rec="${esc(r.id)}">Dismiss</button>
           </div>
           ${thread(ctx, r.id, ctx.repliesFor?.(r.id) || [])}
@@ -322,7 +322,7 @@ function askMarkey(ctx) {
           <p class="note">${esc(p.why)}</p>
           ${s === "want" ? `<span class="chip on">Marked</span>`
             : s === "watched" ? `<span class="chip on">Watched</span>`
-            : `<button class="btn sm pri" data-action="pick-add" data-id="${esc(m.id)}">Mark it</button>`}
+            : `<button class="btn sm see-through" data-action="pick-add" data-id="${esc(m.id)}">Mark it</button>`}
         </div>
       </article>`;
     }).join("")}</div>`;

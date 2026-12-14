@@ -45,7 +45,7 @@ export function tipHtml(t) {
       <h2 class="tip-h" id="tip-h">${t.title}</h2>
       <p class="tip-p" id="tip-p">${t.text}</p>
       <div class="tip-btns">
-        <button type="button" class="btn pri tip-ok" data-tip-done="${t.tab}">Got it</button>
+        <button type="button" class="btn tip-ok" data-tip-done="${t.tab}">Got it</button>
         <button type="button" class="btn ghost tip-off" data-tip-off>Turn off tips</button>
       </div>
     </div>

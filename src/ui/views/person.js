@@ -108,7 +108,7 @@ function feature(ctx, f, { label, line }) {
       <p class="meta">${[m.year, runtimeText(m.runtime), (m.genres || []).slice(0, 2).join(", ")].filter(Boolean).map(esc).join(" · ")}</p>
       <p class="pp-feat-line">${line}</p>
       <div class="btns">
-        ${f.status === "" ? `<button class="btn sm pri" data-status="want" data-id="${esc(m.id)}">${ICONS.plus}<span>Mark it</span></button>` : ""}
+        ${f.status === "" ? `<button class="btn sm see-through" data-status="want" data-id="${esc(m.id)}">${ICONS.plus}<span>Mark it</span></button>` : ""}
         <button class="btn sm" data-open="${esc(m.id)}">${ICONS.info}<span>More info</span></button>
       </div>
     </div>
