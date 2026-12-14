@@ -95,9 +95,9 @@ test("the first finger on the screen switches the sound maker on, once, unless s
 });
 
 // A pretend canvas: records what popcorn() draws. Frames run when the test says so.
-function canvasPage(t, { canvas = true } = {}) {
+function canvasPage(t, { canvas = true, dpr = 1 } = {}) {
   const frames = [];
-  const { window } = useBrowser(t, { extra: { requestAnimationFrame: (f) => frames.push(f) } });
+  const { window } = useBrowser(t, { extra: { requestAnimationFrame: (f) => frames.push(f), devicePixelRatio: dpr } });
   const drawn = { kernels: 0, stars: 0, cleared: 0, scale: null };
   window.HTMLCanvasElement.prototype.getContext = function () {
     if (!canvas) return null;
@@ -136,7 +136,7 @@ test("popcorn bursts on a canvas, falls for 1.6 seconds, then the canvas is gone
 });
 
 test("finishing a series mixes gold stars into the popcorn", async (t) => {
-  const { frames, drawn } = canvasPage(t);
+  const { frames, drawn, window } = canvasPage(t, { dpr: 3 });
   const { setPrefs } = await import("../src/ui/prefs.js");
   setPrefs({ muted: true, reduceMotion: false });
   const random = t.mock.method(Math, "random", () => 0.1); // every piece is a star (under 0.55)
@@ -144,6 +144,8 @@ test("finishing a series mixes gold stars into the popcorn", async (t) => {
   popcorn({ count: 3, stars: true });
   frames.shift()(performance.now() + 16);
   random.mock.restore();
+  assert.deepEqual(drawn.scale, [2, 2], "sharp on a high-density screen, capped at 2x so it stays quick");
+  assert.equal(window.document.querySelector("canvas").width, window.innerWidth * 2);
   assert.equal(drawn.stars, 3);
   assert.equal(drawn.kernels, 0);
 });
