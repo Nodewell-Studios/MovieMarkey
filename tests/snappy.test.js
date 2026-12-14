@@ -77,7 +77,8 @@ test("the tab under a movie's page waits, then catches up when the page closes",
   assert.equal(doc.querySelector("#view").firstElementChild, before, "Home under the movie's page shouldn't be rebuilt for one tap");
   doc.querySelector('#sheet [data-action="close"]').click();
   for (const end = Date.now() + 3000; Date.now() < end && doc.querySelector("#sheet .sheet"); await wait(10));
-  await wait(50);
+  // Wait for the catch-up itself, not a fixed 50 ms: a busy 2-core GitHub runner can take longer.
+  for (const end = Date.now() + 3000; Date.now() < end && doc.querySelector("#view").firstElementChild === before; await wait(10));
   assert.notEqual(doc.querySelector("#view").firstElementChild, before, "Home should catch up once the movie's page is closed");
   assert.deepEqual(errors, []);
 });
