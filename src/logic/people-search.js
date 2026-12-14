@@ -24,7 +24,7 @@ function everyone(movies) {
   const byName = new Map();
   const person = (name) => {
     const key = norm(name);
-    if (!byName.has(key)) byName.set(key, { name, key, words: key.split(/[\s.\-]+/).filter(Boolean), directed: [], acted: [] });
+    if (!byName.has(key)) byName.set(key, { name, key, words: key.split(/[\s.-]+/).filter(Boolean), directed: [], acted: [] });
     return byName.get(key);
   };
   for (const m of movies) {
@@ -51,7 +51,7 @@ function fit(p, q, tokens) {
 export function findPeople(movies, query, max = MAX_PEOPLE) {
   const q = norm(query);
   if (q.length < MIN_LETTERS) return [];
-  const tokens = q.split(/[\s.\-]+/).filter(Boolean);
+  const tokens = q.split(/[\s.-]+/).filter(Boolean);
   if (tokens.every((t) => NOT_NAMES.has(t))) return [];
   let hits = [];
   for (const p of everyone(movies)) {

@@ -24,7 +24,7 @@ import { QUICK_RATINGS, QUICK_START_GOAL } from "../data/movies.js";
 import { showPick } from "./billboard.js";
 import { bindBack, bindSwipeClose, panelOpen } from "./closing.js";
 
-const RESET_ADD = () => ({ loading: false, preview: null, manual: false, error: "", errors: [], dupe: null, genres: [], draft: null });
+const RESET_ADD = () => ({ loading: false, preview: null, manual: false, error: "", errors: [], dupe: null, genres: [], draft: null, found: null });
 const toggle = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
 export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
@@ -137,6 +137,24 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
     "reply-delete": async (d) => { if (await store.deleteReply(d.id)) toast("Reply deleted"); },
     "add-lookup": () => markey.lookUp(ui.q.trim()),
     "add-manual": () => { ui.add = { ...RESET_ADD(), manual: true }; render(); },
+    // v2: "Find it on TMDB" (the shared movie list only takes movies the server finds there).
+    "add-find": async () => {
+      const q = ui.q.trim();
+      if (!q) return;
+      ui.add = { ...RESET_ADD(), loading: true };
+      render();
+      try {
+        const found = await store.findMovies(q);
+        ui.add = { ...RESET_ADD(), found, error: found.length ? "" : `TMDB has nothing called “${q}”. Check the spelling?` };
+      } catch {
+        ui.add = { ...RESET_ADD(), error: "TMDB isn't reachable right now. Try again in a minute." };
+      }
+      render();
+    },
+    "add-tmdb": async (d) => {
+      const movie = await store.addFromTmdb(Number(d.tmdb));
+      if (movie) { ui.add = RESET_ADD(); open(movie.id); }
+    },
     "add-cancel": () => { ui.add = RESET_ADD(); render(); },
     "add-save": async () => {
       const m = ui.add.preview;
@@ -297,7 +315,7 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
     "tonight-next": () => { if (ui.tonight) { ui.tonight = { ...ui.tonight, skip: ui.tonight.skip + 1 }; render(); } },
     "tonight-close": () => { ui.tonight = null; render(); },
     // ---- v2 only ----
-    "sign-in": async (d) => {
+    "sign-in": async () => {
       ui.signingIn = "google"; ui.signInError = ""; render();
       try { await auth.signIn("google"); } // the page leaves for Google here
       catch { ui.signingIn = false; ui.signInError = "Couldn't open Google sign-in. Try again."; render(); }

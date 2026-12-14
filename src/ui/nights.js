@@ -32,9 +32,7 @@ export function nightButton(ctx, id) {
 // ---- on a movie: plan a night ---------------------------------------------------
 export function nightBlock(ctx, id) {
   if (!on(ctx)) return "";
-  const planned = mine(ctx).filter((n) => n.movieId === id);
   const form = ctx.ui.night?.id === id ? ctx.ui.night : null;
-  const already = planned.map((n) => `<p class="night-set">${ICONS.calendar}<span><b>${esc(whenText(n.at))}</b> · ${n.hosting ? "you're hosting" : `${esc(ctx.nameOf(n.host))} is hosting`}. <a href="#friends" data-night-go>See it on Friends</a></span></p>`).join("");
   if (!ctx.friends.length) {
     return `<div class="blk"><h3>Movie night</h3>
       <p class="sub">Plan a night to watch this with friends. <a href="#friends" data-night-go>Add a friend</a> first, then you can invite them.</p></div>`;

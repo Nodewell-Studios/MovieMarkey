@@ -6,7 +6,7 @@
 //   "Something different: Western"    good guesses from a genre you've barely tried
 //   "You watched these. How were they?"  movies you marked Watched but never rated
 //   "Worth a rewatch"                 movies you gave 4½ or 5 stars over a year ago
-// Pure functions: no page code, no AI, just counting. Tested in tests/home-more.test.js.
+// Pure functions: no page code, no AI, just counting. Tested in tests/home-extra-rows.test.js.
 //
 // The first five pick from `ranked` (recommend()'s list, best guess first) and follow the
 // same two rules as rows.js: skip movies already on the page (`used`), and don't show a

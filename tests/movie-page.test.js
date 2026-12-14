@@ -113,7 +113,7 @@ test("tapping the lit Watched button asks, and only Confirm removes (rating goes
 });
 
 test("a watched movie hides Mark it, and the Share link is gone from the bottom", async () => {
-  const { window, doc, errors } = await page(watched(4));
+  const { window, doc } = await page(watched(4));
   doc.querySelector(`[data-open="${DARK_KNIGHT}"]`).click();
   await wait(50);
   assert.equal(doc.querySelector('#sheet .status [data-status="want"]'), null, "no Mark button once watched");

@@ -113,6 +113,8 @@ test("Taste tagline is strict, bio is like a review, and other saves aren't bloc
 
 test("movies people add are checked; the list itself can't be read through the web API", async () => {
   const db = await setup();
-  await refused(as(db, TITUS, "insert into movies (id, doc, added_by) values ('x-1', $2, $1)", [TITUS, { title: "Retard Movie" }]));
+  // Since 0035 nobody signed in can add movies at all; the check still stands behind that.
+  await assert.rejects(as(db, TITUS, "insert into movies (id, doc, added_by) values ('x-1', $2, $1)", [TITUS, { title: "Fine Movie" }]));
+  await refused(db.query("insert into movies (id, doc, added_by) values ('x-1', $2, $1)", [TITUS, { title: "Retard Movie" }]));
   await assert.rejects(as(db, TITUS, "select * from private.blocked_words"));
 });

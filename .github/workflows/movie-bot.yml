@@ -57,7 +57,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B movie-bot-data
-          git add waves src/data/waves src/data/scores.js
+          git add waves src/data/waves src/data/scores.js src/data/posters.js
           git commit -m "Movie bot: new movies from TMDB (from ${GITHUB_SHA::7})"
           git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" movie-bot-data
           {
