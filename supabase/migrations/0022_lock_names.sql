@@ -15,7 +15,7 @@
 --    photo (lh3.googleusercontent.com). Anything else is refused.
 --
 -- If you do this: put "for select using (true)" back on profiles
--- Then this happens: hole 1 is open again. tests/sql.test.js fails ("a stranger can't list members").
+-- Then this happens: hole 1 is open again. tests/migrations-sql.test.js fails ("a stranger can't list members").
 --
 -- If you do this: add a sign-in service whose photos live on another website
 -- Then this happens: those people just get their initial until you add that website to

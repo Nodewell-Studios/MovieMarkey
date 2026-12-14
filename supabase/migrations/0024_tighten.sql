@@ -52,7 +52,7 @@ create policy "not from someone blocked" on public.movie_night_comments as restr
 -- Every movie's id is made from its title and year (makeMovieId in src/logic/catalog.js):
 -- "Spider-Man: Into the Spider-Verse", 2018 -> "spider-man-into-the-spider-verse-2018".
 -- This is the same recipe in SQL, so the database can tell whether a saved title really
--- belongs to its id. tests/sql.test.js checks the two recipes agree.
+-- belongs to its id. tests/migrations-sql.test.js checks the two recipes agree.
 --
 -- If you do this: change makeMovieId without changing this
 -- Then this happens: favourites quietly vanish from public pages (the test fails first).

@@ -35,11 +35,11 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 ## 1. Privacy
 
 1. **The database enforces every privacy promise on its own.** Nothing a person writes into
-   their own record unlocks anyone else's. (guarded: sql.test.js)
+   their own record unlocks anyone else's. (guarded: migrations-sql.test.js)
 2. **Nobody can list everyone.** Strangers see only what the public profile link shows, and only
-   for people who chose "Everyone". (guarded: sql.test.js)
+   for people who chose "Everyone". (guarded: migrations-sql.test.js)
 3. **Private settings stay private.** Ignored requests, hidden and excluded people, rating limits
-   and starter state live where only the owner can read them. (guarded: sql.test.js)
+   and starter state live where only the owner can read them. (guarded: migrations-sql.test.js)
 4. **Live updates leak nothing.** No table whose deleted rows name two people is in the
    live-updates list. (guarded: quiet-deletes.test.js)
 5. **Every sentence about privacy is true, word for word**: Settings, the tutorial, "What we store",
@@ -54,7 +54,7 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 
 1. **No secrets or passwords in the repo.**
 2. **Row Level Security is on for every table, and every rule asks who you are once per query**
-   (`(select auth.uid())`, never a bare `auth.uid()`). (guarded: the sql tests for RLS; migration-rules.test.js for `(select auth.uid())` from 0033 on; files 0001-0032 aren't checked)
+   (`(select auth.uid())`, never a bare `auth.uid()`). (guarded: the sql tests for RLS; migrations-auth-uid.test.js for `(select auth.uid())` from 0033 on; files 0001-0032 aren't checked)
 3. **Every SECURITY DEFINER function is listed in `docs/security.md`** with who may call it and why.
    The Supabase security advisor shows nothing that isn't on that list. (audit)
 4. **The Content Security Policy lists only what the page really uses**: no host that nothing
@@ -157,15 +157,18 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 1. **No file over 400 lines** (movie data in `src/data` doesn't count), **no line over 200
    characters and no file over 30 KB**, so the line rule can't be met by joining lines.
    (guarded: standards.test.js)
-2. **ESLint runs on every pull request with 0 warnings**, the server functions in
-   `supabase/functions` included. (checked by `npm run lint` on every pull request; the server
-   functions, which are TypeScript, by Deno's code checker in `npm run check:functions`, see 11)
+2. **The code checker runs on every pull request: ESLint on the site, Deno's checker and type
+   check on the server functions**, with 0 warnings. (guarded: standards.test.js "Code 2 and 11"
+   checks that test.yml's checks job runs `npm run lint` and `npm run check:functions`, that
+   nothing skips it, and that the gate waits for it)
 3. **A removed feature leaves nothing running**: no code, no styles, no 60-second checks, no
    live-update entries, and (after Titus's yes) no tables. (guarded: standards.test.js)
 4. **One build.** Nothing is built or tested that nobody uses (the old v1 page included). (guarded: standards.test.js)
 5. **No silent limits**: when a cap is hit, the person is told in plain words.
 6. **Draw only what changed.**
-7. **Traps get an "If you do this / Then this happens" comment** where the trap is.
+7. **Traps get an "If you do this / Then this happens" comment** where the trap is, and every
+   trap comment has both lines. A machine checks the pair, not whether a trap was missed.
+   (guarded: standards.test.js "Code 7" reads src, tests, scripts, supabase, site and the workflows)
 
 **A+ rules for Code**
 
@@ -181,8 +184,8 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
     export that nothing imports. (guarded: `npm run knip` on every pull request finds unused files,
     exports and packages; standards.test.js "Code 10" finds code for an older database or the old
     Claude version)
-11. **The server functions are checked like the rest**: the code checker and a type check run on
-    `supabase/functions` on every pull request. (guarded: `npm run check:functions` in test.yml; the
+11. **The server functions are checked like the rest**: Deno's code checker and type check run on
+    `supabase/functions` on every pull request (see 2). (guarded: `npm run check:functions` in test.yml; the
     problems still there are listed in its KNOWN list, which standards.test.js "Code 11" lets only
     shrink. Fixing them changes the functions, so they go in one batch with a deploy, Security 11)
 
@@ -195,7 +198,11 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
    sideways scroll and the fold, and every server function has a test that runs it.
    (guarded: real-browser.test.js, server-functions.test.js, standards.test.js)
 3. **A test never locks in a bug.**
-4. **Test files are named after the feature they check**, never the session that wrote them.
+4. **Each test file's name contains a src file or folder name, or a feature from the code map**,
+   never the session that wrote it. The rest of the code counts too: scripts, server functions,
+   migrations, workflows, site and docs. (guarded: standards.test.js "Tests 4"; the features
+   spread over many files are listed at the end of docs/code-map.md, from FEATURES in
+   scripts/code-map.mjs)
 5. **The full suite finishes in under 6 minutes on GitHub and runs once per commit** (publishing
    reuses the test result instead of running everything again). A commit on a pull request starts
    one run, not two, and no workflow runs the tests a second time to get past a flaky one.

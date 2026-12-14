@@ -137,7 +137,7 @@ If you ever turn it on, never put an AI API key in the page: anyone can read the
 ## What's built already
 
 - `supabase/migrations/0001_init.sql`: every table and rule, including the privacy gate as a
-  database rule and friend requests. Tested in a real Postgres (`tests/sql.test.js`).
+  database rule and friend requests. Tested in a real Postgres (`tests/migrations-sql.test.js`).
 - `src/store/adapters/supabase.js`: the third adapter, tested with the v1 store.
 - `src/v2/markey-server.js` + `supabase/functions/markey`: AI on the server with server-side limits (removed Dec 14 2026).
 - `src/v2/tmdb.js` + `supabase/functions/movies`: posters and details from TMDB.

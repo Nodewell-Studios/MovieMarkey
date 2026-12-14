@@ -1,6 +1,6 @@
 // Movie nights: the thinking (logic/nights.js), the checker, saving through the Supabase
 // adapter with a pretend database, and what the planner and the Friends list draw.
-// The database rules themselves (who can see a night) are in tests/sql.test.js.
+// The database rules themselves (who can see a night) are in tests/migrations-sql.test.js.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { upcomingNights, waitingOnMe, checkNight, isOver, whenText, toLocalInput, fromLocalInput, defaultNightTime, NIGHT_LASTS } from "../src/logic/nights.js";
@@ -89,7 +89,7 @@ test("nights: the checker drops junk and refuses a night with no movie or time",
 });
 
 // A pretend Supabase: tables in memory, with real inserts and deletes so a saved night
-// can be read back. (It has no rules of its own; those are tested in sql.test.js.)
+// can be read back. (It has no rules of its own; those are tested in migrations-sql.test.js.)
 function fakeSupabase(tables, userId = ME) {
   const writes = [];
   const from = (table) => {
