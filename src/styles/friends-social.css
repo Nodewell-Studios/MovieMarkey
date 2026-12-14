@@ -2,12 +2,12 @@
    (themes.css), so every theme restyles this too. */
 
 /* Drawn profile pictures are <svg>, so they need the round crop and size of .av */
-.av-art{display:block;border-radius:50%;background:none}
+.av-art{display:block;border-radius:var(--r-round);background:none}
 
 /* You, at the top of Friends */
-.fr-me{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:8px 0 6px;padding:16px 18px;border-radius:16px;background:linear-gradient(135deg,var(--t-warm,#3b1a22),var(--surface));border:1px solid var(--line)}
+.fr-me{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:8px 0 6px;padding:16px 18px;border-radius:var(--r-xl);background:linear-gradient(135deg,var(--t-warm,#3b1a22),var(--surface));border:1px solid var(--line)}
 .fr-me .av.lg{width:76px;height:76px;box-shadow:0 0 0 3px var(--gold)}
-.fr-me-pic{padding:0;border:0;background:none;border-radius:50%;cursor:pointer}
+.fr-me-pic{padding:0;border:0;background:none;border-radius:var(--r-round);cursor:pointer}
 .fr-me-pic:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .fr-me-t{display:flex;flex-direction:column;gap:4px;flex:1;min-width:140px}
 .fr-me-t strong{font:800 24px/1.1 var(--disp);color:var(--ink)}
@@ -18,7 +18,7 @@
 /* Everyone's picture in a row you swipe */
 .fr-row{display:flex;gap:14px;list-style:none;margin:14px 0 4px;padding:4px 2px 8px;overflow-x:auto;scrollbar-width:none}
 .fr-row::-webkit-scrollbar{display:none}
-.fr-face{display:flex;flex-direction:column;align-items:center;gap:6px;width:76px;padding:0;border:0;background:none;color:var(--ink);cursor:pointer;font-size:13px}
+.fr-face{display:flex;flex-direction:column;align-items:center;gap:6px;width:76px;padding:0;border:0;background:none;color:var(--ink);cursor:pointer;font-size:var(--fs-2)}
 .fr-face .av.lg{width:64px;height:64px;box-shadow:0 0 0 2px var(--line);transition:transform .12s ease}
 .fr-face.fr-fresh .av.lg{box-shadow:0 0 0 3px var(--gold),0 0 0 5px var(--bg)}
 .fr-face:hover .av.lg,.fr-face:focus-visible .av.lg{transform:scale(1.06)}
@@ -26,11 +26,11 @@
 .fr-find{margin:22px 0 4px}
 
 /* A friend's row says "this opens": a chevron at the end */
-.fr-go{font-size:26px;line-height:1;color:var(--muted);margin-left:4px}
+.fr-go{font-size:var(--fs-8);line-height:1;color:var(--muted);margin-left:4px}
 .person:hover .fr-go{color:var(--gold)}
 
 /* A picture or name that opens someone's profile */
-.who-link{color:inherit;text-decoration:none;border-radius:50%}
+.who-link{color:inherit;text-decoration:none;border-radius:var(--r-round)}
 .who-link:hover b,.who-link:hover{text-decoration:underline}
 .who-tap{cursor:pointer}
 .who-tap:hover{text-decoration:underline}
@@ -40,12 +40,12 @@
 .mp-name{flex:1;display:flex;flex-direction:column}
 .mp-name input{width:100%}
 .mp-pics{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 10px}
-.mp-pic{padding:3px;border:2px solid transparent;border-radius:50%;background:none;cursor:pointer}
+.mp-pic{padding:3px;border:2px solid transparent;border-radius:var(--r-round);background:none;cursor:pointer}
 .mp-pic .av{width:48px;height:48px}
 .mp-pic.on{border-color:var(--gold)}
 .mp-pic:hover{border-color:var(--line)}
 .mp-pic.on:hover{border-color:var(--gold)}
-@media (max-width:600px){
+@media (max-width:759px){
   .fr-me{padding:14px}
   .fr-me .av.lg{width:64px;height:64px}
   /* Phone: the friend link across the card, Edit profile and QR code side by side under it */
@@ -59,7 +59,19 @@
 .fr-found .prow{border-left:3px solid var(--gold)}
 .fr-block-b{color:var(--muted)}
 .fr-block-l{display:block;margin-top:10px;color:var(--muted)}
-.fr-block-ask{margin:8px 0;padding:14px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.fr-block-ask{margin:8px 0;padding:14px 16px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--line)}
 .fr-block-ask .sub{margin:0 0 10px}
 .set-blocked{margin-top:8px}
 .rv .rct{margin-top:6px}
+
+/* Feed | Friends switch (NOD-483): clear glass with a thin white line, like the desktop nav.
+   The picked side gets a soft white fill, not a red block. */
+.fr-switch{display:flex;gap:4px;width:max-content;max-width:100%;margin:18px 0 10px;padding:4px;border-radius:var(--r-pill);
+  background:transparent;border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi)}
+.fr-switch button{min-height:44px;padding:8px 22px;border:0;border-radius:var(--r-pill);background:none;color:var(--ink);
+  font:inherit;font-weight:700;font-size:var(--fs-5);cursor:pointer;opacity:.7}
+.fr-switch button:hover{opacity:1;background:var(--t-tab-h)}
+.fr-switch button[aria-pressed=true]{opacity:1;background:var(--t-tab-on);box-shadow:inset 0 0 0 1px var(--glass-line)}
+.fr-switch b{margin-left:6px;font-weight:700;color:var(--gold)}
+.fr-pane[hidden]{display:none}
+.feed li.feed-you .feed-t > b:first-child{color:var(--gold)}

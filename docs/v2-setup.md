@@ -30,13 +30,40 @@ Done when: you can log in to each.
 Project **Moviemarkey** in the **Nodewell** organization (free plan, region us-east-2).
 Claude set it up through the Supabase connector:
 
-- Ran every file in `supabase/migrations/` in order (`0001_init`, `0002_heartbeat`, `0003_speed`).
+- Ran every file in `supabase/migrations/` in order, through the connector (not the Supabase CLI). Every later file was applied the same way.
 - Supabase's security check: 0 problems. Speed check: only "index not used yet" notes,
   which go away once people use the site.
 - The website's public settings are in `src/v2/config.js`.
 
 To change the database later: add a NEW numbered file in `supabase/migrations/`, run
-`npm test` (the SQL tests run every file in order), then ask Claude to apply it.
+`npm test` (the SQL tests run every file in order), then ask Claude to apply it through the
+Supabase connector.
+
+If you do this: run `supabase db push`
+Then this happens: the CLI sees every file as new (the live list uses timestamps, the files use 0001-0025) and tries to run them all again. Don't.
+
+### How the files and the live list line up
+
+The live database records each migration as a timestamp version plus a name, in the order it
+was applied. The files use plain numbers. They are the same changes, but:
+
+| File | Live name | Note |
+|---|---|---|
+| 0001-0003 | `init`, `heartbeat`, `speed` | names have no number |
+| 0004-0014 | `0004_posters` ... `0014_public_profile` | same names |
+| 0015_two_step | `0015_two_step` | ran AFTER 0016 and 0017 live (order doesn't matter, they don't depend on each other) |
+| 0016_feedback | `0016_feedback` | |
+| 0017_certified_original | `certified_original` | |
+| 0018_block_and_find | `0018_block_and_find` | |
+| 0019_push, 0020_push_keys | `push`, `push_keys` | |
+| **0021_contact** | **`0020_contact`** | the live name has the wrong number; same SQL as the file |
+| 0022_lock_names | `lock_names` | |
+| 0023_limits, 0024_tighten | `limits`, `tighten` | |
+| 0025_friends_read_all_reviews | same | |
+
+Two live names are off (`0020_contact` for file 0021, and the unnumbered ones). Nothing breaks:
+the live list is only a record. To check the database matches the files, ask Claude to compare
+the live tables and policies with the SQL, don't compare the version names.
 
 If you do this: edit tables in the dashboard by hand
 Then this happens: the files and the real database drift apart, and the tests stop proving anything.
@@ -74,9 +101,9 @@ for each one (the value goes straight into the Supabase dashboard, Claude never 
 | `movies` | For signed-in people only: poster lookups for movies people add, TMDB search, and **Delete my account** |
 | `catalog-fill` | Fills poster, overview, cast and TMDB number for every catalog movie, ahead of time. Takes no input, skips what's done. All 209 filled on Dec 8, 2026 |
 
-To redeploy after a change: `npm run v2:shared`, then ask Claude to deploy it.
+To redeploy after a change: `npm run v2:shared`, then ask Claude to deploy it through the Supabase connector.
 
-Don't deploy `markey`: that's the AI, and it would need a paid key.
+Don't deploy `markey`: that's the AI, and it would need a paid key. (The AI is off on the website.)
 
 The functions use Supabase's new keys (`supabase/functions/_lib/keys.ts`). The old "anon" and
 "service_role" keys stop working at the end of 2026.

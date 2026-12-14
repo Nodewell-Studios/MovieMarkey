@@ -62,6 +62,8 @@ export function watchPosters(doc) {
     box.classList.add("ploaded");
   }, true);
   doc.addEventListener("error", (ev) => {
+    // A tile's picture (ui/views/tiles.js) that won't load just goes, leaving its colours.
+    if (ev.target?.tagName === "IMG" && ev.target.parentElement?.classList.contains("ft-pic")) { ev.target.remove(); return; }
     const box = posterBox(ev.target);
     if (!box) return;
     ev.target.remove();

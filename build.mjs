@@ -9,8 +9,50 @@ import { createHash } from "node:crypto";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { markey, ICONS } from "./src/ui/dom.js";
 import { shareTags } from "./src/share.js";
+import { SUPABASE_URL } from "./src/v2/config.js";
 
 const V2 = process.argv.includes("--v2");
+
+// ---- Content-Security-Policy and no framing (NOD-487, B+ standard Security 4) ----------
+// The website tells the browser exactly what it may load: our own files, our Supabase
+// project, TMDB posters, Google Fonts, Google sign-in photos, Wikidata (cast awards) and
+// YouTube's no-cookie trailer player. Each inline <script> is allowed by its fingerprint
+// (sha256 hash), worked out here after the page is put together, so nothing else can run.
+// GitHub Pages can't send the frame-ancestors header, and a <meta> CSP can't hold it, so a
+// small script refuses to show the site inside another site's frame (clickjacking).
+//
+// If you do this: load something from a new website (a font, an image host, an API)
+// Then this happens: the browser blocks it and the console says "Refused to load ... because
+// it violates the Content Security Policy". Add that website to the right line below.
+//
+// If you do this: put onclick="..." or onerror="..." into the page's HTML
+// Then this happens: the browser blocks it. Use addEventListener instead.
+const SUPA_HOST = new URL(SUPABASE_URL).host;
+const FRAME_BUSTER = `if(window.top!==window.self){document.documentElement.style.display="none";try{window.top.location.replace(window.location.href)}catch(e){}}`;
+function withCsp(page) {
+  const hashes = [...page.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)]
+    .map(([, body]) => `'sha256-${createHash("sha256").update(body).digest("base64")}'`);
+  const buster = `<script>${FRAME_BUSTER}</script>`;
+  hashes.push(`'sha256-${createHash("sha256").update(FRAME_BUSTER).digest("base64")}'`);
+  const policy = [
+    "default-src 'self'",
+    `script-src 'self' ${[...new Set(hashes)].join(" ")}`,
+    // Inline styles: the page's own <style> and the style="" the code writes (colours, sizes).
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data: blob: https://image.tmdb.org https://*.googleusercontent.com",
+    `connect-src 'self' https://${SUPA_HOST} wss://${SUPA_HOST} https://query.wikidata.org https://image.tmdb.org`,
+    "frame-src https://www.youtube-nocookie.com",
+    "media-src 'self' data: blob:",
+    "worker-src 'self'",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+  ].join("; ");
+  if (!page.includes("<!--CSP-->")) throw new Error("a page lost its <!--CSP--> line (Content-Security-Policy)");
+  return page.replace("<!--CSP-->", () => `<meta http-equiv="Content-Security-Policy" content="${policy}">\n${buster}`);
+}
 const SWAPS = { "../store/connect.js": "connect-v2.js", "../store/auth.js": "auth-v2.js" };
 const swapForV2 = {
   name: "v2-swap",
@@ -54,6 +96,9 @@ html = html
   .replace(/<!--SHARE-->\r?\n?/, () => (V2 ? `${shareTags()}\n` : ""))
   .replace("<!--MARKEY-->", () => markey("happy", 26))
   .replace(/<!--I:(\w+)-->/g, (_, name) => ICONS[name]);
+// The website gets its Content-Security-Policy last, once every script is in place.
+// v1 (the Claude artifact) lives inside Claude's own frame, so it gets neither.
+html = V2 ? withCsp(html) : html.replace(/<!--CSP-->\r?\n?/, "");
 
 const out = V2 ? "dist/v2" : "dist";
 await mkdir(out, { recursive: true });
@@ -86,10 +131,10 @@ if (V2) {
   const pub = await build({ entryPoints: ["src/public/u.js"], bundle: true, format: "iife", target: "es2020", write: false, legalComments: "none", minify: true });
   const pubJs = pub.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
   const pubCss = await readFile("src/styles/public-profile.css", "utf8");
-  const pubHtml = (await readFile("src/public/u.html", "utf8"))
+  const pubHtml = withCsp((await readFile("src/public/u.html", "utf8"))
     .replace("<!--CSS-->", () => `<style>\n${pubCss}</style>`)
     .replace("<!--JS-->", () => `<script>\n${pubJs}</script>`)
-    .replace("<!--MARKEY-->", () => markey("happy", 24));
+    .replace("<!--MARKEY-->", () => markey("happy", 24)));
   await writeFile(`${out}/u.html`, pubHtml);
   console.log(`Built ${out}/u.html (${Math.round(pubHtml.length / 1024)} KB)`);
 }

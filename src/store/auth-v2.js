@@ -46,8 +46,6 @@ export const auth = {
     await supabase.auth.signOut();
     location.reload();
   },
-  // Deletes your sign-in account on the server. The database then deletes everything
-  // that belongs to it (every table points at your account with "on delete cascade").
   // The TV app (Roku): link a TV by its code, count linked TVs, unlink them all.
   // action: "claim" (with code), "devices" or "unlink". See supabase/functions/tv.
   async tv(action, extra = {}) {
@@ -60,9 +58,32 @@ export const auth = {
     }
     return data;
   },
+  // Deletes your sign-in account on the server. The database then deletes everything
+  // that belongs to it (every table points at your account with "on delete cascade").
+  // The server deletes only within 10 minutes of a real sign-in (NOD-487). Otherwise it
+  // answers { again: true }, and this throws { code: "sign_in_again" }.
   async deleteAccount() {
     const { error } = await supabase.functions.invoke("movies", { body: { deleteAccount: true } });
-    if (error) throw error;
+    if (error) {
+      let again = false;
+      try { again = (await error.context?.json?.())?.again === true; } catch { /* not JSON */ }
+      throw again ? Object.assign(new Error("Sign in again first."), { code: "sign_in_again" }) : error;
+    }
     await supabase.auth.signOut();
+  },
+  // "Sign in again" to delete: remember it in this tab (it survives Google's round trip),
+  // then sign out. Once you're back in, takeDeleteAgain() says to open the delete box.
+  // If you do this: keep the flag in localStorage instead
+  // Then this happens: it lingers, and a later sign-in on this device opens "Delete your account".
+  deleteAgain() {
+    try { tabStorage()?.setItem("moviemarkey:delete-again", String(Date.now())); } catch { /* blocked */ }
+  },
+  takeDeleteAgain() {
+    try {
+      const s = tabStorage();
+      const at = Number(s?.getItem("moviemarkey:delete-again"));
+      s?.removeItem("moviemarkey:delete-again");
+      return at > 0 && Date.now() - at < 15 * 60_000; // an old, abandoned try doesn't count
+    } catch { return false; }
   },
 };

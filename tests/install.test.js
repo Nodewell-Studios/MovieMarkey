@@ -50,7 +50,7 @@ test("every path in the install file is relative, so it works at any address", a
 
 test("the app's colours are the site's: marquee red bar on top, night background", async () => {
   const m = await manifest();
-  const css = await read("src/styles/base.css", "utf8");
+  const css = await read("src/styles/themes.css", "utf8"); // the classic colours are its first block
   const colour = (name) => css.match(new RegExp(`--${name}:(#[0-9a-f]{6})`))[1];
   const doc = new JSDOM(await read("dist/v2/index.html", "utf8")).window.document;
   // One red in three places: the header's top edge, the page's own tag, the install file.

@@ -79,5 +79,7 @@ else, and anyone blocked. `friendView` only shapes the rows for the page.
 
 ## AI limits (`logic/limits.js`)
 
+The AI is off on the website, so none of this runs today. It stays for if Titus turns it back on.
+
 Every AI button calls `canUseAi()` first. 6 requests a day per person, Ask Markey once a day,
 taste summary once a week. Overview and cast are saved in `details/`, so each movie is only looked up once.
