@@ -51,15 +51,15 @@ export const QUIET_GAP_MS = 15_000; // tab switches closer together than this do
 const quietReads = new Set();
 let quietTimer = null;
 let quietAt = 0;
-function rereadQuiet() {
+function rereadQuiet(now = Date.now()) {
   if (globalThis.document?.visibilityState === "hidden") return; // nobody's looking: skip
   // Flicking between tabs fires focus and visibilitychange over and over. One re-read per
   // 15 seconds is plenty; the 60-second tick still runs on time.
   //
   // If you do this: drop the gap
   // Then this happens: every flick re-downloads friends, reviews and lists (cold review M4).
-  if (Date.now() - quietAt < QUIET_GAP_MS) return;
-  quietAt = Date.now();
+  if (now - quietAt < QUIET_GAP_MS) return;
+  quietAt = now;
   for (const refresh of quietReads) refresh();
 }
 // A page left open with nobody touching it (a laptop on the desk, a phone left on the app)
@@ -74,13 +74,13 @@ let lastActive = Date.now();
 let dozing = false;
 export function quietTick(now = Date.now()) {
   if (now - lastActive > IDLE_MS) { dozing = true; return; }
-  rereadQuiet();
+  rereadQuiet(now);
 }
 export function quietActive(now = Date.now()) {
   lastActive = now;
   if (!dozing) return;
   dozing = false;
-  rereadQuiet();
+  rereadQuiet(now);
 }
 function startQuiet() {
   if (quietTimer) return;
