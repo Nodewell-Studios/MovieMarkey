@@ -213,6 +213,8 @@ npm run test:visible  # did anything you can see change? opens ~40 screens with 
 npm run lint     # the code checker (eslint.config.js). In src no function may pass 120 lines or 30 paths;
                  # the ones still over are listed in eslint-suppressions.json, which can only shrink
                  # (fixed one? npx eslint . --prune-suppressions). A comment can't switch a rule off.
+npm run knip     # unused code (knip.json): any file, export or package nothing uses. Stopped exporting
+                 # something? `npx knip --fix --fix-type exports` drops the word export for you.
 npm run build    # make the website in dist/v2/ (not saved in git: GitHub builds it fresh when it publishes and tests)
                  # running one test file by hand? run `npm run build` first, or `npm test` does it for you
 npm run movies:check -- waves/file.json   # check a wave of movies (changes nothing)

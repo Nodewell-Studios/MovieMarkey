@@ -21,7 +21,7 @@
 
 export const TIERS = ["bronze", "silver", "gold", "platinum", "diamond"];
 // One more frame that isn't on the ladder: the red enamel pin of a Certified Original.
-export const ORIGINAL = "original";
+const ORIGINAL = "original";
 
 // Light, middle, dark, middle again: the shine runs top-left to bottom-right.
 const METALS = {
@@ -35,7 +35,7 @@ const METALS = {
 
 const r1 = (n) => Math.round(n * 10) / 10;
 // Points of a star or a ridged edge: n tips, outer radius R, inner radius r.
-export function starPoints(n, R, r, cx = 32, cy = 32, turn = -90) {
+function starPoints(n, R, r, cx = 32, cy = 32, turn = -90) {
   const pts = [];
   for (let i = 0; i < n * 2; i++) {
     const rad = ((turn + (i * 180) / n) * Math.PI) / 180;
@@ -51,7 +51,7 @@ const polyN = (n, R, cx = 32, cy = 32, turn = -90 + 180 / n) =>
   }).join(" ");
 
 // ---- gradients, added to the page once ----
-export const DEFS_ID = "badge-art-defs";
+const DEFS_ID = "badge-art-defs";
 export function badgeDefs() {
   const grads = [...TIERS, ORIGINAL].map((t) => {
     const [a, b, c, d] = METALS[t];
@@ -67,7 +67,7 @@ export function badgeDefs() {
 }
 // The gradients live in one hidden <svg> on the page, so a wall of 200 badges doesn't
 // carry 200 copies of them. Safe to call as often as you like.
-export function ensureBadgeDefs(doc = typeof document !== "undefined" ? document : null) {
+function ensureBadgeDefs(doc = typeof document !== "undefined" ? document : null) {
   if (!doc?.body || doc.getElementById(DEFS_ID)) return;
   doc.body.insertAdjacentHTML("afterbegin", badgeDefs());
 }

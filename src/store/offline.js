@@ -80,7 +80,7 @@ export function diaryAfterPending(diary, before = {}, pending = {}) {
 
 // What the copy holds, from the store's state. Only movies in your own entries are kept
 // (added movies and posters), so it stays small.
-export function snapshot(state, pending = {}) {
+function snapshot(state, pending = {}) {
   const ids = Object.keys(state.me?.entries || {});
   const added = ids.map((id) => state.added.get(id)).filter(Boolean);
   const posters = {};

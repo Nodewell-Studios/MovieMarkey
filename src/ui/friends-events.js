@@ -5,7 +5,7 @@
 import { isTyping } from "./shortcuts.js";
 import { panelOpen } from "./closing.js";
 
-export const THEIR_PAGE = 60; // a friend's movies shown before "Show more"
+const THEIR_PAGE = 60; // a friend's movies shown before "Show more"
 
 export function bindFriendsEvents({ ui, render }) {
   // A friend's picture or name inside a button (whoTap in ui/dom.js) opens their profile.

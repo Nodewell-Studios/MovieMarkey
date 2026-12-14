@@ -102,8 +102,6 @@ export function seriesBadgeName(f) {
 }
 
 export const seriesBadgeId = (seriesId) => `series-${seriesId}`;
-export const isSeriesBadge = (id) => String(id).startsWith("series-");
-export const seriesOfBadge = (id) => (isSeriesBadge(id) ? String(id).slice(7) : null);
 
 // How many of each series you've watched: { seriesId: n }. Only series you've started.
 export function seriesCounts(entries = {}, franchises = FRANCHISES) {

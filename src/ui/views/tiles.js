@@ -33,7 +33,7 @@ function attrs(f) {
 // rich: the big card (Home's "Play and plan", Taste's "Your stuff"). Search's small tiles stay plain.
 // pic: a movie for the card's picture ({ id, genres }); its poster fills the card, under a wine tint.
 // The icon sits in a small dark box, a plain icon box (no glow: Titus, Dec 13).
-export function tile(f, state, me, rich = false, pic = null) {
+function tile(f, state, me, rich = false, pic = null) {
   const { tag, at } = attrs(f);
   const locked = featureState(f, state) === "locked";
   if (rich) {

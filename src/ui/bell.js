@@ -90,7 +90,7 @@ function pushRow(push) {
 
 // The whole panel: New first, then Today, This week and Earlier.
 //   push   this device's pop-ups state (ui/push.js), or null to show no switch
-export function bellView(ctx, items, now = Date.now(), push = null) {
+function bellView(ctx, items, now = Date.now(), push = null) {
   const n = unreadCount(items);
   const body = items.length
     ? bellSections(items, now).map((sec) => `<h3 class="bell-sec">${sec.title}</h3><ul class="bell-list">${sec.items.map((i) => lineView(ctx, i)).join("")}</ul>`).join("")

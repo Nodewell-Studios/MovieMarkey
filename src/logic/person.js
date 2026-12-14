@@ -82,7 +82,7 @@ export const findPerson = (movies, slug) => peopleDirectory(movies).get(String(s
 
 // How many movies someone has here. A name gets a link to a page once there are 2:
 // with only 1, the page would show the movie you just came from and nothing else.
-export const MIN_FOR_PAGE = 2;
+const MIN_FOR_PAGE = 2;
 export function hasPage(movies, name) {
   const p = peopleDirectory(movies).get(personSlug(name));
   return Boolean(p) && new Set([...p.directed, ...p.acted]).size >= MIN_FOR_PAGE;

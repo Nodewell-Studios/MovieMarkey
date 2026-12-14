@@ -10,7 +10,7 @@ import { ACCENT_COLOURS, sectionLabel } from "./views/profile.js";
 const PICKS_SHOWN = 24;
 
 // Your watched movies to pick favourites from: best rated first, filtered by what you type.
-export function favouriteChoices(ctx, draft) {
+function favouriteChoices(ctx, draft) {
   const q = (draft.favQuery || "").trim().toLowerCase();
   return Object.entries(ctx.state.me.entries)
     .filter(([id, e]) => e?.s === "watched" && ctx.byId.has(id) && !draft.favs.includes(id))

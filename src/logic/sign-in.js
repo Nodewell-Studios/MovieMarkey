@@ -24,7 +24,6 @@ export function signInChoices(switches = SIGN_IN_SWITCHES) {
 
 // Supabase's own name for each button.
 export const PROVIDER = { google: "google" };
-export const PROVIDER_NAME = { google: "Google" };
 
 export function cleanEmail(text) {
   return String(text ?? "").trim().toLowerCase();
@@ -93,8 +92,3 @@ export function friendlyError(err, fallback = "Something went wrong. Check your 
   if (/invalid login/i.test(err?.message || "")) return MESSAGES.invalid_credentials;
   return fallback;
 }
-
-// The steps of the email box on the sign-in screen.
-// "choose": the buttons only · "signin" · "signup" · "forgot" · "sent" (check your email)
-// "code": 2FA code after the password · "new-password": after a reset link
-export const EMAIL_STEPS = ["choose", "signin", "signup", "forgot", "sent", "code", "new-password"];

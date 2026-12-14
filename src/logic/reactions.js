@@ -22,8 +22,8 @@ export const KINDS = [
 ];
 const BY_ID = new Map(KINDS.map((k) => [k.id, k]));
 export const kindOf = (id) => BY_ID.get(id) || null;
-export const TARGETS = ["mark", "review"];
-export const REACT_DAYS = 30; // reactions to you stay in the bell this long
+const TARGETS = ["mark", "review"];
+const REACT_DAYS = 30; // reactions to you stay in the bell this long
 
 // One row from the database, made safe. Anything odd is dropped.
 export function validateReaction(raw) {
@@ -34,8 +34,6 @@ export function validateReaction(raw) {
   const at = Number(raw.at);
   return { from, to, movieId, target, kind, at: Number.isFinite(at) && at > 0 ? at : 0 };
 }
-
-export const reactionKey = (r) => `${r.from}|${r.to}|${r.movieId}|${r.target}`;
 
 // The page's copy of the database's rule (private.can_react). Both must agree.
 //   friendIds   Set of accepted friends

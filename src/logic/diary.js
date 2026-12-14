@@ -44,7 +44,7 @@ export function weekday(day) {
   const [y, m, d] = parts(day);
   return WEEKDAYS[new Date(y, m - 1, d).getDay()];
 }
-export function monthWords(key) {
+function monthWords(key) {
   const [y, m] = key.split("-").map(Number);
   return { month: MONTHS[m - 1], year: String(y) };
 }

@@ -12,7 +12,7 @@
 // Then this happens: people rate a site they haven't used yet, and the feedback is noise.
 
 export const MIN_MOVIES = 20;
-export const MIN_DAYS = 2;
+const MIN_DAYS = 2;
 export const SNOOZE_DAYS = 14;
 export const MAX_ASKS = 2;
 export const MAX_TEXT = 1000;

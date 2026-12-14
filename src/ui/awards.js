@@ -46,6 +46,7 @@ function save(tmdbId, list) {
 }
 
 // Known right now (this visit or saved on the device)? The list, or undefined.
+/** @public tests/awards.test.js imports a fresh copy of this file, which knip can't follow */
 export function awardsFor(tmdbId) {
   if (!tmdbId) return undefined;
   if (memory.has(tmdbId)) return memory.get(tmdbId);
@@ -63,6 +64,7 @@ const isAward = (a) => a && typeof a.name === "string" && a.name.length <= 80 &&
 
 // Ask Wikidata (once per movie). Resolves to the list ([] when none), or null when it
 // couldn't be had. fetchImpl is for tests.
+/** @public tests/awards.test.js imports a fresh copy of this file, which knip can't follow */
 export function loadAwards(tmdbId, fetchImpl = globalThis.fetch) {
   const known = awardsFor(tmdbId);
   if (known) return Promise.resolve(known);
@@ -86,4 +88,3 @@ export function loadAwards(tmdbId, fetchImpl = globalThis.fetch) {
   return p;
 }
 
-export const forgetAwardsForTests = () => { memory.clear(); asking.clear(); failed.clear(); listeners.clear(); };

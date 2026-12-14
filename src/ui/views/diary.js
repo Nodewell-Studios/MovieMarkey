@@ -29,7 +29,7 @@ function watchesFor(ctx) {
   return list;
 }
 
-export const diaryIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v18M11 8h5M11 12h5"/></svg>`;
+const diaryIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v18M11 8h5M11 12h5"/></svg>`;
 // The way in, on the Library tab.
 export const diaryLink = (cls = "btn") => `<a class="${cls} dy-link" href="#diary">${diaryIcon}<span>Diary</span></a>`;
 

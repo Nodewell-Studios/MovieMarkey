@@ -13,13 +13,13 @@ export const RED_D = "#b01e35";
 export const setFont = (g, weight, size, family) => { g.font = `${weight} ${Math.max(1, Math.round(size * 10) / 10)}px ${family}`; };
 export const widthOf = (g, text) => g.measureText(text).width;
 
-export function hexToRgb(hex) {
+function hexToRgb(hex) {
   const h = /^#?([0-9a-f]{6})$/i.exec(hex || "")?.[1] || "e0313f";
   return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
 }
 export const alpha = (hex, a) => { const [r, gr, b] = hexToRgb(hex); return `rgba(${r},${gr},${b},${a})`; };
 // A colour mixed toward black: darken("#ff0000", 0.5) is a half-dark red.
-export const darken = (hex, by) => { const [r, gr, b] = hexToRgb(hex).map((c) => Math.round(c * (1 - by))); return `rgb(${r},${gr},${b})`; };
+const darken = (hex, by) => { const [r, gr, b] = hexToRgb(hex).map((c) => Math.round(c * (1 - by))); return `rgb(${r},${gr},${b})`; };
 
 export function roundRect(g, x, y, w, h, r) {
   const rad = Math.max(0, Math.min(r, w / 2, h / 2));
@@ -46,7 +46,7 @@ export function clip(g, text, maxW) {
   return `${t.trimEnd()}…`;
 }
 // Breaks text into lines that fit the width (at most maxLines; the last one is cut with "…").
-export function wrap(g, text, maxW, maxLines) {
+function wrap(g, text, maxW, maxLines) {
   const lines = [];
   let line = "";
   for (const word of String(text).split(/\s+/).filter(Boolean)) {
@@ -68,7 +68,7 @@ export function spaced(g, text, x, y, gap, align = "left") {
   return total;
 }
 
-export function hash(s) {
+function hash(s) {
   let h = 2166136261;
   for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   return h >>> 0;

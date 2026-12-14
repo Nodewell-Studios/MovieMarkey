@@ -17,7 +17,7 @@ import { esc, timeAgo, ICONS } from "../dom.js";
 import { ACHIEVEMENTS, GROUPS, byAchievementId, upNext } from "../../logic/achievements.js";
 import { badgeArt } from "../badge-art.js";
 
-export const EQUIP_MAX = 3;
+const EQUIP_MAX = 3;
 const FILTERS = [["all", "All"], ["earned", "Earned"], ["locked", "Not yet"]];
 const TIER_WORD = { bronze: "Bronze", silver: "Silver", gold: "Gold", platinum: "Platinum", diamond: "Diamond", original: "Original" };
 

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/ui/app.js",
+    "src/public/u.js",
+    "src/tv/tv-home.js",
+    "src/data/genres.js",
+    "src/logic/catalog.js",
+    "src/logic/validate.js",
+    "src/v2/tmdb.js",
+    "src/v2/triggers.js",
+    "src/v2/push-server.js",
+    "src/v2/two-step.js",
+    "src/v2/rate.js",
+    "scripts/*.mjs",
+    "tests/**/*.js"
+  ],
+  "project": [
+    "src/**/*.js",
+    "scripts/**/*.mjs",
+    "tests/**/*.js"
+  ],
+  "ignore": [
+    "supabase/**"
+  ],
+  "ignoreDependencies": [
+    "axe-core"
+  ]
+}

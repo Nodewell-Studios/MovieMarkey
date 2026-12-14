@@ -18,12 +18,12 @@
 import { GENRES } from "../data/genres.js";
 
 const LOOK_AT = 800;         // only the best-guess movies are considered, like rows.js
-export const ACTOR_LOVED = 4;
+const ACTOR_LOVED = 4;
 const PER_ACTOR = 4;
-export const RECENT_YEARS = 3;
+const RECENT_YEARS = 3;
 export const BIG_ONES = 400; // the first 400 places in the catalog are the best-known movies
 export const EPIC_FROM = 150;
-export const REWATCH_AFTER = 365 * 86400000;
+const REWATCH_AFTER = 365 * 86400000;
 const YEAR = (now) => new Date(now).getFullYear();
 
 function take(key, title, picks, used, per, min, extra = {}) {

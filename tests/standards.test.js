@@ -33,7 +33,7 @@ function walk(dir, keep) {
 const KNOWN_GAPS = {
   // Code 1: files over 400 lines, with the most lines each may have until it's split.
   longFiles: {
-    "src/store/adapters/supabase.js": 963,
+    "src/store/adapters/supabase.js": 948,
     "src/store/store.js": 829,
     "src/ui/events.js": 577,
     "src/ui/app.js": 547,
@@ -68,7 +68,7 @@ const KNOWN_GAPS = {
   bigFunctions: { complexity: 22, "max-lines-per-function": 11 },
   // Code 1: files over 30 KB, with the most KB each may weigh until it's split.
   bigFiles: {
-    "src/store/adapters/supabase.js": 50,
+    "src/store/adapters/supabase.js": 49,
     "src/store/store.js": 42,
     "src/styles/components.css": 32,
     "src/ui/app.js": 32
@@ -390,6 +390,15 @@ test("Code 4: one build (the old v1 Claude page and its database are gone)", () 
 // Then this happens: this test fails. Apply the migration first (Titus's yes, through the
 // Supabase connector), then ship the code that needs it.
 test("Code 10: no code for an older database or the old Claude version", () => {
+  // Unused files, exports and packages: knip, beside the code checker on every pull request.
+  // The files the server functions copy (scripts/sync-shared.mjs) are entries: their exports are
+  // used by code knip doesn't read.
+  assert.equal(JSON.parse(read("package.json")).scripts.knip, "knip");
+  assert.match(read(".github/workflows/test.yml"), /\n {6}- run: npm run lint\n {6}- run: npm run knip\n/, "knip runs in the checks job");
+  const knip = JSON.parse(read("knip.json")), shared = read("scripts/sync-shared.mjs").match(/const FILES = \[([^\]]+)\]/)[1].match(/"([^"]+)"/g).map((s) => s.slice(1, -1));
+  for (const f of ["src/ui/app.js", "src/public/u.js", "src/tv/tv-home.js", ...shared]) assert.ok(knip.entry.includes(f), `knip.json names ${f} as an entry`);
+  assert.deepEqual(knip.ignoreDependencies, ["axe-core"], "only axe-core, which a test loads by its file path");
+
   const OLD = /\bstate\.platform\b|\bplatform: "(web|claude)"|mode === "local"|"(PGRST20\d|42P01|42883|42703)"|\b[Bb]efore (migration )?0\d{3} (is applied|isn't)/;
   const found = {};
   for (const f of CODE) {

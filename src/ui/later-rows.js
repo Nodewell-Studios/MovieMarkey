@@ -31,8 +31,8 @@ let pumping = false;
 export const canWait = () => typeof window !== "undefined" && "IntersectionObserver" in window;
 
 // The row exactly as a full draw writes it, and as a waiting draw writes it.
-export const fullRow = (id, cards) => `<div class="row" id="${id}">${cards}</div>`;
-export const waitRow = (id) => `<div class="row" id="${id}" data-later aria-busy="true">${GHOSTS}</div>`;
+const fullRow = (id, cards) => `<div class="row" id="${id}">${cards}</div>`;
+const waitRow = (id) => `<div class="row" id="${id}" data-later aria-busy="true">${GHOSTS}</div>`;
 
 // shelf() asks this for a row that may wait (Home only). Gives back the row's HTML.
 export function row(id, cards, later) {

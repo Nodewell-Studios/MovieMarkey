@@ -36,10 +36,10 @@ export const BELL_GROUPS = [
   { id: "reactions", label: "Reactions", sub: "\u{1F37F} \u{1F602} \u{1F631} on your ratings and reviews", kinds: ["reaction"] },
 ];
 export const INBOX_MAX = 40;        // most lines the bell ever shows
-export const KEEP_DAYS = 30;        // a line leaves the bell this long after it happened
-export const REVIEW_DAYS = 14;      // reviews are small news: they leave sooner
-export const FIRST_RUN_DAYS = 3;    // first time on a device: only the last few days count as new
-export const SOON = DAY;            // "starts soon" = within a day
+const KEEP_DAYS = 30;        // a line leaves the bell this long after it happened
+const REVIEW_DAYS = 14;      // reviews are small news: they leave sooner
+const FIRST_RUN_DAYS = 3;    // first time on a device: only the last few days count as new
+const SOON = DAY;            // "starts soon" = within a day
 const MEMORY_MAX = 600;             // most things remembered per list, so the note can't grow forever
 
 // What the device remembers, made safe. Anything odd in it is dropped.

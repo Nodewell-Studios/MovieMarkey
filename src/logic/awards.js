@@ -4,7 +4,7 @@
 // major acting awards below, and only for names in the movie's key cast.
 // Nothing here touches the page or the internet: src/ui/awards.js does the asking.
 
-export const WIKIDATA_SPARQL = "https://query.wikidata.org/sparql";
+const WIKIDATA_SPARQL = "https://query.wikidata.org/sparql";
 
 // The SPARQL question for one movie. tmdbId must be a whole number (it goes into the query).
 export function awardsQuery(tmdbId) {

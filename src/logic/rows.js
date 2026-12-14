@@ -164,7 +164,7 @@ export const GEM_FROM = 3000;
 export const GEM_TO = 6500;
 // A gem's TMDB score, after pulledScore() pulls it toward 6.5 by its vote count, must be at
 // least 7. A 7.2 from 40 votes doesn't make it; a 7.2 from 3,000 does.
-export const GEM_SCORE = 7;
+const GEM_SCORE = 7;
 const GEM_LOOK_AT = 2500;
 const rated = (m) => typeof m.tmdbScore === "number";
 // One rule for every "Hidden gems" (Home row, Search filter, Swipe deck).
@@ -173,7 +173,7 @@ export function isGem(m, place) {
   const at = typeof place === "function" ? place(m.id) : place?.get(m.id);
   return at >= GEM_FROM && at < GEM_TO && (!rated(m) || pulledScore(m) >= GEM_SCORE);
 }
-export const SHORT_UNDER = 100;
+const SHORT_UNDER = 100;
 const DIRECTOR_LOVED = 4;
 const PER_DIRECTOR = 6;
 

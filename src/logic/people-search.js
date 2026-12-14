@@ -4,8 +4,8 @@
 // nothing is stored, and no AI is involved.
 const norm = (s) => String(s || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
-export const MIN_LETTERS = 3;   // shorter than this and half the catalog would "match"
-export const MAX_PEOPLE = 2;    // rows shown at once, so title results stay near the top
+const MIN_LETTERS = 3;   // shorter than this and half the catalog would "match"
+const MAX_PEOPLE = 2;    // rows shown at once, so title results stay near the top
 const SECOND_ROW_MOVIES = 5;     // movies a second person needs to get a row too
 const HALF_NAME_LETTERS = 4;    // a half-typed name ("nola") needs this many letters
 const NOT_NAMES = new Set(["the", "and"]); // words in movie titles far more than in names

@@ -5,7 +5,7 @@
 // and write them (supabase/migrations/0008_rec_replies.sql).
 
 export const NOTES_DAYS = 30;      // a thread leaves Home this long after its last reply
-export const NOTES_ON_HOME = 6;    // most threads shown at once
+const NOTES_ON_HOME = 6;    // most threads shown at once
 
 // The sent movie's own id: the part after the colon in "<sender>:<its own id>".
 export const recOwnId = (recKey) => String(recKey || "").split(":").pop();

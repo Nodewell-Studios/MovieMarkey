@@ -100,7 +100,7 @@ function rankGroups(watched, keysOf, { avg, now, base = null, totalWatched }) {
     .sort((a, b) => b.score - a.score || b.count - a.count || a.name.localeCompare(b.name));
 }
 
-export function criticStyle(avg, spread, ratedCount = 10) {
+function criticStyle(avg, spread, ratedCount = 10) {
   if (avg == null || ratedCount < 3) return { label: "Just getting started", note: "Rate a few movies to see your style." };
   if (spread >= 1.3) return { label: "All or nothing", note: "You either love it or you don't." };
   if (avg >= 4) return { label: "Generous critic", note: "You find something to love in most movies." };

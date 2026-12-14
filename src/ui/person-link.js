@@ -4,7 +4,7 @@
 import { esc } from "./dom.js";
 import { hasPage, personHash, directorsOf } from "../logic/person.js";
 
-export function nameLink(movies, name) {
+function nameLink(movies, name) {
   return hasPage(movies, name) ? `<a class="pname" href="${personHash(name)}">${esc(name)}</a>` : esc(name);
 }
 

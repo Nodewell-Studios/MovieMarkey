@@ -19,7 +19,7 @@ export const SHARE = {
 };
 
 // The tab icon. Relative paths, so it works at any address the site is served from.
-export const ICON_TAGS = `<link rel="icon" href="favicon.svg" type="image/svg+xml">
+const ICON_TAGS = `<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.png" type="image/png" sizes="48x48">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">`;
 
@@ -35,7 +35,7 @@ export const ICON_TAGS = `<link rel="icon" href="favicon.svg" type="image/svg+xm
 // There is no service worker (the piece that makes a site work offline), on purpose.
 // If you do this: add one that saves the page on the phone
 // Then this happens: people can keep seeing an old MovieMarkey after a new one is published.
-export const INSTALL_TAG = `<link rel="manifest" href="manifest.webmanifest">`;
+const INSTALL_TAG = `<link rel="manifest" href="manifest.webmanifest">`;
 
 // The colour of the phone's bar above the page (clock, battery). It is the red at the
 // very top of the header (--red in styles/base.css), so the two read as one marquee.

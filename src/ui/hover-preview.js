@@ -56,7 +56,7 @@ function trailerMedia(m, v) {
 }
 
 // Everything under the art: the buttons, then the facts.
-export function previewBody(ctx, m) {
+function previewBody(ctx, m) {
   const id = esc(m.id);
   const t = esc(m.title);
   const { state } = ctx;

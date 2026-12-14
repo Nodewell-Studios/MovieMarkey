@@ -180,7 +180,7 @@ function notInterestedButton(ctx, id) {
 
 // Un-watching also wipes the rating and review, and there's no undo. Tapping the lit
 // Watched button opens this box (events: sheet-events.js); only Confirm removes.
-export function lossOf(ctx, id, e) {
+function lossOf(ctx, id, e) {
   const hasReview = Boolean(ctx.state.myReviews[id]);
   return e?.s === "watched" && (e.r || hasReview) ? (e.r && hasReview ? "rating and review" : e.r ? "rating" : "review") : "";
 }

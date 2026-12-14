@@ -33,8 +33,3 @@ export function excludedBecause(movie, settings) {
 }
 
 export const isExcluded = (movie, settings) => excludedBecause(movie, settings) !== null;
-
-export function excludeCount(settings) {
-  const ex = settings?.exclude || DEFAULT_SETTINGS.exclude;
-  return ex.people.length + ex.genres.length + ex.movies.length + (settings?.maxRating && settings.maxRating !== "any" ? 1 : 0);
-}
