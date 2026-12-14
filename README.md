@@ -88,7 +88,17 @@ src/
     auth.js               signing in and out (Google, email + password, 2FA) through Supabase
     offline.js            offline mode: the copy of your movies kept on this device
     adapters/
-      supabase.js         reading and saving in the Supabase database
+      supabase.js         reading and saving in the Supabase database: people, friend links, your record, reviews, Block
+      social-db.js        movies you sent, movie notes, reactions, Find by name
+      nights-db.js        movie nights with their guest lists and chat
+      lists-db.js         custom lists and their movies
+      movies-db.js        Find it on TMDB, adding a movie, details, posters, where to watch, triggers
+      account-db.js       Certified Original, public link, pop-ups, feedback, Contact us, name and picture
+      export-extras.js    "Copy my data": everything held about you, one part at a time
+      friend-links.js     the friendships table turned into who added whom, and back
+      quiet-reads.js      re-reading the tables kept out of live updates (0028), and live() for the rest
+      db-rows.js          what every read shares: Supabase's errors as plain codes, reading past 1,000 rows
+      batch-reads.js      one shared reader for everyone's reviews and for movies sent to you
   ui/
     app.js                START HERE: drawing the current tab and the panel over it
     ui-state.js           what's on screen that isn't saved: the tab, what's typed, which panel is open

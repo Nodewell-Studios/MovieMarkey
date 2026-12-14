@@ -3,7 +3,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { reviewBook, recInbox } from "../src/store/adapters/batch-reads.js";
-import { createSupabaseAdapter, allRows, quietTick, quietActive, IDLE_MS, QUIET_EVERY_MS } from "../src/store/adapters/supabase.js";
+import { createSupabaseAdapter } from "../src/store/adapters/supabase.js";
+import { allRows } from "../src/store/adapters/db-rows.js";
+import { quietTick, quietActive, IDLE_MS, QUIET_EVERY_MS } from "../src/store/adapters/quiet-reads.js";
 import { fakeClock, pause } from "./wait.js";
 
 

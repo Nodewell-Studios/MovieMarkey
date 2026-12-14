@@ -2,7 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fromTmdbMovie, fromTmdbSearch, posterUrl, cleanPosterAsks, pickPoster, pickMatch, candidates, fillFromTmdb, tmdbPage, sameDirector, shortOverview, pickTrailer } from "../src/v2/tmdb.js";
-import { createSupabaseAdapter, friendLists, friendChanges } from "../src/store/adapters/supabase.js";
+import { createSupabaseAdapter } from "../src/store/adapters/supabase.js";
+import { friendLists, friendChanges } from "../src/store/adapters/friend-links.js";
 import { createStore } from "../src/store/store.js";
 import { applyChanges } from "../src/store/changes.js";
 import { fakeClock, pause } from "./wait.js";

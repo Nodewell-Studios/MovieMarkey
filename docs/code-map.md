@@ -103,7 +103,16 @@ The movie waves in `src/data/waves/` are left out.
 
 ## src/store/adapters/
 
+- `account-db.js`: Your account's extras in the database: Certified Original, the public profile link, phone pop-ups, feedback and Contact us, your name and picture, and "Copy my data".
 - `batch-reads.js`: Shared readers for everyone's reviews and the movies sent to you (NOD-511).
+- `db-rows.js`: What every database read and save shares: turning rows into { id, data }, Supabase's errors into the codes the store understands, and reading past the 1,000-row limit.
+- `export-extras.js`: "Copy my data": everything saved about you that isn't already in your record or your reviews, read from the database one part at a time.
+- `friend-links.js`: Friend links: the friendships table is the real list (the database decides who sees what from it).
+- `lists-db.js`: Custom lists in the database (migration 0011): reading them with their movies, and the adapter's list saves.
+- `movies-db.js`: A movie's extras through the movies server function and shared tables: Find it on TMDB, adding one, details, posters, where to watch and trigger warnings.
+- `nights-db.js`: Movie nights in the database (migration 0009): the nights I host or am invited to, with their guest lists and chat, and the adapter's night saves.
+- `quiet-reads.js`: Re-reading without live updates: the tables kept out of them (0028) are re-read when the tab comes back and every 60 seconds, paused once nobody has touched the page for 5 minutes.
+- `social-db.js`: You and your friends in the database: movies you sent, movie notes, reactions, and Find by name.
 - `supabase.js`: Adapter: Supabase (v2, MovieMarkey's own website).
 
 ## src/styles/
