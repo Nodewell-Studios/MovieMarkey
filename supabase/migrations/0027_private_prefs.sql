@@ -51,19 +51,21 @@ create policy two_step on public.private_prefs as restrictive for all to authent
 -- The private part of a record.
 create function private.pick_private(d jsonb) returns jsonb
 language sql immutable set search_path = '' as $$
-  select coalesce((select jsonb_object_agg(key, value) from jsonb_each(d)
+  select case when jsonb_typeof(d) is distinct from 'object' then '{}'::jsonb else
+         coalesce((select jsonb_object_agg(key, value) from jsonb_each(d)
                    where key in ('ignored', 'hidden', 'starter', 'ai', 'picks', 'seen')), '{}'::jsonb)
       || case when jsonb_typeof(d -> 'settings') = 'object' then
            coalesce((select jsonb_build_object('settings', jsonb_object_agg(key, value)) from jsonb_each(d -> 'settings')
                      where key in ('exclude', 'maxRating', 'hideUnrated', 'excludeInSearch') having count(*) > 0), '{}'::jsonb)
-         else '{}'::jsonb end;
+         else '{}'::jsonb end
+  end;
 $$;
 
 -- A record with the private part taken out.
 create function private.strip_private(d jsonb) returns jsonb
 language sql immutable set search_path = '' as $$
   select case
-    when jsonb_typeof(d) <> 'object' then d
+    when jsonb_typeof(d) is distinct from 'object' then d
     when jsonb_typeof(d -> 'settings') = 'object' then
       (d - array['ignored', 'hidden', 'starter', 'ai', 'picks', 'seen'])
         || jsonb_build_object('settings', (d -> 'settings') - array['exclude', 'maxRating', 'hideUnrated', 'excludeInSearch'])

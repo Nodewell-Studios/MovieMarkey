@@ -822,6 +822,12 @@ test("private settings: the move takes what's in people records now and leaves t
   assert.deepEqual(rows[0].p, { hidden: { x: 1 }, settings: { maxRating: "R" } });
   assert.deepEqual(rows[0].s, { entries: { "heat-1995": { s: "watched", r: 5 } }, settings: { bellOff: [] }, profile: { line: "hi" } });
   assert.deepEqual((await db.query(`select private.pick_private('{"entries": {}}') as p`)).rows[0].p, {});
+  // An odd record (not an object) can't stop the move.
+  for (const odd of ["[1, 2]", "3", "null"]) {
+    const r = (await db.query(`select private.pick_private($1::jsonb) as p, private.strip_private($1::jsonb) as s`, [odd])).rows[0];
+    assert.deepEqual(r.p, {}, odd);
+    assert.deepEqual(r.s, JSON.parse(odd), odd);
+  }
 });
 
 test("private settings: the website's save (insert, or update on a second save) works for the owner (0027)", async () => {
