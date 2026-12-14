@@ -17,7 +17,8 @@
     "lab": "node scripts/for-you-lab.mjs",
     "movies:check": "node scripts/add-wave.mjs check",
     "movies:add": "node scripts/add-wave.mjs add",
-    "movies:bot": "node scripts/movie-bot.mjs"
+    "movies:bot": "node scripts/movie-bot.mjs",
+    "test:browser": "node build.mjs && node --test --test-timeout=180000 tests/browser/*.test.js"
   },
   "author": "",
   "license": "ISC",
@@ -29,7 +30,8 @@
     "esbuild": "0.28.2",
     "eslint": "9.39.5",
     "globals": "17.15.0",
-    "jsdom": "31.0.1"
+    "jsdom": "31.0.1",
+    "playwright": "1.63.0"
   },
   "type": "module",
   "engines": {

@@ -199,6 +199,8 @@ Supabase (free), TMDB (free, credit required), Wikidata (cast awards, free, no k
 ```
 npm install      # once, to get the build tool
 npm test         # build, then run every test. If one fails, the thing it names is broken.
+npm run test:browser   # the built site in a real browser (tests/browser): tap sizes, sideways scroll, the fold.
+                 # first time on your machine: npx playwright install chromium
 npm run build    # make the website in dist/v2/ (not saved in git: GitHub builds it fresh when it publishes and tests)
                  # running one test file by hand? run `npm run build` first, or `npm test` does it for you
 npm run movies:check -- waves/file.json   # check a wave of movies (changes nothing)

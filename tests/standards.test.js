@@ -248,7 +248,7 @@ test("Grading: every guarded tag in STANDARDS.md names a test file that exists",
   for (const whole of tags) {
     const files = whole.match(/[\w-]+\.test\.js/g) || [];
     if (!files.length) bad.push(`${whole} names no test file`);
-    for (const f of files) if (!existsSync(join(ROOT, "tests", f))) bad.push(`${whole}: no tests/${f}`);
+    for (const f of files) if (!existsSync(join(ROOT, "tests", f)) && !existsSync(join(ROOT, "tests/browser", f))) bad.push(`${whole}: no tests/${f}`);
   }
   assert.deepEqual(bad, [], "a rule claims a guard that isn't there");
 });
