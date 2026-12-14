@@ -49,7 +49,7 @@
   --err:#ff9aa3;--err-pale:#ffd9dd;
   /* Good news and streaks. */
   --ok:#35c46a;--ok-ink:#5fd38d;--fire:#ff8a2a;
-  /* Badge medals (the public profile page, styles/public-profile.css, keeps its own copy). */
+  /* Badge medals (the public profile page, u.html, uses this block too: build.mjs). */
   --medal-bronze:#c8834d;--medal-silver:#c9ced6;--medal-gold:#f5b83d;--medal-platinum:#8fe3e0;
   --medal-diamond:#9bd2ff;--medal-diamond-2:#e5b3ff;--medal-original:#e0313f;
   /* Grey loading shimmer on posters, Google's own button colours, stand-in poster art. */
@@ -75,8 +75,13 @@
 :root{
   /* Corners: small chips and bars, buttons, cards, big panels, pills, circles. */
   --r-sm:4px;--r-md:8px;--r-lg:12px;--r-xl:16px;--r-pill:999px;--r-round:50%;
-  /* Text, smallest to biggest. Big headlines in the display font (var(--disp)) size with the screen and aren't on this list. */
+  /* Text, smallest to biggest: every plain size on the site is one of these 8. */
   --fs-1:12px;--fs-2:13px;--fs-3:14px;--fs-4:15px;--fs-5:16px;--fs-6:18px;--fs-7:22px;--fs-8:28px;
+  /* Headlines in the display font, growing with the screen: the billboard's big title, its medium
+     title, page and section titles, and names on phone-first pages (person, Series). */
+  --fs-h1:clamp(38px,4.6vw,76px);--fs-h2:clamp(32px,3.6vw,58px);--fs-h3:clamp(28px,3.4vw,46px);--fs-hp:clamp(38px,11vw,56px);
+  /* Drawn-poster titles (sized by the poster: cqw), tappable rating stars, the Series party star. */
+  --fs-pt:clamp(12px,11cqw,22px);--fs-pt-s:clamp(12px,9cqw,14px);--fs-star:36px;--fs-burst:88px;
   /* Page layers, bottom to top. Inside one card, plain 1 to 6 (or -1) is fine. */
   --z-bar:30;     /* header, phone tab bar, back-to-top */
   --z-pop:45;     /* pop-outs: bell, tips, hover preview, dropdown lists, Swipe */

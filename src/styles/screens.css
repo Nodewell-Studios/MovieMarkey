@@ -174,7 +174,7 @@ li.mm-empty{list-style:none}
 .x{position:sticky;top:-10px;z-index:2;width:44px;height:44px;margin:-10px -8px -34px auto;display:grid;place-items:center;border-radius:var(--r-round);border:0;background:var(--raised);cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .sh-head{display:flex;gap:16px;align-items:flex-start;padding-right:40px}
 .sh-info{flex:1}
-.sh-info h2{font-size:30px}
+.sh-info h2{font-size:var(--fs-8)}
 /* The card's look (logic/look.js). Title style from the main genre: */
 .t-tall .sh-info h2{font:900 36px/.92 var(--disp);text-transform:uppercase;letter-spacing:.01em}
 .t-serif .sh-info h2{font:italic 700 32px/1.05 "Playfair Display",Georgia,serif;letter-spacing:0}
@@ -207,7 +207,7 @@ li.mm-empty{list-style:none}
 @media (max-width:759px){.status a.btn{grid-column:1/-1}}
 .blk{border-top:1px solid var(--line);margin-top:16px;padding-top:2px}
 .stars{display:flex;align-items:center;gap:0;flex-wrap:wrap}
-.star{position:relative;width:42px;height:46px;display:grid;place-items:center;font-size:36px;line-height:1;color:var(--t-dim,#4f3240)}
+.star{position:relative;width:42px;height:46px;display:grid;place-items:center;font-size:var(--fs-star);line-height:1;color:var(--t-dim,#4f3240)}
 .star.full{color:var(--gold)}
 .star.half{background:linear-gradient(90deg,var(--gold) 50%,var(--t-dim,#4f3240) 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .star button{position:absolute;top:0;bottom:0;width:50%;padding:0;border:0;background:none;cursor:pointer}
@@ -269,9 +269,9 @@ li.mm-empty{list-style:none}
 .rx:hover,.rx:focus-visible{color:var(--ink)}
 .hero.compact{min-height:0;margin-top:14px}
 .hero.compact .hero-in{padding-block:clamp(20px,3vh,36px)}
-.hero.compact .hero-t{font-size:clamp(36px,4.4vw,72px)}
-.hero.compact .hero-t.m{font-size:clamp(32px,3.6vw,60px)}
-.hero.compact .hero-t.s{font-size:clamp(28px,2.8vw,46px)}
+.hero.compact .hero-t{font-size:var(--fs-h1)}
+.hero.compact .hero-t.m{font-size:var(--fs-h2)}
+.hero.compact .hero-t.s{font-size:var(--fs-h3)}
 .hero.compact .hero-art{width:clamp(140px,11vw,210px)}
 .results .sec-h h2 em{font-style:normal;color:var(--gold)}
 /* Result cards: the same size and hover as Home's row posters, in a grid (Search and Library).
@@ -315,7 +315,7 @@ li.mm-empty{list-style:none}
 .vs{list-style:none;margin:0;padding:0}
 .vs .feed-i{flex-direction:column;gap:2px}
 .av.initial{display:grid;place-items:center;background:linear-gradient(135deg,var(--red),var(--red-d));color:var(--white);font:800 20px/1 var(--disp)}
-.av.lg.initial{font-size:30px}
+.av.lg.initial{font-size:var(--fs-8)}
 .flabel{font-size:var(--fs-3);color:var(--muted);margin:12px 0 6px}
 .three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:8px}
 .errs{margin:6px 0;padding-left:20px;color:var(--err);font-size:var(--fs-4)}

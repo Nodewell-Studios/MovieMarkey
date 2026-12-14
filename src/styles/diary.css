@@ -64,7 +64,7 @@
 .dy-field{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:var(--fs-3)}
 .dy-field input[type=date]{min-height:44px;padding:8px 12px;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:500;color-scheme:dark}
 .dy-field input[type=date]:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.dy-stars-in .star{width:36px;height:42px;font-size:32px}
+.dy-stars-in .star{width:36px;height:42px;font-size:var(--fs-star)}
 .dy-nostars{margin-left:8px;font-size:var(--fs-3);font-weight:500}
 .dy-hint{margin:0;max-width:44ch;font-weight:400}
 .dy-err{margin:8px 0 0;color:var(--ink);font-weight:700}

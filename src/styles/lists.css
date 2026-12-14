@@ -17,7 +17,7 @@
 /* ---- the New list and rename boxes ---- */
 .lst-new,.lst-rename{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 4px}
 .lst-new input,.lst-rename input{flex:1 1 220px;min-width:0;min-height:44px;padding:8px 14px;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
-.lst-rename input{font-size:clamp(20px,3vw,28px);font-weight:800}
+.lst-rename input{font-size:var(--fs-7);font-weight:800}
 .lst-new input:focus,.lst-rename input:focus{border-color:var(--gold);outline:none}
 .lst-new input[aria-invalid=true],.lst-rename input[aria-invalid=true]{border-color:var(--red)}
 .lst-new p,.lst-rename p{flex-basis:100%;margin:2px 0 0}
@@ -47,7 +47,7 @@
 .lst-hero .eyebrow a{display:inline-flex;align-items:center;gap:8px;color:inherit;text-decoration:none}
 .lst-hero .eyebrow a:hover{text-decoration:underline}
 .lst-hero .eyebrow .av{width:26px;height:26px;font-size:var(--fs-1)}
-.lst-title{margin:0;font-size:clamp(28px,5vw,52px);font-weight:900;line-height:1.05;letter-spacing:-.01em;overflow-wrap:anywhere}
+.lst-title{margin:0;font-size:var(--fs-h3);font-weight:900;line-height:1.05;letter-spacing:-.01em;overflow-wrap:anywhere}
 .lst-facts{margin:10px 0 12px;font-size:var(--fs-4)}
 .lst-facts b{color:var(--gold)}
 .lst-del{align-items:center}
