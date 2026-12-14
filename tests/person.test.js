@@ -7,6 +7,7 @@ import { personSlug, personHash, peopleDirectory, findPerson, hasPage, roleOf, p
 import { CATALOG } from "../src/data/movies.js";
 import { testPage } from "./built-page.js";
 import { pause, until, timeoutForFakes } from "./wait.js";
+import { useBrowser, tap } from "./helpers/browser.js";
 
 
 // A small made-up movie list, so the numbers below can be checked by hand.
@@ -332,4 +333,75 @@ test("a link to nobody, and a name made of attack text, are both harmless", asyn
   assert.equal(window.__pwned, undefined);
   assert.deepEqual(errors, []);
   window.close();
+});
+
+// The taps themselves (src/ui/person-events.js), called straight with a pretend store and the
+// small movie list above: Back, Share, and Mark the rest when saving fails.
+async function personTaps(t, { routed = 1, share, clipboard, saves = true, slug = "ana-lima" } = {}) {
+  const { window, document } = useBrowser(t, { url: `https://moviemarkey.com/#person/${slug}`,
+    html: '<!doctype html><body><button data-pp="back">Back</button><button data-pp="share">Share</button><button data-pp="mark-all">Mark</button></body>' });
+  const calls = [], toasts = [];
+  window.history.back = () => calls.push(["back"]);
+  if (share) window.navigator.share = async (data) => { calls.push(["share", data]); return share(data); };
+  Object.defineProperty(window.navigator, "clipboard", { configurable: true,
+    value: { writeText: async (text) => { calls.push(["copy", text]); if (clipboard === "fails") throw new Error("not allowed"); } } });
+  const { bindPerson, openPerson } = await import("../src/ui/person-events.js");
+  const ui = { tab: "person", routed };
+  openPerson(ui, slug);
+  const ctx = { movies: MOVIES, state: { me: { entries: {} } }, friends: [] };
+  const store = { setStatus: (id, s) => { calls.push(["mark", id, s]); return saves; } };
+  bindPerson({ store, ui, render: () => {}, toast: (m) => toasts.push(m), getCtx: () => ctx });
+  const press1 = async (what) => { tap(document, `[data-pp="${what}"]`); await pause(0); };
+  return { window, ui, calls, toasts, press1 };
+}
+
+test("the page's Back: where you came from, or Home when the page was opened from a link", async (t) => {
+  const deep = await personTaps(t, { routed: 3 });
+  await deep.press1("back");
+  assert.deepEqual(deep.calls, [["back"]]);
+  const fresh = await personTaps(t, { routed: 1 });
+  await fresh.press1("back");
+  assert.deepEqual(fresh.calls, [], "no page before this one to go back to");
+  assert.equal(fresh.window.location.hash, "#home");
+});
+
+test("Share: the phone's share sheet with the page's link, or a copied link elsewhere", async (t) => {
+  const link = "https://moviemarkey.com/#person/ana-lima";
+  const phone = await personTaps(t, { share: async () => {} });
+  await phone.press1("share");
+  assert.deepEqual(phone.calls, [["share", { title: "Ana Lima", text: "Ana Lima on MovieMarkey", url: link }]]);
+  assert.deepEqual(phone.toasts, [], "the share sheet is the answer: no toast on top");
+
+  // Closing the share sheet without picking anything is not a failure: nothing else happens.
+  const closed = await personTaps(t, { share: async () => { throw Object.assign(new Error("closed"), { name: "AbortError" }); } });
+  await closed.press1("share");
+  assert.deepEqual(closed.calls.map((c) => c[0]), ["share"]);
+  assert.deepEqual(closed.toasts, []);
+
+  // A share sheet that breaks falls back to copying, the same as a computer without one.
+  const broken = await personTaps(t, { share: async () => { throw new Error("no"); } });
+  await broken.press1("share");
+  assert.deepEqual(broken.calls.map((c) => c[0]), ["share", "copy"]);
+  assert.deepEqual(broken.toasts, ["Link copied"]);
+  const computer = await personTaps(t);
+  await computer.press1("share");
+  assert.deepEqual(computer.calls, [["copy", link]]);
+  assert.deepEqual(computer.toasts, ["Link copied"]);
+  const blocked = await personTaps(t, { clipboard: "fails" });
+  await blocked.press1("share");
+  assert.deepEqual(blocked.toasts, ["Couldn't copy the link"]);
+});
+
+test("Share on a page for nobody, and Mark the rest when saving fails", async (t) => {
+  const nobody = await personTaps(t, { slug: "no-such-person" });
+  await nobody.press1("share");
+  assert.deepEqual([nobody.calls, nobody.toasts], [[], []], "nothing to share");
+
+  const page = await personTaps(t, { saves: false });
+  await page.press1("mark-all");
+  assert.equal(page.ui.person.markAsk, true, "the first tap only asks");
+  await page.press1("mark-all");
+  assert.deepEqual(page.calls.map((c) => c[2]), ["want", "want", "want", "want"], "all four of Ana Lima's movies tried");
+  assert.deepEqual(page.toasts, ["Couldn't Mark them. Try again."]);
+  assert.equal(page.ui.person.markAsk, false);
 });

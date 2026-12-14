@@ -20,7 +20,7 @@ import { JSDOM, VirtualConsole } from "jsdom";
 
 const NAMES = ["window", "document", "location", "history", "navigator", "localStorage", "sessionStorage", "CSS",
   "HTMLElement", "Element", "Node", "Event", "KeyboardEvent", "MouseEvent", "PointerEvent", "CustomEvent", "InputEvent",
-  "getComputedStyle", "requestAnimationFrame", "cancelAnimationFrame", "matchMedia", "devicePixelRatio", "innerWidth", "innerHeight"];
+  "MutationObserver", "getComputedStyle", "requestAnimationFrame", "cancelAnimationFrame", "matchMedia", "devicePixelRatio", "innerWidth", "innerHeight"];
 
 export function useBrowser(t, { url = "https://moviemarkey.com/", html = "<!doctype html><body></body>", extra = {} } = {}) {
   // jsdom can't reload or leave the page ("Not implemented"); the code under test may try. Other
