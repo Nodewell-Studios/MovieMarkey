@@ -1,6 +1,6 @@
 // Taps and changes inside the settings sidebar (ui/settings.js).
 import { GENRES } from "../logic/catalog.js";
-import { peopleIndex } from "../logic/filter.js";
+import { peopleIndex, excludeMore } from "../logic/filter.js";
 import { getPrefs, setPrefs, motionOff } from "./prefs.js";
 import { play } from "./sound.js";
 import { auth } from "../store/auth.js";
@@ -178,8 +178,9 @@ function excludeTyped(el, { store, ui, render, toast, getCtx, patchExclude }) {
   const hit = matchExclude(el.value, getCtx().allMovies);
   ui.excludeMiss = hit ? "" : el.value.trim();
   if (hit) {
-    const list = store.state.me.settings.exclude[hit.kind];
-    if (!list.includes(hit.value) && patchExclude({ [hit.kind]: [...list, hit.value] })) toast("Excluded");
+    const { list, error } = excludeMore(store.state.me.settings.exclude[hit.kind], hit.kind, hit.value);
+    if (error) toast(error);
+    else if (list && patchExclude({ [hit.kind]: list })) toast("Excluded");
     el.value = "";
   }
   render();

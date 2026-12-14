@@ -7,6 +7,11 @@ export function fail(error) {
   if (!error) return;
   // A word from the block list (migration 0032, NOD-497): "try other words", not "sign out".
   if (error.code === "MM001") throw { code: "words", message: error.message };
+  // A table's most per person (migration 0023): "At most 2000 in recs". logic/limits.js
+  // ROW_CAPS has the words for each table.
+  if (error.code === "P0001" && error.message === "row_limit") {
+    throw { code: "full", table: /\bin (\w+)$/.exec(error.hint || "")?.[1] ?? "", message: error.hint };
+  }
   if (error.code === "42501" || error.code === "23514" || error.code === "23503" || /row-level security/i.test(error.message || "")) {
     throw { code: "invalid_argument", message: error.message };
   }

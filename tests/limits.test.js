@@ -10,7 +10,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { JSDOM } from "jsdom";
-import { LIMITS } from "../src/logic/limits.js";
+import { LIMITS, ROW_CAPS, KEPT } from "../src/logic/limits.js";
 import { commas } from "../src/logic/commas.js";
 import { refused } from "../src/ui/refused.js";
 import { listMethods } from "../src/store/list-saves.js";
@@ -19,7 +19,10 @@ import { checkNight } from "../src/logic/nights.js";
 import { checkName } from "../src/logic/lists.js";
 import { passwordProblem, nameProblem } from "../src/logic/sign-in.js";
 import { handleProblem } from "../src/logic/public-profile.js";
-import { profileActions } from "../src/ui/taste-actions.js";
+import { profileActions, startActions } from "../src/ui/taste-actions.js";
+import { addFriends } from "../src/logic/friends.js";
+import { excludeMore } from "../src/logic/filter.js";
+import { fail } from "../src/store/adapters/db-rows.js";
 import { replyThread } from "../src/ui/views/home.js";
 import { friendsView } from "../src/ui/views/friends.js";
 import { personView } from "../src/ui/views/person.js";
@@ -147,6 +150,17 @@ async function bigFile(size) {
   return (await readFiles([{ size, name: "profile.csv", type: "text/csv" }])).error ?? "";
 }
 
+// Not interested in one more, with n already: past the cap the oldest goes, and the toast says so.
+function hideOne(n) {
+  const said = [];
+  let saved = null;
+  const store = { state: { me: { hidden: Object.fromEntries(many(n, (i) => [`film-${i}`, 1000 + i])) } }, patchMe: (p) => (saved = p) };
+  startActions({ store, ui: {}, render() {}, close() {}, did: (ok, w) => said.push(w) && ok }).hide({ id: "one-more-2000" });
+  assert.equal(Object.keys(saved.hidden).length, Math.min(n + 1, LIMITS.notInterested.max), "the record never grows past the cap");
+  assert.equal("film-0" in saved.hidden, n < LIMITS.notInterested.max, "the oldest is the one that goes");
+  return said.join(" ");
+}
+
 const HITS = {
   library: (n) => refused(shelf(n)),
   lists: newList,
@@ -163,9 +177,45 @@ const HITS = {
   firstName: (n) => nameProblem("x".repeat(n + 1)),
   handle: (n) => handleProblem("a".repeat(n + 1)),
   password: (n) => passwordProblem(`${"a".repeat(n)}1`),
+  // Adding one more friend, person to exclude or movie to exclude, with n already.
+  friends: (n) => addFriends({ friends: many(n, (i) => `u${i}`), ignored: [] }, ["u_new"]).error ?? "",
+  excludePeople: (n) => excludeMore(many(n, (i) => `Person ${i}`), "people", "One More").error ?? "",
+  excludeMovies: (n) => excludeMore(many(n, (i) => `film-${i}`), "movies", "one-more-2000").error ?? "",
+  notInterested: hideOne,
 };
 // Caps reached through a page, once (there's no "one short" to try).
 const PAGE_HITS = { sentADay: sentToday, pushDevices: pushDevice };
+
+// The database's own caps (migration 0023): its refusal, sent the way Supabase sends it, goes
+// through the real store and comes back as the cap's words: in the note at the top, or (a movie
+// night) from the plan sheet. Only the database counts these, so there's no "one short" either.
+async function fullTable(table) {
+  const no = async () => fail({ code: "P0001", message: "row_limit", details: null, hint: `At most ${LIMITS[ROW_CAPS[table]].max} in ${table}` });
+  let people = null;
+  const adapter = {
+    kind: "shared", async connect() { return { meId: "u_me", canWrite: true }; },
+    watchPeople(fn) { people = fn; }, watchReviews() {}, watchSentTo() {}, watchMovies(fn) { fn([]); },
+    async saveMe() {}, async names() { return {}; },
+    saveReview: no, sendRec: no, react: no, planNight: no, sayInNight: no, block: no,
+  };
+  const store = createStore(async () => adapter);
+  await store.start();
+  people([{ id: "u_me", data: { joinedAt: 1, entries: {}, friends: ["u_sam"] } }, { id: "u_sam", data: { joinedAt: 1, entries: {}, friends: ["u_me"] } }], { confirmed: true });
+  const at = Date.now() + 86400000;
+  Object.assign(store.state, { canReact: true, nightsOn: true, nights: [{ id: "n1", host: "u_me", movieId: "heat-1995", at, invites: [], comments: [] }] });
+  const tries = {
+    reviews: () => store.setReview("heat-1995", "Great."),
+    recs: () => store.sendRec("u_sam", "heat-1995", "Watch it"),
+    reactions: () => store.react("u_sam", "heat-1995", "mark", "popcorn"),
+    movie_nights: () => store.planNight({ movieId: "heat-1995", at, invite: ["u_sam"] }),
+    movie_night_comments: () => store.sayInNight("n1", "See you there"),
+    blocks: () => store.block("u_sam"),
+  };
+  const answer = await tries[table]();
+  assert.equal(store.state.canWrite, true, `${table}: a full table never stops anything else saving`);
+  return `${store.state.note} ${typeof answer === "string" ? answer : ""}`;
+}
+const ROW_HITS = Object.fromEntries(Object.entries(ROW_CAPS).map(([table, name]) => [name, () => fullTable(table)]));
 
 // ---- the text boxes -----------------------------------------------------------------------
 
@@ -216,7 +266,7 @@ test("Code 5: every cap has a number and plain words with that number in them", 
 test("Code 5: every cap is hit, and its words show at the cap and not one short of it", async () => {
   const typed = new Set((await boxes()).map((b) => b.cap).filter(Boolean));
   for (const name of Object.keys(LIMITS)) {
-    assert.ok(name in HITS || name in PAGE_HITS || typed.has(name), `${name}: no line in HITS reaches it and no text box carries data-cap="${name}"`);
+    assert.ok(name in HITS || name in PAGE_HITS || name in ROW_HITS || typed.has(name), `${name}: no line in HITS reaches it and no text box carries data-cap="${name}"`);
   }
   for (const [name, hit] of Object.entries(HITS)) {
     const { max, says } = LIMITS[name];
@@ -227,6 +277,36 @@ test("Code 5: every cap is hit, and its words show at the cap and not one short 
 
 test("Code 5: sending a sixth note in a day, or turning pop-ups on for an eleventh device, says why", async (t) => {
   for (const [name, hit] of Object.entries(PAGE_HITS)) assert.ok((await hit(t)).includes(LIMITS[name].says), name);
+});
+
+test("Code 5: a table the database caps per person says which cap, and every capped table has words", async () => {
+  for (const [name, hit] of Object.entries(ROW_HITS)) assert.ok((await hit()).includes(LIMITS[name].says), name);
+  // Every row_limit trigger in the migrations (the last one for a table wins), with its number.
+  const sql = readdirSync(join(ROOT, "supabase/migrations")).filter((f) => f.endsWith(".sql")).sort().map((f) => read(`supabase/migrations/${f}`)).join("\n");
+  const caps = new Map([...sql.matchAll(/create trigger row_limit after insert on public\.(\w+)\s+for each row execute function private\.row_limit\('\w+', '(\d+)'\)/g)]
+    .map(([, table, n]) => [table, Number(n)]));
+  assert.ok(caps.size >= 8, `found only ${caps.size} row_limit triggers: is the reader still finding them?`);
+  // Two no one reaches from the site: movies (nobody adds one since PR 181) and friendships
+  // (LIMITS.friends stops you well before the database would).
+  assert.ok(caps.get("friendships") > LIMITS.friends.max, "LIMITS.friends is reached before the database's friendships cap");
+  const reached = [...caps].filter(([table]) => !["movies", "friendships"].includes(table));
+  assert.deepEqual(reached.map(([table]) => table).sort(), Object.keys(ROW_CAPS).sort(), "ROW_CAPS has a line for every capped table");
+  for (const [table, n] of reached) assert.equal(LIMITS[ROW_CAPS[table]].max, n, `${table}: LIMITS.${ROW_CAPS[table]} says the database's own number`);
+  assert.throws(() => fail({ code: "P0001", message: "row_limit", hint: "At most 9 in somewhere_new" }), { code: "full", table: "somewhere_new" });
+});
+
+test("Code 5: the lists read back keep the newest, and nothing past a cap is kept", async () => {
+  const me = validatePerson({
+    hidden: Object.fromEntries(many(LIMITS.notInterested.max + 5, (i) => [`film-${i}`, 5000 - i])), // newest first in the record
+    ignored: many(KEPT.ignored + 5, (i) => `u_${i}`),
+    friends: many(LIMITS.friends.max + 5, (i) => `u_${i}`),
+    settings: { exclude: { people: many(LIMITS.excludePeople.max + 5, (i) => `P ${i}`), movies: many(LIMITS.excludeMovies.max + 5, (i) => `film-${i}`) } },
+  });
+  assert.equal(Object.keys(me.hidden).length, LIMITS.notInterested.max);
+  assert.ok("film-0" in me.hidden && !(`film-${LIMITS.notInterested.max}` in me.hidden), "Not interested keeps the newest by time");
+  assert.deepEqual([me.ignored[0], me.ignored.length], ["u_5", KEPT.ignored], "ignored keeps the newest (the end of the list)");
+  assert.equal(me.friends.length, LIMITS.friends.max);
+  assert.deepEqual([me.settings.exclude.people.length, me.settings.exclude.movies.length], [LIMITS.excludePeople.max, LIMITS.excludeMovies.max]);
 });
 
 test("Code 5: every text box's cap is a named number from LIMITS, and the box carries its name", async () => {

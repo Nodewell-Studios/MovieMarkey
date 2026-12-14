@@ -30,6 +30,18 @@ export function relationships(meId, me, people) {
   return out;
 }
 
+// Adding people (a request, or saying yes to theirs): the patch for your record, or the words
+// for why not. Your friends list counts requests you've sent too, up to LIMITS.friends.
+//
+// If you do this: add to me.friends past the cap
+// Then this happens: logic/validate.js reads back only the cap, and the next save ends the
+// friendship that didn't fit.
+export function addFriends(me, ids) {
+  const friends = [...new Set([...(me.friends || []), ...ids])];
+  if (friends.length > LIMITS.friends.max) return { error: LIMITS.friends.says };
+  return { patch: { friends, ignored: (me.ignored || []).filter((x) => !ids.includes(x)) } };
+}
+
 // Movies you've both Marked.
 export function watchTogether(myEntries, theirEntries) {
   return Object.keys(myEntries || {})

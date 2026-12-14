@@ -4,6 +4,16 @@
 import { wordProblem } from "../logic/words.js";
 import { LIMITS } from "../logic/limits.js";
 
+// Not interested in one more: past LIMITS.notInterested the oldest goes, so the record stays
+// the size logic/validate.js reads back (it keeps the newest), and `full` says so.
+function notInterested(before, id, now = Date.now()) {
+  const hidden = { ...before, [id]: now };
+  const ids = Object.keys(hidden);
+  const full = ids.length > LIMITS.notInterested.max;
+  if (full) delete hidden[ids.reduce((a, b) => (hidden[b] < hidden[a] ? b : a))];
+  return { hidden, full };
+}
+
 // The first visit and the quick start, the taste starter, hiding a movie.
 export function startActions({ store, ui, render, did, close }) {
   return {
@@ -45,7 +55,8 @@ export function startActions({ store, ui, render, did, close }) {
       }
     },
     hide: (d) => {
-      if (did(store.patchMe({ hidden: { ...store.state.me.hidden, [d.id]: Date.now() } }), "Got it. Fewer like that.")) {
+      const { hidden, full } = notInterested(store.state.me.hidden, d.id);
+      if (did(store.patchMe({ hidden }), full ? LIMITS.notInterested.says : "Got it. Fewer like that.")) {
         if (ui.sheet === d.id && !d.stay) close(); // the movie's own thumbs-down keeps it open (lit)
         else if (d.stay) render();
       }

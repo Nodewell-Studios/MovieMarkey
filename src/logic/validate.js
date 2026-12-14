@@ -8,7 +8,7 @@
 // If you do this: skip validate*() when reading a new kind of shared data
 // Then this happens: one bad record from one person can crash the page for everyone.
 import { GENRES } from "../data/genres.js";
-import { LIMITS } from "./limits.js";
+import { LIMITS, KEPT } from "./limits.js";
 
 const GENRE_SET = new Set(GENRES);
 const STATUSES = new Set(["watched", "want"]);
@@ -115,9 +115,9 @@ function validateSettings(raw) {
   const ex = s.exclude && typeof s.exclude === "object" ? s.exclude : {};
   return {
     exclude: {
-      people: stringList(ex.people, 100, 60),
-      genres: stringList(ex.genres, 20, 20).filter((g) => GENRE_SET.has(g)),
-      movies: idList(ex.movies, 500),
+      people: stringList(ex.people, LIMITS.excludePeople.max, 60),
+      genres: stringList(ex.genres, GENRE_SET.size, 20).filter((g) => GENRE_SET.has(g)),
+      movies: idList(ex.movies, LIMITS.excludeMovies.max),
     },
     maxRating: AGE.includes(s.maxRating) ? s.maxRating : "any",
     hideUnrated: s.hideUnrated === true,
@@ -132,11 +132,13 @@ function idList(raw, limit) {
   return [...new Set((Array.isArray(raw) ? raw : []).filter(isSafeId))].slice(0, limit);
 }
 
-// { movieId: timestamp } with safe ids only (Not interested list).
+// { movieId: timestamp } with safe ids only (Not interested list). Past `limit` the newest
+// are kept, by their time: the database doesn't keep the order an object's keys were added in.
 function idMap(raw, limit) {
   const out = Object.create(null);
   if (!raw || typeof raw !== "object") return out;
-  for (const [id, at] of Object.entries(raw).slice(0, limit)) if (isSafeId(id)) out[id] = time(at);
+  const safe = Object.entries(raw).filter(([id]) => isSafeId(id)).map(([id, at]) => [id, time(at)]);
+  for (const [id, at] of safe.sort((a, b) => b[1] - a[1]).slice(0, limit)) out[id] = at;
   return out;
 }
 
@@ -169,15 +171,13 @@ function validateBadges(raw) {
   return out;
 }
 
-// Recommendations you added or dismissed, kept as "seen": the most read back from a record.
-const SEEN_READ = 2000;
 
 // A whole person record: people/<id>. Used for friends AND for your own record.
 export function validatePerson(raw) {
   const r = raw && typeof raw === "object" ? raw : {};
   const seen = Object.create(null);
   if (r.seen && typeof r.seen === "object") {
-    for (const [k, v] of Object.entries(r.seen).slice(0, SEEN_READ)) {
+    for (const [k, v] of Object.entries(r.seen).slice(0, KEPT.seen)) { // sent movies you added or dismissed
       if (typeof k === "string" && k.length <= 260 && (v === "added" || v === "dismissed")) seen[k] = v;
     }
   }
@@ -189,10 +189,10 @@ export function validatePerson(raw) {
     starter: validateStarter(r.starter),
     ai: validateUsage(r.ai),
     picks: validatePicks(r.picks),
-    hidden: idMap(r.hidden, 1000),
+    hidden: idMap(r.hidden, LIMITS.notInterested.max),
     settings: validateSettings(r.settings),
-    friends: idList(r.friends, 200),
-    ignored: idList(r.ignored, 500),
+    friends: idList(r.friends, LIMITS.friends.max),
+    ignored: idList(r.ignored, Infinity).slice(-KEPT.ignored), // the newest: an array keeps its order
     welcomed: r.welcomed === true,
     friendTipDone: r.friendTipDone === true,
     blankCanvas: r.blankCanvas === true, // chose to skip the quick start
@@ -247,14 +247,14 @@ export function validateDiary(raw) {
 }
 
 export function validateReview(raw) {
-  const t = text(raw?.text, 4000).trim();
+  const t = text(raw?.text, LIMITS.review.max).trim();
   return t ? { text: t, at: time(raw?.at) } : null;
 }
 
 // A recommendation a friend sent: people/<friend>/sent/<id>.
 export function validateRec(raw, id, from) {
   if (!raw || !isSafeId(raw.movieId) || typeof raw.to !== "string") return null;
-  return { id, from, to: raw.to, movieId: raw.movieId, note: text(raw.note, 280), at: time(raw.at) };
+  return { id, from, to: raw.to, movieId: raw.movieId, note: text(raw.note, LIMITS.sendNote.max), at: time(raw.at) };
 }
 
 // A reply under a sent movie (movie notes). `recId` is the sent movie it hangs off.
@@ -278,11 +278,12 @@ export function validateNight(raw, id) {
   const invites = (Array.isArray(raw.invites) ? raw.invites : []).slice(0, INVITES_READ)
     .filter((i) => i && isSafeId(i.person) && i.person !== raw.host && !seen.has(i.person) && seen.add(i.person))
     .map((i) => ({ person: i.person, reply: REPLIES.has(i.reply) ? i.reply : "invited" }));
-  const comments = (Array.isArray(raw.comments) ? raw.comments : []).slice(-200)
-    .filter((c) => c && isSafeId(c.id) && isSafeId(c.person) && text(c.text, 280).trim())
-    .map((c) => ({ id: c.id, person: c.person, text: text(c.text, 280).trim(), at: time(c.at) }))
+  const said = (c) => text(c.text, LIMITS.nightChat.max).trim();
+  const comments = (Array.isArray(raw.comments) ? raw.comments : []).slice(-KEPT.nightChat)
+    .filter((c) => c && isSafeId(c.id) && isSafeId(c.person) && said(c))
+    .map((c) => ({ id: c.id, person: c.person, text: said(c), at: time(c.at) }))
     .sort((a, b) => a.at - b.at);
-  return { id, host: raw.host, movieId: raw.movieId, at, note: text(raw.note, 280).trim(), invites, comments };
+  return { id, host: raw.host, movieId: raw.movieId, at, note: text(raw.note, LIMITS.nightNote.max).trim(), invites, comments };
 }
 
 // A YouTube video id (the part after watch?v=). Anything else is not a trailer.

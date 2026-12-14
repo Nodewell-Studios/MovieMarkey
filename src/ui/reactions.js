@@ -79,7 +79,7 @@ export function bindReactions({ store, toast }) {
       const saving = store.react(d.owner, d.movie, d.target, d.react);
       // The store shows the change straight away, so the bounce doesn't wait for the network.
       if (myReaction(store.state.reactions, store.state.meId, d.owner, d.movie, d.target)?.kind === d.react) pop(d);
-      if (!(await saving)) toast("That reaction didn't go through. Try again.");
+      if (!(await saving)) toast("That reaction didn't go through. Try again."); // "full": the note at the top says why
     } finally { busy.delete(key); }
   });
 }

@@ -2,6 +2,7 @@
 // decades, and your status. Pure functions, tested in tests/filter.test.js.
 import { decadeOf, searchMovies } from "./catalog.js";
 import { isGem } from "./rows.js";
+import { LIMITS } from "./limits.js";
 
 export const EMPTY_FILTERS = Object.freeze({ genres: [], genreMode: "any", people: [], decades: [], status: "all", extras: [] });
 export const SORTS = { newest: "Newest", oldest: "Oldest", title: "Title", shortest: "Shortest", longest: "Longest", guess: "Markey's guess" };
@@ -180,4 +181,14 @@ export function waysOut(movies, { q = "", filters, entries = {}, fame } = {}, ma
   return tries.map(([kind, value, label, without]) => ({
     kind, value, label, n: base.filter((m) => matches(m, without, entries, fame)).length,
   })).filter((w) => w.n > 0).sort((a, b) => b.n - a.n).slice(0, max);
+}
+
+// One more on an exclude list (Settings): the longer list, nothing when it's already there, or
+// the words for why not. Genres have no cap: there are only so many.
+const EXCLUDE_CAPS = { people: LIMITS.excludePeople, movies: LIMITS.excludeMovies };
+export function excludeMore(list, kind, value) {
+  if (list.includes(value)) return {};
+  const cap = EXCLUDE_CAPS[kind];
+  if (cap && list.length >= cap.max) return { error: cap.says };
+  return { list: [...list, value] };
 }
