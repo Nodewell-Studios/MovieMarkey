@@ -17,7 +17,8 @@ import { codeProblem, friendlyError } from "../logic/sign-in.js";
 export function twoStepBlock(ui) {
   const t = ui.tfa || {};
   const on = Boolean(t.factor);
-  const status = !t.ready ? "Checking…" : t.broken ? "Couldn't check right now. Try again later." : on ? "On" : "Off";
+  // Each one ends in its own stop: "On." and "Off.", but never "later.." or "Checking…."
+  const status = !t.ready ? "Checking…" : t.broken ? "Couldn't check right now. Try again later." : on ? "On." : "Off.";
   const push = !on && t.ready && t.method === "email";
   let body = "";
   if (t.setup) {
@@ -43,7 +44,7 @@ export function twoStepBlock(ui) {
   }
   return `<div class="set-sub tfa" id="tfa">
     <h4>Two-step sign-in (2FA)${push ? ` <span class="tfa-rec">Recommended</span>` : ""}</h4>
-    <p class="meta"><span id="tfa-status">${status}.</span> ${on ? "Each sign-in asks for a code from your authenticator app." : "Ask for a code from an authenticator app each time you sign in, so a leaked password isn't enough."}</p>
+    <p class="meta"><span id="tfa-status">${status}</span> ${on ? "Each sign-in asks for a code from your authenticator app." : "Ask for a code from an authenticator app each time you sign in, so a leaked password isn't enough."}</p>
     ${body}
     ${t.err ? `<p class="err" role="alert">${esc(t.err)}</p>` : ""}
   </div>`;

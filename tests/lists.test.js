@@ -10,7 +10,8 @@ import { createStore } from "../src/store/store.js";
 import { listBlock, listButton, listsShelf } from "../src/ui/lists.js";
 import { listView } from "../src/ui/views/list.js";
 import { privacyView } from "../src/ui/privacy.js";
-import { until } from "./wait.js";
+import { pause, until } from "./wait.js";
+import { useBrowser, type, press } from "./helpers/browser.js";
 
 const ME = "00000000-0000-0000-0000-00000000000a";
 const SAM = "00000000-0000-0000-0000-00000000000b";
@@ -265,4 +266,200 @@ test("lists: What we store and the Privacy Policy both list them", async () => {
   for (const words of ["Your lists: each list's name", "Your lists show to your friends"]) assert.ok(panel.includes(words), words);
   const policy = await readFile(new URL("../site/privacy.html", import.meta.url), "utf8");
   for (const words of ["<td>Your lists</td>", "which movies are on it", "your lists, and recent activity", "reviews, lists, friends"]) assert.ok(policy.includes(words), words);
+});
+
+// ---- the taps and typing on the page (bindLists) ----------------------------------------
+async function listPage(t, { url = "https://moviemarkey.com/#home", saves = true, server = {} } = {}) {
+  const { window, document } = useBrowser(t, { url });
+  const { bindLists } = await import("../src/ui/lists.js");
+  const calls = [], toasts = [];
+  let draws = 0;
+  const store = {
+    state: { meId: ME, lists: [list({ movies: [{ id: "heat-1995" }] }), list({ id: "l2", name: "Full one", movies: Array.from({ length: 500 }, (_, i) => ({ id: `m${i}` })) })] },
+    setInList: async (...a) => { calls.push(["set", ...a]); return saves; },
+    deleteList: async (id) => { calls.push(["delete", id]); return saves; },
+    createList: async (name, movie) => { calls.push(["create", name, movie]); return server.create || { id: "l9" }; },
+    renameList: async (id, name) => { calls.push(["rename", id, name]); return server.rename || ""; },
+  };
+  const ui = {};
+  bindLists({ store, ui, render: () => draws++, toast: (m) => toasts.push(m) });
+  // A button the way the page draws them: data-list-act plus its details.
+  const act = async (what, extra = {}) => {
+    const b = document.createElement("button");
+    b.dataset.listAct = what;
+    Object.assign(b.dataset, extra);
+    document.body.append(b);
+    b.click();
+    b.remove();
+    await pause(0);
+  };
+  const box = (field, value = "") => { document.body.insertAdjacentHTML("beforeend", `<input data-list-field="${field}" id="lst-${field === "new" ? "new-name" : field}">`); const el = document.body.lastElementChild; if (value) type(el, value); return el; };
+  const submit = async (attr) => {
+    document.body.insertAdjacentHTML("beforeend", `<form ${attr}></form>`);
+    const form = document.body.lastElementChild;
+    const ev = new window.Event("submit", { bubbles: true, cancelable: true });
+    form.dispatchEvent(ev);
+    await pause(0);
+    form.remove();
+    return ev.defaultPrevented;
+  };
+  return { window, document, store, ui, calls, toasts, act, box, submit, draws: () => draws };
+}
+
+test("list taps: the Add to list picker opens and closes, and New list opens its box with the cursor in it", async (t) => {
+  const { ui, act, box, document, draws } = await listPage(t);
+  await act("pick", { movie: "heat-1995" });
+  assert.equal(ui.listPick, "heat-1995");
+  await act("pick", { movie: "heat-1995" });
+  assert.equal(ui.listPick, null, "a second tap closes it");
+  await act("new-open", { from: "heat-1995" });
+  assert.deepEqual(ui.listNew, { from: "heat-1995", name: "", error: "", saving: false });
+  const name = box("new");
+  await until(() => document.activeElement === name, { what: "the cursor in the name box" });
+  await act("new-close");
+  assert.equal(ui.listNew, null);
+  assert.equal(draws(), 4);
+});
+
+test("list taps: ticking a list adds or takes off the movie, and a full list or failed save says so", async (t) => {
+  const { act, calls, toasts } = await listPage(t);
+  await act("toggle", { list: "l1", movie: "up-2009" });
+  assert.deepEqual(calls[0], ["set", "l1", "up-2009", true]);
+  await act("toggle", { list: "l1", movie: "heat-1995" });
+  assert.deepEqual(calls[1], ["set", "l1", "heat-1995", false]);
+  assert.deepEqual(toasts, ["Added to Best heists", "Taken off Best heists"]);
+  await act("toggle", { list: "gone", movie: "up-2009" });
+  assert.equal(calls.length, 2, "a list that's gone: nothing");
+
+  const failing = await listPage(t, { saves: false });
+  await failing.act("toggle", { list: "l2", movie: "up-2009" });
+  await failing.act("toggle", { list: "l1", movie: "up-2009" });
+  assert.deepEqual(failing.toasts, ["That list is full (500 movies).", "That didn't save. Try again."]);
+});
+
+test("list page taps: rename, delete (asking first), add, take off, sort, clear the find box, and Back", async (t) => {
+  const { ui, act, calls, toasts, window, box, document } = await listPage(t, { url: "https://moviemarkey.com/#list/l1" });
+  assert.equal(ui.list, "l1", "the list comes from the address");
+  await act("rename", { list: "l1" });
+  assert.deepEqual(ui.listEdit, { id: "l1", name: "Best heists", error: "", saving: false });
+  await act("rename", { list: "nope" });
+  await act("rename-close");
+  assert.equal(ui.listEdit, null);
+  await act("delete", { list: "l1" });
+  assert.equal(ui.listDelete, "l1");
+  await act("delete-no");
+  assert.equal(ui.listDelete, null);
+  await act("delete-yes", { list: "l1" });
+  assert.deepEqual(calls.at(-1), ["delete", "l1"]);
+  assert.equal(toasts.at(-1), "Deleted Best heists");
+  assert.equal(window.location.hash, "#taste");
+  await act("add", { list: "l1", movie: "up-2009" });
+  await act("remove", { list: "l1", movie: "up-2009" });
+  assert.deepEqual(toasts.slice(-2), ["Added", "Taken off the list"]);
+  await act("sort", { v: "title" });
+  assert.equal(ui.listSort, "title");
+  ui.listQ = "he";
+  const find = box("find");
+  await act("find-clear");
+  assert.equal(ui.listQ, "");
+  await until(() => document.activeElement === find, { what: "the cursor back in the find box" });
+  ui.routed = 1;
+  window.location.hash = "#home";
+  await act("back");
+  assert.equal(window.location.hash, "#taste", "opened from a link: Back goes to your lists");
+});
+
+test("list page: Back steps back when you came from inside the site, and failed saves say so", async (t) => {
+  const { ui, act, toasts, window } = await listPage(t, { saves: false });
+  let back = 0;
+  window.history.back = () => { back++; };
+  ui.routed = 3;
+  await act("back");
+  assert.equal(back, 1);
+  await act("delete-yes", { list: "l1" });
+  await act("add", { list: "l1", movie: "up-2009" });
+  await act("remove", { list: "l1", movie: "up-2009" });
+  assert.deepEqual(toasts, ["That didn't delete. Try again.", "That didn't save. Try again.", "That didn't save. Try again."]);
+});
+
+test("list typing: the boxes keep what you type through redraws, and a fixed name clears its error", async (t) => {
+  const { ui, box, draws } = await listPage(t);
+  ui.listNew = { from: "shelf", name: "", error: "Give your list a name.", saving: false };
+  box("new", "Heists");
+  assert.equal(ui.listNew.name, "Heists");
+  assert.equal(ui.listNew.error, "");
+  assert.equal(draws(), 1, "one redraw to take the error away");
+  box("new", "Heists!");
+  assert.equal(draws(), 1, "no error: no redraw, the cursor stays put");
+  ui.listEdit = { id: "l1", name: "", error: "Too long", saving: false };
+  box("rename", "Best heists ever");
+  assert.equal(ui.listEdit.name, "Best heists ever");
+  assert.equal(ui.listEdit.error, "");
+  box("find", "alien");
+  assert.equal(ui.listQ, "alien");
+});
+
+test("list keys: Escape clears the find box first, and closes the New list or rename box", async (t) => {
+  const { ui, box } = await listPage(t);
+  const find = box("find", "alien");
+  press(find, "Escape");
+  assert.equal(ui.listQ, "");
+  press(find, "Escape"); // already empty: left for the page
+  ui.listNew = { from: "shelf", name: "x" };
+  ui.listEdit = { id: "l1" };
+  press(box("new"), "Escape");
+  assert.equal(ui.listNew, null);
+  assert.equal(ui.listEdit, null);
+  press(box("new"), "Enter");
+});
+
+test("list forms: a new list is checked, made, and you land on it; from a movie, the movie goes in", async (t) => {
+  const { ui, submit, calls, toasts, window, store } = await listPage(t);
+  ui.listNew = { from: "shelf", name: "best heists", error: "", saving: false };
+  assert.equal(await submit("data-list-new-form"), true);
+  assert.match(ui.listNew.error, /You already have a list called “best heists”/);
+  ui.listNew.name = "Space";
+  await submit("data-list-new-form");
+  assert.deepEqual(calls.at(-1), ["create", "Space", ""]);
+  assert.equal(window.location.hash, "#list/l9", "a new empty list opens, to fill it up");
+  ui.listNew = { from: "heat-1995", name: "Crime", error: "", saving: false };
+  await submit("data-list-new-form");
+  assert.deepEqual(calls.at(-1), ["create", "Crime", "heat-1995"]);
+  assert.equal(toasts.at(-1), "Made your list and added this movie", "its name hasn't arrived yet: 'your list'");
+  store.state.lists.push(list({ id: "l9", name: "Crime" }));
+  ui.listNew = { from: "heat-1995", name: "Crime two", error: "", saving: false };
+  await submit("data-list-new-form");
+  assert.equal(toasts.at(-1), "Made Crime and added this movie");
+  assert.equal(ui.listNew, null);
+  assert.equal(await submit("data-list-find"), true, "the find box never reloads the page");
+});
+
+test("list forms: the server's no is shown in the box, and a rename saves", async (t) => {
+  const { ui, submit, toasts } = await listPage(t, { server: { create: { error: "That's 30 lists, the most." }, rename: "That name is taken." } });
+  ui.listNew = { from: "shelf", name: "Thirty-first", error: "", saving: false };
+  await submit("data-list-new-form");
+  assert.equal(ui.listNew.error, "That's 30 lists, the most.");
+  assert.equal(ui.listNew.saving, false);
+  ui.listEdit = { id: "l1", name: "Heists", error: "", saving: false };
+  await submit('data-list-rename-form="1"');
+  assert.equal(ui.listEdit.error, "That name is taken.");
+  const ok = await listPage(t);
+  ok.ui.listEdit = { id: "l1", name: "Heists", error: "", saving: false };
+  await ok.submit('data-list-rename-form="1"');
+  assert.equal(ok.ui.listEdit, null);
+  assert.deepEqual(ok.toasts, ["List renamed"]);
+  assert.deepEqual(toasts, []);
+});
+
+test("list links: a list link inside an open movie closes the movie, and a new address resets the list page", async (t) => {
+  const { ui, document, window } = await listPage(t);
+  ui.sheet = "heat-1995";
+  document.body.insertAdjacentHTML("beforeend", '<div class="sheet"><a href="#list/l1">Best heists</a></div>');
+  document.querySelector(".sheet a").click();
+  assert.equal(ui.sheet, null);
+  Object.assign(ui, { listEdit: { id: "l1" }, listQ: "x", listSort: "title" });
+  window.location.hash = "#list/l2";
+  window.dispatchEvent(new window.HashChangeEvent("hashchange"));
+  assert.equal(ui.list, "l2");
+  assert.deepEqual([ui.listEdit, ui.listQ, ui.listSort], [null, "", "added"]);
 });

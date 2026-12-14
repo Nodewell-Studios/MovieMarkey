@@ -10,6 +10,9 @@ import { SITE, cleanHandle, handleProblem, suggestHandle, retryHandle, snapshot,
 import { profileHtml, stateHtml, titleFor, listWords, ACCENT_COLOURS } from "../src/public/view.js";
 import { show, handleFromHash, fetchProfile } from "../src/public/u.js";
 import { ACCENT_COLOURS as TASTE_ACCENTS } from "../src/ui/views/profile.js";
+import { WORDS_MSG } from "../src/logic/words.js";
+import { useBrowser, tap, type } from "./helpers/browser.js";
+import { pause } from "./wait.js";
 import { publicBlock } from "../src/ui/public-profile.js";
 import { privacyView } from "../src/ui/privacy.js";
 import { createSupabaseAdapter } from "../src/store/adapters/supabase.js";
@@ -209,4 +212,186 @@ test("adapter: saves your own row, a taken handle says so, and Copy my data incl
   assert.equal(out.publicProfile.on, true);
   assert.equal(out.publicProfile.link, "https://moviemarkey.com/u.html#titus");
   assert.equal((await createSupabaseAdapter(fakeDb()).exportExtras("me")).publicProfile.on, false);
+});
+
+// The Settings switch on the page (bindPublicProfile), drawn with publicBlock after every change.
+async function pubPage(t, { row = null, read, save = async () => ({ ok: true }), remove = async () => ({ ok: true }), names = async () => ({ me: { name: "Titus Mac" } }), shareSheet = false } = {}) {
+  const { window, document } = useBrowser(t);
+  if (shareSheet) Object.defineProperty(window.navigator, "share", { configurable: true, value: async (what) => { shared.push(what); } });
+  const shared = [];
+  const { bindPublicProfile, publicBlock } = await import("../src/ui/public-profile.js");
+  const listeners = [];
+  const saves = [];
+  const store = {
+    state: { mode: "loading", meId: "me", me: { profile: { favs: ["heat-1995"], accent: "blue" }, badges: {} } },
+    subscribe: (fn) => listeners.push(fn),
+    readPublic: read || (async () => row),
+    savePublic: async (r) => { saves.push(r); return save(r, saves.length); },
+    removePublic: remove,
+    names,
+  };
+  const ui = {};
+  const ctx = { state: store.state, ui, taste: { genres: [{ name: "Crime" }], watchedCount: 12 }, byId: new Map([["heat-1995", { id: "heat-1995", title: "Heat", year: 1995 }]]) };
+  const toasts = [];
+  const render = () => { document.body.innerHTML = publicBlock(ctx); };
+  bindPublicProfile({ store, ui, render, toast: (m) => toasts.push(m), getCtx: () => ctx });
+  const emit = async (mode = "shared") => { store.state.mode = mode; listeners.forEach((f) => f()); await pause(0); };
+  const settle = () => pause(0);
+  const q = (sel) => document.querySelector(sel);
+  const flip = async (on) => { const box = q("#set-public"); box.checked = on; box.dispatchEvent(new window.Event("change", { bubbles: true })); await settle(); await settle(); };
+  return { window, document, store, ui, ctx, saves, toasts, shared, emit, settle, q, flip };
+}
+
+test("Settings: the link is read once you're connected, and the switch waits until then", async (t) => {
+  let reads = 0;
+  const { emit, q, ui } = await pubPage(t, { read: async () => { reads++; return null; } });
+  await emit("loading");
+  assert.equal(reads, 0, "not connected yet");
+  await emit();
+  await emit();
+  assert.equal(reads, 1, "read once");
+  assert.equal(ui.pub.ready, true);
+  assert.equal(q("#pub-status").textContent, "Off");
+  assert.equal(q("#set-public").disabled, false);
+});
+
+test("Settings: when the link can't be read, the switch says so and stays off", async (t) => {
+  const { emit, q } = await pubPage(t, { read: async () => { throw new Error("offline"); } });
+  await emit();
+  assert.match(q("#pub-status").textContent, /Public links aren't available right now/);
+  assert.equal(q("#set-public").disabled, true);
+});
+
+test("Settings: turning it on saves the safe copy under your first name, trying another when it's taken", async (t) => {
+  const { emit, flip, saves, toasts, q, ui } = await pubPage(t, { save: async (_r, n) => (n === 1 ? { ok: false, code: "taken" } : { ok: true }) });
+  await emit();
+  await flip(true);
+  assert.equal(saves[0].handle, "titus");
+  assert.match(saves[1].handle, /^titus-\d{3}$/, "taken: a number on the end");
+  assert.deepEqual(saves[1].favs, [{ id: "heat-1995", title: "Heat", year: 1995 }]);
+  assert.deepEqual(saves[1].genres, ["Crime"]);
+  assert.equal(saves[1].accent, "blue");
+  assert.equal(saves[1].watched, 12);
+  assert.equal(ui.pub.row.handle, saves[1].handle);
+  assert.deepEqual(toasts, ["Your profile link is on"]);
+  assert.equal(q("#pub-link").value, `https://moviemarkey.com/u.html#${saves[1].handle}`);
+  assert.equal(q("#pub-status").textContent, "On");
+});
+
+test("Settings: turning on still works without your name, and says so when it can't save", async (t) => {
+  const { emit, flip, saves, q, ui } = await pubPage(t, { names: async () => { throw new Error("x"); }, save: async () => ({ ok: false }) });
+  await emit();
+  await flip(true);
+  assert.equal(saves[0].handle, "movie-fan");
+  assert.equal(saves.length, 1, "only a taken name is tried again");
+  assert.equal(ui.pub.row, null);
+  assert.match(q(".err").textContent, /Couldn't turn it on/);
+});
+
+test("Settings: turning it off deletes the copy at once; if that fails it stays on and says why", async (t) => {
+  let ok = false;
+  const row = { handle: "titus", favs: [], genres: [], badges: [], accent: "red", watched: 0 };
+  const { emit, flip, toasts, q, ui } = await pubPage(t, { row, remove: async () => ({ ok }) });
+  await emit();
+  await flip(false);
+  assert.ok(ui.pub.row, "still on");
+  assert.match(q(".err").textContent, /Couldn't turn it off/);
+  ok = true;
+  await flip(false);
+  assert.equal(ui.pub.row, null);
+  assert.deepEqual(toasts, ["Your profile link is off. The link no longer works."]);
+  assert.equal(q("#pub-link"), null);
+});
+
+test("Settings: Copy link copies it, or selects it for you when copying is blocked", async (t) => {
+  const row = { handle: "titus", favs: [], genres: [], badges: [], accent: "red", watched: 0 };
+  const { emit, document, toasts, window, settle } = await pubPage(t, { row });
+  await emit();
+  const copied = [];
+  Object.defineProperty(window.navigator, "clipboard", { configurable: true, value: { writeText: async (s) => { copied.push(s); } } });
+  tap(document, '[data-pub="copy"]');
+  await settle();
+  assert.deepEqual(copied, ["https://moviemarkey.com/u.html#titus"]);
+  assert.deepEqual(toasts, ["Link copied"]);
+  Object.defineProperty(window.navigator, "clipboard", { configurable: true, value: { writeText: async () => { throw new Error("blocked"); } } });
+  tap(document, '[data-pub="copy"]');
+  await settle();
+  assert.equal(document.activeElement.id, "pub-link");
+  assert.equal(toasts.at(-1), "Select the link and copy it");
+});
+
+test("Settings: Share opens the phone's share sheet when there is one", async (t) => {
+  const row = { handle: "titus", favs: [], genres: [], badges: [], accent: "red", watched: 0 };
+  const { emit, document, shared, settle } = await pubPage(t, { row, shareSheet: true });
+  await emit();
+  tap(document, '[data-pub="share"]');
+  await settle();
+  assert.deepEqual(shared, [{ title: "My movie taste on MovieMarkey", url: "https://moviemarkey.com/u.html#titus" }]);
+});
+
+test("Settings: changing the link name checks it, refuses taken and blocked names, and keeps the old one on Cancel", async (t) => {
+  const row = { handle: "titus", favs: [], genres: [], badges: [], accent: "red", watched: 0 };
+  let answer = { ok: false, code: "taken" };
+  const { emit, document, q, saves, toasts, ui, window, settle } = await pubPage(t, { row, save: async () => answer });
+  await emit();
+  tap(document, '[data-pub="edit"]');
+  assert.equal(q("#pub-handle").value, "titus");
+  const submit = async (name) => {
+    type(q("#pub-handle"), name);
+    q("[data-pub-form]").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+    await settle();
+  };
+  await submit("ab");
+  assert.equal(q("#pub-handle-msg").textContent, "Use at least 3 letters or numbers.");
+  assert.equal(q("#pub-handle").getAttribute("aria-invalid"), "true");
+  await submit("titus");
+  assert.equal(ui.pub.editing, false, "the same name: nothing to save");
+  assert.equal(saves.length, 0);
+  tap(document, '[data-pub="edit"]');
+  await submit("Film-Buff");
+  assert.equal(saves[0].handle, "film-buff", "tidied to lower case");
+  assert.equal(q("#pub-handle-msg").textContent, "Someone already has “film-buff”. Try another.");
+  answer = { ok: false, code: "words" };
+  await submit("film-fan");
+  assert.equal(q("#pub-handle-msg").textContent, WORDS_MSG);
+  answer = { ok: false };
+  await submit("film-fan");
+  assert.match(q("#pub-handle-msg").textContent, /Couldn't save it/);
+  tap(document, '[data-pub="cancel"]');
+  assert.equal(q("#pub-handle"), null);
+  assert.equal(ui.pub.row.handle, "titus", "Cancel keeps the old name");
+  tap(document, '[data-pub="edit"]');
+  answer = { ok: true };
+  await submit("film-fan");
+  assert.equal(ui.pub.row.handle, "film-fan");
+  assert.deepEqual(toasts, ["Link name changed"]);
+});
+
+test("Settings: while it's on, the public copy follows your record a few seconds after things settle", async (t) => {
+  const row = { handle: "titus", favs: [{ id: "heat-1995", title: "Heat", year: 1995 }], genres: ["Crime"], badges: [], accent: "blue", watched: 12 };
+  const { emit, store, saves, ui } = await pubPage(t, { row });
+  await emit();
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  await emit();
+  t.mock.timers.tick(2500);
+  assert.equal(saves.length, 0, "nothing changed: nothing saved");
+  store.state.me.profile.accent = "gold";
+  await emit();
+  await emit(); // a second change within the wait starts the wait over
+  t.mock.timers.tick(2499);
+  assert.equal(saves.length, 0);
+  t.mock.timers.tick(1);
+  await pause(0);
+  assert.equal(saves.length, 1, "one save for a burst of changes");
+  assert.equal(saves[0].accent, "gold");
+  assert.equal(ui.pub.row.accent, "gold");
+});
+
+test("Settings: 'What does the link show?' stays open when Settings redraws", async (t) => {
+  const { emit, q, ui, window } = await pubPage(t);
+  await emit();
+  const d = q(".pub-what-d");
+  d.open = true;
+  d.dispatchEvent(new window.Event("toggle"));
+  assert.equal(ui.pub.whatOpen, true);
 });

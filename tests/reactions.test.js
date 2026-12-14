@@ -5,7 +5,9 @@ import assert from "node:assert/strict";
 import { validateReaction, canReact, myReaction, tapResult, reactionsToMe, onMyMovie, bellGroups, targetWords, KINDS } from "../src/logic/reactions.js";
 import { buildInbox, lineWords } from "../src/logic/inbox.js";
 import { createStore } from "../src/store/store.js";
-import { reactBar, reactedLine } from "../src/ui/reactions.js";
+import { reactBar, reactedLine, bindReactions } from "../src/ui/reactions.js";
+import { useBrowser, tap } from "./helpers/browser.js";
+import { pause, until } from "./wait.js";
 
 const DAY = 86400000;
 const NOW = 100 * DAY;
@@ -220,4 +222,62 @@ test("drawn: your own movie says who reacted, and to what", () => {
   assert.match(html, /🍿.*Sam.*reacted to your rating/s);
   assert.match(html, /😱.*Sam.*reacted to your review/s);
   assert.equal(reactedLine(ctx, "nope-2022"), "");
+});
+
+// The taps (bindReactions), with a pretend store whose saving you control.
+function reactTaps(t, { calm = false } = {}) {
+  const { document } = useBrowser(t, { html: `<!doctype html><html${calm ? ' class="calm"' : ""}><body>
+    <div class="bar-a">${["popcorn", "laugh"].map((k) => `<button data-react="${k}" data-owner="sam" data-movie="heat-1995" data-target="mark">${k}</button>`).join("")}</div>
+    <div class="bar-b"><button data-react="popcorn" data-owner="sam" data-movie="heat-1995" data-target="mark">again</button></div>
+    <button id="other">Other</button></body></html>` });
+  const calls = [], toasts = [];
+  let answer = () => true;
+  const store = {
+    state: { meId: "me", reactions: [] },
+    react: (owner, movie, target, kind) => {
+      calls.push([owner, movie, target, kind]);
+      // Like the real store: the change shows at once, the save comes later.
+      store.state.reactions = [{ from: "me", to: owner, movieId: movie, target, kind }];
+      return Promise.resolve().then(() => answer());
+    },
+  };
+  bindReactions({ store, toast: (m) => toasts.push(m) });
+  return { document, calls, toasts, answer: (fn) => { answer = fn; } };
+}
+
+test("tapped: the store gets the reaction, and every copy of that emoji bounces", async (t) => {
+  const r = reactTaps(t);
+  tap(r.document, '.bar-a [data-react="popcorn"]');
+  assert.deepEqual(r.calls, [["sam", "heat-1995", "mark", "popcorn"]]);
+  await until(() => r.document.querySelectorAll(".pop").length === 2, { what: "both popcorn buttons to bounce" });
+  assert.equal(r.document.querySelector('[data-react="laugh"]').classList.contains("pop"), false, "only the one picked");
+  await pause(0);
+  assert.deepEqual(r.toasts, [], "saved: nothing to say");
+  tap(r.document, "#other");
+  assert.equal(r.calls.length, 1, "a tap on anything else isn't a reaction");
+});
+
+test("tapped: a failed save says so, and a double tap only sends once", async (t) => {
+  const r = reactTaps(t);
+  let finish;
+  r.answer(() => new Promise((resolve) => { finish = resolve; }));
+  tap(r.document, '.bar-a [data-react="laugh"]');
+  tap(r.document, '.bar-a [data-react="laugh"]');
+  await until(() => finish, { what: "the save to start" });
+  assert.equal(r.calls.length, 1, "the second tap came while the first was saving");
+  finish(false);
+  await until(() => r.toasts.length, { what: "the toast" });
+  assert.deepEqual(r.toasts, ["That reaction didn't go through. Try again."]);
+  // Once it's done, the same button works again.
+  r.answer(() => true);
+  tap(r.document, '.bar-a [data-react="laugh"]');
+  assert.equal(r.calls.length, 2);
+});
+
+test("tapped with animations reduced: saved the same, no bounce", async (t) => {
+  const r = reactTaps(t, { calm: true });
+  tap(r.document, '.bar-a [data-react="popcorn"]');
+  await pause(50);
+  assert.equal(r.calls.length, 1);
+  assert.equal(r.document.querySelectorAll(".pop").length, 0);
 });
