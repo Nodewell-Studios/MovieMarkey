@@ -29,8 +29,9 @@ jobs:
       - run: npm ci
       - run: npm audit --audit-level=high
       - run: npm run lint # the code checker (eslint.config.js): 0 problems allowed
-      # Every test, plus a coverage report: how much of src/logic, src/store and src/v2 the
-      # tests run (the table at the end of this step's log). Goal: 80% of lines (STANDARDS 8.1).
+      # Every test, plus two coverage gates. Node's own table: src/logic, src/store and src/v2
+      # must stay at 95% of lines (STANDARDS Tests 7). Then scripts/src-coverage.mjs counts ALL
+      # of src, the screens the page tests run included (Tests 8, tests/coverage-known.json).
       # Coverage slows each file down (sql.test.js passed 2 minutes on GitHub), so its time limit
       # per file is 5 minutes instead of 2.
       - run: npm run test:coverage

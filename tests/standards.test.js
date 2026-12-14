@@ -76,6 +76,11 @@ const KNOWN_GAPS = {
   // Server functions no test runs yet. markey is switched off on the site and goes out with
   // the dead code batch (NOD-528); until then it stays listed here.
   unrunFunctions: ["markey"],
+  // Coverage of all of src, the screens included (scripts/src-coverage.mjs, counted in
+  // `npm run test:coverage`). The low files and their floors are in tests/coverage-known.json;
+  // here is how far that list is from A+: files still under 70%, and whole points the floor
+  // for all of src is under 90%.
+  lowCoverage: { "files under 70%": 26, "points under 90% overall": 2 },
 };
 
 // A ratchet check: `found` must equal what KNOWN_GAPS allows, no more and no less.
@@ -150,6 +155,22 @@ test("Tests 9: a test waits for a thing, never for a time (no fixed wait over 10
 test("Tests 10: no workflow runs the tests twice to get past a flaky one", () => {
   const found = WORKFLOWS.filter((f) => /npm (run )?test\S*\s*\|\|\s*npm (run )?test/.test(read(`.github/workflows/${f}`)));
   ratchet("workflows that retry the tests", asCounts(found), asCounts(KNOWN_GAPS.retryWorkflows));
+});
+
+// The count itself runs on GitHub in `npm run test:coverage` (it needs the whole suite). This
+// checks the gate is wired in, and that its list of known low files only shrinks.
+test("Tests 8: the screens count too (all of src is counted, with a list that only shrinks)", () => {
+  const script = JSON.parse(read("package.json")).scripts["test:coverage"];
+  assert.match(script, /node scripts\/src-coverage\.mjs --test /, "test:coverage must run the tests through scripts/src-coverage.mjs");
+  const known = JSON.parse(read("tests/coverage-known.json"));
+  for (const [file, floor] of Object.entries(known.under70)) {
+    assert.ok(existsSync(join(ROOT, file)), `${file} is in tests/coverage-known.json but is gone`);
+    assert.ok(floor < 70, `${file} is listed at ${floor}%: a file at 70% or more comes off the list`);
+  }
+  const found = {};
+  if (Object.keys(known.under70).length) found["files under 70%"] = Object.keys(known.under70).length;
+  if (known.overallMin < 90) found["points under 90% overall"] = 90 - known.overallMin;
+  ratchet("coverage of all of src", found, KNOWN_GAPS.lowCoverage);
 });
 
 // If you add a folder under supabase/functions and no test in tests/server-functions.test.js
