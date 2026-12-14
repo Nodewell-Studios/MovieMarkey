@@ -11,13 +11,14 @@
     "code-map": "node scripts/code-map.mjs",
     "pretest": "node build.mjs",
     "test": "node --test --test-force-exit --test-timeout=120000 tests/*.test.js",
-    "test:coverage": "node build.mjs && node --test --test-force-exit --test-timeout=300000 --experimental-test-coverage --test-coverage-lines=80 --test-coverage-include='src/logic/**' --test-coverage-include='src/store/**' --test-coverage-include='src/v2/**' tests/*.test.js",
+    "test:coverage": "node build.mjs && node --test --test-force-exit --test-timeout=300000 --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=85 --test-coverage-functions=90 --test-coverage-include='src/logic/**' --test-coverage-include='src/store/**' --test-coverage-include='src/v2/**' tests/*.test.js",
     "lint": "eslint . --max-warnings 0",
     "v2:shared": "node scripts/sync-shared.mjs",
     "lab": "node scripts/for-you-lab.mjs",
     "movies:check": "node scripts/add-wave.mjs check",
     "movies:add": "node scripts/add-wave.mjs add",
-    "movies:bot": "node scripts/movie-bot.mjs"
+    "movies:bot": "node scripts/movie-bot.mjs",
+    "test:browser": "node build.mjs && node --test --test-timeout=180000 tests/browser/*.test.js"
   },
   "author": "",
   "license": "ISC",
@@ -29,7 +30,8 @@
     "esbuild": "0.28.2",
     "eslint": "9.39.5",
     "globals": "17.15.0",
-    "jsdom": "31.0.1"
+    "jsdom": "31.0.1",
+    "playwright": "1.63.0"
   },
   "type": "module",
   "engines": {

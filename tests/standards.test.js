@@ -56,6 +56,23 @@ const KNOWN_GAPS = {
   workflowsKeepingToken: [],
   // Performance 10: published pictures over 150 KB.
   bigImages: [],
+  // Code 1: lines over 200 characters in src (most allowed, total). A file kept under 400 lines by
+  // joining lines is no easier to read, so the count can only go down.
+  longLines: { total: 416 },
+  // Code 1: files over 30 KB, with the most KB each may weigh until it's split.
+  bigFiles: {
+    "src/store/adapters/supabase.js": 54,
+    "src/store/store.js": 43,
+    "src/styles/components.css": 32,
+    "src/ui/app.js": 32,
+    "src/ui/events.js": 32
+  },
+  // Tests 6 and 10: `todo` tests per file (each is a written-down bug waiting for its fix).
+  todoTests: { "tests/for-you-personas.test.js": 5 },
+  // Tests 9: fixed waits over 100 ms in the tests (most allowed, total). A test waits for a thing, not a time.
+  longWaits: { total: 156 },
+  // Tests 10: workflows that run the tests a second time to get past a flaky one.
+  retryWorkflows: ["movie-bot.yml"],
 };
 
 // A ratchet check: `found` must equal what KNOWN_GAPS allows, no more and no less.
@@ -77,6 +94,59 @@ test("Code 1: no file over 400 lines", () => {
     if (lines > 400) found[f] = lines;
   }
   ratchet("files over 400 lines", found, KNOWN_GAPS.longFiles);
+});
+
+test("Code 1: no line over 200 characters, no file over 30 KB", () => {
+  let long = 0;
+  const big = {};
+  for (const f of CODE) {
+    long += read(f).split("\n").filter((line) => line.length > 200).length;
+    const kb = Math.ceil(statSync(join(ROOT, f)).size / 1024);
+    if (kb > 30) big[f] = kb;
+  }
+  ratchet("lines over 200 characters", long ? { total: long } : {}, KNOWN_GAPS.longLines);
+  ratchet("files over 30 KB", big, KNOWN_GAPS.bigFiles);
+});
+
+const TESTS = walk("tests", (p) => p.endsWith(".js"));
+const WORKFLOWS = readdirSync(join(ROOT, ".github/workflows")).filter((n) => n.endsWith(".yml"));
+
+test("Tests 5: a commit on a pull request starts one test run, not two", () => {
+  const yml = read(".github/workflows/test.yml");
+  assert.match(yml, /\n {2}pull_request:/, "test.yml runs on pull requests");
+  assert.match(yml, /\n {2}push:\n {4}branches: \[main\]/, "test.yml runs on pushes to main only, or every pull request commit is tested twice");
+});
+
+test("Tests 6 and 10: no todo test and no skipped test", () => {
+  const todo = {};
+  const skipped = [];
+  for (const f of TESTS.filter((p) => p !== "tests/standards.test.js")) {
+    const src = read(f);
+    const n = (src.match(/^\s*todo:/gm) || []).length + (src.match(/\btest\.todo\(/g) || []).length;
+    if (n) todo[f] = n;
+    if (/\b(test|it|describe)\.skip\(|^\s*skip:/m.test(src)) skipped.push(f);
+  }
+  ratchet("todo tests", todo, KNOWN_GAPS.todoTests);
+  assert.deepEqual(skipped, [], "a skipped test checks nothing: fix it or delete it");
+});
+
+test("Tests 7: coverage is a gate (95% of lines, 85% of branches, 90% of functions)", () => {
+  const script = JSON.parse(read("package.json")).scripts["test:coverage"];
+  for (const [flag, least] of [["lines", 95], ["branches", 85], ["functions", 90]]) {
+    const set = Number((script.match(new RegExp(`--test-coverage-${flag}=(\\d+)`)) || [])[1] || 0);
+    assert.ok(set >= least, `test:coverage must fail under ${least}% of ${flag} (it is set to ${set})`);
+  }
+});
+
+test("Tests 9: a test waits for a thing, never for a time (no fixed wait over 100 ms)", () => {
+  let long = 0;
+  for (const f of TESTS) for (const [, ms] of read(f).matchAll(/\b(?:wait|pause|sleep|waitForTimeout)\((\d+)\)/g)) if (Number(ms) > 100) long++;
+  ratchet("fixed waits over 100 ms", long ? { total: long } : {}, KNOWN_GAPS.longWaits);
+});
+
+test("Tests 10: no workflow runs the tests twice to get past a flaky one", () => {
+  const found = WORKFLOWS.filter((f) => /npm (run )?test\S*\s*\|\|\s*npm (run )?test/.test(read(`.github/workflows/${f}`)));
+  ratchet("workflows that retry the tests", asCounts(found), asCounts(KNOWN_GAPS.retryWorkflows));
 });
 
 // The size in a `font:` shorthand ("font:800 clamp(28px,3vw,46px)/1 var(--disp)"): the part
@@ -178,7 +248,7 @@ test("Grading: every guarded tag in STANDARDS.md names a test file that exists",
   for (const whole of tags) {
     const files = whole.match(/[\w-]+\.test\.js/g) || [];
     if (!files.length) bad.push(`${whole} names no test file`);
-    for (const f of files) if (!existsSync(join(ROOT, "tests", f))) bad.push(`${whole}: no tests/${f}`);
+    for (const f of files) if (!existsSync(join(ROOT, "tests", f)) && !existsSync(join(ROOT, "tests/browser", f))) bad.push(`${whole}: no tests/${f}`);
   }
   assert.deepEqual(bad, [], "a rule claims a guard that isn't there");
 });

@@ -228,9 +228,9 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
     },
     "ach-filter": (d) => { ui.achFilter = d.id; render(); },
     "ach-group": (d) => {
-      const open = new Set(ui.achOpen);
-      if (open.has(d.id)) open.delete(d.id); else open.add(d.id);
-      ui.achOpen = open;
+      const openNow = new Set(ui.achOpen);
+      if (openNow.has(d.id)) openNow.delete(d.id); else openNow.add(d.id);
+      ui.achOpen = openNow;
       render();
     },
     "starter-open": () => {
@@ -460,8 +460,8 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
       window.scrollTo(0, 0);
       play("click");
       // A 90%+ taste match gets popcorn, once per friend.
-      const f = ui.friend && getCtx().friends.find((x) => x.id === ui.friend);
-      if (f && f.match.score >= 90 && !celebrated(`match:${f.id}`)) setTimeout(() => popcorn(), 250);
+      const pal = ui.friend && getCtx().friends.find((x) => x.id === ui.friend);
+      if (pal && pal.match.score >= 90 && !celebrated(`match:${pal.id}`)) setTimeout(() => popcorn(), 250);
       return;
     }
     if (d.ftab !== undefined) { ui.friendTab = d.ftab; render(); return; }

@@ -1,10 +1,13 @@
-# Runs every test on every push and pull request. If this goes red, something broke.
+# Runs every test on every pull request and on every push to main. If this goes red, something broke.
 # Actions are pinned to exact commits (not tags) so they can't change under us;
 # Dependabot (.github/dependabot.yml) opens a PR when a new version comes out.
 name: Tests
 
+# If you do this: start on every push AND every pull request
+# Then this happens: each commit on a pull request runs the whole suite twice (STANDARDS Tests 5).
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch: # adds a "Run workflow" button on the Actions tab
 
@@ -31,3 +34,21 @@ jobs:
       # Coverage slows each file down (sql.test.js passed 2 minutes on GitHub), so its time limit
       # per file is 5 minutes instead of 2.
       - run: npm run test:coverage
+
+  # The built site in a real browser (tests/browser): tap sizes, sideways scroll, words that
+  # stick out of a button, the fold. jsdom can't see any of that. It runs beside the job above,
+  # so the whole check takes no longer.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium # the browser itself, at the version package.json pins
+      - run: npm run test:browser

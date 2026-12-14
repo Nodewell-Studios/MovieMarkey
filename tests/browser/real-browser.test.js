@@ -1,0 +1,172 @@
+// The built site in a REAL browser (Chromium, through Playwright). jsdom, which the other page
+// tests use, has no layout: every box is 0 x 0, so it can't see a button that is too small, a
+// page that scrolls sideways, or words that stick out of their button. This file can.
+//
+//   npm run test:browser     (GitHub runs it as the "browser" job in test.yml)
+//
+// It opens the same page the other tests use (tests/built-page.js testPage(), with a pretend
+// database handed in as window.fakeDb) and checks, per screen:
+//   - tap sizes: every control answers to a 44 x 44 px finger (STANDARDS Ease 3)
+//   - no sideways scroll at 320 px wide (Ease 4)
+//   - no button's words are wider than the button at 360, 375, 390 and 414 px (Ease 2)
+//   - the main (red) button is on screen without scrolling (Ease 2)
+//   - axe-core with real colours and sizes (Accessibility 1 and 2)
+//
+// KNOWN below lists the breaks the Dec 14 cold audit found. It is a ratchet, like KNOWN_GAPS
+// in tests/standards.test.js: it can only shrink.
+//
+// If you do this: add a 30 px tall button, or a row that is wider than a small phone
+// Then this happens: this test fails and names the screen and the control. Fix it there.
+//
+// If you do this: fix a known break (make the filter chips 44 px tall)
+// Then this happens: this test fails too, saying it is fixed. Delete its line from KNOWN.
+import test, { before, after } from "node:test";
+import assert from "node:assert/strict";
+import http from "node:http";
+import { existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { chromium } from "playwright";
+import { testPage, websitePage } from "../built-page.js";
+import { fakeWorld, tapKinds, squeezedButtons, mainButton, quiet } from "./in-page.js";
+
+const ROOT = new URL("../..", import.meta.url).pathname;
+const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
+const TABS = ["home", "search", "library", "friends", "taste", "stats", "diary", "series", "share", "marathon"];
+const PHONE = { width: 375, height: 667 };
+
+// What the Dec 14 audit found (NOD-522). Each entry is a break waiting for its fix.
+const KNOWN = {
+  // Ease 3: kinds of control (tag.class) a finger can miss, per screen. The footer links and the
+  // MovieMarkey name in the top bar are on every screen.
+  smallTaps: {
+    home: ["a.(in mm-legal)", "a.brand", "a.more", "a.seed", "a.sr-cap", "button.bb-dot", "button.info-i", "button.more"],
+    search: ["a.(in mm-legal)", "a.brand", "button.more"],
+    library: ["a.(in mm-legal)", "a.brand", "button.gsel-btn"],
+    friends: ["a.(in mm-legal)", "a.brand"],
+    taste: ["a.(in mm-legal)", "a.bl", "a.brand", "button.bl", "button.info-i", "button.link"],
+    stats: ["a.(in mm-legal)", "a.brand", "a.st-back", "button.(in seg)", "button.info-i", "button.link"],
+    diary: ["a.(in mm-legal)", "a.brand", "a.st-back", "button.btn"],
+    series: ["a.(in eyebrow)", "a.(in mm-legal)", "a.brand", "button.chip"],
+    share: ["a.(in mm-legal)", "a.brand", "a.st-back", "button.(in seg)", "button.chip", "button.info-i", "button.sc-dot"],
+    marathon: ["a.(in eyebrow)", "a.(in mm-legal)", "a.brand", "button.chip", "button.mt-title"],
+  },
+  // Ease 4: tabs that scroll sideways at 320 px.
+  sideways: [],
+  // Ease 2: "words@width" of buttons whose words are wider than the button (the red button on Home's hero).
+  squeezed: ["Mark it@360", "Mark it@375", "Mark it@390"],
+  // Ease 2: screens whose main button is below the fold at 375 x 667.
+  belowFold: ["share"],
+  // Accessibility 1: axe rules broken per screen. "label-content-name-mismatch": a poster button is
+  // announced by its title while the words on it are its stars, so voice control can't find it.
+  axe: { home: ["label-content-name-mismatch"], movie: ["label-content-name-mismatch"] },
+};
+
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".woff2": "font/woff2",
+  ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webmanifest": "application/manifest+json" };
+let server, browser, origin;
+
+before(async () => {
+  const pages = { "/": await testPage(), "/signed-out": await websitePage() };
+  server = http.createServer((req, res) => {
+    const url = decodeURIComponent(req.url.split("?")[0]);
+    if (pages[url]) { res.writeHead(200, { "content-type": "text/html" }); return res.end(pages[url]); }
+    // The published site is dist/v2 and site/ laid over each other (pages.yml).
+    const file = ["dist/v2", "site"].map((dir) => path.join(ROOT, dir, url)).find((f) => f.startsWith(ROOT) && existsSync(f));
+    if (!file) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" });
+    res.end(readFileSync(file));
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  origin = `http://127.0.0.1:${server.address().port}`;
+  browser = await chromium.launch();
+});
+after(async () => { await browser?.close(); server?.close(); });
+
+// One fresh visit. `signedIn: false` opens the page as published, which shows the sign-in screen.
+async function visit({ width, height, touch = true, hash = "home", signedIn = true }) {
+  // bypassCSP: testPage() puts the app's code inside the page, which the real page's policy
+  // (hashes of its own scripts) would refuse. The policy itself is tested in security-hardening.test.js.
+  const context = await browser.newContext({ viewport: { width, height }, isMobile: touch, hasTouch: touch, bypassCSP: true, serviceWorkers: "block" });
+  await context.route((url) => !url.href.startsWith(origin), (route) => route.abort()); // no posters, no Supabase: nothing leaves this machine
+  if (signedIn) await context.addInitScript(fakeWorld);
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.goto(signedIn ? `${origin}/#${hash}` : `${origin}/signed-out`);
+  await page.waitForSelector(signedIn ? `#view[data-tab="${hash}"]` : ".btn.pri");
+  await page.evaluate(quiet);
+  return { context, page, errors };
+}
+
+// `found` must be exactly what KNOWN allows: nothing new, and nothing that has been fixed.
+// SHOW=1 npm run test:browser prints what each check found, for when KNOWN needs a line taken out.
+function ratchet(what, found, allowed) {
+  if (process.env.SHOW) console.log(`SHOW ${what}: ${JSON.stringify(found)}`);
+  const fresh = found.filter((x) => !allowed.includes(x));
+  const fixed = allowed.filter((x) => !found.includes(x));
+  assert.deepEqual(fresh, [], `${what}: new breaks (fix them, don't list them)`);
+  assert.deepEqual(fixed, [], `${what}: these are fixed, take them out of KNOWN`);
+}
+
+for (const tab of TABS) {
+  test(`${tab}: a finger can hit every control, and the main button is on screen`, async () => {
+    const { context, page, errors } = await visit({ ...PHONE, hash: tab });
+    try {
+      assert.deepEqual(errors, [], "the page ran without errors");
+      ratchet(`${tab}: controls under 44 px`, await page.evaluate(tapKinds), KNOWN.smallTaps[tab] || []);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const main = await page.evaluate(mainButton);
+      ratchet(`${tab}: main button below the fold`, main && main.bottom > PHONE.height ? [tab] : [], KNOWN.belowFold.filter((x) => x === tab));
+    } finally { await context.close(); }
+  });
+}
+
+test("no tab scrolls sideways on a 320 px phone", async () => {
+  const found = [];
+  for (const tab of ["home", "search", "library", "friends", "taste"]) {
+    const { context, page } = await visit({ width: 320, height: 568, hash: tab });
+    try {
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      if (wide > 1) found.push(tab);
+    } finally { await context.close(); }
+  }
+  ratchet("sideways scroll at 320 px", found, KNOWN.sideways);
+});
+
+test("Home: no button's words are wider than the button, on four phone widths", async () => {
+  const found = [];
+  for (const width of [360, 375, 390, 414]) {
+    const { context, page } = await visit({ width, height: 740 });
+    try { found.push(...(await page.evaluate(squeezedButtons)).map((words) => `${words}@${width}`)); } finally { await context.close(); }
+  }
+  ratchet("squeezed buttons", found, KNOWN.squeezed);
+});
+
+test("the sign-in button is on screen without scrolling, on phones and laptops", async () => {
+  for (const [width, height, touch] of [[360, 640, true], [375, 667, true], [1024, 768, false], [1366, 768, false]]) {
+    const { context, page } = await visit({ width, height, touch, signedIn: false });
+    try {
+      const main = await page.evaluate(mainButton);
+      assert.ok(main, `${width} x ${height}: the sign-in page has a main button`);
+      assert.ok(main.bottom <= height, `${width} x ${height}: "${main.words}" ends at ${main.bottom} px, below the fold`);
+    } finally { await context.close(); }
+  }
+});
+
+test("Home and the movie page pass axe-core with real colours and sizes", async () => {
+  const { context, page } = await visit({ ...PHONE });
+  // Pinch zoom off is Titus's choice (STANDARDS, Titus's exceptions), so that one rule is skipped.
+  const axe = () => page.evaluate(async () => {
+    const out = await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }, rules: { "meta-viewport": { enabled: false } } });
+    return out.violations.map((v) => v.id).sort();
+  });
+  try {
+    await page.addScriptTag({ content: axeSource });
+    ratchet("axe on Home", await axe(), KNOWN.axe.home || []);
+    await page.evaluate(() => document.querySelector("#view [data-open]").click());
+    await page.waitForSelector("#sheet .sheet");
+    await page.evaluate(quiet);
+    ratchet("axe on the movie page", await axe(), KNOWN.axe.movie || []);
+  } finally { await context.close(); }
+});
