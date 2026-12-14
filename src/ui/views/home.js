@@ -96,13 +96,16 @@ export function homeView(ctx) {
       cards: ctx.upNext.map((r) => card(ctx, r.movie, `${fit(r.score)} <span>${esc(runtimeText(r.movie.runtime) || "Markey's guess")}</span>`)) }));
   }
   if (series.length) parts.push(finishShelf(ctx, series));
-  rows.because.forEach((row, i) => parts.push(shelf({ id: `row-because-${i}`, note: seedNote(ctx, row.seed), title: `Because you loved <a class="seed" href="#home" data-open="${esc(row.seed.id)}" title="Open ${esc(row.seed.title)}"><em>${esc(row.seed.title)}</em></a>`,
+  // From here down, a row's posters are built when you scroll near it (ui/later-rows.js).
+  // The billboard, Top picks and Up next above are drawn in full: they're on the first screen.
+  const later = true;
+  rows.because.forEach((row, i) => parts.push(shelf({ id: `row-because-${i}`, later, note: seedNote(ctx, row.seed), title: `Because you loved <a class="seed" href="#home" data-open="${esc(row.seed.id)}" title="Open ${esc(row.seed.title)}"><em>${esc(row.seed.title)}</em></a>`,
     cards: row.items.map((r) => card(ctx, r.movie, fit(r.score), { quick: true })) })));
   if (rows.friendsLoved.length) {
-    parts.push(shelf({ id: "row-friends", title: "Your friends loved these", more: `<a class="more" href="#friends">See friends</a>`,
+    parts.push(shelf({ id: "row-friends", later, title: "Your friends loved these", more: `<a class="more" href="#friends">See friends</a>`,
       cards: rows.friendsLoved.map((r) => card(ctx, r.movie, publicStars(r.movie), { quick: true })) }));
   }
-  rows.genres.forEach((row, i) => parts.push(shelf({ id: `row-genre-${i}`, title: `Your top ${esc(row.genre)} picks`,
+  rows.genres.forEach((row, i) => parts.push(shelf({ id: `row-genre-${i}`, later, title: `Your top ${esc(row.genre)} picks`,
     more: `<a class="more" href="#search" data-home="genre" data-genre="${esc(row.genre)}" aria-label="See all ${esc(row.genre)} movies in Search">See all</a>`,
     cards: row.items.map((r) => card(ctx, r.movie, fit(r.score), { quick: true })) })));
   // Directors you love, Hidden gems, Under 100 minutes, your best decade (logic/rows.js).
@@ -116,7 +119,7 @@ export function homeView(ctx) {
     unrated: () => "Tap to rate it",
     rewatch: (r) => `${esc(starText(r.rating))} <span>${esc(new Date(r.at).getFullYear())}</span>`,
   };
-  const extra = (row, quick) => shelf({ id: `row-${row.key}`, title: esc(row.title), note: ROW_NOTES[row.key] || "",
+  const extra = (row, quick) => shelf({ id: `row-${row.key}`, later, title: esc(row.title), note: ROW_NOTES[row.key] || "",
     cards: row.items.map((r) => card(ctx, r.movie, (under[row.key] || ((x) => fit(x.score)))(r), { quick })) });
   rows.more.forEach((row) => parts.push(extra(row, true)));
   // Rows made from movies you've watched: no Mark it or Not interested on those.

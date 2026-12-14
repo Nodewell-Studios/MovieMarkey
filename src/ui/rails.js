@@ -13,7 +13,9 @@ export function scrollRail(rowId, dir) {
   row.scrollBy({ left: dir * row.clientWidth * 0.85, behavior: motionOff() ? "auto" : "smooth" });
 }
 
-// Marks a rail as at its start or end, so that arrow fades out.
+// Marks a rail as at its start or end, so that arrow fades out. Also used when a
+// waiting Home row gets its posters (ui/later-rows.js).
+export function markRow(row) { mark(row); }
 function mark(row) {
   const rail = row.closest(".rail");
   if (!rail) return;

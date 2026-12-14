@@ -27,3 +27,13 @@
    Then this happens: that part is cut off at the row's edge. The hover preview is safe: it
    lives in its own layer on <body> (ui/hover-preview.js). */
 #view[data-tab=home] > .shelf,#view[data-tab=search] > .shelf{content-visibility:auto;contain-intrinsic-size:auto 256px}
+
+/* A Home row whose posters are still waiting to be built (ui/later-rows.js): grey stand-ins
+   the same size as real posters, so the row is already its real height and nothing jumps
+   when the posters go in. They can't be tapped or read out (aria-hidden in the HTML).
+
+   If you do this: leave the waiting row empty
+   Then this happens: it's about 60 px tall instead of ~250, and every row below it jumps
+   down as each one fills in while you scroll. */
+.wait-card{pointer-events:none}
+.wait-poster{display:block;width:100%;aspect-ratio:2/3;border-radius:var(--r-lg);background:var(--w-06);box-shadow:inset 0 0 0 1px var(--w-08)}
