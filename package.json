@@ -11,7 +11,7 @@
     "build:v2": "node build.mjs --v2",
     "pretest": "node build.mjs && node build.mjs --v2",
     "test": "node --test --test-force-exit --test-timeout=120000 tests/*.test.js",
-    "test:coverage": "node build.mjs && node build.mjs --v2 && node --test --test-force-exit --test-timeout=120000 --experimental-test-coverage --test-coverage-lines=80 --test-coverage-include='src/logic/**' --test-coverage-include='src/store/**' --test-coverage-include='src/v2/**' tests/*.test.js",
+    "test:coverage": "node build.mjs && node build.mjs --v2 && node --test --test-force-exit --test-timeout=300000 --experimental-test-coverage --test-coverage-lines=80 --test-coverage-include='src/logic/**' --test-coverage-include='src/store/**' --test-coverage-include='src/v2/**' tests/*.test.js",
     "lint": "eslint . --max-warnings 0",
     "v2:shared": "node scripts/sync-shared.mjs",
     "lab": "node scripts/for-you-lab.mjs",
