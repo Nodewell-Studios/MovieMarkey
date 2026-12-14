@@ -208,7 +208,8 @@ test("the helper checks can't be called directly to snoop", async () => {
   // The one function there on purpose: public_profile, the public profile link's only way
   // in (0014). It answers one handle with the safe fields, nothing else. And
   // my_original_number (0017): your own place among the first 100 members, nothing else.
-  const ON_PURPOSE = new Set(["public_profile", "my_original_number", "find_people", "profile_cards", "spend_budget", "take_turn"]);
+  const ON_PURPOSE = new Set(["public_profile", "my_original_number", "find_people", "profile_cards", "spend_budget", "take_turn",
+    "patch_me"]); // 0029: save only what changed in your own record, as you (every rule on people applies)
   const { rows } = await db.query("select proname from pg_proc join pg_namespace n on n.oid = pronamespace where nspname = 'public'");
   assert.deepEqual(rows.filter((r) => !ON_PURPOSE.has(r.proname)), []);
 });
@@ -837,4 +838,80 @@ test("private settings: the website's save (insert, or update on a second save) 
   await as(db, TITUS, save, [TITUS, { hidden: { b: 2 } }]);
   assert.deepEqual((await as(db, TITUS, "select doc from private_prefs")).rows[0].doc, { hidden: { b: 2 } });
   await fails(as(db, SAM, save, [TITUS, {}]));
+});
+
+// ---- 0029: save one movie at a time (NOD-488) ----------------------------------
+const patch = (db, who, p, role) => as(db, who, "select public.patch_me($1)", [p], role);
+const docOf = async (db, id) => (await db.query("select doc from people where id = $1", [id])).rows[0].doc;
+
+test("patch_me: changes one movie and leaves the rest of the record alone", async () => {
+  const db = await setup();
+  await db.query("update people set doc = $2 where id = $1", [TITUS, { joinedAt: 1, entries: { "heat-1995": { s: "watched", r: 5, at: 1 }, "up-2009": { s: "want", r: null, at: 2 } }, profile: { tagline: "hi" } }]);
+  await patch(db, TITUS, { entries: { "nope-2022": { s: "watched", r: 4.5, at: 3, l: true }, "up-2009": null }, set: { toured: true } });
+  const d = await docOf(db, TITUS);
+  assert.deepEqual(Object.keys(d.entries).sort(), ["heat-1995", "nope-2022"]);
+  assert.equal(d.entries["heat-1995"].r, 5);
+  assert.equal(d.entries["nope-2022"].r, 4.5);
+  assert.equal(d.toured, true);
+  assert.equal(d.profile.tagline, "hi");
+  // A record with no entries yet gets them.
+  await db.query("update people set doc = '{}' where id = $1", [SAM]);
+  await patch(db, SAM, { entries: { "heat-1995": { s: "want", r: null, at: 1 } } });
+  assert.equal((await docOf(db, SAM)).entries["heat-1995"].s, "want");
+});
+
+test("patch_me: two devices saving one after the other keep both marks", async () => {
+  // The cold review's repro: mark A on one device, B on another that had the old copy.
+  const db = await setup();
+  await patch(db, TITUS, { entries: { "a-2001": { s: "watched", r: 4, at: 1 } } });
+  await patch(db, TITUS, { entries: { "b-2002": { s: "want", r: null, at: 2 } } });
+  const d = await docOf(db, TITUS);
+  assert.ok(d.entries["a-2001"] && d.entries["b-2002"] && d.entries["heat-1995"]);
+});
+
+test("patch_me: only your own record, signed in, with 2FA when you have it", async () => {
+  const db = await setup();
+  await fails(patch(db, null, { entries: { "x-2000": { s: "want", r: null, at: 1 } } }, "anon"));
+  await fails(patch(db, null, { entries: { "x-2000": { s: "want", r: null, at: 1 } } }));
+  // Sam's patch only ever reaches Sam's row: there's no way to name someone else.
+  await patch(db, SAM, { entries: { "x-2000": { s: "want", r: null, at: 1 } } });
+  assert.equal((await docOf(db, TITUS)).entries["x-2000"], undefined);
+  // An authenticator app turned on, signed in without the code: refused.
+  await db.query("insert into auth.mfa_factors (user_id, status) values ($1, 'verified')", [TITUS]);
+  await fails(patch(db, TITUS, { entries: { "y-2000": { s: "want", r: null, at: 1 } } }));
+  assert.equal((await docOf(db, TITUS)).entries["y-2000"], undefined);
+});
+
+test("patch_me: odd entries and shapes are refused, and nothing is saved", async () => {
+  const db = await setup();
+  const bad = [
+    { entries: { "x-2000": { s: "loved", r: null, at: 1 } } },
+    { entries: { "x-2000": { s: "watched", r: 7, at: 1 } } },
+    { entries: { "x-2000": { s: "watched", r: 3.3, at: 1 } } },
+    { entries: { "x-2000": { s: "watched", r: "5", at: 1 } } },
+    { entries: { "x-2000": { s: "want", r: null, at: -1 } } },
+    { entries: { "x-2000": { s: "want", r: null, at: 1, l: "yes" } } },
+    JSON.parse('{ "entries": { "__proto__": { "s": "want", "r": null, "at": 1 } } }'), // (a JS literal would set the prototype instead)
+    { entries: { "<script>": { s: "want", r: null, at: 1 } } },
+    { entries: { "x-2000": "watched" } },
+    { entries: [] },
+    { set: "toured" },
+    { diary: { "heat-1995": { again: "lots" } } }, // the diary's own shape check (0010)
+    { set: { huge: "x".repeat(1100000) } }, // over the 1 MB record limit (0023)
+  ];
+  for (const p of bad) await assert.rejects(patch(db, TITUS, p), undefined, JSON.stringify(p).slice(0, 80));
+  const d = await docOf(db, TITUS);
+  assert.deepEqual(Object.keys(d.entries), ["heat-1995"]);
+  // set can't sneak whole entries past the per-movie checks.
+  await patch(db, TITUS, { set: { entries: { "x-2000": { s: "loved" } }, toured: true } });
+  assert.deepEqual(Object.keys((await docOf(db, TITUS)).entries), ["heat-1995"]);
+});
+
+test("patch_me: diary rewatches go movie by movie too", async () => {
+  const db = await setup();
+  const again = { r1: 4, again: [{ id: "abcd", d: "2026-12-01", r: 5 }] };
+  await patch(db, TITUS, { diary: { "heat-1995": again } });
+  assert.deepEqual((await docOf(db, TITUS)).diary, { "heat-1995": again });
+  await patch(db, TITUS, { diary: { "heat-1995": null } });
+  assert.deepEqual((await docOf(db, TITUS)).diary, {});
 });
