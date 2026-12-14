@@ -51,7 +51,8 @@ export function needsTutorial(me) {
 export function lines(st, title = "") {
   const t = `<b>${esc(title)}</b>`;
   switch (st.step) {
-    case "hi": return { mood: "wow", text: `Hey, I'm <b>Markey</b>! Welcome to MovieMarkey. Before your account goes live, let's do a quick practice run. It takes under a minute, and nothing you do here is saved.` };
+    case "hi": return { mood: "wow",
+      text: `Hey, I'm <b>Markey</b>! Welcome to MovieMarkey. Before your account goes live, let's do a quick practice run. It takes under a minute, and nothing you do here is saved.` };
     case "find": return { mood: "happy", text: `First up: <b>find a movie</b>. Type one you know, or tap one of these.` };
     case "mark": return { mood: "happy", text: `${t}! Want to see it someday? Tap <b>Mark it</b>. Marked movies wait for you in your Library.` };
     case "watched": return { mood: "wow", text: `Marked! Now pretend you've already seen ${t}. Tap <b>I've seen it</b>.` };
@@ -59,7 +60,8 @@ export function lines(st, title = "") {
     case "picks": return st.r <= 2
       ? { mood: "think", text: `${esc(RATING_WORDS[st.r] || "Not for me")}? Noted. I'll steer away from movies like it. From that <b>one rating</b>, here's what I'd pick for you instead:` }
       : { mood: "wow", text: `${esc(RATING_WORDS[st.r] || "Nice")}! Every star teaches me. From that <b>one rating</b>, here's what I'd already pick for you:` };
-    case "friends": return { mood: "happy", text: `Last thing: movies are better with <b>friends</b>. Add them on the Friends tab and you'll see each other's taste. You can read all of each other's reviews too.` };
+    case "friends": return { mood: "happy",
+      text: `Last thing: movies are better with <b>friends</b>. Add them on the Friends tab and you'll see each other's taste. You can read all of each other's reviews too.` };
     case "go": return { mood: "wow", text: `That was practice, so your Library is still empty. Now it's <b>your turn</b>! Rate a few movies you've actually seen, and I'll take it from there.` };
     default: return { mood: "happy", text: "" };
   }
@@ -97,8 +99,10 @@ function stage(st, ctx) {
       return `<div class="tut-movie">${m ? poster(m, { size: "feat" }) : ""}
         <div class="tut-movie-in"><h3>${esc(m?.title || "")}</h3><p class="meta">${esc([m?.year, m?.genres?.slice(0, 2).join(", ")].filter(Boolean).join(" · "))}</p>
           <div class="status tut-status">
-            <button class="btn ${watched ? "pri" : ""} ${st.step === "watched" ? "tut-glow" : ""}" data-tut="watched" aria-pressed="${watched}" ${st.step === "watched" ? "" : "disabled"}>${watched ? "✓ Watched" : "I've seen it"}</button>
-            ${watched ? "" : `<button class="btn ${marked ? "pri" : ""} ${st.step === "mark" ? "tut-glow" : ""}" data-tut="mark" aria-pressed="${marked}" ${st.step === "mark" ? "" : "disabled"}>${marked ? "✓ Marked" : "Mark it"}</button>`}
+            <button class="btn ${watched ? "pri" : ""} ${st.step === "watched" ? "tut-glow" : ""}" data-tut="watched"
+              aria-pressed="${watched}" ${st.step === "watched" ? "" : "disabled"}>${watched ? "✓ Watched" : "I've seen it"}</button>
+            ${watched ? "" : `<button class="btn ${marked ? "pri" : ""} ${st.step === "mark" ? "tut-glow" : ""}" data-tut="mark"
+              aria-pressed="${marked}" ${st.step === "mark" ? "" : "disabled"}>${marked ? "✓ Marked" : "Mark it"}</button>`}
           </div>
           ${watched ? `<div class="tut-stars">${starInput(st.r, st.pick)}</div>` : ""}
         </div></div>`;
@@ -136,6 +140,61 @@ function tutorialView(st, ctx) {
     </div>`;
 }
 
+// The tutorial's own buttons: Start, Mark it, I've seen it, Next, Done, and Skip or Close.
+function tutorialTap(t, st, { go, close }) {
+  const a = t.dataset.tut;
+  if (a === "start") go("find");
+  else if (a === "mark") {
+    play("mark");
+    go("watched");
+  }
+  else if (a === "watched") {
+    play("mark");
+    go("rate");
+  }
+  else if (a === "next") go(st.step === "picks" ? "friends" : "go");
+  else if (a === "done") {
+    const b = t.getBoundingClientRect();
+    popcorn({ x: b.left + b.width / 2, y: b.top });
+    close(true);
+  } else if (a === "close") close(!st.replay); // skipping the first run counts as done
+}
+
+// Keys while the tutorial is open: Esc, Enter in the practice search, 1 to 5, and Tab.
+function tutorialKey(ev, st, { root, paint, close }) {
+  ev.stopPropagation(); // the page's shortcuts (/, W, 1-5...) stay quiet while practising
+  if (ev.key === "Escape") {
+    ev.preventDefault();
+    // In the practice search box with words in it, Esc clears the words, like any search box.
+    if (ev.target.id === "tut-q" && st.q) {
+      st.q = "";
+      paint();
+      return;
+    }
+    close(!st.replay);
+    return;
+  }
+  if (ev.key === "Enter" && ev.target.id === "tut-q") {
+    const first = root.querySelector(".tut-grid [data-open]");
+    if (first) {
+      ev.preventDefault();
+      first.click();
+    }
+    return;
+  }
+  if (/^[1-5]$/.test(ev.key) && st.step === "rate") {
+    root.querySelector(`[data-rate="${ev.key}"]`)?.click();
+    return;
+  }
+  if (ev.key === "Tab") { // keep the cursor inside the tutorial
+    const to = nextStop(tabStops(root), document.activeElement, ev.shiftKey);
+    if (to) {
+      ev.preventDefault();
+      to.focus();
+    }
+  }
+}
+
 export function bindTutorial({ store, ui, render }) {
   const root = document.createElement("div");
   root.id = "tut";
@@ -161,7 +220,11 @@ export function bindTutorial({ store, ui, render }) {
     const q = root.querySelector("#tut-q");
     if (q && (typing || fresh)) {
       q.focus({ preventScroll: true });
-      if (sel) try { q.setSelectionRange(sel[0], sel[1]); } catch { /* not a text box */ }
+      if (sel) {
+        try {
+          q.setSelectionRange(sel[0], sel[1]);
+        } catch { /* not a text box */ }
+      }
     } else if (fresh) {
       (root.querySelector(".tut-glow:not([disabled]), .tut-stars button, [data-tut]:not([data-tut=close])") || root).focus({ preventScroll: true });
     }
@@ -186,7 +249,9 @@ export function bindTutorial({ store, ui, render }) {
     root.innerHTML = "";
     document.documentElement.classList.remove("tut-on");
     if (done && !store.state.me.toured) store.patchMe({ toured: true });
-    try { window.scrollTo(0, 0); } catch { /* jsdom */ }
+    try {
+      window.scrollTo(0, 0);
+    } catch { /* jsdom */ }
     if (location.hash && location.hash !== "#home") location.hash = "#home";
     render();
     document.querySelector("#view")?.focus?.({ preventScroll: true });
@@ -198,8 +263,14 @@ export function bindTutorial({ store, ui, render }) {
     const t = ev.target.closest("[data-tut],[data-open],[data-rate]");
     if (!t || t.disabled) return;
     if (t.dataset.open) {
-      if (st.step === "find") { play("mark"); go("mark", { pick: t.dataset.open }); }
-      else if (st.step === "picks") { st.peek = true; paint(); }
+      if (st.step === "find") {
+        play("mark");
+        go("mark", { pick: t.dataset.open });
+      }
+      else if (st.step === "picks") {
+        st.peek = true;
+        paint();
+      }
       return;
     }
     if (t.dataset.rate) {
@@ -209,19 +280,12 @@ export function bindTutorial({ store, ui, render }) {
       st.r = r;
       paint();
       // A beat to see the stars land, then on to the picks.
-      setTimeout(() => { if (st?.step === "rate") go("picks"); }, motionOff() ? 0 : 650);
+      setTimeout(() => {
+        if (st?.step === "rate") go("picks");
+      }, motionOff() ? 0 : 650);
       return;
     }
-    const a = t.dataset.tut;
-    if (a === "start") go("find");
-    else if (a === "mark") { play("mark"); go("watched"); }
-    else if (a === "watched") { play("mark"); go("rate"); }
-    else if (a === "next") go(st.step === "picks" ? "friends" : "go");
-    else if (a === "done") {
-      const b = t.getBoundingClientRect();
-      popcorn({ x: b.left + b.width / 2, y: b.top });
-      close(true);
-    } else if (a === "close") close(!st.replay); // skipping the first run counts as done
+    tutorialTap(t, st, { go, close });
   });
 
   root.addEventListener("input", (ev) => {
@@ -231,36 +295,23 @@ export function bindTutorial({ store, ui, render }) {
   });
 
   root.addEventListener("keydown", (ev) => {
-    if (!st) return;
-    ev.stopPropagation(); // the page's shortcuts (/, W, 1-5...) stay quiet while practising
-    if (ev.key === "Escape") {
-      ev.preventDefault();
-      // In the practice search box with words in it, Esc clears the words, like any search box.
-      if (ev.target.id === "tut-q" && st.q) { st.q = ""; paint(); return; }
-      close(!st.replay);
-      return;
-    }
-    if (ev.key === "Enter" && ev.target.id === "tut-q") {
-      const first = root.querySelector(".tut-grid [data-open]");
-      if (first) { ev.preventDefault(); first.click(); }
-      return;
-    }
-    if (/^[1-5]$/.test(ev.key) && st.step === "rate") {
-      root.querySelector(`[data-rate="${ev.key}"]`)?.click();
-      return;
-    }
-    if (ev.key === "Tab") { // keep the cursor inside the tutorial
-      const to = nextStop(tabStops(root), document.activeElement, ev.shiftKey);
-      if (to) { ev.preventDefault(); to.focus(); }
-    }
+    if (st) tutorialKey(ev, st, { root, paint, close });
   });
 
   // Called at the end of every draw of the page (ui/app.js).
   return function syncTutorial(c) {
     ctx = c;
     const ready = c.state.mode === "shared";
-    if (!st && ui.tutorialAsk) { ui.tutorialAsk = false; open(true); return; }
-    if (!st && !offered && ready && needsTutorial(c.state.me)) { offered = true; open(false); return; }
+    if (!st && ui.tutorialAsk) {
+      ui.tutorialAsk = false;
+      open(true);
+      return;
+    }
+    if (!st && !offered && ready && needsTutorial(c.state.me)) {
+      offered = true;
+      open(false);
+      return;
+    }
     // Real posters arrive after the first paint: draw them in, unless it's mid-word.
     if (st && root.querySelector(".poster:not(.img)") && document.activeElement?.id !== "tut-q") paint();
   };

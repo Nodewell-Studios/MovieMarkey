@@ -6,11 +6,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>MovieMarkey</title>
 <!--SHARE-->
-<meta name="claude:search" content="MovieMarkey is a movie tracker and review site for friends. Mark movies to watch, log what you've watched with half-star ratings and reviews, see a taste profile, and get recommendations from Markey, a small red bookmark mascot. Dark cinema look with genre-coloured posters, like a shared Letterboxd-style watchlist.">
 <!--FONTS-->
 <!--PRELOAD-->
 <!--CSS-->
-<script>/* Your saved theme, put on before the page first draws (ui/prefs.js keeps it right after). */try{var k=JSON.parse(localStorage.getItem("moviemarkey:device")||"{}").theme;if(/^(midnight|noir|neon|emerald)$/.test(k))document.documentElement.setAttribute("data-skin",k);var z=JSON.parse(localStorage.getItem("moviemarkey:device")||"{}").textSize;if(/^(large|xl)$/.test(z))document.documentElement.setAttribute("data-textsize",z)}catch(e){}</script>
+<script>/* Your saved theme, put on before the page first draws (ui/prefs.js keeps it right after). */try{var k=JSON.parse(localStorage.getItem("moviemarkey:device")||"{}").theme;
+  if(/^(midnight|noir|neon|emerald)$/.test(k))document.documentElement.setAttribute("data-skin",k);
+  var z=JSON.parse(localStorage.getItem("moviemarkey:device")||"{}").textSize;
+  if(/^(large|xl)$/.test(z))document.documentElement.setAttribute("data-textsize",z)}catch(e){}</script>
 </head>
 <body>
 <a class="skip" href="#view" data-skip>Skip to content</a>
@@ -25,20 +27,26 @@
       <a href="#library" data-tab="library"><!--I:library--><span>Library</span></a>
       <a href="#friends" data-tab="friends"><!--I:friends--><span>Friends</span></a>
       <a href="#taste" data-tab="taste"><!--I:me--><span>Taste</span></a>
-      <button type="button" class="tabs-toggle" id="tabs-toggle" aria-expanded="true" aria-label="Fold the menu into a bubble" title="Fold the menu"><span class="tabs-chev" aria-hidden="true"></span></button>
+      <button type="button" class="tabs-toggle" id="tabs-toggle" aria-expanded="true" aria-label="Fold the menu into a bubble"
+        title="Fold the menu"><span class="tabs-chev" aria-hidden="true"></span></button>
     </nav>
     <div class="bell-wrap" id="bell-wrap" hidden>
-      <button class="bell" id="bell" aria-label="Notifications" title="Notifications" aria-haspopup="dialog" aria-expanded="false" aria-controls="bell-panel"><!--I:bell--><b id="bell-badge" class="bell-n" hidden></b></button>
+      <button class="bell" id="bell" aria-label="Notifications" title="Notifications"
+        aria-haspopup="dialog" aria-expanded="false" aria-controls="bell-panel"><!--I:bell--><b id="bell-badge" class="bell-n" hidden></b></button>
       <div id="bell-panel" class="bell-panel" role="dialog" aria-labelledby="bell-title" tabindex="-1" hidden></div>
     </div>
     <button class="gear" data-action="settings-open" aria-label="Settings" title="Settings (shortcut: ,)"><!--I:gear--></button>
   </div>
   <div id="offline" class="offline" role="status" hidden>You're offline. Changes may not save until you're back online.</div>
 </header>
-<div id="note" class="note" role="alert" hidden><span class="note-i" aria-hidden="true"><!--I:alert--></span><span id="note-text"></span><span class="note-btns"><button class="link" id="note-reload" data-reload hidden>Reload</button><button class="link" data-action="dismiss-note">Dismiss</button></span></div>
-<main id="view" class="wrap" tabindex="-1"><div class="skel" aria-busy="true"><p class="sr">Loading your movies…</p><div class="skel-hero"></div><div class="skel-h"></div><div class="skel-row"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="skel-h"></div><div class="skel-row"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></main>
+<div id="note" class="note" role="alert" hidden><span class="note-i" aria-hidden="true"><!--I:alert--></span><span id="note-text"></span><span
+  class="note-btns"><button class="link" id="note-reload" data-reload hidden>Reload</button><button class="link" data-action="dismiss-note">Dismiss</button></span></div>
+<main id="view" class="wrap" tabindex="-1"><div class="skel" aria-busy="true"><p class="sr">Loading your movies…</p><div class="skel-hero"></div><div
+  class="skel-h"></div><div class="skel-row"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="skel-h"></div><div
+  class="skel-row"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></main>
 <footer class="mm-legal"><a href="privacy.html">Privacy Policy</a><span aria-hidden="true">·</span><a href="terms.html">Terms</a><span aria-hidden="true">·</span><a href="faq.html">FAQ</a></footer>
-<button id="totop" class="totop" aria-label="Back to top" title="Back to top" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+<button id="totop" class="totop" aria-label="Back to top" title="Back to top" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+  stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <div id="sheet"></div>
 <div id="toast" hidden></div>
 <div id="say" class="sr" role="status" aria-live="polite" aria-atomic="true"></div>

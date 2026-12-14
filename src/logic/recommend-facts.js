@@ -14,7 +14,10 @@ export function wellKnown(place, total) {
 const mixKeys = new WeakMap();
 export const mixKey = (genres) => {
   let key = mixKeys.get(genres);
-  if (key == null) { key = [...genres].sort().join("|"); mixKeys.set(genres, key); }
+  if (key == null) {
+    key = [...genres].sort().join("|");
+    mixKeys.set(genres, key);
+  }
   return key;
 };
 
@@ -39,7 +42,14 @@ export const mixKey = (genres) => {
 // Gives every different value (a genre, a director's name, ...) the next whole number.
 function numbering() {
   const ids = new Map();
-  return { ids, of(value) { let id = ids.get(value); if (id === undefined) { id = ids.size; ids.set(value, id); } return id; } };
+  return { ids, of(value) {
+    let id = ids.get(value);
+    if (id === undefined) {
+      id = ids.size;
+      ids.set(value, id);
+    }
+    return id;
+  } };
 }
 
 // Everything about a movie list that's the same for every person, worked out once per list
@@ -113,14 +123,20 @@ export function factsFor(movies) {
 }
 
 // Are a movie list's facts ready?
-export const factsReady = (movies) => { const f = listCache.get(movies); return Boolean(f) && f.size === movies.length && f.done >= f.size; };
+export const factsReady = (movies) => {
+  const f = listCache.get(movies);
+  return Boolean(f) && f.size === movies.length && f.done >= f.size;
+};
 
 // Gets a movie list's facts ready a slice at a time. Call it again until it says true.
 // The page does this in short steps before the first picks (ui/derive.js), so no single step
 // is long. recommend() never depends on it: it finishes whatever is left by itself.
 export function warmFacts(movies, slice = 2500) {
   let f = listCache.get(movies);
-  if (!f || f.size !== movies.length) { listCache.set(movies, (f = startFacts(movies))); return f.size === 0; }
+  if (!f || f.size !== movies.length) {
+    listCache.set(movies, (f = startFacts(movies)));
+    return f.size === 0;
+  }
   if (f.done < f.size) fillFacts(f, movies, Math.min(f.size, f.done + slice));
   return f.done >= f.size;
 }

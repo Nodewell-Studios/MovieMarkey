@@ -12,7 +12,7 @@
 // If you do this: let signed-out visitors send
 // Then this happens: anyone, or a bot, can fill the free database. Nothing guards it but sign-in.
 import { esc, ICONS, markey } from "./dom.js";
-import { tabStops, nextStop } from "./panel-focus.js";
+import { tabStops, nextStop, redrawKeepingCaret } from "./panel-focus.js";
 import { play } from "./sound.js";
 import { CONTACT_KINDS, MAX_TEXT, MIN_MESSAGE } from "../logic/feedback.js";
 
@@ -42,10 +42,12 @@ export function contactView(c) {
     <p class="fb-lede">Found a bug, have an idea, or stuck on something? Pick what it is, then write it down.</p>
     <p class="fb-label" id="ct-kind-label">What is it?</p>
     <div class="ct-kinds" role="radiogroup" aria-labelledby="ct-kind-label">
-      ${Object.entries(CONTACT_KINDS).map(([k, name]) => `<button type="button" role="radio" class="ct-kind${c.kind === k ? " on" : ""}" data-ct-kind="${k}" aria-checked="${c.kind === k}">${esc(name)}</button>`).join("")}
+      ${Object.entries(CONTACT_KINDS).map(([k, name]) => `<button type="button" role="radio" class="ct-kind${c.kind === k ? " on" : ""}" data-ct-kind="${k}"
+        aria-checked="${c.kind === k}">${esc(name)}</button>`).join("")}
     </div>
     <label class="fb-label" for="ct-text">Your message</label>
-    <textarea id="ct-text" rows="5" maxlength="${MAX_TEXT}" placeholder="${c.kind === "bug" ? "What happened, and what did you expect? Which page were you on?" : "Write it here..."}" ${sending ? "disabled" : ""}>${esc(c.text)}</textarea>
+    <textarea id="ct-text" rows="5" maxlength="${MAX_TEXT}"
+      placeholder="${c.kind === "bug" ? "What happened, and what did you expect? Which page were you on?" : "Write it here..."}" ${sending ? "disabled" : ""}>${esc(c.text)}</textarea>
     <p class="fb-count meta" aria-live="polite">${left < 150 ? `${left} characters left` : ""}</p>
     ${c.error ? `<p class="err" role="alert">${esc(c.error)}</p>` : ""}
     <p class="fb-fine meta">This goes to the MovieMarkey team, linked to your account so we can follow up if needed. It shows in Copy my data, and Delete my account erases it.</p>
@@ -54,6 +56,37 @@ export function contactView(c) {
       <button class="btn" data-contact="close" ${sending ? "disabled" : ""}>Cancel</button>
     </div>
   </section>`;
+}
+
+// A key pressed while the form is open (root is the form's current one).
+function contactKey(ev, { root, close, send, pick }) {
+  if (ev.key === "Escape") {
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    close();
+    return;
+  }
+  if (ev.key === "Tab") {
+    const card = root?.querySelector(".fb-card");
+    const go = card && nextStop(tabStops(card), document.activeElement, ev.shiftKey);
+    if (go) {
+      ev.preventDefault();
+      go.focus();
+    }
+    ev.stopImmediatePropagation();
+    return;
+  }
+  const kind = ev.target.closest?.("[data-ct-kind]");
+  if (kind && ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(ev.key)) {
+    ev.preventDefault();
+    const keys = Object.keys(CONTACT_KINDS);
+    const i = keys.indexOf(kind.dataset.ctKind) + (ev.key === "ArrowRight" || ev.key === "ArrowDown" ? 1 : -1);
+    pick(keys[(i + keys.length) % keys.length], true);
+  } else if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey) && ev.target.id === "ct-text") {
+    ev.preventDefault();
+    send();
+  }
+  if (ev.target.closest?.("#ct")) ev.stopImmediatePropagation(); // typing here isn't a page shortcut
 }
 
 export function bindContact({ store, ui, render }) {
@@ -69,14 +102,7 @@ export function bindContact({ store, ui, render }) {
       root.className = "fb";
       document.body.append(root);
     }
-    const had = document.activeElement?.id === "ct-text";
-    const caret = had ? document.activeElement.selectionStart : null;
-    root.innerHTML = contactView(c);
-    if (had) {
-      const t = root.querySelector("#ct-text");
-      t?.focus();
-      if (t && caret != null) t.setSelectionRange(caret, caret);
-    }
+    redrawKeepingCaret(root, contactView(c), "ct-text");
   };
 
   function open({ from = null } = {}) {
@@ -142,7 +168,10 @@ export function bindContact({ store, ui, render }) {
     }
     if (!c.open || !ev.target.closest?.("#ct")) return;
     const kind = ev.target.closest("[data-ct-kind]");
-    if (kind) { pick(kind.dataset.ctKind); return; }
+    if (kind) {
+      pick(kind.dataset.ctKind);
+      return;
+    }
     const what = ev.target.closest("[data-contact]")?.dataset.contact;
     if (what === "send") send();
     else if (what === "close") close();
@@ -157,40 +186,29 @@ export function bindContact({ store, ui, render }) {
     if (b) b.disabled = !(c.kind && [...c.text.trim()].length >= MIN_MESSAGE);
   });
   window.addEventListener("keydown", (ev) => {
-    if (!c.open) return;
-    if (ev.key === "Escape") { ev.preventDefault(); ev.stopImmediatePropagation(); close(); return; }
-    if (ev.key === "Tab") {
-      const card = root?.querySelector(".fb-card");
-      const go = card && nextStop(tabStops(card), document.activeElement, ev.shiftKey);
-      if (go) { ev.preventDefault(); go.focus(); }
-      ev.stopImmediatePropagation();
-      return;
-    }
-    const kind = ev.target.closest?.("[data-ct-kind]");
-    if (kind && ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(ev.key)) {
-      ev.preventDefault();
-      const keys = Object.keys(CONTACT_KINDS);
-      const i = keys.indexOf(kind.dataset.ctKind) + (ev.key === "ArrowRight" || ev.key === "ArrowDown" ? 1 : -1);
-      pick(keys[(i + keys.length) % keys.length], true);
-    } else if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey) && ev.target.id === "ct-text") {
-      ev.preventDefault();
-      send();
-    }
-    if (ev.target.closest?.("#ct")) ev.stopImmediatePropagation(); // typing here isn't a page shortcut
+    if (c.open) contactKey(ev, { root, close, send, pick });
   }, true);
 
-  // "#contact" (the FAQ links here): open the form once we know who's signed in, then
-  // swap the address back to Home so Back and Refresh don't open it again.
+  openFromAddress({ store, open });
+
+  return { open, close, isOpen: () => c.open };
+}
+
+// "#contact" (the FAQ links here): open the form once we know who's signed in, then
+// swap the address back to Home so Back and Refresh don't open it again.
+function openFromAddress({ store, open }) {
   const fromAddress = () => {
     if (location.hash !== "#contact") return false;
     if (!store.state.meId || !store.canContact?.()) return false;
-    try { history.replaceState(null, "", "#home"); } catch { /* address can't change */ }
+    try {
+      history.replaceState(null, "", "#home");
+    } catch { /* address can't change */ }
     open();
     return true;
   };
   window.addEventListener("hashchange", fromAddress);
-  const unsub = store.subscribe?.(() => { if (fromAddress() || location.hash !== "#contact") unsub?.(); });
+  const unsub = store.subscribe?.(() => {
+    if (fromAddress() || location.hash !== "#contact") unsub?.();
+  });
   fromAddress();
-
-  return { open, close, isOpen: () => c.open };
 }

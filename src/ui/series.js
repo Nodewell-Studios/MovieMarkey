@@ -43,7 +43,8 @@ export function finishShelf(ctx, items) {
     note: "The next movie in each series you've started. The ones you're closest to finishing come first.",
     more: `<a class="more" href="#series" aria-label="See all series">All series</a>`,
     cards: items.map((x) => card(ctx, x.movie,
-      `<a class="sr-cap" href="${seriesHref(x.series.id)}" title="${esc(x.series.name)}: ${x.seen} of ${x.total} watched">${bar(x.seen, x.total)}<span>${esc(x.series.name)} · ${x.seen} of ${x.total}</span></a>`,
+      `<a class="sr-cap" href="${seriesHref(x.series.id)}"
+        title="${esc(x.series.name)}: ${x.seen} of ${x.total} watched">${bar(x.seen, x.total)}<span>${esc(x.series.name)} · ${x.seen} of ${x.total}</span></a>`,
       { quick: "mark", badge: ctx.badge(x.movie.id) })),
   });
 }
@@ -55,9 +56,11 @@ export function seriesStrip(ctx, movieId) {
   const at = seriesOfMovie(movieId, { entries: ctx.state.me.entries, byId: ctx.byId, skip: ctx.isExcluded });
   if (!at) return "";
   const { series: p, part, prev, next } = at;
-  const step = (x, label) => `<button class="sr-step" data-open="${esc(x.movie.id)}" title="${esc(x.movie.title)}"><span>${label}</span><b>${esc(x.movie.title)}</b>${x.status === "watched" ? `<i aria-label="Watched">✓</i>` : ""}</button>`;
+  const step = (x, label) => `<button class="sr-step" data-open="${esc(x.movie.id)}"
+    title="${esc(x.movie.title)}"><span>${label}</span><b>${esc(x.movie.title)}</b>${x.status === "watched" ? `<i aria-label="Watched">✓</i>` : ""}</button>`;
   // First or last in the series: no empty "Before it" / "After it" card. The big series card takes that spot.
-  const all = `<a class="sr-all" href="${seriesHref(p.id)}" data-series-go><span class="sr-fan" aria-hidden="true"><s></s><s></s><s></s></span><span class="sr-all-t"><em>The whole series</em><b>${esc(p.name)} · ${p.total} movies</b></span></a>`;
+  const all = `<a class="sr-all" href="${seriesHref(p.id)}" data-series-go><span class="sr-fan"
+    aria-hidden="true"><s></s><s></s><s></s></span><span class="sr-all-t"><em>The whole series</em><b>${esc(p.name)} · ${p.total} movies</b></span></a>`;
   const cards = prev && next ? [step(prev, "Before it"), step(next, "After it")] : prev ? [step(prev, "Before it"), all] : next ? [all, step(next, "After it")] : [all];
   return `<div class="blk sr-strip" id="series-strip">
     <div class="sr-strip-h">
@@ -85,7 +88,8 @@ export function seriesButton(ctx, tab = "watched", slide = false) {
   const marked = tab === "want";
   const n = marked ? data.all.filter(hasMarked).length : data.going.length + data.done.length;
   const what = marked ? "series with movies on your Marked list" : "series you've watched from";
-  return `<a class="btn sr-open ${marked ? "sr-on-marked" : "sr-on-watched"}${slide ? " sr-slide" : ""}" id="sr-open" href="#series" data-series="filter" data-v="${marked ? "marked" : "watched"}" title="Your ${what}" aria-label="Series${n ? ` ${n}` : ""}: your ${what}">Series${n ? ` <b>${n}</b>` : ""}</a>`;
+  return `<a class="btn sr-open ${marked ? "sr-on-marked" : "sr-on-watched"}${slide ? " sr-slide" : ""}" id="sr-open" href="#series" data-series="filter"
+    data-v="${marked ? "marked" : "watched"}" title="Your ${what}" aria-label="Series${n ? ` ${n}` : ""}: your ${what}">Series${n ? ` <b>${n}</b>` : ""}</a>`;
 }
 
 // A series with at least one movie on your Marked list.

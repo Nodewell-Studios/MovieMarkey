@@ -32,7 +32,8 @@
 .dy-list{list-style:none;margin:0;padding:0}
 
 /* One line: day · poster · title · stars · buttons */
-.dy-row{display:grid;grid-template-columns:52px 54px minmax(0,1fr) auto auto;gap:4px 14px;align-items:center;padding:10px 8px;border-bottom:1px solid var(--line);border-radius:var(--r-lg);transition:background .15s}
+.dy-row{display:grid;grid-template-columns:52px 54px minmax(0,1fr) auto auto;gap:4px 14px;align-items:center;padding:10px 8px;
+  border-bottom:1px solid var(--line);border-radius:var(--r-lg);transition:background .15s}
 .dy-row:hover,.dy-row:focus-within,.dy-row.editing{background:var(--surface)}
 .dy-row.editing{border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom-color:transparent}
 .dy-row .poster.sm{width:54px}
@@ -74,7 +75,8 @@
 
 /* Loading: grey lines that shimmer, the same as Home's */
 .dy-skel{display:grid;gap:10px;margin-top:24px}
-.dy-skel i{height:74px;border-radius:var(--r-lg);background:linear-gradient(100deg,var(--t-sk1,#21131b) 40%,var(--t-sk2,#33202b) 50%,var(--t-sk1,#21131b) 60%) 100% 0/300% 100%;animation:shimmer 1.4s linear infinite}
+.dy-skel i{height:74px;border-radius:var(--r-lg);
+  background:linear-gradient(100deg,var(--t-sk1,#21131b) 40%,var(--t-sk2,#33202b) 50%,var(--t-sk1,#21131b) 60%) 100% 0/300% 100%;animation:shimmer 1.4s linear infinite}
 
 /* Phone: the stars and buttons go under the title */
 @media (max-width:759px){

@@ -38,9 +38,27 @@ let held = false; // a finger or the mouse button is down on the billboard
 const board = () => document.querySelector(".billboard");
 const inBoard = (el) => Boolean(el?.closest?.(".billboard"));
 // Old browsers (and the test browser) don't know every selector: unknown counts as "no".
-const matches = (el, sel) => { try { return el.matches(sel); } catch { return false; } };
-const holds = (el, sel) => { try { return Boolean(el.querySelector(sel)); } catch { return false; } };
-const canHover = () => { try { return window.matchMedia("(hover:hover)").matches; } catch { return false; } };
+const matches = (el, sel) => {
+  try {
+    return el.matches(sel);
+  } catch {
+    return false;
+  }
+};
+const holds = (el, sel) => {
+  try {
+    return Boolean(el.querySelector(sel));
+  } catch {
+    return false;
+  }
+};
+const canHover = () => {
+  try {
+    return window.matchMedia("(hover:hover)").matches;
+  } catch {
+    return false;
+  }
+};
 
 function waiting(bb) {
   if (held || ui?.bbPaused || motionOff() || !getPrefs().billboardAuto || document.hidden) return true;
@@ -63,7 +81,8 @@ export function showPick(i) {
   });
   bb.querySelectorAll(".bb-dot").forEach((d, k) => {
     d.classList.toggle("on", k === at);
-    if (k === at) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current");
+    if (k === at) d.setAttribute("aria-current", "true");
+    else d.removeAttribute("aria-current");
   });
   // "Next: <title>" beside the arrows always names the pick that comes after this one.
   const next = bb.querySelector(".bb-next b");
@@ -86,8 +105,15 @@ function fill(bb) {
 
 function tick() {
   const bb = board();
-  if (!bb) { quiet = 0; return; }
-  if (waiting(bb)) { quiet = 0; fill(bb); return; }
+  if (!bb) {
+    quiet = 0;
+    return;
+  }
+  if (waiting(bb)) {
+    quiet = 0;
+    fill(bb);
+    return;
+  }
   quiet += TICK;
   if (quiet >= EVERY) step(1);
   fill(bb);
@@ -132,15 +158,24 @@ export function bindBillboard(screen) {
     if (!bb || !inBoard(was)) return;
     // The number keys 1 to 5 jump straight to that pick.
     const n = /^[1-9]$/.test(ev.key) ? Number(ev.key) : 0;
-    if (n && n <= bb.querySelectorAll(".bb-slide").length) { showPick(n - 1); followFocus(bb, was); return; }
+    if (n && n <= bb.querySelectorAll(".bb-slide").length) {
+      showPick(n - 1);
+      followFocus(bb, was);
+      return;
+    }
     if (!dir) return;
     ev.preventDefault();
     step(dir);
     followFocus(bb, was);
   });
   // Holding down on it (mouse or finger) keeps it still until you let go.
-  document.addEventListener("pointerdown", (ev) => { held = inBoard(ev.target); }, { passive: true });
-  for (const type of ["pointerup", "pointercancel"]) document.addEventListener(type, () => { held = false; quiet = 0; }, { passive: true });
+  document.addEventListener("pointerdown", (ev) => {
+    held = inBoard(ev.target);
+  }, { passive: true });
+  for (const type of ["pointerup", "pointercancel"]) document.addEventListener(type, () => {
+    held = false;
+    quiet = 0;
+  }, { passive: true });
   // Phones: swipe sideways for the next or previous pick. Mostly-sideways only, so
   // scrolling down the page over the billboard never flips it.
   let from = null;

@@ -6,7 +6,8 @@ import { isTyping } from "./shortcuts.js";
 import { panelOpen } from "./closing.js";
 import { bindPanelFocus } from "./panel-focus.js";
 
-const TAB_NAMES = { home: "Home", search: "Search", library: "Library", friends: "Friends", taste: "Taste", series: "Series", stats: "Stats", share: "Share card", marathon: "Plan a marathon", diary: "Diary" };
+const TAB_NAMES = { home: "Home", search: "Search", library: "Library", friends: "Friends", taste: "Taste", series: "Series", stats: "Stats",
+  share: "Share card", marathon: "Plan a marathon", diary: "Diary" };
 
 // What the browser tab says: "Search · MovieMarkey". With several tabs open, or in your
 // history, you can tell which MovieMarkey page is which.
@@ -31,7 +32,10 @@ export const toastTime = (text) => Math.min(6000, Math.max(2200, 1200 + String(t
 export function toTop(smooth = false) {
   const el = document.documentElement;
   if (smooth && !motionOff() && typeof el.scrollTo === "function") el.scrollTo({ top: 0, behavior: "smooth" });
-  else { el.scrollTop = 0; if (document.body) document.body.scrollTop = 0; }
+  else {
+    el.scrollTop = 0;
+    if (document.body) document.body.scrollTop = 0;
+  }
 }
 
 // How far down (px) before the "Back to top" button shows.
@@ -59,7 +63,10 @@ export function bindChrome({ ui, toast }) {
     if (!strip.hidden) document.body.classList.remove("top-away"); // keep the strip in view
   };
   window.addEventListener("offline", showOffline);
-  window.addEventListener("online", () => { showOffline(); toast("Back online"); });
+  window.addEventListener("online", () => {
+    showOffline();
+    toast("Back online");
+  });
   showOffline();
 
   // ---- computers: the top tabs are an open glass pill you can fold into a bubble -----------------
@@ -80,7 +87,10 @@ export function bindChrome({ ui, toast }) {
   if (tabsNav && fold) {
     paintNav();
     new MutationObserver(paintNav).observe(tabsNav, { subtree: true, attributes: true, attributeFilter: ["aria-current"] });
-    fold.addEventListener("click", () => { setPrefs({ navOpen: getPrefs().navOpen === false }); paintNav(); });
+    fold.addEventListener("click", () => {
+      setPrefs({ navOpen: getPrefs().navOpen === false });
+      paintNav();
+    });
     // Folded: tapping the bubble (the tab you're on) opens the menu instead of going anywhere.
     tabsNav.addEventListener("click", (ev) => {
       if (getPrefs().navOpen !== false || !ev.target.closest("[data-tab]")) return;
@@ -93,7 +103,10 @@ export function bindChrome({ ui, toast }) {
 
   document.addEventListener("click", (ev) => {
     // Any button marked data-reload loads the page again (the error screens use it).
-    if (ev.target.closest?.("[data-reload]")) { window.location.reload(); return; }
+    if (ev.target.closest?.("[data-reload]")) {
+      window.location.reload();
+      return;
+    }
     // "Skip to content": the cursor jumps past the header into the page.
     if (ev.target.closest?.("[data-skip]")) {
       ev.preventDefault(); // the link's own #view would otherwise count as a tab change
@@ -118,7 +131,10 @@ export function bindChrome({ ui, toast }) {
     const body = document.body;
     const up = $("#totop");
     if (up) up.hidden = y < TOP_AFTER; // "Back to top" shows once you're a few screens down
-    if (body.classList.contains("no-scroll")) { lastY = y; return; }
+    if (body.classList.contains("no-scroll")) {
+      lastY = y;
+      return;
+    }
     if (y < 80 || y < lastY - NUDGE || navigator.onLine === false) body.classList.remove("top-away");
     else if (y > lastY + NUDGE) body.classList.add("top-away");
     if (Math.abs(y - lastY) > NUDGE || y < 80) lastY = y;
@@ -144,8 +160,14 @@ export function bindChrome({ ui, toast }) {
   document.addEventListener("keydown", (ev) => {
     if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat || ev.isComposing || isTyping(ev.target)) return;
     if (ui.signIn || panelOpen(ui) || !getPrefs().shortcuts) return; // shortcuts can be turned off in Settings
-    if (TAB_KEYS[ev.key]) { ev.preventDefault(); window.location.hash = `#${TAB_KEYS[ev.key]}`; }
-    else if (ev.key === ",") { ev.preventDefault(); $(".gear")?.click(); }
+    if (TAB_KEYS[ev.key]) {
+      ev.preventDefault();
+      window.location.hash = `#${TAB_KEYS[ev.key]}`;
+    }
+    else if (ev.key === ",") {
+      ev.preventDefault();
+      $(".gear")?.click();
+    }
   });
 
   // ---- the browser tab's name: what's waiting, and whose page is open ---------
@@ -162,7 +184,9 @@ export function bindChrome({ ui, toast }) {
     const title = pageTitle(ui, { waiting, friend, person });
     if (document.title !== title) document.title = title;
   };
-  try { if (view) new MutationObserver(nameTab).observe(view, { childList: true }); } catch { /* very old browser: plain names */ }
+  try {
+    if (view) new MutationObserver(nameTab).observe(view, { childList: true });
+  } catch { /* very old browser: plain names */ }
   document.addEventListener("bell-count", nameTab); // the bell's number changed
   document.addEventListener("mm-drawn", nameTab); // a redraw that left #view as it was (app.js)
 

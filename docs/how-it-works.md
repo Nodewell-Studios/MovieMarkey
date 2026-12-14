@@ -2,7 +2,7 @@
 
 ## What happens when you tap a poster
 
-1. `ui/app.js` catches the tap (look for `data-open`) and sets `ui.sheet` to that movie's id.
+1. `ui/events.js` catches the tap (the `open` tap in `ui/tap-events.js` reads `data-open`) and sets `ui.sheet` to that movie's id.
 2. It calls `render()`, which draws `ui/sheet.js` over the page.
 3. Tapping **Watched** is caught in `ui/events.js`, which calls `store.setStatus(...)` in `store/store.js`.
 4. The store updates your data right away so the screen changes instantly, then saves half a second later through the adapter (`store/adapters/`). Lots of quick taps become one save.

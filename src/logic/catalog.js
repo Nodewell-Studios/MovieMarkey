@@ -203,7 +203,10 @@ export function didYouMean(movies, query, limit = 6) {
     const ok = typed.every((w, i) => {
       if (t.words.includes(w)) return true;
       if (i === typed.length - 1 && w.length >= 2 && t.words.some((x) => x.startsWith(w))) return true;
-      if (w.length >= SLIP_MIN && t.words.some((x) => oneSlipApart(w, x))) { slips++; return true; }
+      if (w.length >= SLIP_MIN && t.words.some((x) => oneSlipApart(w, x))) {
+        slips++;
+        return true;
+      }
       return false;
     });
     // "spidermann": the whole title run together, one slip away

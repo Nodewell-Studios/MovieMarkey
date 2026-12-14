@@ -43,6 +43,7 @@ The movie waves in `src/data/waves/` are left out.
 - `home-extra.js`: Seven more Home rows (NOD-424), on top of the ones in logic/rows.js: "With actors you love" unseen movies with actors you rate 4 stars or more "New and recent for you" good...
 - `hover-preview.js`: The thinking behind the hover preview (ui/hover-preview.js draws it): how big the card is, where it sits, how long you have to point before it opens, and the words in it.
 - `inbox.js`: The notification bell's thinking: one list of everything friends did that involves you.
+- `letterboxd-match.js`: Import from Letterboxd, step 3: each Letterboxd film -> a movie in MovieMarkey's catalog, by title and year (logic/letterboxd.js has the other steps; tests/letterboxd.test.js...
 - `letterboxd.js`: Import from Letterboxd: the thinking part.
 - `library.js`: The Library tab's thinking: which orders you can sort by, the quick filters, the find box, and the "Did you watch it?" check-ins.
 - `links.js`: Links to other sites.
@@ -91,16 +92,35 @@ The movie waves in `src/data/waves/` are left out.
 
 ## src/store/
 
+- `account.js`: Your account's extras: Copy my data, Import from Letterboxd's reviews, the public profile link, your name and picture, phone pop-ups on this device, feedback and Contact us.
 - `auth-email.js`: v2: email + password sign-in and 2FA (an authenticator-app code), through Supabase Auth.
 - `auth.js`: Signing in with Google or email + password (store/auth-email.js), through Supabase.
 - `changes.js`: Saving only what changed (NOD-488, migration 0029).
 - `connect.js`: Where data is saved: MovieMarkey's Supabase database.
+- `list-saves.js`: Custom lists (v2): make, rename, delete, and put a movie on or off one of yours.
+- `live.js`: Start-up and what arrives live from the database after it: connecting, everyone's records (handed to the store's onPeople), then movie notes, added movies, lists, reactions,...
+- `marks.js`: Your marks, ratings and diary: the changes to your own record.
+- `movie-info.js`: A movie's extra facts, each read when asked: adding one from TMDB, its details, where to watch it, and trigger warnings.
 - `offline.js`: Offline mode (v2 website): a copy of your movies kept on this device, so the installed app still opens with no internet and shows your Library and Want to watch.
+- `posters.js`: Real movie posters (v2), shared by everyone.
+- `reviews.js`: Reviews and what friends sent you: each person's are read live, two subscriptions each, for at most MAX_PEOPLE people.
+- `social.js`: You and your friends: Find by name and Block, sending a movie, movie notes, reactions and movie nights.
 - `store.js`: The store: holds your data and everyone else's, and saves your changes.
 
 ## src/store/adapters/
 
+- `account-db.js`: Your account's extras in the database: Certified Original, the public profile link, phone pop-ups, feedback and Contact us, your name and picture, and "Copy my data".
 - `batch-reads.js`: Shared readers for everyone's reviews and the movies sent to you (NOD-511).
+- `db-rows.js`: What every database read and save shares: turning rows into { id, data }, Supabase's errors into the codes the store understands, and reading past the 1,000-row limit.
+- `export-extras.js`: "Copy my data": everything saved about you that isn't already in your record or your reviews, read from the database one part at a time.
+- `friend-links.js`: Friend links: the friendships table is the real list (the database decides who sees what from it).
+- `lists-db.js`: Custom lists in the database (migration 0011): reading them with their movies, and the adapter's list saves.
+- `movies-db.js`: A movie's extras through the movies server function and shared tables: Find it on TMDB, adding one, details, posters, where to watch and trigger warnings.
+- `my-record.js`: Your own record in the database: the public half in people (friends read it) and the private half in private_prefs (migration 0027, only you can read it).
+- `nights-db.js`: Movie nights in the database (migration 0009): the nights I host or am invited to, with their guest lists and chat, and the adapter's night saves.
+- `people-db.js`: Everyone's records in the database: yours, your friends' and anyone linked to you by a request or a friend link, with each person's 'friends' rebuilt from the friendships table.
+- `quiet-reads.js`: Re-reading without live updates: the tables kept out of them (0028) are re-read when the tab comes back and every 60 seconds, paused once nobody has touched the page for 5 minutes.
+- `social-db.js`: You and your friends in the database: movies you sent, movie notes, reactions, and Find by name.
 - `supabase.js`: Adapter: Supabase (v2, MovieMarkey's own website).
 
 ## src/styles/
@@ -114,6 +134,7 @@ The movie waves in `src/data/waves/` are left out.
 - `fonts.css`: The website's own copies of its three fonts (site/fonts/, OFL licence in LICENSE.txt).
 - `friends-social.css`: Friends tab, social style, and profile pictures (NOD-461).
 - `glass.css`: Glass pop-outs: ONE look for everything that floats over the page (Search Filters, the bell, starter tips, toasts, the hover preview).
+- `home.css`: Home: the hero, the billboard, the rows of posters, Markey and the quick start's one-tap ratings.
 - `hover-preview.css`: The hover preview (ui/hover-preview.js): the card a poster grows into when you rest the mouse on it.
 - `letterboxd.css`: Import from Letterboxd (ui/letterboxd.js): a full screen of its own, over everything.
 - `lists.css`: CUSTOM LISTS (NOD-393): the "Your lists" block on a movie, list cards on Taste and a friend's page, and the page for one list (#list/<id>).
@@ -122,7 +143,7 @@ The movie waves in `src/data/waves/` are left out.
 - `public-profile.css`: The public profile page (u.html, src/public/).
 - `reactions.css`: Reactions (ui/reactions.js): three small round emoji buttons under a friend's update, and the "Sam reacted to your rating" line on your own movie's page.
 - `screens-more.css`: The screens' own looks, part 2 (loaded right after screens.css): motion, Triggers, the Taste page, Customize, badges and Watch on your TV.
-- `screens.css`: The screens' own looks, part 1 (split out of components.css, loaded right after it): lists, Library, empty spots, Taste, the movie sheet, Search, Friends and Settings.
+- `screens.css`: The screens' own looks, part 1 (split out of components.css, loaded after it and home.css): lists, Library, empty spots, Taste, the movie sheet, Search, Friends and Settings.
 - `series.css`: The franchise tracker (NOD-432): the Series page (ui/views/series.js), the series strip on a movie's page and the caption under Home's "Finish the series" posters (ui/series.js).
 - `settings.css`: ---------- Settings (ui/settings.js) ---------- A wide panel on a computer: the section list on the left, the sections as cards on the right.
 - `share-card.css`: The Share card page (#share): ui/views/share-card.js draws it, ui/share-card-draw.js paints the picture.
@@ -141,12 +162,15 @@ The movie waves in `src/data/waves/` are left out.
 ## src/ui/
 
 - `achievement-sync.js`: Saves achievements as you earn them, and celebrates each new one.
+- `actions.js`: The taps that carry data-action="..." (buttons all over the site), one function each: opening Settings, friends and blocking, Triggers, Find it on TMDB, your friend link, your...
+- `app-start.js`: How the app gets going (ui/app.js uses these): the built-in movies, friends' names, and what happens once the store has its first answer (signed in, signed out, or a 2FA step).
 - `app.js`: START HERE.
 - `avatars.js`: Drawn profile pictures (NOD-461).
 - `awards.js`: Cast awards: asks Wikidata (straight from this browser) which major acting awards the cast won for a movie, and keeps the answer on this device so a movie opened again shows...
 - `badge-art.js`: Badge art: every badge is a little metal pin, drawn here as SVG (no image files).
 - `bell.js`: The notification bell in the header: one place for everything friends did that involves you.
 - `billboard.js`: Home's billboard: the big pick at the top moves through Markey's top 5 picks, a new one fading in every 8 seconds.
+- `bind-screens.js`: Every screen's own taps and forms, wired up once at start-up.
 - `cast-awards.js`: One "Key cast" row on the movie page, with any major acting award the person won for this role underneath (NOD-448; the awards come from Wikidata, see ui/awards.js).
 - `chrome.js`: The parts of the page every tab shares: the browser tab's title, the "you're offline" strip, Reload buttons, tapping the tab you're already on, the header that slides away on...
 - `closing.js`: Two phone ways to close what's open (a movie, Settings, What we store...), besides ✕: Back the phone's Back button, or a Back swipe from the screen's edge swipe down drag a...
@@ -166,6 +190,7 @@ The movie waves in `src/data/waves/` are left out.
 - `info.js`: Info icons instead of grey subtitle text (Titus: "the sub title text under things needs to go, change it out for an icon that hovering over or clicking on shows that info").
 - `keeping.js`: Redraws swap HTML on the page.
 - `later-rows.js`: Home draws its first rows straight away, and builds the rest only as you scroll toward them (NOD-514).
+- `letterboxd-file.js`: Import from Letterboxd: opening the file you chose, in this browser (it's never uploaded).
 - `letterboxd-views.js`: Import from Letterboxd: what each step of the screen looks like (pick, preview, saving, done).
 - `letterboxd.js`: Import from Letterboxd: the screen.
 - `library-events.js`: The Library tab's own taps, typing and keys (the shared ones are in ui/events.js): the find box, the quick filters, Sort (each list remembers its own), "Not yet" on a check-in,...
@@ -188,6 +213,7 @@ The movie waves in `src/data/waves/` are left out.
 - `reactions.js`: Reactions (NOD-399): 🍿, 😂 or 😱 on a friend's movie news, and who reacted to yours.
 - `recent-searches.js`: Recent searches: your last 5, shown under the Search box while it's empty.
 - `refused.js`: What a toast says when the store refuses a change (setStatus or setRating returned false).
+- `routes.js`: The pages and their addresses: #home, #search, #library, #friends, #taste and the pages opened from them (#stats, #series/<name>, #person/<name>, #friends/<id>, ...).
 - `search-events.js`: The Search tab's own taps and keys (the older ones live in ui/events.js): ✕ in the search box empties it and keeps the cursor there Esc in the search box empties it; Esc again...
 - `search-warm.js`: Gets Search ready ahead of the tap (ui/app.js calls this after each draw of a tab).
 - `series-events.js`: The Series page's own clicks and typing (NOD-432).
@@ -197,6 +223,7 @@ The movie waves in `src/data/waves/` are left out.
 - `settings.js`: The settings panel, in sections: Appearance, Browsing and Sound (kept on this device), Your picks and Privacy (saved to your account), Watch on TV, Your data, Account.
 - `share-card-draw.js`: Paints the share card onto a canvas (NOD-435).
 - `share-card-events.js`: The Share card page's taps (the page is ui/views/share-card.js): the shape, time, name, switches and glow, painting the picture after every change, and Save / Copy / Share.
+- `share-card-frame.js`: The share card's frame (ui/share-card-draw.js paints the rest inside it): the night-sky background, the marquee header with MovieMarkey's name, and the footer.
 - `share-card-paint.js`: The share card's paint box: its fonts and colours, small canvas tools, Markey and one poster.
 - `sheet-events.js`: The movie page's own small behaviours, kept apart from events.js: links a genre, the director or a cast name opens Search showing their movies remove asks once more before a...
 - `sheet-friends.js`: A movie's friends (the movie page, ui/sheet.js): the "Recommended by" line at the top, and the one Friends section further down.
@@ -212,12 +239,17 @@ The movie waves in `src/data/waves/` are left out.
 - `starter.js`: The optional taste starter: tell Markey which genres you love or skip, and whether you lean newer or classic.
 - `stats-events.js`: The Stats page's own taps (the page is ui/views/stats.js): the "All time / 2026 / 2025" buttons, the Movies / Hours switch on the month chart, and the small label that shows...
 - `tab-parts.js`: A tab drawn a part at a time: the wiring between the app's draw (ui/app.js) and the part patcher (ui/parts.js).
+- `tap-events.js`: Taps on buttons that carry a data-* word other than data-action: open a movie, mark it, rate it, Search's filters, a friend's page, the quick start.
+- `taste-actions.js`: The data-action taps for a new person's first steps and for your taste page: the welcome, the quick start, the taste starter, hiding a movie, the taste page's editor and badges.
 - `theme-picker.js`: The theme picker at the top of Settings: one card per look (logic/themes.js), each a tiny drawing of the site in that look.
 - `tips.js`: Starter tips: the first time you open each main tab, Markey says in a line or two what the tab is for and the one thing to try there.
+- `toast.js`: The gold pill at the bottom ("Saved", "Marked it!"), and the same words for screen readers.
 - `tonight.js`: The "Pick for tonight" panel at the top of the Library tab.
 - `triggers.js`: The Triggers view: opens inside a movie's sheet (v2).
 - `tutorial.js`: Markey's tutorial: the first thing a brand-new account sees (NOD-457).
 - `two-step.js`: Settings → Account → "Two-step sign-in (2FA)", website only (NOD-459).
+- `typing-events.js`: Forms and typing outside a screen's own file: a reply under a sent movie, recommending a movie to one friend, Search's box (redrawn once you pause), Find by name, typing in the...
+- `ui-state.js`: Everything about the screen that isn't saved data: which tab, what's typed, which panel is open.
 
 ## src/ui/views/
 

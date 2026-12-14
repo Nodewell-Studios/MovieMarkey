@@ -67,7 +67,10 @@ export function planMarathon({ movies = [], start, breakMins = DEFAULT_BREAK, sk
   let t = start;
   let guessed = 0;
   playing.forEach((movie, i) => {
-    if (i > 0 && gap) { slots.push({ kind: "break", start: t, end: t + gap * MIN, mins: gap }); t += gap * MIN; }
+    if (i > 0 && gap) {
+      slots.push({ kind: "break", start: t, end: t + gap * MIN, mins: gap });
+      t += gap * MIN;
+    }
     const known = Number(movie.runtime) > 0;
     if (!known) guessed++;
     const mins = known ? Number(movie.runtime) : GUESS_RUNTIME;
@@ -88,7 +91,11 @@ export function planMarathon({ movies = [], start, breakMins = DEFAULT_BREAK, sk
 // "1:40 AM (next day)", "9:00 AM (day 3)".
 export function clockText(at, start) {
   const time = new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-  const day = (ms) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  const day = (ms) => {
+    const d = new Date(ms);
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  };
   const days = Math.round((day(at) - day(start)) / 86400000);
   return days <= 0 ? time : days === 1 ? `${time} (next day)` : `${time} (day ${days + 1})`;
 }
@@ -118,7 +125,10 @@ export function nightNote(title, plan, max = 280) {
   let text = `${title} marathon, ${movies.length} movies:`;
   for (const s of movies) {
     const bit = ` ${s.n === 1 ? "" : `${clockText(s.start, first)} `}${s.movie.title};`;
-    if ((text + bit + tail).length > max - 2) { text = `${text.replace(/;$/, "")} …`; break; }
+    if ((text + bit + tail).length > max - 2) {
+      text = `${text.replace(/;$/, "")} …`;
+      break;
+    }
     text += bit;
   }
   return (text.replace(/;$/, ".") + tail).slice(0, max);

@@ -103,7 +103,10 @@ export function listWords(xs) {
 export function stateHtml(kind) {
   const box = (mood, title, text, btn) => `<section class="pp-state">
     ${markey(mood, 88)}<h1>${title}</h1><p>${text}</p><div class="pp-btns">${btn}</div></section>`;
-  if (kind === "nohandle") return box("think", "Whose profile?", "This link is missing the name at the end. Ask whoever sent it for the full link.", `<a class="pp-btn pri" href="./">Go to MovieMarkey</a>`);
-  if (kind === "missing") return box("sleepy", "This profile isn't public", "It may have been turned off, or the link has a typo. Ask whoever sent it to check.", `<a class="pp-btn pri" href="./">Go to MovieMarkey</a>`);
-  return box("sleepy", "Couldn't load this profile", "Check your internet connection, then try again.", `<button class="pp-btn pri" type="button" data-retry>Try again</button><a class="pp-btn" href="./">Go to MovieMarkey</a>`);
+  if (kind === "nohandle") return box("think", "Whose profile?", "This link is missing the name at the end. Ask whoever sent it for the full link.",
+    `<a class="pp-btn pri" href="./">Go to MovieMarkey</a>`);
+  if (kind === "missing") return box("sleepy", "This profile isn't public",
+    "It may have been turned off, or the link has a typo. Ask whoever sent it to check.", `<a class="pp-btn pri" href="./">Go to MovieMarkey</a>`);
+  return box("sleepy", "Couldn't load this profile", "Check your internet connection, then try again.", `<button class="pp-btn pri" type="button"
+    data-retry>Try again</button><a class="pp-btn" href="./">Go to MovieMarkey</a>`);
 }

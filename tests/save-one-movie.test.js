@@ -4,7 +4,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createStore } from "../src/store/store.js";
-import { createSupabaseAdapter, publicPart } from "../src/store/adapters/supabase.js";
+import { createSupabaseAdapter } from "../src/store/adapters/supabase.js";
+import { publicPart } from "../src/store/adapters/my-record.js";
 import { changesBetween, applyChanges } from "../src/store/changes.js";
 import { fakeClock } from "./wait.js";
 

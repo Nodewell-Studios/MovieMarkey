@@ -11,7 +11,11 @@ import { PROVIDER } from "../logic/sign-in.js";
 
 // This tab's storage, or null where the browser blocks it.
 export function tabStorage() {
-  try { return window.sessionStorage; } catch { return null; }
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
 }
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -52,7 +56,9 @@ export const auth = {
     if (error) {
       // The server's own message ("That code didn't work...") is more useful than "non-2xx".
       let msg = "";
-      try { msg = (await error.context?.json?.())?.error || ""; } catch { /* not JSON */ }
+      try {
+        msg = (await error.context?.json?.())?.error || "";
+      } catch { /* not JSON */ }
       throw new Error(msg || "Couldn't reach MovieMarkey. Try again in a minute.");
     }
     return data;
@@ -65,7 +71,9 @@ export const auth = {
     const { error } = await supabase.functions.invoke("movies", { body: { deleteAccount: true } });
     if (error) {
       let again = false;
-      try { again = (await error.context?.json?.())?.again === true; } catch { /* not JSON */ }
+      try {
+        again = (await error.context?.json?.())?.again === true;
+      } catch { /* not JSON */ }
       throw again ? Object.assign(new Error("Sign in again first."), { code: "sign_in_again" }) : error;
     }
     await supabase.auth.signOut();
@@ -75,7 +83,9 @@ export const auth = {
   // If you do this: keep the flag in localStorage instead
   // Then this happens: it lingers, and a later sign-in on this device opens "Delete your account".
   deleteAgain() {
-    try { tabStorage()?.setItem("moviemarkey:delete-again", String(Date.now())); } catch { /* blocked */ }
+    try {
+      tabStorage()?.setItem("moviemarkey:delete-again", String(Date.now()));
+    } catch { /* blocked */ }
   },
   takeDeleteAgain() {
     try {

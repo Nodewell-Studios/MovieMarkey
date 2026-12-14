@@ -30,7 +30,9 @@ function showTip(target) {
   box.style.left = `${Math.round(left)}px`;
   box.style.top = `${Math.round(top)}px`;
 }
-function hideTip() { if (tipEl) tipEl.hidden = true; }
+function hideTip() {
+  if (tipEl) tipEl.hidden = true;
+}
 
 export function bindStats({ ui, render }) {
   const onStats = () => ui.tab === "stats";
@@ -52,16 +54,23 @@ export function bindStats({ ui, render }) {
   }, { capture: true, passive: true });
   try {
     const view = document.getElementById("view");
-    if (view) new MutationObserver(() => { if (onStats()) settleCalendar(); }).observe(view, { childList: true });
+    if (view) new MutationObserver(() => {
+      if (onStats()) settleCalendar();
+    }).observe(view, { childList: true });
   } catch { /* very old browser: the calendar just starts at its left edge */ }
   // Stats goes on the page over a few frames (ui/parts.js), and the calendar isn't in the
   // first one: "mm-landed" says the whole page is there (ui/tab-parts.js).
-  document.addEventListener("mm-landed", () => { if (onStats()) settleCalendar(); });
+  document.addEventListener("mm-landed", () => {
+    if (onStats()) settleCalendar();
+  });
 
   document.addEventListener("click", (ev) => {
     if (!onStats()) return;
     const t = ev.target.closest("[data-st-year],[data-st-unit],[data-tip]");
-    if (!t) { hideTip(); return; }
+    if (!t) {
+      hideTip();
+      return;
+    }
     if (t.dataset.stYear !== undefined) {
       state().year = t.dataset.stYear === "all" ? null : Number(t.dataset.stYear);
       calAt = null;
@@ -69,21 +78,29 @@ export function bindStats({ ui, render }) {
       render();
       return;
     }
-    if (t.dataset.stUnit !== undefined) { state().unit = t.dataset.stUnit === "hours" ? "hours" : "count"; render(); return; }
+    if (t.dataset.stUnit !== undefined) {
+      state().unit = t.dataset.stUnit === "hours" ? "hours" : "count";
+      render();
+      return;
+    }
     showTip(t); // phones have no hover: a tap shows the label
   });
 
   document.addEventListener("mouseover", (ev) => {
     if (!onStats()) return;
     const t = ev.target.closest?.("[data-tip]");
-    if (t) showTip(t); else hideTip();
+    if (t) showTip(t);
+    else hideTip();
   });
   document.addEventListener("focusin", (ev) => {
     if (!onStats()) return;
     const t = ev.target.closest?.("[data-tip]");
-    if (t) showTip(t); else hideTip();
+    if (t) showTip(t);
+    else hideTip();
   });
-  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") hideTip(); });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") hideTip();
+  });
   window.addEventListener("scroll", hideTip, { passive: true });
   window.addEventListener("hashchange", hideTip);
 }

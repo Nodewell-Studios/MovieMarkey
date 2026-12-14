@@ -22,7 +22,12 @@ export const COPY_KEY = "moviemarkey:offline";
 const VERSION = 1;
 
 function box() {
-  try { return window.localStorage; } catch { return null; } // blocked: offline mode just isn't there
+  try {
+    return window.localStorage;
+  } catch {
+    // blocked: offline mode just isn't there
+    return null;
+  }
 }
 
 export function readCopy(storage = box()) {
@@ -33,11 +38,19 @@ export function readCopy(storage = box()) {
 }
 
 function writeCopy(c, storage = box()) {
-  try { storage?.setItem(COPY_KEY, JSON.stringify({ ...c, v: VERSION })); return true; } catch { return false; } // full or blocked
+  try {
+    storage?.setItem(COPY_KEY, JSON.stringify({ ...c, v: VERSION }));
+    return true;
+  } catch {
+    // full or blocked
+    return false;
+  }
 }
 
 export function forgetCopy(storage = box()) {
-  try { storage?.removeItem(COPY_KEY); } catch { /* nothing kept */ }
+  try {
+    storage?.removeItem(COPY_KEY);
+  } catch { /* nothing kept */ }
 }
 
 // The marks that changed between two sets of entries: { movieId: entry, or null when removed }.
@@ -54,7 +67,8 @@ export function diffEntries(before = {}, after = {}) {
 export function mergePending(entries = {}, pending = {}) {
   const out = { ...entries };
   for (const [id, e] of Object.entries(pending)) {
-    if (e) out[id] = e; else delete out[id];
+    if (e) out[id] = e;
+    else delete out[id];
   }
   return out;
 }

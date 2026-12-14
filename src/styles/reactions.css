@@ -6,7 +6,8 @@
    If you do this: write a colour straight in (background:#3a1220)
    Then this happens: the buttons stay plum in every theme. Only variables here. */
 .rct{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:2px 0 0}
-.rct-b{position:relative;width:36px;height:36px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:var(--r-round);background:var(--surface);color:var(--ink);cursor:pointer;transition:transform .12s ease,background .15s,border-color .15s,box-shadow .15s}
+.rct-b{position:relative;width:36px;height:36px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:var(--r-round);
+  background:var(--surface);color:var(--ink);cursor:pointer;transition:transform .12s ease,background .15s,border-color .15s,box-shadow .15s}
 .rct-b .rct-e{font-size:var(--fs-6);line-height:1;filter:grayscale(.55);opacity:.8;transition:filter .15s,opacity .15s}
 .rct-b:hover{background:var(--raised);border-color:var(--muted);transform:translateY(-1px)}
 .rct-b:hover .rct-e,.rct-b:focus-visible .rct-e{filter:none;opacity:1}

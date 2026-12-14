@@ -64,14 +64,20 @@ export const getPrefs = () => prefs;
 
 export function setPrefs(patch) {
   prefs = { ...prefs, ...patch };
-  try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* not saved, still applied */ }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(prefs));
+  } catch { /* not saved, still applied */ }
   applyMotion();
 }
 
 // Animations are off if you chose so here, or if your device asks for less motion.
 export function motionOff() {
   if (prefs.reduceMotion) return true;
-  try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; }
+  try {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch {
+    return false;
+  }
 }
 
 export function applyMotion() {

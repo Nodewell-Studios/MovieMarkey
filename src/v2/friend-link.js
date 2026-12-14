@@ -25,7 +25,9 @@ export function friendLinkFor(meId, href) {
 export function rememberFriend(href, storage) {
   const id = new URL(href).searchParams.get("friend");
   if (!isAccountId(id)) return;
-  try { storage?.setItem(KEY, id); } catch { /* storage blocked: the link may still survive */ }
+  try {
+    storage?.setItem(KEY, id);
+  } catch { /* storage blocked: the link may still survive */ }
 }
 
 // After sign-in: who invited you, from the address or from before sign-in. Read once.
@@ -34,7 +36,10 @@ let invited = null;
 export function takeFriend(href, storage) {
   const fromUrl = new URL(href).searchParams.get("friend");
   let saved = null;
-  try { saved = storage?.getItem(KEY) ?? null; storage?.removeItem(KEY); } catch { /* ignore */ }
+  try {
+    saved = storage?.getItem(KEY) ?? null;
+    storage?.removeItem(KEY);
+  } catch { /* ignore */ }
   invited = isAccountId(fromUrl) ? fromUrl : isAccountId(saved) ? saved : null;
   return invited;
 }

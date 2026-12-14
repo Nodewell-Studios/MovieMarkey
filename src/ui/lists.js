@@ -12,7 +12,8 @@ import { esc, posterUrl, genreColour, ICONS } from "./dom.js";
 import { listsOf, listsWith, listSummary, listFromHash, checkName, movieCount, NAME_MAX, MAX_LISTS } from "../logic/lists.js";
 import { play } from "./sound.js";
 
-const LIST_ICON = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h7M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>`;
+const LIST_ICON = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+  stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h7M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>`;
 
 // Lists work only on the website, signed in and online (they're saved in the database).
 export const listsOn = (ctx) => Boolean(ctx.state.listsOn) && ctx.state.mode === "shared";
@@ -25,7 +26,8 @@ function newListForm(ctx, from) {
   if (!here) return "";
   return `<form class="lst-new" data-list-new-form="${esc(from)}">
     <label class="sr" for="lst-new-name">Name your new list</label>
-    <input id="lst-new-name" data-list-field="new" maxlength="${NAME_MAX}" autocomplete="off" placeholder="Best heists, Halloween night…" value="${esc(f.name)}" aria-describedby="lst-new-help"${f.error ? ` aria-invalid="true"` : ""}>
+    <input id="lst-new-name" data-list-field="new" maxlength="${NAME_MAX}" autocomplete="off" placeholder="Best heists, Halloween night…" value="${esc(f.name)}"
+      aria-describedby="lst-new-help"${f.error ? ` aria-invalid="true"` : ""}>
     <button class="btn sm pri" type="submit"${f.saving ? " disabled" : ""}>${f.saving ? "Saving…" : from === "shelf" ? "Make list" : "Make it and add this"}</button>
     <button class="btn sm" type="button" data-list-act="new-close">Cancel</button>
     <p class="meta${f.error ? " err" : ""}" id="lst-new-help"${f.error ? ` role="alert"` : ""}>${f.error ? esc(f.error) : "Your friends can see your lists."}</p>
@@ -44,7 +46,9 @@ export function listButton(ctx, movieId) {
     return `<button class="btn" data-list-act="new-open" data-from="${esc(movieId)}" aria-expanded="${ctx.ui.listNew?.from === movieId}">${LIST_ICON}<span>Create a list</span></button>`;
   }
   const open = ctx.ui.listPick === movieId || ctx.ui.listNew?.from === movieId;
-  return `<button class="btn${on.size ? " pri" : ""}" data-list-act="pick" data-movie="${esc(movieId)}" aria-expanded="${open}" title="${on.size ? `On ${on.size} of your lists` : "Add it to one of your lists"}">${on.size ? ICONS.check : LIST_ICON}<span>${on.size ? (on.size === 1 ? "On 1 list" : `On ${on.size} lists`) : "Add to list"}</span></button>`;
+  const label = on.size ? (on.size === 1 ? "On 1 list" : `On ${on.size} lists`) : "Add to list";
+  return `<button class="btn${on.size ? " pri" : ""}" data-list-act="pick" data-movie="${esc(movieId)}" aria-expanded="${open}"
+    title="${on.size ? `On ${on.size} of your lists` : "Add it to one of your lists"}">${on.size ? ICONS.check : LIST_ICON}<span>${label}</span></button>`;
 }
 // What "Add to list" / "Create a list" opens, under the button row.
 export function listBlock(ctx, movieId) {
@@ -55,10 +59,13 @@ export function listBlock(ctx, movieId) {
   const on = listsWith(ctx.state.lists, ctx.state.meId, movieId);
   const chips = mine.map((l) => {
     const has = on.has(l.id);
-    return `<button class="lst-chip${has ? " on" : ""}" data-list-act="toggle" data-list="${esc(l.id)}" data-movie="${esc(movieId)}" aria-pressed="${has}" title="${has ? `Take it off ${esc(l.name)}` : `Add it to ${esc(l.name)}`}">${has ? ICONS.check : ICONS.plus}<span>${esc(l.name)}</span></button>`;
+    return `<button class="lst-chip${has ? " on" : ""}" data-list-act="toggle" data-list="${esc(l.id)}" data-movie="${esc(movieId)}" aria-pressed="${has}"
+      title="${has ? `Take it off ${esc(l.name)}` : `Add it to ${esc(l.name)}`}">${has ? ICONS.check : ICONS.plus}<span>${esc(l.name)}</span></button>`;
   }).join("");
   return `<div class="lst-pick">
-    ${mine.length ? `<div class="lst-chips" role="group" aria-label="Your lists">${chips}${adding || mine.length >= MAX_LISTS ? "" : `<button class="lst-chip add" data-list-act="new-open" data-from="${esc(movieId)}">${ICONS.plus}<span>New list</span></button>`}</div>` : ""}
+    ${mine.length ? `<div class="lst-chips" role="group"
+      aria-label="Your lists">${chips}${adding || mine.length >= MAX_LISTS ? "" : `<button class="lst-chip add" data-list-act="new-open"
+      data-from="${esc(movieId)}">${ICONS.plus}<span>New list</span></button>`}</div>` : ""}
     ${newListForm(ctx, movieId)}
   </div>`;
 }
@@ -96,11 +103,92 @@ function listCard(ctx, list, isMe = false) {
 export function collage(covers, big = false) {
   const tiles = covers.slice(0, 4).map((m) => {
     const src = posterUrl(m.id, big ? "w342" : "w154");
-    return `<span class="lst-tile" style="--a:${genreColour(m.genres?.[0])};--b:${genreColour(m.genres?.[1] || m.genres?.[0])}">${src ? `<img src="${src}" alt="" loading="lazy" decoding="async">` : `<b>${esc(m.title)}</b>`}</span>`;
+    return `<span class="lst-tile" style="--a:${genreColour(m.genres?.[0])};--b:${genreColour(m.genres?.[1] || m.genres?.[0])}">${src ? `<img src="${src}"
+      alt="" loading="lazy" decoding="async">` : `<b>${esc(m.title)}</b>`}</span>`;
   });
   while (tiles.length < 4) tiles.push(`<span class="lst-tile none"></span>`);
   return `<span class="lst-cover${covers.length === 1 ? " one" : ""}${big ? " big" : ""}" aria-hidden="true">${covers.length === 1 ? tiles[0] : tiles.join("")}</span>`;
 }
+
+// What each [data-list-act] button does, by its name. `deps` is bindLists' own.
+const LIST_TAPS = {
+  pick(d, { ui, render }) {
+    ui.listPick = ui.listPick === d.movie ? null : d.movie;
+    ui.listNew = null;
+    render();
+  },
+  "new-open"(d, { ui, render, focusSoon }) {
+    ui.listNew = { from: d.from, name: "", error: "", saving: false };
+    render();
+    focusSoon("lst-new-name");
+  },
+  "new-close"(d, { ui, render }) {
+    ui.listNew = null;
+    render();
+  },
+  async toggle(d, { store, toast }) {
+    const list = store.state.lists.find((l) => l.id === d.list);
+    if (!list) return;
+    const on = !list.movies.some((m) => m.id === d.movie);
+    const ok = await store.setInList(d.list, d.movie, on);
+    toast(!ok ? (on && list.movies.length >= 500 ? "That list is full (500 movies)." : "That didn't save. Try again.") : on ? `Added to ${list.name}` : `Taken off ${list.name}`);
+  },
+  rename(d, { store, ui, render, focusSoon }) {
+    const list = store.state.lists.find((l) => l.id === d.list);
+    if (list) {
+      ui.listEdit = { id: list.id, name: list.name, error: "", saving: false };
+      render();
+      focusSoon("lst-rename");
+    }
+  },
+  "rename-close"(d, { ui, render }) {
+    ui.listEdit = null;
+    render();
+  },
+  delete(d, { ui, render, focusSoon }) {
+    ui.listDelete = d.list;
+    render();
+    focusSoon("lst-del-no");
+  },
+  "delete-no"(d, { ui, render }) {
+    ui.listDelete = null;
+    render();
+  },
+  async "delete-yes"(d, { store, ui, render, toast }) {
+    const list = store.state.lists.find((l) => l.id === d.list);
+    ui.listDelete = null;
+    if (await store.deleteList(d.list)) {
+      toast(`Deleted ${list?.name || "the list"}`);
+      location.hash = "#taste";
+    }
+    else {
+      toast("That didn't delete. Try again.");
+      render();
+    }
+  },
+  async add(d, { store, toast }) {
+    if (await store.setInList(d.list, d.movie, true)) toast("Added");
+    else toast("That didn't save. Try again.");
+  },
+  async remove(d, { store, toast }) {
+    const ok = await store.setInList(d.list, d.movie, false);
+    toast(ok ? "Taken off the list" : "That didn't save. Try again.");
+  },
+  back(d, { ui }) {
+    // Back to wherever you tapped the list. Opened straight from a link: your lists.
+    if ((ui.routed || 0) > 1) window.history.back();
+    else window.location.hash = "#taste";
+  },
+  sort(d, { ui, render }) {
+    ui.listSort = d.v;
+    render();
+  },
+  "find-clear"(d, { ui, render, focusSoon }) {
+    ui.listQ = "";
+    render();
+    focusSoon("lst-find");
+  },
+};
 
 // ---- taps and typing -------------------------------------------------------------
 export function bindLists({ store, ui, render, toast }) {
@@ -121,51 +209,19 @@ export function bindLists({ store, ui, render, toast }) {
   });
 
   const focusSoon = (id) => setTimeout(() => document.getElementById(id)?.focus(), 30);
+  const deps = { store, ui, render, toast, focusSoon };
 
   document.addEventListener("click", async (ev) => {
     // A link to a list from inside an open movie: close the movie so the page shows.
-    if (ev.target.closest?.(".sheet a[href^='#list/']")) { ui.sheet = null; return; }
+    if (ev.target.closest?.(".sheet a[href^='#list/']")) {
+      ui.sheet = null;
+      return;
+    }
     const t = ev.target.closest?.("[data-list-act]");
     if (!t) return;
     const d = t.dataset;
     play("click");
-    if (d.listAct === "pick") { ui.listPick = ui.listPick === d.movie ? null : d.movie; ui.listNew = null; render(); }
-    else if (d.listAct === "new-open") { ui.listNew = { from: d.from, name: "", error: "", saving: false }; render(); focusSoon("lst-new-name"); }
-    else if (d.listAct === "new-close") { ui.listNew = null; render(); }
-    else if (d.listAct === "toggle") {
-      const list = store.state.lists.find((l) => l.id === d.list);
-      if (!list) return;
-      const on = !list.movies.some((m) => m.id === d.movie);
-      const ok = await store.setInList(d.list, d.movie, on);
-      toast(!ok ? (on && list.movies.length >= 500 ? "That list is full (500 movies)." : "That didn't save. Try again.") : on ? `Added to ${list.name}` : `Taken off ${list.name}`);
-    }
-    else if (d.listAct === "rename") {
-      const list = store.state.lists.find((l) => l.id === d.list);
-      if (list) { ui.listEdit = { id: list.id, name: list.name, error: "", saving: false }; render(); focusSoon("lst-rename"); }
-    }
-    else if (d.listAct === "rename-close") { ui.listEdit = null; render(); }
-    else if (d.listAct === "delete") { ui.listDelete = d.list; render(); focusSoon("lst-del-no"); }
-    else if (d.listAct === "delete-no") { ui.listDelete = null; render(); }
-    else if (d.listAct === "delete-yes") {
-      const list = store.state.lists.find((l) => l.id === d.list);
-      ui.listDelete = null;
-      if (await store.deleteList(d.list)) { toast(`Deleted ${list?.name || "the list"}`); location.hash = "#taste"; }
-      else { toast("That didn't delete. Try again."); render(); }
-    }
-    else if (d.listAct === "add") {
-      if (await store.setInList(d.list, d.movie, true)) toast("Added");
-      else toast("That didn't save. Try again.");
-    }
-    else if (d.listAct === "remove") {
-      const ok = await store.setInList(d.list, d.movie, false);
-      toast(ok ? "Taken off the list" : "That didn't save. Try again.");
-    }
-    else if (d.listAct === "back") {
-      // Back to wherever you tapped the list. Opened straight from a link: your lists.
-      if ((ui.routed || 0) > 1) window.history.back(); else window.location.hash = "#taste";
-    }
-    else if (d.listAct === "sort") { ui.listSort = d.v; render(); }
-    else if (d.listAct === "find-clear") { ui.listQ = ""; render(); focusSoon("lst-find"); }
+    if (Object.hasOwn(LIST_TAPS, d.listAct)) await LIST_TAPS[d.listAct](d, deps);
   });
 
   // Typing is kept as you go, because the page redraws whenever saved data changes (a
@@ -173,15 +229,37 @@ export function bindLists({ store, ui, render, toast }) {
   document.addEventListener("input", (ev) => {
     const f = ev.target.dataset?.listField;
     if (!f) return;
-    if (f === "new" && ui.listNew) { ui.listNew.name = ev.target.value; if (ui.listNew.error) { ui.listNew.error = ""; render(); } }
-    if (f === "rename" && ui.listEdit) { ui.listEdit.name = ev.target.value; if (ui.listEdit.error) { ui.listEdit.error = ""; render(); } }
-    if (f === "find") { ui.listQ = ev.target.value; render(); }
+    if (f === "new" && ui.listNew) {
+      ui.listNew.name = ev.target.value;
+      if (ui.listNew.error) {
+        ui.listNew.error = "";
+        render();
+      }
+    }
+    if (f === "rename" && ui.listEdit) {
+      ui.listEdit.name = ev.target.value;
+      if (ui.listEdit.error) {
+        ui.listEdit.error = "";
+        render();
+      }
+    }
+    if (f === "find") {
+      ui.listQ = ev.target.value;
+      render();
+    }
   });
 
   // Esc closes the New list or rename box (before the movie it sits on).
   document.addEventListener("keydown", (ev) => {
     if (ev.key !== "Escape" || !ev.target.dataset?.listField) return;
-    if (ev.target.dataset.listField === "find") { if (ui.listQ) { ui.listQ = ""; render(); ev.stopPropagation(); } return; }
+    if (ev.target.dataset.listField === "find") {
+      if (ui.listQ) {
+        ui.listQ = "";
+        render();
+        ev.stopPropagation();
+      }
+      return;
+    }
     ui.listNew = null;
     ui.listEdit = null;
     ev.stopPropagation();
@@ -194,16 +272,30 @@ export function bindLists({ store, ui, render, toast }) {
       ev.preventDefault();
       const f = ui.listNew;
       const wrong = checkName(f.name, listsOf(store.state.lists, store.state.meId));
-      if (wrong) { f.error = wrong; render(); focusSoon("lst-new-name"); return; }
+      if (wrong) {
+        f.error = wrong;
+        render();
+        focusSoon("lst-new-name");
+        return;
+      }
       f.saving = true;
       render();
       const movie = f.from === "shelf" ? "" : f.from;
       const { id, error } = await store.createList(f.name, movie);
-      if (error) { f.saving = false; f.error = error; render(); focusSoon("lst-new-name"); return; }
+      if (error) {
+        f.saving = false;
+        f.error = error;
+        render();
+        focusSoon("lst-new-name");
+        return;
+      }
       ui.listNew = null;
       play("chime");
       const name = store.state.lists.find((l) => l.id === id)?.name || "your list";
-      if (movie) { toast(`Made ${name} and added this movie`); render(); }
+      if (movie) {
+        toast(`Made ${name} and added this movie`);
+        render();
+      }
       else location.hash = listHref(id); // a new empty list: straight to it, to fill it up
     }
     if (form.dataset?.listRenameForm && ui.listEdit) {
@@ -212,7 +304,13 @@ export function bindLists({ store, ui, render, toast }) {
       f.saving = true;
       render();
       const problem = await store.renameList(f.id, f.name);
-      if (problem) { f.saving = false; f.error = problem; render(); focusSoon("lst-rename"); return; }
+      if (problem) {
+        f.saving = false;
+        f.error = problem;
+        render();
+        focusSoon("lst-rename");
+        return;
+      }
       ui.listEdit = null;
       toast("List renamed");
       render();

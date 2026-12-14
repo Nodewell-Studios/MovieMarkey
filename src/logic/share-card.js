@@ -130,7 +130,10 @@ export function buildShareCard({ entries, byId, profile = {}, name = "", year = 
   const heads = new Map(statsHighlights(s).map((h) => [h.key, h]));
   // Shorter labels than the page's where the page's would not fit a small tile.
   const SHORT = { director: "Top director", actor: "Top actor" };
-  const tile = (key, note) => { const h = heads.get(key); if (h) card.tiles.push({ key, label: SHORT[key] || h.label, value: h.value, note: note ?? h.note }); };
+  const tile = (key, note) => {
+    const h = heads.get(key);
+    if (h) card.tiles.push({ key, label: SHORT[key] || h.label, value: h.value, note: note ?? h.note });
+  };
   const who = (p) => `${plural(p.count, "movie")}${ratings && p.avg != null ? ` · ${p.avg.toFixed(1)}★` : ""}`;
   if (on("director") && heads.has("director")) tile("director", who(s.directors[0]));
   if (on("actor") && heads.has("actor")) tile("actor", who(s.actors[0]));

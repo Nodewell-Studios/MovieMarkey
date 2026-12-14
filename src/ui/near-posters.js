@@ -31,7 +31,11 @@ export function createPosterWatcher({ ask }) {
         if (one) batch.push(one);
       }
       clearTimeout(timer);
-      timer = setTimeout(() => { const b = batch; batch = []; if (b.length) ask(b); }, 150);
+      timer = setTimeout(() => {
+        const b = batch;
+        batch = [];
+        if (b.length) ask(b);
+      }, 150);
     }, { rootMargin: "200px" }); // horizontal rows scroll too, and margin covers both ways
     watch.more(document);
   };

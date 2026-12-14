@@ -10,7 +10,9 @@
 .tip[hidden]{display:none}
 /* Small on purpose (NOD-490): no more than about 15% of a phone's screen. Markey, the name
    and "Got it" share the top line; the words run full width under them. */
-.tip-card{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"m h ok" "p p p";column-gap:10px;row-gap:4px;align-items:center;padding:8px 10px 10px;border-radius:var(--r-xl);background:var(--raised);border:1px solid var(--gold);color:var(--ink);box-shadow:0 10px 30px var(--k-67);animation:tip-up .35s cubic-bezier(.3,1.4,.5,1) both}
+.tip-card{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"m h ok" "p p p";column-gap:10px;row-gap:4px;align-items:center;
+  padding:8px 10px 10px;border-radius:var(--r-xl);background:var(--raised);border:1px solid var(--gold);color:var(--ink);box-shadow:0 10px 30px var(--k-67);
+  animation:tip-up .35s cubic-bezier(.3,1.4,.5,1) both}
 .tip-markey{grid-area:m;width:36px;height:36px}
 .tip-markey svg{display:block;width:100%;height:100%}
 .tip-body{display:contents}
@@ -27,7 +29,8 @@ html.calm .tip-card{animation:none}
 /* Info icons (ui/info.js): the grey line under a heading folds into an ⓘ at the end of the
    heading. Pointing at it (computer) or tapping it (phone) shows the line as a bubble.
    The icon looks small (24px) but answers to a 44px thumb, like the chips. */
-.info-i{position:relative;display:inline-grid;place-items:center;width:34px;height:34px;margin:-4px 0 -4px 8px;padding:0;border:1px solid var(--line);border-radius:var(--r-round);background:none;color:var(--muted);vertical-align:middle;cursor:pointer;transition:color .15s,border-color .15s}
+.info-i{position:relative;display:inline-grid;place-items:center;width:34px;height:34px;margin:-4px 0 -4px 8px;padding:0;border:1px solid var(--line);
+  border-radius:var(--r-round);background:none;color:var(--muted);vertical-align:middle;cursor:pointer;transition:color .15s,border-color .15s}
 .info-i svg{width:22px;height:22px}
 .info-i::after{content:"";position:absolute;inset:-6px}
 .info-i:hover,.info-i:focus-visible,.info-i[aria-expanded=true]{border-color:var(--gold)}

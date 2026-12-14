@@ -7,32 +7,42 @@
    If you do this: give .hp a z-index above 50
    Then this happens: a card left open sits on top of the movie page you just opened. */
 #hp-layer{position:absolute;top:0;left:0;width:0;height:0;z-index:var(--z-pop)}
-.hp{position:absolute;display:flex;flex-direction:column;border-radius:var(--r-lg);background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--w-12),0 24px 60px var(--k-80),0 6px 18px var(--k-60);opacity:0;transform:scale(var(--hp-s,.6));transition:transform .24s cubic-bezier(.2,.9,.25,1),opacity .16s ease;will-change:transform,opacity}
+.hp{position:absolute;display:flex;flex-direction:column;border-radius:var(--r-lg);background:var(--surface);color:var(--ink);
+  box-shadow:0 0 0 1px var(--w-12),0 24px 60px var(--k-80),0 6px 18px var(--k-60);opacity:0;transform:scale(var(--hp-s,.6));
+  transition:transform .24s cubic-bezier(.2,.9,.25,1),opacity .16s ease;will-change:transform,opacity}
 .hp.in{opacity:1;transform:none}
 .hp.out{transition:transform .16s ease-in,opacity .14s ease-in;pointer-events:none}
 
 /* ---- the art ---- */
-.hp-media{position:relative;aspect-ratio:16/9;border-radius:var(--r-lg) var(--r-lg) 0 0;overflow:hidden;background:radial-gradient(90% 120% at 18% 0%,color-mix(in oklab,var(--a) 85%,transparent),transparent 70%),radial-gradient(80% 110% at 100% 100%,color-mix(in oklab,var(--b) 70%,transparent),transparent 72%),linear-gradient(160deg,color-mix(in oklab,var(--a) 45%,var(--black)),color-mix(in oklab,var(--b) 30%,var(--black)))}
+.hp-media{position:relative;aspect-ratio:16/9;border-radius:var(--r-lg) var(--r-lg) 0 0;overflow:hidden;
+  background:radial-gradient(90% 120% at 18% 0%,color-mix(in oklab,var(--a) 85%,transparent),transparent 70%),
+    radial-gradient(80% 110% at 100% 100%,color-mix(in oklab,var(--b) 70%,transparent),transparent 72%),
+    linear-gradient(160deg,color-mix(in oklab,var(--a) 45%,var(--black)),color-mix(in oklab,var(--b) 30%,var(--black)))}
 .hp-open{position:absolute;inset:0;display:block;width:100%;height:100%;padding:0;border:0;background:none;color:var(--white);text-align:left;cursor:pointer}
 .hp-open img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 18%;animation:hp-art .5s ease both}
 @keyframes hp-art{from{opacity:0;transform:scale(1.06)}}
 .hp-shade{position:absolute;inset:0;background:linear-gradient(180deg,transparent 38%,var(--k-67) 82%,var(--k-80));pointer-events:none}
-.hp-title{position:absolute;left:14px;right:96px;bottom:11px;font:800 var(--fs-8)/.98 var(--disp);text-transform:uppercase;letter-spacing:.01em;text-shadow:0 2px 10px var(--k-80);overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.hp-title{position:absolute;left:14px;right:96px;bottom:11px;font:800 var(--fs-8)/.98 var(--disp);text-transform:uppercase;letter-spacing:.01em;
+  text-shadow:0 2px 10px var(--k-80);overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .hp-title.l{font-size:var(--fs-7)}
 .hp-title.xl{font-size:var(--fs-6)}
 .hp-open:focus-visible{outline-offset:-3px}
-.hp-play{position:absolute;right:10px;bottom:10px;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 12px 5px 9px;border-radius:var(--r-pill);border:1px solid var(--w-45);background:color-mix(in srgb,var(--shade) 72%,transparent);color:var(--white);font-size:var(--fs-3);font-weight:700;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:background .15s,border-color .15s,transform .12s}
+.hp-play{position:absolute;right:10px;bottom:10px;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 12px 5px 9px;
+  border-radius:var(--r-pill);border:1px solid var(--w-45);background:color-mix(in srgb,var(--shade) 72%,transparent);color:var(--white);font-size:var(--fs-3);
+  font-weight:700;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:background .15s,border-color .15s,transform .12s}
 .hp-play:hover{background:var(--red);border-color:var(--red)}
 .hp-play:active{transform:scale(.95)}
 .hp-media iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--black)}
-.hp-stop{position:absolute;top:8px;right:8px;width:32px;height:32px;display:grid;place-items:center;padding:0;border-radius:var(--r-round);border:1px solid var(--w-35);background:color-mix(in srgb,var(--shade) 85%,transparent);color:var(--white);cursor:pointer}
+.hp-stop{position:absolute;top:8px;right:8px;width:32px;height:32px;display:grid;place-items:center;padding:0;border-radius:var(--r-round);
+  border:1px solid var(--w-35);background:color-mix(in srgb,var(--shade) 85%,transparent);color:var(--white);cursor:pointer}
 .hp-stop svg{width:16px;height:16px}
 .hp-stop:hover{background:var(--red);border-color:var(--red)}
 
 /* ---- the buttons ---- */
 .hp-body{padding:12px 14px 14px}
 .hp-btns{display:flex;align-items:center;gap:8px}
-.hp-btn{position:relative;flex:none;width:40px;height:40px;display:grid;place-items:center;padding:0;border-radius:var(--r-round);border:2px solid var(--w-35);background:var(--raised);color:var(--white);cursor:pointer;transition:transform .12s,background .15s,border-color .15s,color .15s}
+.hp-btn{position:relative;flex:none;width:40px;height:40px;display:grid;place-items:center;padding:0;border-radius:var(--r-round);border:2px solid var(--w-35);
+  background:var(--raised);color:var(--white);cursor:pointer;transition:transform .12s,background .15s,border-color .15s,color .15s}
 .hp-btn svg{width:20px;height:20px}
 .hp-btn:hover{border-color:var(--white);background:var(--raised-hi)}
 .hp-btn:active{transform:scale(.9)}
@@ -44,7 +54,9 @@
 .hp-seen{display:inline-flex;align-items:center;gap:6px;min-height:40px;color:var(--gold);font-weight:700;font-size:var(--fs-4)}
 .hp-seen svg{width:20px;height:20px}
 /* A button's name, in a small label above it. */
-.hp [data-tip]::after{content:attr(data-tip);position:absolute;z-index:2;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%);padding:4px 9px;border-radius:var(--r-md);background:var(--ink);color:var(--ink-dark);font-size:var(--fs-2);font-weight:700;line-height:1.2;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s .25s}
+.hp [data-tip]::after{content:attr(data-tip);position:absolute;z-index:2;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%);padding:4px 9px;
+  border-radius:var(--r-md);background:var(--ink);color:var(--ink-dark);font-size:var(--fs-2);font-weight:700;line-height:1.2;white-space:nowrap;
+  pointer-events:none;opacity:0;transition:opacity .12s .25s}
 .hp [data-tip]:hover::after,.hp [data-tip]:focus-visible::after{opacity:1}
 .hp-btns > .hp-btn:first-child[data-tip]::after{left:0;transform:none}
 .hp-more[data-tip]::after{left:auto;right:0;transform:none}

@@ -6,7 +6,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
-import { createSupabaseAdapter, QUIET_TABLES, QUIET_EVERY_MS, QUIET_GAP_MS } from "../src/store/adapters/supabase.js";
+import { createSupabaseAdapter } from "../src/store/adapters/supabase.js";
+import { QUIET_TABLES, QUIET_EVERY_MS, QUIET_GAP_MS } from "../src/store/adapters/quiet-reads.js";
 import { fakeClock } from "./wait.js";
 
 const SUPABASE_STUB = `

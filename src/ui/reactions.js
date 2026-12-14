@@ -33,7 +33,9 @@ export function reactBar(ctx, { owner, movieId, target, about = "this" }) {
   const mine = myReaction(ctx.state.reactions, ctx.state.meId, owner, movieId, target);
   const buttons = KINDS.map((k) => {
     const lit = mine?.kind === k.id;
-    return `<button type="button" class="rct-b${lit ? " on" : ""}" data-react="${k.id}" data-owner="${esc(owner)}" data-movie="${esc(movieId)}" data-target="${target}" aria-pressed="${lit}" title="${lit ? `Take back your ${esc(k.label)}` : esc(k.label)}"><span class="rct-e" aria-hidden="true">${k.emoji}</span><span class="sr">${esc(k.label)}</span></button>`;
+    return `<button type="button" class="rct-b${lit ? " on" : ""}" data-react="${k.id}" data-owner="${esc(owner)}" data-movie="${esc(movieId)}"
+      data-target="${target}" aria-pressed="${lit}" title="${lit ? `Take back your ${esc(k.label)}` : esc(k.label)}"><span class="rct-e"
+      aria-hidden="true">${k.emoji}</span><span class="sr">${esc(k.label)}</span></button>`;
   }).join("");
   return `<div class="rct" role="group" aria-label="React to ${esc(about)}">${buttons}${mine ? `<span class="rct-you" aria-hidden="true">You reacted</span>` : ""}</div>`;
 }
@@ -48,7 +50,8 @@ export function reactedLine(ctx, movieId) {
   const groups = onMyMovie(mine, movieId);
   const line = (list, words) => {
     if (!list.length) return "";
-    const names = list.map((r) => `<span class="rct-who">${whoLink(ctx, r.from, avatar(ctx.profileOf(r.from)))}<span class="rct-e" aria-hidden="true">${kindOf(r.kind).emoji}</span><b>${whoLink(ctx, r.from, esc(ctx.nameOf(r.from)))}</b><span class="sr"> (${esc(kindOf(r.kind).label)})</span></span>`);
+    const names = list.map((r) => `<span class="rct-who">${whoLink(ctx, r.from, avatar(ctx.profileOf(r.from)))}<span class="rct-e"
+      aria-hidden="true">${kindOf(r.kind).emoji}</span><b>${whoLink(ctx, r.from, esc(ctx.nameOf(r.from)))}</b><span class="sr"> (${esc(kindOf(r.kind).label)})</span></span>`);
     const shown = names.slice(0, 4).join("");
     const rest = names.length > 4 ? `<span class="meta"> and ${names.length - 4} more</span>` : "";
     return `<p class="rct-got">${shown}${rest}<span class="rct-on">reacted to ${esc(words)}</span></p>`;

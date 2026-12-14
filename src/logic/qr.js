@@ -53,7 +53,9 @@ function remainder(data, div) {
   for (const b of data) {
     const factor = b ^ out.shift();
     out.push(0);
-    div.forEach((c, i) => { out[i] ^= mul(c, factor); });
+    div.forEach((c, i) => {
+      out[i] ^= mul(c, factor);
+    });
   }
   return out;
 }
@@ -62,7 +64,9 @@ function remainder(data, div) {
 function codewords(bytes, ver) {
   const cap = dataBytes(ver);
   const bits = [];
-  const push = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+  const push = (val, len) => {
+    for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1);
+  };
   push(4, 4);               // "byte mode"
   push(bytes.length, 8);    // how many bytes follow
   for (const b of bytes) push(b, 8);
@@ -119,7 +123,10 @@ function penalty(m) {
     let run = 1;
     for (let i = 1; i <= n; i++) {
       if (i < n && line[i] === line[i - 1]) run++;
-      else { if (run >= 5) score += run - 2; run = 1; }
+      else {
+        if (run >= 5) score += run - 2;
+        run = 1;
+      }
     }
     // 3: anything that looks like the big corner squares
     const s = line.map((v) => (v ? 1 : 0)).join("");
@@ -152,10 +159,16 @@ export function qrMatrix(text) {
   const n = ver * 4 + 17;
   const grid = Array.from({ length: n }, () => new Array(n).fill(false));
   const fixed = Array.from({ length: n }, () => new Array(n).fill(false)); // squares that aren't data
-  const set = (x, y, dark) => { grid[y][x] = !!dark; fixed[y][x] = true; };
+  const set = (x, y, dark) => {
+    grid[y][x] = !!dark;
+    fixed[y][x] = true;
+  };
 
   // The dotted lines between the corner squares
-  for (let i = 0; i < n; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+  for (let i = 0; i < n; i++) {
+    set(6, i, i % 2 === 0);
+    set(i, 6, i % 2 === 0);
+  }
   // The three big corner squares
   for (const [cx, cy] of [[3, 3], [n - 4, 3], [3, n - 4]]) {
     for (let dy = -4; dy <= 4; dy++) {
@@ -186,7 +199,9 @@ export function qrMatrix(text) {
     const bits = ((data << 10) | rem) ^ 0x5412;
     const bit = (i) => ((bits >>> i) & 1) === 1;
     for (let i = 0; i <= 5; i++) set(8, i, bit(i));
-    set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8));
+    set(8, 7, bit(6));
+    set(8, 8, bit(7));
+    set(7, 8, bit(8));
     for (let i = 9; i < 15; i++) set(14 - i, 8, bit(i));
     for (let i = 0; i < 8; i++) set(n - 1 - i, 8, bit(i));
     for (let i = 8; i < 15; i++) set(8, n - 15 + i, bit(i));
@@ -200,7 +215,8 @@ export function qrMatrix(text) {
     const bits = (ver << 12) | rem;
     for (let i = 0; i < 18; i++) {
       const dark = ((bits >>> i) & 1) === 1, a = n - 11 + (i % 3), b = Math.floor(i / 3);
-      set(a, b, dark); set(b, a, dark);
+      set(a, b, dark);
+      set(b, a, dark);
     }
   }
 
@@ -227,12 +243,17 @@ export function qrMatrix(text) {
   };
   let best = 0, bestScore = Infinity;
   for (let mask = 0; mask < 8; mask++) {
-    flip(mask); format(mask);
+    flip(mask);
+    format(mask);
     const score = penalty(grid);
-    if (score < bestScore) { best = mask; bestScore = score; }
+    if (score < bestScore) {
+      best = mask;
+      bestScore = score;
+    }
     flip(mask); // flipping twice puts it back
   }
-  flip(best); format(best);
+  flip(best);
+  format(best);
   return grid;
 }
 
@@ -243,6 +264,9 @@ export function qrSvg(text, { label = "QR code" } = {}) {
   if (!grid) return "";
   const quiet = 4, size = grid.length + quiet * 2;
   let d = "";
-  grid.forEach((row, y) => row.forEach((dark, x) => { if (dark) d += `M${x + quiet} ${y + quiet}h1v1h-1z`; }));
-  return `<svg class="qr" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" role="img" aria-label="${label}" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+  grid.forEach((row, y) => row.forEach((dark, x) => {
+    if (dark) d += `M${x + quiet} ${y + quiet}h1v1h-1z`;
+  }));
+  return `<svg class="qr" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" role="img" aria-label="${label}"
+    shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
 }

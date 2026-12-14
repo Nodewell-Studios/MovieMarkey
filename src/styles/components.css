@@ -1,5 +1,6 @@
 /* Buttons, chips, form fields */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--raised);font-weight:700;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:var(--r-lg);
+  border:1px solid var(--line);background:var(--raised);font-weight:700;cursor:pointer;text-decoration:none;white-space:nowrap}
 .btn:hover{border-color:var(--t-edge,#6b3d4f)}
 .btn:active{transform:translateY(1px)}
 .btn.pri{background:var(--red);border-color:var(--red);color:var(--white)}
@@ -10,7 +11,8 @@
 .btn svg{width:18px;height:18px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 .link{background:none;border:0;padding:8px 0;min-height:40px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;color:var(--muted)}
-.chip{display:inline-flex;align-items:center;min-height:36px;padding:6px 14px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--surface);font-size:var(--fs-3);font-weight:500;white-space:nowrap;cursor:pointer}
+.chip{display:inline-flex;align-items:center;min-height:36px;padding:6px 14px;border-radius:var(--r-pill);border:1px solid var(--line);
+  background:var(--surface);font-size:var(--fs-3);font-weight:500;white-space:nowrap;cursor:pointer}
 .chip.on{background:var(--gold);border-color:var(--gold);color:var(--ink-dark);font-weight:700}
 .chips{display:flex;gap:8px;padding:12px 0 4px;overflow-x:auto;scrollbar-width:none}
 input,select,textarea{width:100%;font-size:var(--fs-5);background:var(--bg);border:1px solid var(--line);border-radius:var(--r-lg);padding:11px 14px;min-height:46px}
@@ -21,10 +23,16 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0
 .form label{display:block;font-size:var(--fs-3);color:var(--muted);margin-top:10px}
 .form label input,.form label select{margin-top:4px;color:var(--ink)}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:0 12px}
-.search input{min-height:54px;font-size:var(--fs-6);padding-left:46px;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c9aab5' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") 14px 50%/22px no-repeat}
+/* A \ at the very end of a line inside quotes joins it to the next line (CSS drops both), so the icon stays one address. */
+.search input{min-height:54px;font-size:var(--fs-6);padding-left:46px;
+  background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c9aab5' stroke-width='2'%3E\
+%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") 14px 50%/22px no-repeat}
 
 /* Posters: drawn from genre colours, with a pattern picked from the movie's id */
-.poster{position:relative;display:flex;flex-direction:column;justify-content:flex-end;width:100%;aspect-ratio:2/3;padding:8%;border:0;border-radius:var(--r-lg);overflow:hidden;text-align:left;color:var(--white);cursor:pointer;container-type:inline-size;background:linear-gradient(160deg,var(--a) 10%,color-mix(in oklab,var(--b) 55%,var(--black)) 100%);box-shadow:inset 0 0 0 1px var(--w-08),0 4px 14px var(--k-40);transition:transform .15s}
+.poster{position:relative;display:flex;flex-direction:column;justify-content:flex-end;width:100%;aspect-ratio:2/3;padding:8%;border:0;border-radius:var(--r-lg);
+  overflow:hidden;text-align:left;color:var(--white);cursor:pointer;container-type:inline-size;
+  background:linear-gradient(160deg,var(--a) 10%,color-mix(in oklab,var(--b) 55%,var(--black)) 100%);
+  box-shadow:inset 0 0 0 1px var(--w-08),0 4px 14px var(--k-40);transition:transform .15s}
 .poster:hover{transform:translateY(-3px)}
 .poster::before,.poster::after{content:"";position:absolute;inset:0;pointer-events:none}
 .poster.p0::before{background:radial-gradient(circle at var(--x) var(--y),transparent 0 22%,var(--w-16) 23% 29%,transparent 30%)}
@@ -35,7 +43,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0
 .poster.l .pt{font-size:var(--fs-pt)}
 .poster.xl .pt{font-size:var(--fs-pt)}
 .pm{position:relative;z-index:1;font-size:var(--fs-pt);opacity:.85;margin-top:3%}
-.pb{position:absolute;z-index:2;top:6px;right:6px;background:color-mix(in srgb,var(--shade) 85%,transparent);color:var(--gold);font-size:var(--fs-pt);font-weight:700;padding:2px 7px;border-radius:var(--r-pill);white-space:nowrap}
+.pb{position:absolute;z-index:2;top:6px;right:6px;background:color-mix(in srgb,var(--shade) 85%,transparent);color:var(--gold);font-size:var(--fs-pt);
+  font-weight:700;padding:2px 7px;border-radius:var(--r-pill);white-space:nowrap}
 /* v2: a real TMDB poster covers the drawn one. The title is already on the poster art,
    so the drawn title hides (screen readers still get the button's label). */
 .poster img{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;background:transparent}
@@ -45,7 +54,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0
 .poster.img:not(.ploaded)::before{display:none}
 @keyframes shimmer{to{background-position:0 0}}
 /* Pointing at a real poster shows its title and year along the bottom. */
-.po{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:30% 8% 7%;background:linear-gradient(180deg,transparent,var(--k-80));font-size:var(--fs-pt);line-height:1.25;opacity:0;transition:opacity .18s}
+.po{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:30% 8% 7%;background:linear-gradient(180deg,transparent,var(--k-80));font-size:var(--fs-pt);
+  line-height:1.25;opacity:0;transition:opacity .18s}
 .po b{display:block;font-weight:700}
 .po span{opacity:.8}
 .poster:hover .po,.poster:focus-visible .po{opacity:1}
@@ -57,7 +67,10 @@ body.signed-out .tabs,body.signed-out .gear{display:none}
    Only transform and opacity move, so phones stay smooth. Reduce animations = still wall, features as a list. */
 .signin{display:grid;place-items:center;min-height:calc(100vh - 140px);min-height:calc(100svh - 140px);padding:28px 0 36px}
 .si-bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-.si-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 38% 60% at 50% 50%,color-mix(in srgb,var(--bg) 70%,transparent),transparent 100%),radial-gradient(ellipse 85% 85% at 50% 50%,transparent 45%,var(--bg) 100%),linear-gradient(180deg,color-mix(in srgb,var(--bg) 35%,transparent),color-mix(in srgb,var(--bg) 20%,transparent) 50%,var(--bg))}
+.si-bg::after{content:"";position:absolute;inset:0;
+  background:radial-gradient(ellipse 38% 60% at 50% 50%,color-mix(in srgb,var(--bg) 70%,transparent),transparent 100%),
+    radial-gradient(ellipse 85% 85% at 50% 50%,transparent 45%,var(--bg) 100%),
+    linear-gradient(180deg,color-mix(in srgb,var(--bg) 35%,transparent),color-mix(in srgb,var(--bg) 20%,transparent) 50%,var(--bg))}
 .si-wall{position:absolute;left:-25%;right:-25%;top:-40%;bottom:-40%;display:flex;gap:16px;opacity:.9;transform:rotate(-14deg) scale(1.05);animation:si-pan 46s ease-in-out infinite alternate}
 .si-col{flex:1;display:flex;flex-direction:column;animation:si-up 70s linear infinite;will-change:transform}
 .si-col:nth-child(even){animation-name:si-down;animation-duration:84s}
@@ -65,12 +78,16 @@ body.signed-out .tabs,body.signed-out .gear{display:none}
 @keyframes si-up{to{transform:translateY(-50%)}}
 @keyframes si-down{from{transform:translateY(-50%)}to{transform:none}}
 @keyframes si-pan{from{transform:rotate(-14deg) scale(1.05) translateX(-2%)}to{transform:rotate(-11deg) scale(1.15) translateX(2%)}}
-.signin-card{position:relative;width:min(440px,100%);text-align:center;display:grid;justify-items:center;gap:12px;padding:28px clamp(18px,5vw,36px) 24px;border-radius:var(--r-xl);background:color-mix(in srgb,var(--bg) 82%,transparent);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);box-shadow:0 30px 80px var(--k-67)}
+.signin-card{position:relative;width:min(440px,100%);text-align:center;display:grid;justify-items:center;gap:12px;padding:28px clamp(18px,5vw,36px) 24px;
+  border-radius:var(--r-xl);background:color-mix(in srgb,var(--bg) 82%,transparent);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);
+  box-shadow:0 30px 80px var(--k-67)}
 .signin-card h1{font:900 var(--fs-hp)/1 var(--disp);text-transform:uppercase;margin:0;color:var(--t-red-ink,var(--red));letter-spacing:.01em;text-shadow:0 2px 0 var(--k-50)}
 .signin-card .sub{margin:0;color:var(--ink)}
 .si-show{width:100%;margin:4px 0 6px}
 .si-slides{list-style:none;margin:0;padding:0;display:grid}
-.si-slide{grid-area:1/1;display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;text-align:left;padding:12px;border-radius:var(--r-lg);background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--line);opacity:0;box-shadow:0 10px 30px var(--k-50);animation:si-slide calc(var(--n) * 4.5s) calc((var(--i) - var(--n)) * 4.5s) infinite}
+.si-slide{grid-area:1/1;display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;text-align:left;padding:12px;border-radius:var(--r-lg);
+  background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--line);opacity:0;box-shadow:0 10px 30px var(--k-50);
+  animation:si-slide calc(var(--n) * 4.5s) calc((var(--i) - var(--n)) * 4.5s) infinite}
 .si-slide b{display:block;font:800 var(--fs-7)/1.05 var(--disp);text-transform:uppercase;letter-spacing:.01em}
 .si-slide span{display:block;margin-top:4px;font-size:var(--fs-3);line-height:1.4;color:var(--muted)}
 @keyframes si-slide{0%{opacity:0;transform:translateY(10px)}4%,21%{opacity:1;transform:none}25%,100%{opacity:0;transform:translateY(-10px)}}
@@ -100,7 +117,8 @@ body.signed-out .tabs,body.signed-out .gear{display:none}
   .signin-card > .markey{width:52px;height:65px}
   .signin-card h1{font-size:var(--fs-h3)}
   .signin-card .sub,.signin-card .meta{text-shadow:0 1px 6px var(--black)}
-  .si-bg::after{background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 30%,transparent),color-mix(in srgb,var(--bg) 78%,transparent) 30%,color-mix(in srgb,var(--bg) 78%,transparent) 75%,var(--bg))}
+  .si-bg::after{
+    background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 30%,transparent),color-mix(in srgb,var(--bg) 78%,transparent) 30%,color-mix(in srgb,var(--bg) 78%,transparent) 75%,var(--bg))}
   .si-slide{grid-template-columns:72px 1fr;gap:12px;padding:10px}.si-vis{height:72px}
   .si-slide b{font-size:var(--fs-6)}
 }
@@ -135,228 +153,3 @@ body.signed-out .tabs,body.signed-out .gear{display:none}
 .tm-rate{display:inline-flex;align-items:baseline;gap:5px}
 .tm-rate b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
 .tm-rate small{font-size:var(--fs-1);font-weight:700;letter-spacing:.06em;color:var(--muted)}
-
-/* ---- Home, streaming-site style ----------------------------------------------------- */
-/* The hero: Markey's #1 pick, full width under the header. The poster, blurred, is the
-   background (v2); v1 has no images, so its genre colours glow there instead. */
-.hero{position:relative;isolation:isolate;display:flex;align-items:center;margin:-4px calc(-1 * var(--g)) 0;min-height:min(64vh,580px);overflow:hidden}
-.hero-bg{position:absolute;inset:0;z-index:-1;background:radial-gradient(70% 90% at 78% 40%,color-mix(in oklab,var(--a) 70%,transparent),transparent 70%),radial-gradient(60% 80% at 100% 100%,color-mix(in oklab,var(--b) 55%,transparent),transparent 70%),var(--bg)}
-.hero-bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(40px) saturate(1.6) brightness(.72);transform:scale(1.25)}
-.hero-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--bg) 0%,color-mix(in oklab,var(--bg) 75%,transparent) 38%,transparent 72%),linear-gradient(0deg,var(--bg) 0%,transparent 38%),linear-gradient(180deg,color-mix(in oklab,var(--bg) 60%,transparent) 0%,transparent 18%)}
-.hero-in{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(24px,5vw,80px);align-items:center;padding:clamp(28px,5vh,56px) var(--g) clamp(36px,6vh,64px)}
-.hero-txt{max-width:760px}
-.eyebrow{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:var(--fs-3);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
-.eyebrow .markey{width:22px;height:28px;flex:none}
-.hero-t{margin:0;font:900 var(--fs-xl)/.88 var(--disp);text-transform:uppercase;letter-spacing:.005em;text-wrap:balance;text-shadow:0 4px 30px var(--k-60)}
-.hero-t.m{font-size:var(--fs-h1)}
-.hero-t.s{font-size:var(--fs-h2);line-height:.95}
-.hero-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:16px 0 0;font-size:var(--fs-5);font-weight:500;color:var(--muted)}
-.hero-meta .fit{font-size:inherit} /* plain gold star, no box: the line stays one quiet row */
-.hero-by{margin:6px 0 0;color:var(--muted);font-size:var(--fs-3);max-width:62ch}
-.hero-why{position:relative;display:inline-block;margin:18px 0 0;background:var(--ink);color:var(--ink-dark);font-weight:700;font-size:var(--fs-5);padding:9px 16px;border-radius:var(--r-xl) var(--r-xl) var(--r-xl) var(--r-sm);box-shadow:0 6px 24px var(--k-40)}
-.hero-btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
-.hero-art{width:clamp(190px,16vw,290px)}
-.hero-art .poster{width:100%;border-radius:var(--r-lg);box-shadow:0 30px 70px var(--k-80),0 0 0 1px var(--w-12);transform:rotate(1.5deg)}
-.hero-art .poster:hover{transform:rotate(0) scale(1.02)}
-/* The billboard (Home): Markey's top picks stacked in one spot. Only the pick that's "on"
-   shows; a new one fades in over the old one, which stays put underneath until it's covered
-   (ui/billboard.js moves it along). All the picks share one grid cell, so the box is as tall
-   as the tallest of them and the rows below never jump when it changes.
-   The text sits at the bottom of that box, so the buttons stay in the same place from pick
-   to pick: a tap aimed at "Mark it" never lands on something else. */
-.billboard{position:relative;display:grid;margin:-4px calc(-1 * var(--g)) 0;touch-action:pan-y} /* touch-action: a sideways swipe changes the pick instead of going back a page */
-.billboard>.bb-slide{grid-area:1/1;margin:0;align-items:stretch;opacity:0;visibility:hidden;transition:opacity 0s .7s,visibility 0s .7s}
-.billboard>.bb-slide.on{z-index:1;opacity:1;visibility:visible;transition:opacity .7s ease}
-.bb-slide .hero-in{align-items:end;padding-bottom:calc(clamp(36px,6vh,64px) + 30px)}
-.bb-slide .hero-art{align-self:center}
-.bb-dots{position:absolute;z-index:2;left:calc(var(--g) - 10px);bottom:clamp(14px,2.6vh,28px);display:flex}
-.bb-dot{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;background:none;cursor:pointer}
-.bb-dot::before{content:"";width:8px;height:8px;border-radius:var(--r-pill);background:var(--w-35);transition:width .25s ease,background .25s}
-.bb-dot:hover::before{background:var(--w-70)}
-.bb-dot.on{width:42px}
-.bb-dot.on::before{width:22px;background:var(--gold)}
-@media (max-width:759px){
-  /* Phones: the poster stays at the top with the dots right under it (where a thumb finds
-     them without scrolling), and the words and buttons sit at the bottom. */
-  .billboard{--bbp:min(44vw,190px)} /* the poster's width: a little smaller than a lone hero's, so the buttons fit on the first screen */
-  /* Short phones: the poster shrinks until Mark it and More info sit above the bottom tabs.
-     The sum: the screen's height, minus everything else in the pick (the header, the tabs,
-     the words and buttons: about 510px), is what's left for the poster. A poster is 1.5
-     times as tall as it is wide, so its width is that divided by 1.5.
-
-     If you do this: give the poster one fixed size for every phone (how it was)
-     Then this happens: on a short phone the poster uses up the first screen, and Mark it
-     lands under the bottom tabs where you can't see it or tap it. */
-  @supports (height:1svh){.billboard{--bbp:clamp(72px,calc((100svh - 512px - env(safe-area-inset-bottom,0px)) / 1.5),min(44vw,190px))}}
-  .bb-slide .hero-in{grid-template-rows:auto 1fr;gap:0;padding-bottom:18px}
-  .bb-slide .hero-art{align-self:start;width:var(--bbp)}
-  .bb-slide .hero-txt{align-self:end;padding-top:46px}
-  .bb-dots{left:0;right:0;bottom:auto;top:calc(22px + var(--bbp) * 1.5 + 8px);justify-content:center}
-  .hero{min-height:0}
-  .hero-in{grid-template-columns:1fr;text-align:center;justify-items:center;gap:18px;padding-top:22px;padding-bottom:28px}
-  .hero-art{order:-1}
-  .hero-art{width:min(52vw,230px)}
-  @supports (height:1svh){.hero-art{width:clamp(72px,calc((100svh - 512px - env(safe-area-inset-bottom,0px)) / 1.5),min(52vw,230px))}}
-  .hero-art .poster{transform:none}
-  .hero-bg::after{background:linear-gradient(0deg,var(--bg) 0%,color-mix(in oklab,var(--bg) 70%,transparent) 50%,transparent 85%)}
-  .eyebrow,.hero-meta,.hero-btns{justify-content:center}
-  .hero-meta{font-size:var(--fs-4);margin-top:12px}
-  .hero-by{display:none} /* director and cast are one tap away in More info; here they pushed the buttons down */
-  .hero-why{margin-top:12px}
-  .hero-btns{width:100%;margin-top:18px}
-  .hero-btns .btn.pri,.hero-btns .btn.glass{flex:1}
-}
-
-.btn.big{min-height:52px;padding:12px 26px;font-size:var(--fs-6);border-radius:var(--r-lg)}
-.btn.big svg{width:22px;height:22px}
-.btn.glass{background:var(--w-16);border-color:transparent;color:var(--white);backdrop-filter:blur(8px)}
-.btn.glass:hover{background:var(--w-22);border-color:transparent}
-.btn.icon{width:52px;padding:0}
-.btn.ghost.icon{border-color:var(--w-25);color:var(--white)}
-.btn.ghost.icon:hover{border-color:var(--white);background:var(--w-08)}
-.btn.done{cursor:default}
-
-/* Shelves: a title and a row that runs off both edges of the screen. */
-.shelf{margin-top:clamp(18px,2.6vw,34px)}
-.shelf-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-.shelf-h h2{font:800 var(--fs-h4)/1.05 var(--disp);letter-spacing:.005em}
-.shelf-h em{font-style:normal;color:var(--gold)}
-.shelf .card{--cw:clamp(118px,calc((var(--vw100,100vw) - 2 * var(--g)) / 7.4),212px);width:var(--cw)}
-.rail{position:relative;margin:0 calc(-1 * var(--g))}
-.rail .row{gap:clamp(8px,.8vw,14px);padding:14px var(--g) 10px;scroll-padding-inline:var(--g);scroll-snap-type:x proximity;scrollbar-width:none;overscroll-behavior-x:contain}
-.rail .row::-webkit-scrollbar{display:none}
-.rail-btn{position:absolute;z-index:3;top:14px;height:calc(clamp(118px,calc((var(--vw100,100vw) - 2 * var(--g)) / 7.4),212px) * 1.5);width:max(var(--g),48px);display:none;place-items:center;border:0;padding:0;color:var(--white);cursor:pointer;opacity:0;transition:opacity .2s}
-.rail-btn svg{width:34px;height:34px;stroke-width:2.6;transition:transform .15s}
-.rail-btn:hover svg{transform:scale(1.25)}
-.rail-btn.prev{left:0;background:linear-gradient(90deg,var(--t-fade,#140a10f2),var(--t-fade0,#140a1000))}
-.rail-btn.next{right:0;background:linear-gradient(270deg,var(--t-fade,#140a10f2),var(--t-fade0,#140a1000))}
-@media (hover:hover) and (pointer:fine){
-  .rail-btn{display:grid}
-  .rail:hover .rail-btn{opacity:1}
-  .rail[data-start] .prev,.rail[data-end] .next{opacity:0!important;pointer-events:none}
-}
-
-/* A poster in a row grows a little when you point at it; quick buttons appear on it. */
-.shelf .card .poster{transition:transform .2s ease,box-shadow .2s ease}
-.shelf .card .poster:hover{transform:none}
-@media (hover:hover) and (pointer:fine){
-  .shelf .card:hover{z-index:2}
-  .shelf .card:hover .poster{transform:scale(1.06);box-shadow:inset 0 0 0 1px var(--w-16),0 14px 34px var(--k-80)}
-}
-.qa{position:absolute;z-index:3;top:8px;right:8px;display:flex;flex-direction:column;gap:6px;opacity:0;transform:translateY(-4px);transition:opacity .15s,transform .15s}
-.card:hover .qa,.card:focus-within .qa{opacity:1;transform:none}
-.qbtn{width:36px;height:36px;display:grid;place-items:center;border-radius:var(--r-round);border:1px solid var(--w-35);background:color-mix(in srgb,var(--shade) 85%,transparent);color:var(--white);cursor:pointer;padding:0}
-.qbtn svg{width:18px;height:18px}
-.qbtn:hover{background:var(--red);border-color:var(--red)}
-.qbtn.on{background:var(--gold);border-color:var(--gold);color:var(--ink-dark);cursor:default}
-@media (hover:none){.qa{display:none}}
-@media (hover:hover) and (pointer:fine){.shelf .card:hover .qa{top:calc(8px - var(--cw) * .045);right:calc(8px - var(--cw) * .03)}}
-/* Home polish (the "17 improvements" pass). Everything here is scoped to the billboard, rows and cards.
-   - the showing pick's dot fills up as its 8 seconds run out (--p is set by ui/billboard.js)
-   - the pick's words rise a little as it fades in
-   - previous / next arrows at the bottom right, on computers
-   - dashes beside a row's title show which screenful of posters you're on (ui/rails.js)
-   - keyboard: a focused poster grows like a pointed-at one, and the row's arrows show
-   - the quick buttons on a poster say what they do at once, instead of after the browser's slow tooltip */
-.bb-dot{position:relative}
-.bb-dot.on::before{background:var(--t-g-mid,#ffd23f4d)}
-.bb-dot.on::after{content:"";position:absolute;left:10px;top:10px;height:8px;width:calc(8px + 14px * var(--p,1));border-radius:var(--r-pill);background:var(--gold);transition:width .5s linear}
-.bb-slide .hero-txt{transform:translateY(14px);transition:transform 0s .7s}
-.bb-slide.on .hero-txt{transform:none;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
-.bb-arrows{position:absolute;z-index:2;right:var(--g);bottom:clamp(10px,2.2vh,24px);display:none;gap:8px;opacity:0;transition:opacity .2s}
-.bb-arrow{width:40px;height:40px;display:grid;place-items:center;padding:0;border-radius:var(--r-round);border:1px solid var(--w-25);background:color-mix(in srgb,var(--shade) 60%,transparent);color:var(--white);cursor:pointer;transition:background .15s,border-color .15s,transform .12s}
-.bb-arrow svg{width:20px;height:20px}
-.bb-arrow:hover{border-color:var(--white);background:var(--w-12)}
-.bb-arrow:active{transform:scale(.92)}
-.pages{display:none;margin-left:auto;align-self:center;gap:3px;opacity:0;transition:opacity .2s}
-.pages i{width:14px;height:3px;border-radius:var(--r-sm);background:var(--w-25)}
-.pages i.on{background:var(--ink)}
-.shelf-h .seed{color:inherit;text-decoration:none}
-.shelf-h .seed:hover em,.shelf-h .seed:focus-visible em{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.14em}
-.shelf .card:has(.poster:focus-visible){z-index:2}
-.shelf .card .poster:focus-visible{transform:scale(1.06);box-shadow:inset 0 0 0 1px var(--w-16),0 14px 34px var(--k-80)}
-.qbtn{position:relative;transition:transform .12s,background .15s,border-color .15s}
-.qbtn:active{transform:scale(.9)}
-.qbtn[data-tip]::after{content:attr(data-tip);position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);padding:4px 9px;border-radius:var(--r-md);background:var(--ink);color:var(--ink-dark);font-size:var(--fs-2);font-weight:700;line-height:1.2;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s}
-.qbtn[data-tip]:hover::after,.qbtn[data-tip]:focus-visible::after{opacity:1}
-.tip.undo{gap:10px 12px}
-.tip.undo>svg{width:20px;height:20px;flex:none;color:var(--gold)}
-@media (hover:hover) and (pointer:fine){
-  .pages{display:flex}
-  .shelf:hover .pages,.shelf:focus-within .pages{opacity:1}
-  .rail:focus-within .rail-btn{opacity:1}
-}
-@media (hover:hover) and (pointer:fine) and (min-width:760px){
-  .bb-arrows{display:flex}
-  .billboard:hover .bb-arrows,.bb-arrows:focus-within{opacity:1}
-}
-
-.tip{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.tip .says{margin:0}
-.tip .bubble{margin:0}
-/* Home, round 2 (NOD-424): row notes, Shuffle, the billboard's pause and "Next:", the end. */
-.shelf-note{margin:4px 0 0;color:var(--muted);font-size:var(--fs-3);line-height:1.35}
-.shelf-note .stars-note{color:var(--gold);letter-spacing:.04em}
-.shelf-h button.more.link,.sec-h button.more.link{background:none;border:0;padding:0;min-height:0;font:inherit;font-size:var(--fs-4);font-weight:700;color:var(--gold);cursor:pointer}
-.shelf-h button.more.link:hover,.sec-h button.more.link:hover{text-decoration:underline}
-.rec-who .when{font-weight:400;color:var(--muted)}
-.bb-arrows{align-items:center}
-.bb-next{max-width:min(30vw,340px);margin-right:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-3);color:var(--w-70);cursor:pointer}
-.bb-next b{color:var(--white)}
-.bb-pause svg{width:18px;height:18px}
-.bb-pause .ic-play,.bb-pause[aria-pressed="true"] .ic-pause{display:none}
-.bb-pause[aria-pressed="true"] .ic-play{display:grid}
-.bb-pause span{display:grid;place-items:center}
-.bb-pause[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
-.home-end{margin-top:clamp(18px,2.6vw,34px);border-top:1px solid var(--line);padding-top:26px}
-.home-end .says{margin:0 0 14px}
-.unlock h2{font:800 var(--fs-7)/1.1 var(--disp);margin:0 0 8px}
-.unlock ul{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px}
-.unlock li{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
-.unlock li b::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:var(--r-sm);background:var(--gold)}
-.unlock li span{color:var(--muted);font-size:var(--fs-4)}
-
-/* Markey and his speech bubble */
-.says{display:flex;align-items:flex-end;gap:10px;margin:8px 0 12px}
-.says .markey{flex:none}
-.bubble{position:relative;margin:0 0 18px;background:var(--ink);color:var(--ink-dark);padding:12px 16px;border-radius:var(--r-xl) var(--r-xl) var(--r-xl) var(--r-sm);font-size:var(--fs-5);line-height:1.4;max-width:560px}
-.bubble a{color:var(--red-d);font-weight:700}
-.bubble::before{content:"";position:absolute;left:-7px;bottom:0;border:7px solid transparent;border-right-color:var(--ink);border-bottom-color:var(--ink)}
-.welcome{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-xl);padding:18px;margin-top:18px}
-.steps{list-style:none;padding:0;margin:4px 0 16px;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));counter-reset:s}
-.steps li{counter-increment:s;background:var(--raised);border-radius:var(--r-lg);padding:12px 14px 12px 50px;position:relative}
-.steps li::before{content:counter(s);position:absolute;left:14px;top:12px;width:26px;height:26px;border-radius:var(--r-round);background:var(--red);color:var(--white);font-weight:700;display:grid;place-items:center;font-size:var(--fs-3)}
-.steps b{display:block}
-.steps span{color:var(--muted);font-size:var(--fs-4)}
-/* The quick start's one-tap ratings (NOD-412): three round buttons under each poster.
-   Loved it lights red, Liked it gold, Not for me grey. 40px tall so thumbs hit them. */
-.rate-card{min-width:0;position:relative}
-.rbtns{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,44px);justify-content:space-evenly;gap:6px;padding:34px 6px 6px;border-radius:0 0 var(--r-lg) var(--r-lg);background:linear-gradient(to top,color-mix(in oklab,var(--bg) 92%,var(--black)) 10%,transparent);opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .15s,transform .15s}
-.rate-card:hover .rbtns,.rate-card:focus-within .rbtns{opacity:1;transform:none;pointer-events:auto}
-/* Quick start rating buttons (NOD-490): 44 x 44 so a thumb can't miss. Touch screens can't
-   hover, so there they always show: one tap rates, no "tap once to see them" first.
-   The grid is two posters across on a phone so three 44px buttons fit on each one. */
-.grid.rate{grid-template-columns:repeat(auto-fill,minmax(156px,1fr))}
-.rate-card .rbtn{width:44px;min-height:44px;min-width:0}.rate-card .rbtn svg{width:20px;height:20px}
-@media (hover:none){.rate-card .rbtns{opacity:1;transform:none;pointer-events:auto}.rate-card .pm{opacity:0}}
-.rate-card:hover .pt,.rate-card:hover .pm,.rate-card:focus-within .pt,.rate-card:focus-within .pm{opacity:0}
-.rmark{position:absolute;top:6px;right:6px;z-index:2;display:grid;place-items:center;width:26px;height:26px;border-radius:var(--r-round);pointer-events:none;box-shadow:0 2px 8px var(--k-50)}
-.rmark svg{width:15px;height:15px}
-.rmark.love{background:var(--red);color:var(--white)}.rmark.love svg{fill:currentColor}
-.rmark.like{background:var(--gold);color:var(--ink-dark)}
-.rmark.nope{background:var(--muted);color:var(--ink-dark)}
-.rbtn{display:grid;place-items:center;min-height:36px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--raised);color:var(--muted);cursor:pointer;transition:transform .12s,background .15s,color .15s,border-color .15s}
-.rbtn svg{width:20px;height:20px}
-.rbtn:active{transform:scale(.9)}
-.rbtn.on.love{background:var(--red);border-color:var(--red);color:var(--white)}
-.rbtn.on.love svg{fill:currentColor}
-.rbtn.on.like{background:var(--gold);border-color:var(--gold);color:var(--ink-dark)}
-.rbtn.on.nope{background:var(--muted);border-color:var(--muted);color:var(--ink-dark)}
-@media (hover:hover){.rbtn:hover{color:var(--ink);border-color:var(--muted)}.rbtn.on.like:hover,.rbtn.on.nope:hover{color:var(--ink-dark)}.rbtn.on.love:hover{color:var(--white)}}
-.quick .sub svg{width:16px;height:16px;vertical-align:-3px;color:var(--gold)}
-.quick .btns{margin-top:18px}
-.quick .rm-confirm{margin:14px 0;padding:12px 14px;border:1px solid var(--line,#444);border-radius:var(--r-lg);background:rgba(255,255,255,.04)}
-.quick .rm-confirm p{margin:0 0 10px}
-.meter{height:10px;border-radius:var(--r-sm);background:var(--raised);overflow:hidden;margin:10px 0 4px}
-.meter span{display:block;height:100%;background:linear-gradient(90deg,var(--red),var(--gold));transition:width .4s}
-

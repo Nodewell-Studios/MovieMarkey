@@ -6,7 +6,8 @@
    If you do this: give .set-sec a background of var(--surface)
    Then this happens: the cards melt into the panel and the sections look clumped again. */
 .side.set{width:min(920px,100%);padding:0 0 calc(28px + env(safe-area-inset-bottom,0px))}
-.set-top{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:76px;padding:10px max(24px,env(safe-area-inset-right,0px)) 8px 24px;background:var(--surface);border-bottom:1px solid var(--line)}
+.set-top{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:76px;
+  padding:10px max(24px,env(safe-area-inset-right,0px)) 8px 24px;background:var(--surface);border-bottom:1px solid var(--line)}
 .set-top .says{margin:0}
 .set-top h2{margin:0}
 .set-top .x{position:static;margin:0;flex:none}
@@ -14,7 +15,8 @@
 
 /* The section list */
 .set-nav{position:sticky;top:100px;align-self:start;display:flex;flex-direction:column;gap:4px}
-.set-nav button{display:block;text-align:left;min-height:42px;padding:10px 14px;border:0;border-radius:var(--r-lg);background:none;color:var(--muted);font:600 var(--fs-4)/1.2 "DM Sans",system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.set-nav button{display:block;text-align:left;min-height:42px;padding:10px 14px;border:0;border-radius:var(--r-lg);background:none;color:var(--muted);
+  font:600 var(--fs-4)/1.2 "DM Sans",system-ui,sans-serif;cursor:pointer;white-space:nowrap}
 .set-nav button:hover{background:var(--raised);color:var(--ink)}
 .set-nav button[aria-current]{background:var(--raised);color:var(--ink);box-shadow:inset 3px 0 0 var(--red)}
 .set-nav button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -81,7 +83,8 @@
 .pub h4{margin:0 0 4px}
 .pub .tgl .meta{display:block;margin-top:2px}
 .pub-link{display:grid;gap:10px;margin:10px 0}
-.pub-link input,.pub-handle input{width:100%;min-height:44px;padding:0 12px;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 var(--fs-5)/1 "DM Sans",system-ui,sans-serif}
+.pub-link input,.pub-handle input{width:100%;min-height:44px;padding:0 12px;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--bg);
+  color:var(--ink);font:500 var(--fs-5)/1 "DM Sans",system-ui,sans-serif}
 .pub-link input{color:var(--gold);text-overflow:ellipsis}
 .pub-edit{display:grid;gap:8px;margin:10px 0;padding:14px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--line)}
 .pub-edit label{font-weight:700}

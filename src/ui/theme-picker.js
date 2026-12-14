@@ -9,7 +9,8 @@ import { play } from "./sound.js";
 // The small preview. Its colours are the card's own (--p...), so it shows ITS look, not
 // the one that's on. The first card is wider, so it gets six posters instead of four.
 function preview(t) {
-  return `<span class="tp${t.id === "noir" ? " grey" : ""}" aria-hidden="true" style="--pb:${t.bar};--pb2:${t.bar2};--pg:${t.bg};--pc:${t.card};--pi:${t.ink};--pa:${t.accent};--ps:${t.star};--pn:${t.id === "midnight" ? t.accent : t.ink}">
+  return `<span class="tp${t.id === "noir" ? " grey" : ""}" aria-hidden="true"
+    style="--pb:${t.bar};--pb2:${t.bar2};--pg:${t.bg};--pc:${t.card};--pi:${t.ink};--pa:${t.accent};--ps:${t.star};--pn:${t.id === "midnight" ? t.accent : t.ink}">
     <span class="tp-bar"><i></i><i></i><i></i><i></i></span><span class="tp-strip ${t.strip}"></span>
     <span class="tp-body"><span class="tp-t"></span><span class="tp-m"><b></b><u></u><s></s></span>
       <span class="tp-row"><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
@@ -22,7 +23,8 @@ export function themeBlock(current) {
   const on = cleanTheme(current);
   return `<h3 id="theme-title">Theme <span class="meta">on this device</span></h3>
     <div class="themes" role="radiogroup" aria-labelledby="theme-title">
-      ${THEMES.map((t) => `<button type="button" class="theme" role="radio" data-theme-pick="${t.id}" aria-checked="${t.id === on}" tabindex="${t.id === on ? 0 : -1}" aria-label="${esc(`${t.name}. ${t.blurb}`)}">
+      ${THEMES.map((t) => `<button type="button" class="theme" role="radio" data-theme-pick="${t.id}" aria-checked="${t.id === on}"
+        tabindex="${t.id === on ? 0 : -1}" aria-label="${esc(`${t.name}. ${t.blurb}`)}">
         ${preview(t)}
         <span class="theme-name">${esc(t.name)}${t.id === DEFAULT_THEME ? " <small>Classic</small>" : ""}<span class="theme-on">${ICONS.check}</span></span>
       </button>`).join("")}

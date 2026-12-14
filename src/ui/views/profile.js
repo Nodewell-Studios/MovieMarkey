@@ -35,7 +35,8 @@ function bars(groups, { colourOf = () => "var(--red)", max = 5, value = (g) => g
   const top = groups.slice(0, max);
   const most = Math.max(...top.map(value), 1);
   return `<ul class="bars">${top.map((g) => `<li>
-    ${page && page(g) ? `<a class="bl bl-go" href="${page(g)}" title="See ${esc(g.name)}'s page">${esc(g.name)}</a>` : link ? `<button class="bl bl-go" data-libgo ${link(g)} title="See these in your Library">${esc(g.name)}</button>` : `<span class="bl">${esc(g.name)}</span>`}
+    ${page && page(g) ? `<a class="bl bl-go" href="${page(g)}" title="See ${esc(g.name)}'s page">${esc(g.name)}</a>` : link ? `<button class="bl bl-go"
+      data-libgo ${link(g)} title="See these in your Library">${esc(g.name)}</button>` : `<span class="bl">${esc(g.name)}</span>`}
     <span class="bt"><span style="width:${Math.max(6, (value(g) / most) * 100)}%;background:${colourOf(g.name)}"></span></span>
     <span class="bv">${esc(label(g))}</span>
   </li>`).join("")}</ul>`;
@@ -47,7 +48,9 @@ function defaultLabel(g) {
 // The rating given most often. A tie goes to the higher rating.
 export function mostGiven(h) {
   let top = -1;
-  h.forEach((n, i) => { if (n && (top < 0 || n >= h[top])) top = i; });
+  h.forEach((n, i) => {
+    if (n && (top < 0 || n >= h[top])) top = i;
+  });
   return top < 0 ? null : { rating: (top + 1) / 2, count: h[top] };
 }
 
@@ -55,7 +58,8 @@ function histogram(h) {
   const most = Math.max(1, ...h);
   const top = mostGiven(h);
   // role="img" makes a screen reader say the label once instead of reading ten empty bars.
-  return `<div class="histo" role="img" aria-label="How often each rating is given, from half a star to 5 stars.${top ? ` Most given: ${top.rating} stars, ${top.count} time${top.count === 1 ? "" : "s"}.` : ""}">${h.map((n, i) => `
+  return `<div class="histo" role="img"
+    aria-label="How often each rating is given, from half a star to 5 stars.${top ? ` Most given: ${top.rating} stars, ${top.count} time${top.count === 1 ? "" : "s"}.` : ""}">${h.map((n, i) => `
     <span class="hcol${top && (i + 1) / 2 === top.rating ? " most" : ""}" title="${(i + 1) / 2} stars: ${n}"><span style="height:${(n / most) * 100}%"></span></span>`).join("")}
   </div><div class="hax"><span>½★</span><span>5★</span></div>
   ${top ? `<p class="meta histo-top">Most given: <b class="gold">${esc(starText(top.rating))}</b> (${top.count} time${top.count === 1 ? "" : "s"})</p>` : ""}`;
@@ -95,8 +99,6 @@ export function tasteBlock(ctx, taste, { summary = "", summaryControl = "", prof
   const unrated = taste.watchedCount - taste.ratedCount;
   const hide = new Set(profile.hide || []);
   const show = (key) => !hide.has(key);
-  // 1234 -> "1,234", so a big number is easy to read.
-  const stat = (n, l) => `<div class="stat"><b>${typeof n === "number" ? n.toLocaleString("en-US") : n}</b><span>${l}</span></div>`;
   // A section with too little behind it is left out, not shown as a placeholder or a one-bar chart.
   // Minimums: genres, ratings and hours need 3 movies (3 rated for ratings); decades need 3 movies
   // across 2+ decades; directors and actors only show once 2 movies share one.
@@ -127,26 +129,45 @@ export function tasteBlock(ctx, taste, { summary = "", summaryControl = "", prof
     ${header(profile, taste)}
     ${favouriteFour(ctx, profile, isMe)}
     ${show("achievements") && Object.keys(earned || {}).length ? badgeShelf({ earned, showcase: profile.showcase || [], isMe, friendId }) : ""}
-    ${show("stats") ? `<div class="stats">
+    ${show("stats") ? statsCard(taste) : ""}
+    ${show("style") ? styleCard(taste, summary, summaryControl) : ""}
+    ${panels ? `<div class="panels">${panels}</div>` : thin}
+    ${show("favourites") && taste.favourites.length ? highestRated(ctx, taste, isMe) : ""}`;
+}
+
+// 1234 -> "1,234", so a big number is easy to read.
+const stat = (n, l) => `<div class="stat"><b>${typeof n === "number" ? n.toLocaleString("en-US") : n}</b><span>${l}</span></div>`;
+
+// The numbers: watched, hours, this year, average stars, marked, typical length.
+function statsCard(taste) {
+  return `<div class="stats">
       ${stat(taste.watchedCount, "watched")}
       ${stat(taste.hours, "hours")}
       ${stat(taste.hoursThisYear, "hours this year")}
       ${stat(taste.avg != null ? taste.avg.toFixed(1) : "–", "average ★")}
       ${stat(taste.wantCount, "marked")}
       ${taste.runtime ? stat(lengthText(Math.round(taste.runtime)), "typical length") : ""}
-    </div>` : ""}
-    ${show("style") ? `<div class="style-card">
+    </div>`;
+}
+
+// Your watching style in a few words, and the summary under it.
+function styleCard(taste, summary, summaryControl) {
+  return `<div class="style-card">
       <p class="style">${esc(taste.style.label)}</p>
       <p class="sub">${esc(taste.style.note)}</p>
       ${summary ? `<p class="summary">${esc(summary)}</p>` : ""}
       ${summaryControl}
-    </div>` : ""}
-    ${panels ? `<div class="panels">${panels}</div>` : thin}
-    ${show("favourites") && taste.favourites.length ? `<div class="sub-h hr-h"><h3 class="h3">Highest rated</h3>${isMe && taste.ratedCount > taste.favourites.length ? `<button class="link" data-libgo data-sort="rating">See all ${taste.ratedCount} by rating</button>` : ""}</div>
+    </div>`;
+}
+
+// Highest rated: the favourites' posters with their stars.
+function highestRated(ctx, taste, isMe) {
+  return `<div class="sub-h hr-h"><h3 class="h3">Highest rated</h3>${isMe && taste.ratedCount > taste.favourites.length ? `<button class="link" data-libgo
+    data-sort="rating">See all ${taste.ratedCount} by rating</button>` : ""}</div>
       <div class="row">${taste.favourites.map((f) => {
         const m = ctx.byId.get(f.id);
         return m ? `<div class="card">${poster(m)}<p class="cap">${starText(f.rating)}</p></div>` : "";
-      }).join("")}</div>` : ""}`;
+      }).join("")}</div>`;
 }
 
 // "3 movies to go until 50 watched. 12 this year, 20 last year."
@@ -194,14 +215,18 @@ export function meView(ctx) {
   return `<section class="sec taste-page" style="--accent:${ACCENT_COLOURS[profile.accent] || ACCENT_COLOURS.red}">
     <div class="sec-h"><h2>Your taste</h2>
       <span class="taste-btns">      <button class="btn sm" data-action="profile-edit">${ICONS.gear}<span>Customize</span></button></span></div>
-    ${tileShelf({ title: "Your stuff", ids: ["stats", "share", "diary", "lists", "badges", "series"], state: { watched: taste.watchedCount, shared: ctx.state.mode === "shared", off: [ctx.state.listsOn ? "" : "lists"] }, id: "your-stuff", pics: tilePics(ctx) })}
+    ${tileShelf({ title: "Your stuff", ids: ["stats", "share", "diary", "lists", "badges", "series"], state: { watched: taste.watchedCount,
+      shared: ctx.state.mode === "shared", off: [ctx.state.listsOn ? "" : "lists"] }, id: "your-stuff", pics: tilePics(ctx) })}
     <p class="sub">Friends see this page, plus all your reviews.</p>
-    ${profile.hide.length ? `<p class="meta hidden-note">Hidden on your page right now: ${profile.hide.map((k) => esc(sectionLabel(k))).join(", ")}. <button class="link" data-action="profile-edit">Change</button></p>` : ""}
+    ${profile.hide.length ? `<p class="meta hidden-note">Hidden on your page right now: ${profile.hide.map((k) => esc(sectionLabel(k))).join(", ")}. <button class="link"
+      data-action="profile-edit">Change</button></p>` : ""}
     ${progressLine(taste, state.me.entries, now)}
-    ${!taste.watchedCount ? emptyState({ cls: "taste-empty", mood: "think", title: "Your taste page is blank for now", text: "Mark a movie <b>Watched</b>, give it some stars, and this page fills itself in.", actions: `<a class="btn pri" href="#search">Find a movie</a>` }) : ""}
+    ${!taste.watchedCount ? emptyState({ cls: "taste-empty", mood: "think", title: "Your taste page is blank for now",
+      text: "Mark a movie <b>Watched</b>, give it some stars, and this page fills itself in.", actions: `<a class="btn pri" href="#search">Find a movie</a>` }) : ""}
     ${!profile.bio && !profile.tagline && !profile.favs.length ? `<button class="hint-card" data-action="profile-edit">
       <b>Make it yours</b><span>Write a bit about your taste, pick your favourite four and choose what friends see.</span></button>` : ""}
-    ${taste.watchedCount >= STATS_MIN ? `<a class="st-promo" href="#stats"><b>See your stats</b><span>A calendar of your movie days, movies per month, genres over time, top directors and actors, and more.</span><i aria-hidden="true">›</i></a>` : ""}
+    ${taste.watchedCount >= STATS_MIN ? `<a class="st-promo"
+      href="#stats"><b>See your stats</b><span>A calendar of your movie days, movies per month, genres over time, top directors and actors, and more.</span><i aria-hidden="true">›</i></a>` : ""}
     ${tasteBlock(ctx, taste, { summary: state.me.tasteSummary, profile, earned: state.me.badges, isMe: true,
       extraPanels: taste.watchedCount ? recordsPanel(ctx, now) + blindSpotsPanel(taste) : "" })}
     ${taste.watchedCount >= 3 || ctx.state.lists?.some?.((l) => l.owner === state.meId) ? listsShelf(ctx, state.meId, { isMe: true }) : ""}

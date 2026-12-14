@@ -9,7 +9,9 @@
 // on, the database refuses level 1 (migration 0015), so a stolen password alone gets nothing.
 import { cleanEmail, cleanCode } from "../logic/sign-in.js";
 
-const fail = (error) => { if (error) throw error; };
+const fail = (error) => {
+  if (error) throw error;
+};
 
 export function emailAuth(supabase, { backHere }) {
   const mfa = supabase.auth.mfa;

@@ -18,7 +18,9 @@ const KEY = "moviemarkey:recent-searches";
 const PAUSE = 1500;
 
 let list = [];
-try { list = cleanRecent(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch { /* storage blocked: start empty */ }
+try {
+  list = cleanRecent(JSON.parse(localStorage.getItem(KEY) || "[]"));
+} catch { /* storage blocked: start empty */ }
 
 function save() {
   try {
@@ -28,14 +30,18 @@ function save() {
 }
 
 export const getRecent = () => list;
-export function clearRecent() { list = []; save(); }
+export function clearRecent() {
+  list = [];
+  save();
+}
 
 // The row under the search box (drawn by views/search.js while the box is empty).
 export function recentRow() {
   if (!list.length) return "";
   return `<div class="recent" role="group" aria-label="Recent searches">
     <span class="recent-h" aria-hidden="true">Recent</span>
-    <div class="recent-list">${list.map((q) => `<span class="rchip"><button class="chip" data-recent="${esc(q)}" title="${esc(q)}">${esc(q)}</button><button class="rx" data-recent-remove="${esc(q)}" aria-label="Forget ${esc(q)}" title="Forget this search">✕</button></span>`).join("")}</div>
+    <div class="recent-list">${list.map((q) => `<span class="rchip"><button class="chip" data-recent="${esc(q)}"
+      title="${esc(q)}">${esc(q)}</button><button class="rx" data-recent-remove="${esc(q)}" aria-label="Forget ${esc(q)}" title="Forget this search">✕</button></span>`).join("")}</div>
     <button class="link" data-recent-clear aria-label="Clear recent searches">Clear</button>
   </div>`;
 }
@@ -61,7 +67,10 @@ export function bindRecentSearches({ ui, render }) {
   document.addEventListener("input", (ev) => {
     if (ev.target.id !== "q") return;
     clearTimeout(timer);
-    if (!ev.target.value.trim()) { typed = null; return; }
+    if (!ev.target.value.trim()) {
+      typed = null;
+      return;
+    }
     timer = setTimeout(() => remember(false), PAUSE);
   });
   document.addEventListener("keydown", (ev) => {

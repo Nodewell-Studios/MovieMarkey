@@ -30,7 +30,8 @@
 
 /* The schedule: a time on the left, like a cinema's listings board. */
 .mt-rows{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
-.mt-row{display:grid;grid-template-columns:118px 58px minmax(0,1fr) auto;align-items:center;gap:14px;padding:10px 14px 10px 12px;border-radius:var(--r-lg);background:var(--surface);transition:background .15s}
+.mt-row{display:grid;grid-template-columns:118px 58px minmax(0,1fr) auto;align-items:center;gap:14px;padding:10px 14px 10px 12px;border-radius:var(--r-lg);
+  background:var(--surface);transition:background .15s}
 .mt-row:hover{background:var(--raised)}
 .mt-when{display:grid;gap:2px;font-size:var(--fs-2);color:var(--muted)}
 .mt-when b{font:800 var(--fs-6)/1.1 var(--disp);color:var(--gold)}

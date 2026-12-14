@@ -38,7 +38,8 @@ export function publicBlock(ctx) {
     <h4>Public profile link</h4>
     <label class="tgl" for="set-public">
       <span><b>Share my profile with a link</b><span class="meta" id="pub-status">${status}</span></span>
-      <input type="checkbox" id="set-public" ${on ? "checked" : ""} ${!pub.ready || pub.broken || pub.busy ? "disabled" : ""} aria-describedby="pub-status pub-what"><span class="knob" aria-hidden="true"></span></label>
+      <input type="checkbox" id="set-public" ${on ? "checked" : ""} ${!pub.ready || pub.broken || pub.busy ? "disabled" : ""} aria-describedby="pub-status pub-what"><span class="knob"
+        aria-hidden="true"></span></label>
     ${on ? `<div class="pub-link">
         <input id="pub-link" value="${esc(link)}" readonly aria-label="Your public profile link">
         <div class="btns">
@@ -50,11 +51,14 @@ export function publicBlock(ctx) {
       ${pub.editing ? `<form class="pub-edit" data-pub-form novalidate>
           <label for="pub-handle">Your link name</label>
           <div class="pub-handle"><span class="meta" aria-hidden="true">u.html#</span>
-            <input id="pub-handle" value="${esc(pub.draft ?? pub.row.handle)}" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="pub-handle-msg"${pub.err ? ' aria-invalid="true"' : ""}></div>
+            <input id="pub-handle" value="${esc(pub.draft ?? pub.row.handle)}" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false"
+              aria-describedby="pub-handle-msg"${pub.err ? ' aria-invalid="true"' : ""}></div>
           <p id="pub-handle-msg" class="${pub.err ? "err" : "meta"}">${esc(pub.err || "3 to 30 letters, numbers or dashes. The old link stops working.")}</p>
-          <div class="btns"><button class="btn sm pri" type="submit" ${pub.busy ? "disabled" : ""}>${pub.busy ? "Saving…" : "Save"}</button><button class="btn sm" type="button" data-pub="cancel">Cancel</button></div>
+          <div class="btns"><button class="btn sm pri"
+            type="submit" ${pub.busy ? "disabled" : ""}>${pub.busy ? "Saving…" : "Save"}</button><button class="btn sm" type="button" data-pub="cancel">Cancel</button></div>
         </form>`
-        : `<button class="link" type="button" data-pub="edit">Change the link name</button>${pub.err ? `<p class="err">${esc(pub.err)}</p>` : ""}`}` : pub.err ? `<p class="err">${esc(pub.err)}</p>` : ""}
+        : `<button class="link" type="button"
+          data-pub="edit">Change the link name</button>${pub.err ? `<p class="err">${esc(pub.err)}</p>` : ""}`}` : pub.err ? `<p class="err">${esc(pub.err)}</p>` : ""}
     <details class="pub-what-d"${pub.whatOpen ? " open" : ""}><summary data-pub-what>${ICONS.info}<span>What does the link show?</span></summary>
     <div class="pub-what" id="pub-what">
       <div><b>${on ? "Anyone with the link sees" : "If you turn it on, anyone with the link sees"}</b><ul>${SEES.map((s) => `<li>${esc(s)}</li>`).join("")}</ul></div>
@@ -63,7 +67,94 @@ export function publicBlock(ctx) {
   </div>`;
 }
 
+// Turning the link on and off, changing its name, and copying it. p is bindPublicProfile's own.
+// Save under a handle, trying a few others if the suggestion is taken.
+async function turnOn({ store, ui, render, toast, getCtx }) {
+  ui.pub.busy = true;
+  ui.pub.err = "";
+  render();
+  let name = "";
+  try {
+    name = (await store.names([store.state.meId]))?.[store.state.meId]?.name || "";
+  } catch { /* a handle without the name */ }
+  const snap = currentSnapshot(getCtx());
+  let handle = suggestHandle(name);
+  let r;
+  for (let tries = 0; tries < 5; tries++) {
+    r = await store.savePublic({ handle, ...snap });
+    if (r.code !== "taken") break;
+    handle = retryHandle(suggestHandle(name));
+  }
+  ui.pub.busy = false;
+  if (r.ok) {
+    ui.pub.row = { handle, ...snap };
+    toast("Your profile link is on");
+  }
+  else ui.pub.err = "Couldn't turn it on. Check your connection and try again.";
+  render();
+}
+
+async function turnOff({ store, ui, render, toast }) {
+  ui.pub.busy = true;
+  ui.pub.err = "";
+  render();
+  const r = await store.removePublic();
+  ui.pub.busy = false;
+  if (r.ok) {
+    ui.pub.row = null;
+    ui.pub.editing = false;
+    toast("Your profile link is off. The link no longer works.");
+  }
+  else ui.pub.err = "Couldn't turn it off. Check your connection and try again.";
+  render();
+}
+
+async function saveHandle({ store, ui, render, toast }) {
+  const handle = cleanHandle(ui.pub.draft ?? ui.pub.row.handle);
+  const problem = handleProblem(handle);
+  if (problem) {
+    ui.pub.err = problem;
+    render();
+    return;
+  }
+  if (handle === ui.pub.row.handle) {
+    ui.pub.editing = false;
+    ui.pub.err = "";
+    render();
+    return;
+  }
+  ui.pub.busy = true;
+  ui.pub.err = "";
+  render();
+  const row = { ...ui.pub.row, handle };
+  const r = await store.savePublic(row);
+  ui.pub.busy = false;
+  if (r.ok) {
+    ui.pub.row = row;
+    ui.pub.editing = false;
+    ui.pub.draft = null;
+    toast("Link name changed");
+  }
+  else ui.pub.err = r.code === "taken" ? `Someone already has “${handle}”. Try another.` : r.code === "words" ? WORDS_MSG : "Couldn't save it. Check your connection and try again.";
+  render();
+}
+
+async function copy({ ui, toast }) {
+  const link = publicLink(ui.pub.row.handle);
+  try {
+    await navigator.clipboard.writeText(link);
+    toast("Link copied");
+  }
+  catch {
+    const box = document.getElementById("pub-link");
+    box?.focus();
+    box?.select();
+    toast("Select the link and copy it");
+  }
+}
+
 export function bindPublicProfile({ store, ui, render, toast, getCtx }) {
+  const p = { store, ui, render, toast, getCtx };
   ui.pub = { ready: false, broken: false, row: null, busy: false, editing: false, draft: null, err: "" };
   let asked = false;
   let timer = null;
@@ -72,7 +163,11 @@ export function bindPublicProfile({ store, ui, render, toast, getCtx }) {
   // Read your row once, when the page has connected to the website's database.
   async function load() {
     asked = true;
-    try { ui.pub.row = await store.readPublic(); } catch { ui.pub.broken = true; }
+    try {
+      ui.pub.row = await store.readPublic();
+    } catch {
+      ui.pub.broken = true;
+    }
     ui.pub.ready = true;
     render();
   }
@@ -92,69 +187,23 @@ export function bindPublicProfile({ store, ui, render, toast, getCtx }) {
   store.subscribe(() => {
     const s = store.state;
     if (s.mode !== "shared") return;
-    if (!asked) { load(); return; }
+    if (!asked) {
+      load();
+      return;
+    }
     if (!ui.pub.row) return;
     clearTimeout(timer);
     timer = setTimeout(sync, SETTLE);
   });
 
-  // Save under a handle, trying a few others if the suggestion is taken.
-  async function turnOn() {
-    ui.pub.busy = true; ui.pub.err = ""; render();
-    let name = "";
-    try { name = (await store.names([store.state.meId]))?.[store.state.meId]?.name || ""; } catch { /* a handle without the name */ }
-    const snap = currentSnapshot(getCtx());
-    let handle = suggestHandle(name);
-    let r;
-    for (let tries = 0; tries < 5; tries++) {
-      r = await store.savePublic({ handle, ...snap });
-      if (r.code !== "taken") break;
-      handle = retryHandle(suggestHandle(name));
-    }
-    ui.pub.busy = false;
-    if (r.ok) { ui.pub.row = { handle, ...snap }; toast("Your profile link is on"); }
-    else ui.pub.err = "Couldn't turn it on. Check your connection and try again.";
-    render();
-  }
-
-  async function turnOff() {
-    ui.pub.busy = true; ui.pub.err = ""; render();
-    const r = await store.removePublic();
-    ui.pub.busy = false;
-    if (r.ok) { ui.pub.row = null; ui.pub.editing = false; toast("Your profile link is off. The link no longer works."); }
-    else ui.pub.err = "Couldn't turn it off. Check your connection and try again.";
-    render();
-  }
-
-  async function saveHandle() {
-    const handle = cleanHandle(ui.pub.draft ?? ui.pub.row.handle);
-    const problem = handleProblem(handle);
-    if (problem) { ui.pub.err = problem; render(); return; }
-    if (handle === ui.pub.row.handle) { ui.pub.editing = false; ui.pub.err = ""; render(); return; }
-    ui.pub.busy = true; ui.pub.err = ""; render();
-    const row = { ...ui.pub.row, handle };
-    const r = await store.savePublic(row);
-    ui.pub.busy = false;
-    if (r.ok) { ui.pub.row = row; ui.pub.editing = false; ui.pub.draft = null; toast("Link name changed"); }
-    else ui.pub.err = r.code === "taken" ? `Someone already has “${handle}”. Try another.` : r.code === "words" ? WORDS_MSG : "Couldn't save it. Check your connection and try again.";
-    render();
-  }
-
-  async function copy() {
-    const link = publicLink(ui.pub.row.handle);
-    try { await navigator.clipboard.writeText(link); toast("Link copied"); }
-    catch {
-      const box = document.getElementById("pub-link");
-      box?.focus(); box?.select();
-      toast("Select the link and copy it");
-    }
-  }
-
   // "What does the link show?" stays open (or shut) when Settings redraws.
-  document.addEventListener("toggle", (ev) => { if (ev.target.classList?.contains("pub-what-d")) ui.pub.whatOpen = ev.target.open; }, true);
+  document.addEventListener("toggle", (ev) => {
+    if (ev.target.classList?.contains("pub-what-d")) ui.pub.whatOpen = ev.target.open;
+  }, true);
   document.addEventListener("change", (ev) => {
     if (ev.target.id !== "set-public" || ui.pub.busy) return;
-    if (ev.target.checked) turnOn(); else turnOff();
+    if (ev.target.checked) turnOn(p);
+    else turnOff(p);
   });
   document.addEventListener("input", (ev) => {
     if (ev.target.id === "pub-handle") ui.pub.draft = ev.target.value; // no redraw: the box keeps your cursor
@@ -162,17 +211,25 @@ export function bindPublicProfile({ store, ui, render, toast, getCtx }) {
   document.addEventListener("submit", (ev) => {
     if (!(ev.target instanceof Element) || !ev.target.matches("[data-pub-form]")) return;
     ev.preventDefault();
-    if (!ui.pub.busy) saveHandle();
+    if (!ui.pub.busy) saveHandle(p);
   });
   document.addEventListener("click", (ev) => {
     const b = ev.target instanceof Element && ev.target.closest("[data-pub]");
     if (!b || !ui.pub.row) return;
     const act = b.dataset.pub;
-    if (act === "copy") copy();
+    if (act === "copy") copy(p);
     else if (act === "share") navigator.share?.({ title: "My movie taste on MovieMarkey", url: publicLink(ui.pub.row.handle) }).catch(() => {});
     else if (act === "edit") {
-      ui.pub.editing = true; ui.pub.draft = ui.pub.row.handle; ui.pub.err = ""; render();
+      ui.pub.editing = true;
+      ui.pub.draft = ui.pub.row.handle;
+      ui.pub.err = "";
+      render();
       requestAnimationFrame(() => document.getElementById("pub-handle")?.focus());
-    } else if (act === "cancel") { ui.pub.editing = false; ui.pub.draft = null; ui.pub.err = ""; render(); }
+    } else if (act === "cancel") {
+      ui.pub.editing = false;
+      ui.pub.draft = null;
+      ui.pub.err = "";
+      render();
+    }
   });
 }

@@ -47,6 +47,21 @@ export function fit(score) {
   return `<b class="fit">★ ${half(score).toFixed(1).replace(".0", "")}</b>`;
 }
 
+// The hero's buttons: Mark it (or "Marked"), Watched it, and Not interested (not on Search's
+// compact hero). s is your status for the movie: "want", "watched" or nothing.
+function heroButtons(m, s, compact) {
+  const status = s === "want" ? `<span class="btn big pri done">${ICONS.check}<span>Marked</span></span>`
+    : s === "watched" ? ""
+    : `<button class="btn big pri" data-status="want" data-id="${esc(m.id)}">${ICONS.plus}<span>Mark it</span></button>`;
+  // "Watched it": clear glass, same action as "I've seen it" on the movie page (tap again to take it off). The title and the poster open the movie page.
+  const seen = `<button class="btn big bb-seen${s === "watched" ? " on" : ""}" data-status="watched" data-id="${esc(m.id)}" aria-pressed="${s === "watched"}"
+    title="${s === "watched" ? "Tap to take it off Watched" : "Tap once you've seen it"}">${ICONS.check}<span>${s === "watched" ? "Watched" : "Watched it"}</span></button>`;
+  return `${status}
+          ${seen}
+          ${compact ? "" : `<button class="btn big ghost icon" data-action="hide" data-id="${esc(m.id)}" aria-label="Not interested in ${esc(m.title)}"
+            title="Not interested">${ICONS.nope}</button>`}`;
+}
+
 // The big movie at the top. The poster, blurred and darkened, fills the background (v2);
 // v1 has drawn posters, so its background is the movie's genre colours instead.
 //   score    Markey's guess, or null to leave it out
@@ -62,11 +77,6 @@ export function hero(ctx, { movie: m, score = null, why = "", eyebrow = "Markey'
   const size = len > 40 ? "s" : len > 22 ? "m" : "";
   const cast = (m.cast || []).slice(0, 3);
   const s = ctx.state.me.entries[m.id]?.s;
-  const status = s === "want" ? `<span class="btn big pri done">${ICONS.check}<span>Marked</span></span>`
-    : s === "watched" ? ""
-    : `<button class="btn big pri" data-status="want" data-id="${esc(m.id)}">${ICONS.plus}<span>Mark it</span></button>`;
-  // "Watched it": clear glass, same action as "I've seen it" on the movie page (tap again to take it off). The title and the poster open the movie page.
-  const seen = `<button class="btn big bb-seen${s === "watched" ? " on" : ""}" data-status="watched" data-id="${esc(m.id)}" aria-pressed="${s === "watched"}" title="${s === "watched" ? "Tap to take it off Watched" : "Tap once you've seen it"}">${ICONS.check}<span>${s === "watched" ? "Watched" : "Watched it"}</span></button>`;
   // A billboard pick that isn't showing is "inert": it can't be tabbed to, tapped or read out.
   const cls = `hero${compact ? " compact" : ""}${slide ? ` bb-slide${slide.on ? " on" : ""}` : ""}`;
   const asSlide = slide ? ` role="group" aria-roledescription="slide" data-pick="${esc(m.id)}"${slide.on ? "" : " inert"}` : "";
@@ -77,12 +87,11 @@ export function hero(ctx, { movie: m, score = null, why = "", eyebrow = "Markey'
         <p class="eyebrow">${markey("happy", 22)}<span>${esc(eyebrow)}</span></p>
         <h1 id="${id}" class="hero-t ${size}"><button type="button" class="hero-t-go" data-open="${esc(m.id)}" title="Open ${esc(m.title)}">${esc(m.title)}</button></h1>
         <p class="hero-meta">${score != null ? fit(score) : ""}<span>${[m.year, runtimeText(m.runtime), m.genres.join(", ")].filter(Boolean).map(esc).join(" · ")}</span></p>
-        <p class="hero-by">Directed by <span class="by-dir">${nameLinks(ctx.movies, m.director)}</span>${cast.length ? ` · With <span class="by-cast">${cast.map((c) => nameLinks(ctx.movies, c)).join(", ")}</span>` : ""}</p>
+        <p class="hero-by">Directed by
+          <span class="by-dir">${nameLinks(ctx.movies, m.director)}</span>${cast.length ? ` · With <span class="by-cast">${cast.map((c) => nameLinks(ctx.movies, c)).join(", ")}</span>` : ""}</p>
         ${why ? `<p class="hero-why">${esc(why)}</p>` : ""}
         <div class="hero-btns">
-          ${status}
-          ${seen}
-          ${compact ? "" : `<button class="btn big ghost icon" data-action="hide" data-id="${esc(m.id)}" aria-label="Not interested in ${esc(m.title)}" title="Not interested">${ICONS.nope}</button>`}
+          ${heroButtons(m, s, compact)}
         </div>
       </div>
       <div class="hero-art">${poster(m, { size: "feat", later: Boolean(slide && !slide.on), first: !slide || slide.on })}</div>
@@ -113,7 +122,8 @@ export function billboard(ctx, picks, at = 0) {
       <button class="bb-arrow" data-bbstep="1" aria-label="Next pick" title="Next pick">${ICONS.right}</button>
     </div>
     <div class="bb-dots" role="group" aria-label="Choose a pick">${picks.map((p, i) =>
-      `<button class="bb-dot${i === at ? " on" : ""}" id="bb-dot-${i}" data-bb="${i}" title="${esc(p.movie.title)}" aria-label="Pick ${i + 1} of ${n}: ${esc(p.movie.title)}"${i === at ? ` aria-current="true"` : ""}></button>`).join("")}</div>
+      `<button class="bb-dot${i === at ? " on" : ""}" id="bb-dot-${i}" data-bb="${i}" title="${esc(p.movie.title)}"
+        aria-label="Pick ${i + 1} of ${n}: ${esc(p.movie.title)}"${i === at ? ` aria-current="true"` : ""}></button>`).join("")}</div>
   </section>`;
 }
 
@@ -121,10 +131,12 @@ export function billboard(ctx, picks, at = 0) {
 // ui/billboard.js flips it in place when pressed (it never redraws the page).
 const PAUSE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>`;
 const PLAY = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>`;
-const EYE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>`;
+const EYE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+  aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>`;
 function pauseButton(paused) {
   const label = paused ? "Start the billboard moving again" : "Stop the billboard moving";
-  return `<button class="bb-arrow bb-pause" data-bbpause aria-pressed="${paused}" aria-label="${label}" title="${paused ? "Play" : "Pause"}"><span class="ic-pause">${PAUSE}</span><span class="ic-play">${PLAY}</span></button>`;
+  return `<button class="bb-arrow bb-pause" data-bbpause aria-pressed="${paused}" aria-label="${label}"
+    title="${paused ? "Play" : "Pause"}"><span class="ic-pause">${PAUSE}</span><span class="ic-play">${PLAY}</span></button>`;
 }
 
 // A titled row of posters that scrolls sideways. id must be unique: it keeps the row's

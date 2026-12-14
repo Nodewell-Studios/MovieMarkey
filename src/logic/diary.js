@@ -90,7 +90,10 @@ export function byMonth(watches) {
   const months = new Map();
   const undated = [];
   for (const w of [...watches].sort(newestFirst)) {
-    if (!w.day) { undated.push(w); continue; }
+    if (!w.day) {
+      undated.push(w);
+      continue;
+    }
     const key = w.day.slice(0, 7);
     if (!months.has(key)) months.set(key, { key, ...monthWords(key), items: [], rewatches: 0 });
     const m = months.get(key);

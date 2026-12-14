@@ -31,7 +31,8 @@ src/
   index.html              the page shell (header, tabs, empty slots the app fills)
   styles/
     base.css              colours, fonts, header, tab bar, page layout
-    components.css        posters, buttons, the sign-in screen, Home's billboard and rows, Markey's bubble, quick start
+    components.css        posters, buttons, the sign-in screen
+    home.css              Home: the hero, the billboard and rows, Markey's bubble, the quick start (loaded right after components.css)
     screens.css           loaded right after: lists, Library, empty spots, Taste, the movie sheet, Search, Friends, Settings
     screens-more.css      loaded after that: motion, Triggers, the Taste page, Customize, badges, Watch on your TV
     sheet.css             the movie page only (where to watch, links, review box)
@@ -73,21 +74,47 @@ src/
     person.js             actor and director pages: who is in the catalog, "7 of 12 seen", your average for them, who they work with
     tonight.js            "Pick for tonight": one movie from your Marked list that fits your time (math only)
     franchises.js         the franchise tracker's math: progress through each series, up next, Home's "Finish the series" row
-    letterboxd.js         Import from Letterboxd: reads the export's .csv files, matches films to the catalog, plans what changes
+    letterboxd.js         Import from Letterboxd: reads the export's .csv files, plans what changes
+    letterboxd-match.js   Import from Letterboxd: matches each film to a movie in the catalog (title and year)
     unzip.js              opens a .zip in the browser, only the files asked for (the Letterboxd import uses it)
     movie-check.js        the checker every new movie passes (waves and the Add form)
     first-moments.js      first Watched, rating, Mark, friend: what the badge toast adds (the next step)
     links.js              links to other sites (Where to watch)
   store/
-    store.js              your data and everyone's; saves your changes
+    store.js              your data and everyone's; saves your changes (your record, friends' data)
+    marks.js              your marks, ratings and diary
+    reviews.js            reviews and movies sent to you, read live per person; your own review's save
+    social.js             Find by name, Block, sending a movie, movie notes, reactions, movie nights
+    list-saves.js         custom lists: make, rename, delete, add and take off movies
+    movie-info.js         a movie's extras, read when asked: add from TMDB, details, where to watch, triggers
+    account.js            Copy my data, Letterboxd review import, public link, name and picture, pop-ups, feedback
+    posters.js            real posters, shared by everyone: the built-in ones, then 20 at a time from TMDB
+    live.js               what arrives live after start-up: notes, added movies, lists, reactions, nights
     changes.js            what changed since the last save, so a tap sends one movie (0029)
     connect.js            where data is saved: Supabase once you're signed in (tests hand in a pretend one)
     auth.js               signing in and out (Google, email + password, 2FA) through Supabase
     offline.js            offline mode: the copy of your movies kept on this device
     adapters/
-      supabase.js         reading and saving in the Supabase database
+      supabase.js         reading and saving in the Supabase database: friend links, reviews, Block, names
+      people-db.js        everyone's records, read once and then only the rows that change
+      my-record.js        your own record: the public half for friends, the private half only you read (0027, 0029)
+      social-db.js        movies you sent, movie notes, reactions, Find by name
+      nights-db.js        movie nights with their guest lists and chat
+      lists-db.js         custom lists and their movies
+      movies-db.js        Find it on TMDB, adding a movie, details, posters, where to watch, triggers
+      account-db.js       Certified Original, public link, pop-ups, feedback, Contact us, name and picture
+      export-extras.js    "Copy my data": everything held about you, one part at a time
+      friend-links.js     the friendships table turned into who added whom, and back
+      quiet-reads.js      re-reading the tables kept out of live updates (0028), and live() for the rest
+      db-rows.js          what every read shares: Supabase's errors as plain codes, reading past 1,000 rows
+      batch-reads.js      one shared reader for everyone's reviews and for movies sent to you
   ui/
-    app.js                START HERE: screen state, drawing, routes
+    app.js                START HERE: drawing the current tab and the panel over it
+    app-start.js          getting going: the built-in movies, friends' names, the store's first answer
+    ui-state.js           what's on screen that isn't saved: the tab, what's typed, which panel is open
+    routes.js             the pages and their addresses (#home, #series/<name>, #friends/<id>, ...)
+    bind-screens.js       wires up every screen's own taps once, at start-up
+    toast.js              the gold pill at the bottom, and the same words for screen readers
     derive.js             taste, friends, inbox and picks worked out for the screens, and the short steps they can be worked out in
     in-steps.js           long work done in short steps so an old phone doesn't freeze: think first, then draw (NOD-516)
     parts.js              the long screens go on the page a part at a time, and a redraw changes only the pieces that differ
@@ -95,7 +122,11 @@ src/
     near-posters.js       posters near the screen: only those are looked up when they have no picture (NOD-517)
     keeping.js            what a redraw would lose and gets back: the keyboard's cursor, a row's sideways scroll
     search-warm.js        gets Search ready ahead of the tap, a slice at a time
-    events.js             every tap and form
+    events.js             every tap and form: opening and closing a movie, Mark it, keyboard shortcuts
+    tap-events.js         taps on data-open, data-status, data-rate, Search's filters, a friend's page
+    actions.js            taps on data-action="..." (Settings, friends, lists), one function each
+    taste-actions.js      the data-action taps for first steps (welcome, quick start) and your taste page and badges
+    typing-events.js      forms and typing: replies, Search's box, Find by name
     refused.js            what a toast says when a change is refused (still loading, read-only, or a full Library)
     shortcuts.js          keyboard shortcuts: / for search, M to Mark, and when they stay quiet
     chrome.js             what every tab shares: the browser tab's title, the offline strip, Reload buttons,
@@ -119,10 +150,11 @@ src/
     person-link.js        a name that opens that person's page, used by Home and the billboard
     letterboxd.js         Import from Letterboxd: the full-screen steps (drop the file, check the preview, import, undo)
     letterboxd-views.js   what each of those steps looks like (letterboxd.js handles the taps and saving)
+    letterboxd-file.js    opens the chosen file in the browser (a .zip is unzipped here), never uploading it
     views/                one file per tab: home, search, library, friends (+ friend-profile), profile (Taste)
                           stats.js: the Stats page (#stats, opened from Taste): your watching as charts; its taps are ui/stats-events.js
                           share-card.js: the Share card page (#share, opened from Taste and Stats): a picture of your taste to save or send;
-                          painted by ui/share-card-draw.js (its fonts, colours and canvas tools in ui/share-card-paint.js), taps and saving in ui/share-card-events.js
+                          painted by ui/share-card-draw.js (its frame in ui/share-card-frame.js, its fonts, colours and canvas tools in ui/share-card-paint.js), taps and saving in ui/share-card-events.js
                           person.js: an actor's or director's page (#person/christopher-nolan), opened by tapping a name
                           recap.js: the "Your year at the movies" card at the top of the Stats page
                           series.js: the Series page (#series) and one series (#series/the-matrix); opens from Library

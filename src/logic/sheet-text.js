@@ -26,4 +26,8 @@ export function endsAround(runtime, now = Date.now()) {
 let made = null;
 const clock = () => (made ||= new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }));
 // Called once while the page is idle (ui/sheet-later.js), so no tap waits for it.
-export function warmClock() { try { clock(); } catch { /* no clock: endsAround says so when it's asked */ } }
+export function warmClock() {
+  try {
+    clock();
+  } catch { /* no clock: endsAround says so when it's asked */ }
+}

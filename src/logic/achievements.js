@@ -171,7 +171,10 @@ export function achievementStats(me, moviesById, { reviews = 0, friends = [], or
 
   // Days you marked something watched (the time on each entry is when it was marked).
   const days = new Map();
-  for (const x of watched) if (x.e.at) { const k = dayKey(x.e.at); days.set(k, (days.get(k) || 0) + 1); }
+  for (const x of watched) if (x.e.at) {
+    const k = dayKey(x.e.at);
+    days.set(k, (days.get(k) || 0) + 1);
+  }
   let streak = 0;
   for (const k of days.keys()) {
     const [y, mo, d] = k.split("-").map(Number);
@@ -181,7 +184,11 @@ export function achievementStats(me, moviesById, { reviews = 0, friends = [], or
     for (let i = 1; days.has(dayKey(new Date(y, mo - 1, d + i).getTime())); i++) run += 1;
     streak = Math.max(streak, run);
   }
-  const weekendDays = [...days.keys()].filter((k) => { const [y, mo, d] = k.split("-").map(Number); const wd = new Date(y, mo - 1, d).getDay(); return wd === 0 || wd === 6; }).length;
+  const weekendDays = [...days.keys()].filter((k) => {
+    const [y, mo, d] = k.split("-").map(Number);
+    const wd = new Date(y, mo - 1, d).getDay();
+    return wd === 0 || wd === 6;
+  }).length;
 
   const friendsSeen = new Set(friends.flatMap((f) => Object.entries(f.entries || {}).filter(([, e]) => e?.s === "watched").map(([id]) => id)));
   const profile = me?.profile || {};

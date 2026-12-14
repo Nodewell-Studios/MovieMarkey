@@ -57,7 +57,10 @@ export function afterAsk(askState, how, now = Date.now()) {
   if (how === "never" || how === "sent") return { ...s, never: true };
   return { ...s, snoozeUntil: now + SNOOZE_DAYS * DAY }; // "Not now", ✕, Esc
 }
-export const countAsk = (askState) => { const s = cleanAskState(askState); return { ...s, asks: s.asks + 1 }; };
+export const countAsk = (askState) => {
+  const s = cleanAskState(askState);
+  return { ...s, asks: s.asks + 1 };
+};
 
 // A feedback that may be sent: whole stars 1 to 5, text trimmed and at most MAX_TEXT
 // characters. Returns null when it can't be sent (no stars picked).

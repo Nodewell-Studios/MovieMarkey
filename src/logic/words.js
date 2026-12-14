@@ -41,7 +41,10 @@ export function wordsOf(text) {
   let run = "";
   for (const t of s.split(/[^a-z]+/)) {
     if (!t) continue;
-    if (t.length === 1) { run += t; continue; }
+    if (t.length === 1) {
+      run += t;
+      continue;
+    }
     if (run.length >= 3) out.push(run);
     run = "";
     out.push(t);

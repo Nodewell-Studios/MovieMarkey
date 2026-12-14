@@ -108,12 +108,16 @@ function listView(ctx) {
         `<button class="chip${k === filter ? " on" : ""}" id="sr-f-${k}" data-series="filter" data-v="${k}" aria-pressed="${k === filter}">${label} <b>${counts[k]}</b></button>`).join("")}</div>
     </div>
   </section>` },
-  { key: "empty", html: none ? `<section class="sec sr-none">${emptyState({ mood: "think", ...(q ? { title: "No match", text: `No series matches <em>“${esc(q)}”</em>. I only know series that have two or more movies here.` } : { title: "Nothing in this list yet", text: "Watch a movie from a series and it shows up here." }),
+  { key: "empty", html: none
+    ? `<section class="sec sr-none">${emptyState({ mood: "think", ...(q ? { title: "No match",
+    text: `No series matches <em>“${esc(q)}”</em>. I only know series that have two or more movies here.` } : { title: "Nothing in this list yet",
+    text: "Watch a movie from a series and it shows up here." }),
     actions: q || filter !== "all" ? `<button class="btn pri" data-series="clear">Show every series</button>` : "" })}</section>` : "" },
   { key: "going", html: group("sr-going", "Keep going", "Series you've started. The one you watched from last comes first.", going) },
   { key: "done", html: group("sr-done", "Finished", "Every movie watched. Nice work.", done) },
   { key: "fresh", html: group("sr-fresh", going.length || done.length || filter === "marked" ? "Start a series" : "Every series", "The best-known ones come first.", fresh,
-    freshAll.length > fresh.length ? `<div class="btns sr-more"><button class="btn" id="sr-more" data-series="more">Show ${Math.min(FRESH_PAGE, freshAll.length - fresh.length)} more</button><span class="meta">Showing ${fresh.length} of ${freshAll.length}</span></div>` : "") }];
+    freshAll.length > fresh.length ? `<div class="btns sr-more"><button class="btn" id="sr-more"
+      data-series="more">Show ${Math.min(FRESH_PAGE, freshAll.length - fresh.length)} more</button><span class="meta">Showing ${fresh.length} of ${freshAll.length}</span></div>` : "") }];
 }
 
 // ---- one series ---------------------------------------------------------------
@@ -189,7 +193,11 @@ function friendsLine(ctx, p) {
     .sort((a, b) => b.n - a.n).slice(0, 6);
   if (!rows.length) return "";
   return `<div class="sr-friends" aria-label="Friends on this series"><span class="meta">Friends</span>
-    ${rows.map(({ f, n }) => `<button class="sr-friend" data-friend="${esc(f.id)}" title="${esc(ctx.nameOf(f.id))} has watched ${n} of ${p.total}">${avatar(ctx.profileOf(f.id))}<span><b>${esc(ctx.nameOf(f.id))}</b> ${n === p.total ? "finished it" : `${n} of ${p.total}`}</span></button>`).join("")}
+    ${rows.map(({ f, n }) => {
+    const done = n === p.total ? "finished it" : `${n} of ${p.total}`;
+    return `<button class="sr-friend" data-friend="${esc(f.id)}"
+      title="${esc(ctx.nameOf(f.id))} has watched ${n} of ${p.total}">${avatar(ctx.profileOf(f.id))}<span><b>${esc(ctx.nameOf(f.id))}</b> ${done}</span></button>`;
+  }).join("")}
   </div>`;
 }
 
@@ -221,8 +229,10 @@ function oneSeries(ctx, f) {
       <div class="hero-btns">
         ${p.next ? `<button class="btn big pri" data-open="${esc(p.next.movie.id)}">${ICONS.play}<span>${p.started ? "Up next" : "Start with"}: ${esc(p.next.movie.title)}</span></button>` : ""}
         <a class="btn big glass" id="sr-marathon" href="#marathon/series/${encodeURIComponent(p.id)}">${ICONS.calendar}<span>Plan a marathon</span></a>
-        ${toMark ? `<button class="btn big glass" id="sr-mark-rest" data-series="mark-rest" data-id="${esc(p.id)}">${ICONS.plus}<span>Mark ${toMark === p.total ? `all ${toMark}` : `the other ${toMark}`}</span></button>` : ""}
-        ${p.left && ctx.ui.seriesConfirm !== p.id ? `<button class="btn big glass" id="sr-watch-all" data-series="watch-ask" data-id="${esc(p.id)}">${ICONS.check}<span>Mark series watched</span></button>` : ""}
+        ${toMark ? `<button class="btn big glass" id="sr-mark-rest" data-series="mark-rest"
+          data-id="${esc(p.id)}">${ICONS.plus}<span>Mark ${toMark === p.total ? `all ${toMark}` : `the other ${toMark}`}</span></button>` : ""}
+        ${p.left && ctx.ui.seriesConfirm !== p.id ? `<button class="btn big glass" id="sr-watch-all" data-series="watch-ask"
+          data-id="${esc(p.id)}">${ICONS.check}<span>Mark series watched</span></button>` : ""}
       </div>
       ${markSeries(ctx, p)}
       ${goldBadge(ctx, p)}

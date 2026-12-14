@@ -26,7 +26,10 @@ export function closeSeriesParty() {
 }
 
 function onKey(ev) {
-  if (ev.key === "Escape" && box) { ev.stopPropagation(); closeSeriesParty(); }
+  if (ev.key === "Escape" && box) {
+    ev.stopPropagation();
+    closeSeriesParty();
+  }
 }
 
 // badges: the series achievements just earned (usually one; Mark series can finish two).
