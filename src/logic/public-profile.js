@@ -15,10 +15,10 @@ import { GENRES } from "../data/genres.js";
 
 // The end of the link: 3 to 30 lower-case letters, numbers or dashes, no dash at either end.
 // The same rule as the database's.
-export const HANDLE = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/;
+const HANDLE = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/;
 const MOVIE_ID = /^[a-z0-9][a-z0-9:_-]{0,119}$/;
 const BADGE_ID = /^[a-z0-9][a-z0-9-]{0,59}$/;
-export const ACCENTS = ["red", "gold", "orange", "green", "teal", "blue", "purple", "pink"];
+const ACCENTS = ["red", "gold", "orange", "green", "teal", "blue", "purple", "pink"];
 
 // What strangers can see, and what they never can. Settings shows these lists word for
 // word, so the switch says exactly what it does.

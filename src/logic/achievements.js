@@ -31,7 +31,7 @@ export const GROUPS = [
 // Certified Original: the first this-many people to join. The database works out your place
 // (migration 0017) and the page only ever hears "your place, or nothing".
 // To change who gets it, change this number (and the 100 in the migration).
-export const ORIGINAL_LIMIT = 100;
+const ORIGINAL_LIMIT = 100;
 
 const defs = [];
 // goals: [[goal, name], ...] from easiest to hardest. Tier colour follows position.
@@ -144,7 +144,6 @@ defs.push({ id: "certified-original", group: "original", name: "Certified Origin
   goal: 1, metric: (s) => (s.originalNo >= 1 && s.originalNo <= ORIGINAL_LIMIT ? 1 : 0), unit: "", tier: "original", icon: "original", special: true });
 
 export const ACHIEVEMENTS = Object.freeze(defs);
-export const ACHIEVEMENT_IDS = new Set(defs.map((d) => d.id));
 export const byAchievementId = new Map(defs.map((d) => [d.id, d]));
 
 // ---- The numbers the goals are checked against ----

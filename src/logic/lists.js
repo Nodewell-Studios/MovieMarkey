@@ -48,7 +48,7 @@ export function validateList(raw, id) {
 const when = (v) => (typeof v === "number" && Number.isFinite(v) && v > 0 && v < 8.64e15 ? v : 0);
 
 // When a list last changed: made, or a movie added.
-export const changedAt = (list) => Math.max(list.at, ...list.movies.map((m) => m.at));
+const changedAt = (list) => Math.max(list.at, ...list.movies.map((m) => m.at));
 
 // One person's lists, the one changed most recently first.
 export function listsOf(lists, ownerId) {

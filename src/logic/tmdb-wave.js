@@ -48,7 +48,7 @@ const SKIP = new Set([
   "human centipede 2 full sequence 2011", "human centipede 3 final sequence 2015",
   "caligula 1979", "emmanuelle 1974", "in realm of senses 1976", "megan is missing 2011", "i stand alone 1999",
 ]);
-export const isSkipped = (title, year) => SKIP.has(`${titleKey(title)} ${year}`);
+const isSkipped = (title, year) => SKIP.has(`${titleKey(title)} ${year}`);
 function risky(raw) {
   const words = (raw?.keywords?.keywords ?? []).map((k) => String(k?.name ?? "").toLowerCase());
   return words.some((w) => RISKY_KEYWORDS.includes(w));

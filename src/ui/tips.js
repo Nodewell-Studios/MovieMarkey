@@ -46,7 +46,7 @@ export function tipFor({ tab, prefs, me, signedIn, panelOpen, visitTip = "" }) {
   return { tab, ...TIPS[tab] };
 }
 
-export function tipHtml(t) {
+function tipHtml(t) {
   return `<div class="tip-card" role="dialog" aria-labelledby="tip-h" aria-describedby="tip-p">
     <div class="tip-markey" aria-hidden="true">${markey(t.mood, 52)}</div>
     <div class="tip-body">

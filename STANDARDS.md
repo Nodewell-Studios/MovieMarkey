@@ -178,7 +178,9 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
    (guarded: `npm run lint` on every pull request, settings pinned by standards.test.js)
 10. **No dead code.** No branch for a database older than the newest migration, no check for a
     platform that no longer exists, no code for a feature that is switched off for good, and no
-    export that nothing imports. (audit)
+    export that nothing imports. (guarded: `npm run knip` on every pull request finds unused files,
+    exports and packages; standards.test.js "Code 10" finds code for an older database or the old
+    Claude version)
 11. **The server functions are checked like the rest**: the code checker and a type check run on
     `supabase/functions` on every pull request. (audit)
 

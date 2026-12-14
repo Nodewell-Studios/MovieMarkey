@@ -17,7 +17,7 @@ import { snapshot, sameSnapshot, publicLink, cleanHandle, handleProblem, suggest
 const SETTLE = 2500;
 
 // The copy strangers should see right now, from your record.
-export function currentSnapshot(ctx) {
+function currentSnapshot(ctx) {
   const me = ctx.state.me;
   return snapshot({
     profile: me.profile || {},

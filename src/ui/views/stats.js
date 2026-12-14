@@ -29,7 +29,7 @@ const tip = (text) => `data-tip="${esc(text)}" tabindex="0" role="img" aria-labe
 
 // The same answer for the same data: switching charts or hovering shouldn't redo the math.
 let memo = null;
-export function statsFor(ctx, year, now = Date.now()) {
+function statsFor(ctx, year, now = Date.now()) {
   const day = Math.floor(now / 864e5);
   if (memo && memo.entries === ctx.state.me.entries && memo.byId === ctx.byId && memo.year === year && memo.day === day) return memo.stats;
   const stats = computeStats(ctx.state.me.entries, ctx.byId, { now, year });

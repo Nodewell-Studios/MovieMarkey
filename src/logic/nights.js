@@ -3,7 +3,7 @@
 //   reply: "invited" (no answer yet) | "going" | "no" (can't make it)
 
 export const NIGHT_LASTS = 4 * 60 * 60 * 1000;       // a night stays on the list this long after it starts
-export const NIGHT_KEPT = 24 * 60 * 60 * 1000;       // then it's erased once it's a day old
+export const NIGHT_KEPT = 24 * 60 * 60 * 1000;  // then it's erased once it's a day old (store/adapters/supabase.js)
 export const MAX_GUESTS = 20;
 export const NOTE_MAX = 280;
 export const COMMENT_MAX = 280;

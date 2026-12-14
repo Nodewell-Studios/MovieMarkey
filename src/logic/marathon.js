@@ -13,7 +13,7 @@ export const BREAKS = [0, 10, 15, 30];       // minutes between movies, the choi
 export const DEFAULT_BREAK = 15;
 export const GUESS_RUNTIME = 120;            // a movie with no runtime is planned as 2 hours
 export const LONG = 12 * 60;                 // past this many minutes the page suggests splitting it
-export const MIN_DIRECTOR = 3;               // a director needs this many movies to be on the list
+const MIN_DIRECTOR = 3;               // a director needs this many movies to be on the list
 const MIN = 60 * 1000;
 
 // One movie's directors: "Joel Coen & Ethan Coen" is two people; "& others" is nobody.

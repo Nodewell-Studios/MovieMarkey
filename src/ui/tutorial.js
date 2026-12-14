@@ -37,7 +37,7 @@ import { popcorn } from "./confetti.js";
 // Movies offered before you type, so a tap is enough. All well known (data/movies.js).
 const IDEAS = ["The Dark Knight", "Inception", "Spirited Away", "The Matrix", "Forrest Gump", "The Lion King"];
 // The steps with a dot in the progress bar. "hi" and "go" are the opening and the ending.
-export const STEPS = ["find", "mark", "watched", "rate", "picks", "friends"];
+const STEPS = ["find", "mark", "watched", "rate", "picks", "friends"];
 
 // Who gets it on their own: a brand-new account. Nothing marked or rated, hasn't said hi
 // to the quick start, didn't choose a blank canvas, hasn't done it before.
@@ -119,7 +119,7 @@ function stage(st, ctx) {
   }
 }
 
-export function tutorialView(st, ctx) {
+function tutorialView(st, ctx) {
   const m = st.pick && ctx.byId.get(st.pick);
   const say = lines(st, m?.title);
   const big = st.step === "hi" || st.step === "go";

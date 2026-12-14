@@ -13,10 +13,10 @@
 //
 // If you do this: move entries, profile, badges, diary or tasteSummary here
 // Then this happens: friends' Taste pages go blank, because that's what they read.
-export const PRIVATE_KEYS = Object.freeze(["ignored", "hidden", "starter", "ai", "picks", "seen"]);
+const PRIVATE_KEYS = Object.freeze(["ignored", "hidden", "starter", "ai", "picks", "seen"]);
 // Inside settings. profileVisibility and findable stay (they're copied to profiles anyway),
 // and so does bellOff (the push server function reads it from your record).
-export const PRIVATE_SETTINGS = Object.freeze(["exclude", "maxRating", "hideUnrated", "excludeInSearch"]);
+const PRIVATE_SETTINGS = Object.freeze(["exclude", "maxRating", "hideUnrated", "excludeInSearch"]);
 
 const isObj = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 

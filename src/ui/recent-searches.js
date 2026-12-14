@@ -15,7 +15,7 @@ import { addRecent, cleanRecent } from "../logic/recent.js";
 const KEY = "moviemarkey:recent-searches";
 // Search shows results as you type, so there's no "Search" button to count a search by.
 // Resting this long on what you typed counts as one.
-export const PAUSE = 1500;
+const PAUSE = 1500;
 
 let list = [];
 try { list = cleanRecent(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch { /* storage blocked: start empty */ }

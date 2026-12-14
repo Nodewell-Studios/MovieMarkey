@@ -25,9 +25,9 @@
 // 7.1), so a horror fan's picks drift toward other genres. So `typical` is the usual score for
 // THIS movie's genres (typicalFor below), and a movie is only compared with its own kind.
 export const TYPICAL = 6.5;
-export const TRUST_VOTES = 300;
-export const MOST_UP = 0;
-export const MOST_DOWN = 2;
+const TRUST_VOTES = 300;
+const MOST_UP = 0;
+const MOST_DOWN = 2;
 
 export function pulledScore(movie, typical = TYPICAL) {
   const s = movie?.tmdbScore;

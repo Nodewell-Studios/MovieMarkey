@@ -7,7 +7,7 @@
 export const NAME_MAX = 30;
 
 // Spaces squashed, invisible control characters dropped.
-export const cleanDisplayName = (v) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim();
+const cleanDisplayName = (v) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim();
 
 // The only places a profile picture may come from: MovieMarkey's own drawn pictures and
 // Google's photo server (the photo from a Google sign-in). The database holds the same

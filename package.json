@@ -13,6 +13,7 @@
     "test": "node --test --test-force-exit --test-timeout=120000 tests/*.test.js",
     "test:coverage": "node build.mjs && node scripts/src-coverage.mjs --test --test-force-exit --test-timeout=300000 tests/*.test.js",
     "lint": "eslint . --max-warnings 0",
+    "knip": "knip",
     "test:mutants": "node scripts/mutation-check.mjs",
     "test:visible": "node scripts/visible-check.mjs",
     "v2:shared": "node scripts/sync-shared.mjs",
@@ -34,6 +35,7 @@
     "eslint": "9.39.5",
     "globals": "17.15.0",
     "jsdom": "31.0.1",
+    "knip": "6.56.0",
     "playwright": "1.63.0"
   },
   "type": "module",

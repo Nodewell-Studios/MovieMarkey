@@ -10,7 +10,7 @@ const KEY = "mm.friendLink";
 // Supabase account ids are UUIDs. Anything else in ?friend= is ignored.
 const ACCOUNT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export const isAccountId = (v) => typeof v === "string" && ACCOUNT_ID.test(v);
+const isAccountId = (v) => typeof v === "string" && ACCOUNT_ID.test(v);
 
 // Your friend link, built from the page you're on.
 export function friendLinkFor(meId, href) {

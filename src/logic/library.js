@@ -72,10 +72,10 @@ export function sortList(list, sort, guessFor = () => null) {
 }
 
 // Quick filters for the Watched list. `reviews` is your reviews by movie id, `now` a time.
-export const LOVED = 4.5;
-export const NOT_FOR_ME = 2; // 2 stars or fewer
+const LOVED = 4.5;
+const NOT_FOR_ME = 2; // 2 stars or fewer
 const sameMonth = (a, b) => new Date(a).getFullYear() === new Date(b).getFullYear() && new Date(a).getMonth() === new Date(b).getMonth();
-export const FILTERS = {
+const FILTERS = {
   all: { label: "All", test: () => true },
   loved: { label: "Loved", test: (x) => (x.e.r || 0) >= LOVED },
   reviewed: { label: "Reviewed", test: (x, { reviews }) => Boolean(reviews?.[x.movie.id]) },
@@ -86,7 +86,7 @@ export const FILTERS = {
 };
 
 // Quick filters for the Marked list. `guessFor` is (movie id) => Markey's guess or null.
-export const GREAT_MATCH = 4; // Markey guesses 4 stars or more
+const GREAT_MATCH = 4; // Markey guesses 4 stars or more
 export const WANT_FILTERS = {
   all: { label: "All", test: () => true },
   match: { label: "Great match", test: (x, { guessFor }) => (guessFor?.(x.movie.id) ?? 0) >= GREAT_MATCH },
@@ -153,7 +153,7 @@ export const hoursOf = (list) => Math.round(list.reduce((n, x) => n + (Number.is
 // Uses only the date already saved with each Marked movie. Nothing new is stored:
 // "Not yet" (skipped) lasts until you close the page.
 export const CHECKIN_AFTER = 21 * 24 * 60 * 60 * 1000;
-export const CHECKIN_MAX = 3;
+const CHECKIN_MAX = 3;
 export function checkIns(list, { now, skipped = {} }) {
   return list
     .filter((x) => x.e.s === "want" && x.e.at > 0 && now - x.e.at >= CHECKIN_AFTER && !skipped[x.movie.id])

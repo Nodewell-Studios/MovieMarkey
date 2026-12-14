@@ -24,10 +24,10 @@ export function serviceKey(name) {
     .trim();
 }
 // What to call it: TMDB's name without the "with Ads" tail.
-export const serviceName = (name) => String(name || "").replace(/\s+(Standard |Basic |Premium )?with Ads$/i, "").trim();
+const serviceName = (name) => String(name || "").replace(/\s+(Standard |Basic |Premium )?with Ads$/i, "").trim();
 
 // An add-on channel sold inside another app.
-export const isChannel = (name) => /\bchannels?$/i.test(String(name || "").trim()) && !/^the roku channel$/i.test(String(name || "").trim());
+const isChannel = (name) => /\bchannels?$/i.test(String(name || "").trim()) && !/^the roku channel$/i.test(String(name || "").trim());
 
 // The services most people have or know. They show first; the rest go under "View more".
 const POPULAR = new Set([
@@ -61,7 +61,7 @@ export const opensSearch = (name) => Boolean(SEARCH[serviceKey(name)]);
 // { stream, free, buy } -> each group split into `top` (shown) and `more` (under View more).
 // A service shows once, in the first group it's in (Stream, then Free, then Rent or buy).
 // A group with no popular service still shows its first one, so no group looks empty.
-export const WATCH_GROUPS = [["stream", "Stream"], ["free", "Free"], ["buy", "Rent or buy"]];
+const WATCH_GROUPS = [["stream", "Stream"], ["free", "Free"], ["buy", "Rent or buy"]];
 export function tidyWatch(w) {
   const seen = new Set();
   const groups = [];

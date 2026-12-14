@@ -16,7 +16,7 @@ const LIST_ICON = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" s
 
 // Lists work only on the website, signed in and online (they're saved in the database).
 export const listsOn = (ctx) => Boolean(ctx.state.listsOn) && ctx.state.mode === "shared";
-export const listHref = (id) => `#list/${encodeURIComponent(id)}`;
+const listHref = (id) => `#list/${encodeURIComponent(id)}`;
 
 // The "New list" box, wherever it is: on a movie (from = movie id) or on Taste (from = "shelf").
 function newListForm(ctx, from) {
@@ -83,7 +83,7 @@ export function listsShelf(ctx, ownerId, { isMe = false, name = "" } = {}) {
 }
 
 // One list as a card: a 2x2 of its newest posters, its name and how many movies.
-export function listCard(ctx, list, isMe = false) {
+function listCard(ctx, list, isMe = false) {
   const s = listSummary(list, ctx.byId, isMe ? {} : ctx.state.me.entries);
   return `<a class="lst-card" href="${listHref(list.id)}" aria-label="${esc(list.name)}, ${movieCount(s.count)}">
     ${collage(s.covers)}

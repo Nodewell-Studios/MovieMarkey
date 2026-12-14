@@ -20,8 +20,8 @@ export const SORTS = { newest: "Newest", oldest: "Oldest", title: "Title", short
 //   quick   under 90 minutes (a movie for a school night)
 //   long    2½ hours or more (an epic for a free afternoon)
 export const SHORT_UNDER_MIN = 120;
-export const QUICK_UNDER_MIN = 90;
-export const LONG_FROM_MIN = 150;
+const QUICK_UNDER_MIN = 90;
+const LONG_FROM_MIN = 150;
 export const EXTRAS = { fresh: "New releases", quick: "Under 90 minutes", short: "Under 2 hours", long: "Over 2½ hours", gems: "Hidden gems" };
 export const isShort = (m) => m.runtime > 0 && m.runtime < SHORT_UNDER_MIN;
 export const isQuick = (m) => m.runtime > 0 && m.runtime < QUICK_UNDER_MIN;

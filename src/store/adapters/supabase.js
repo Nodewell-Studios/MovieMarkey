@@ -16,6 +16,7 @@
 import { publicLink } from "../../logic/public-profile.js";
 import { splitPrivate, joinPrivate } from "../../logic/private-prefs.js";
 import { reviewBook, recInbox } from "./batch-reads.js";
+import { NIGHT_KEPT } from "../../logic/nights.js";
 
 const toRows = (data, idKey, map) => (data || []).map((r) => ({ id: r[idKey], data: map(r) }));
 
@@ -40,8 +41,8 @@ function fail(error) {
 // Then this happens: anyone signed in can watch other people's unfriends and deletions.
 export const QUIET_TABLES = ["friendships", "reviews", "reactions", "movie_night_invites", "list_movies"];
 export const QUIET_EVERY_MS = 60_000;
-export const FULL_EVERY_MS = 10 * 60_000; // everyone's records, read again at most this often unless links change
-export const ECHO_MS = 5_000; // a live update of your record this soon after you saved is your own save coming back
+const FULL_EVERY_MS = 10 * 60_000; // everyone's records, read again at most this often unless links change
+const ECHO_MS = 5_000; // a live update of your record this soon after you saved is your own save coming back
 export const QUIET_GAP_MS = 15_000; // tab switches closer together than this don't re-read again
 const quietReads = new Set();
 let quietTimer = null;
@@ -110,7 +111,7 @@ function live(supabase, name, tables, filter, read) {
 //
 // If you do this: read a table that can grow past 1,000 rows without allRows
 // Then this happens: everything after row 1,000 is quietly missing, with no error.
-export const PAGE = 1000;
+const PAGE = 1000;
 export async function allRows(makeQuery, orderBy) {
   const out = [];
   for (let from = 0; ; from += PAGE) {
@@ -118,22 +119,6 @@ export async function allRows(makeQuery, orderBy) {
     if (error) return { data: out, error };
     out.push(...(data || []));
     if (!data || data.length < PAGE) return { data: out, error: null };
-  }
-}
-
-// Like allRows, but asks for several pages at once instead of one after another. For big
-// shared tables (posters: ~10 pages), where waiting for each page in turn took ~10 round trips
-// before the first screen had its posters; on a phone on 4G that's well over a second.
-export async function allRowsAtOnce(makeQuery, orderBy, width = 6) {
-  const out = [];
-  for (let from = 0; ; from += PAGE * width) {
-    const pages = await Promise.all(Array.from({ length: width }, (_, k) =>
-      makeQuery().order(orderBy).range(from + k * PAGE, from + (k + 1) * PAGE - 1)));
-    for (const { data, error } of pages) {
-      if (error) return { data: out, error };
-      out.push(...(data || []));
-      if (!data || data.length < PAGE) return { data: out, error: null };
-    }
   }
 }
 
@@ -179,7 +164,7 @@ export function friendChanges(links, me, wanted) {
 // If you do this: read list_movies with one plain request
 // Then this happens: past 1,000 rows (a few big lists between friends) the rest are
 // quietly missing, so allRows reads it a page at a time.
-export async function readLists(supabase, { owner = null } = {}) {
+async function readLists(supabase, { owner = null } = {}) {
   const lists = await allRows(() => {
     const q = supabase.from("lists").select("id, owner_id, name, created_at");
     return owner ? q.eq("owner_id", owner) : q;
@@ -563,7 +548,7 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
         // with them), so old plans don't pile up. Once per visit is plenty.
         if (!tidied) {
           tidied = true;
-          const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+          const dayAgo = Date.now() - NIGHT_KEPT;
           const old = (nights.data || []).filter((n) => n.host_id === meId && Date.parse(n.starts_at) < dayAgo).map((n) => n.id);
           if (old.length) await supabase.from("movie_nights").delete().in("id", old);
         }
