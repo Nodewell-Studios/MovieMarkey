@@ -31,7 +31,7 @@ const REVIEW_MAX = 4000;          // the longest review MovieMarkey keeps
 // Then this happens: "Monsters, Inc." becomes two cells, every column after it shifts, and
 // its year lands in the wrong place. A review with a line break in it splits into two rows.
 export function parseCsv(textIn) {
-  const text = String(textIn || "").replace(/^﻿/, "");
+  const text = String(textIn || "").replace(/^\uFEFF/, "");
   const rows = [];
   let row = [];
   let cell = "";

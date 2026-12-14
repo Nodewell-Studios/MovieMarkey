@@ -10,7 +10,7 @@
 // If you do this: draw the whole list at once (it used to)
 // Then this happens: a library of 500 movies builds 500 posters before the tab opens,
 // so the tab gets slower with every movie you add.
-import { esc, markeySays, poster, starInput, ICONS, emptyState } from "../dom.js";
+import { esc, poster, starInput, ICONS, emptyState } from "../dom.js";
 import { card, fit } from "../shelves.js";
 import { PAGE } from "./search.js"; // one page size, so Library and Search feel the same
 import { diaryLink } from "./diary.js"; // the diary: every watch by month, rewatches too (#diary)

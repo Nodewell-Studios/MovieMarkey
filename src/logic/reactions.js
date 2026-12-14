@@ -40,7 +40,7 @@ export const reactionKey = (r) => `${r.from}|${r.to}|${r.movieId}|${r.target}`;
 // The page's copy of the database's rule (private.can_react). Both must agree.
 //   friendIds   Set of accepted friends
 //   friend      { entries, reviews } of the friend whose update it is
-export function canReact({ meId, owner, movieId, target, friendIds, friend, myEntries }) {
+export function canReact({ meId, owner, movieId, target, friendIds, friend }) {
   if (!meId || !owner || owner === meId || !friendIds?.has(owner) || !isSafeId(movieId)) return false;
   if (target === "mark") {
     const s = friend?.entries?.[movieId]?.s;

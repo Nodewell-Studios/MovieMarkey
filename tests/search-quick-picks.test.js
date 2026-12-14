@@ -15,6 +15,9 @@ const f = (over) => ({ ...EMPTY_FILTERS, ...over });
 const fame = new Map(CATALOG.map((m, i) => [m.id, i]));
 const titles = (list) => list.map((m) => m.title);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// Asks again every 20 ms until ok() is true (up to 5 seconds), instead of one fixed wait:
+// GitHub's 2-core test machine is sometimes slower than a fixed wait, and the test failed at random.
+const until = async (ok) => { for (const end = Date.now() + 5000; Date.now() < end && !ok(); await wait(20)); return ok(); };
 const DECADES = decadesIn(CATALOG);
 
 // ---- quick picks and sort ---------------------------------------------------------------
@@ -108,9 +111,9 @@ async function page({ recent } = {}) {
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   const dom = new JSDOM(html, { url: "https://moviemarkey.test/#search", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) { w.claude = fakeClaude(); if (recent) w.localStorage.setItem("moviemarkey:recent-searches", JSON.stringify(recent)); } });
-  await wait(450);
   const { window } = dom;
   const doc = window.document;
+  await until(() => doc.querySelector("#q") && doc.querySelector("#view .results, #view .bydecade, #view section"));
   const $ = (sel) => doc.querySelector(`#view ${sel}`);
   const type = async (text) => {
     const el = doc.querySelector("#q");
@@ -164,29 +167,34 @@ test("Search page: browse has See all on Newest and Browse by decade", async () 
 test("Search page: Surprise me opens one of the results, and a filter dead end names the way out", async () => {
   const p = await page();
   await p.type("batman");
+  await until(() => p.$(".results .lucky"));
   const lucky = p.$(".results .lucky");
   assert.ok(lucky, "Surprise me shows with 5 or more results");
   const all = searchMovies(CATALOG, "batman", 500).map((m) => m.id);
   assert.ok(all.includes(lucky.dataset.open), "it opens one of these results");
   await p.type("zzzzqqq");
+  await until(() => p.$('.results .empty [data-s="q-clear"]'));
   assert.equal(p.$(".results .lucky"), null);
   assert.ok(p.$('.results .empty [data-s="q-clear"]'), "nothing found: Clear search is offered");
   await p.tap('.results .empty [data-s="q-clear"]');
-  await wait(120);
+  await until(() => p.doc.querySelector("#q").value === "");
   assert.equal(p.doc.querySelector("#q").value, "");
 
   await p.tap('[data-action="filters-toggle"]');
+  await until(() => p.$(".fpanel"));
   assert.equal(p.$(".fpanel h3 .fcount"), null, "no counts in the headings while nothing is picked");
   await p.tap('.fpanel [data-fgenre="Western"]');
   await p.tap('.fpanel [data-s="extra"][data-v="quick"]');
   await p.tap('.fpanel [data-s="extra"][data-v="long"]');
   assert.equal([...p.doc.querySelectorAll("#view .fpanel h3 .fcount")].map((b) => b.textContent).join(), "1,2", "Genres 1, Quick picks 2");
   await p.key(".fpanel", "Escape");
+  await until(() => !p.$(".fpanel") && p.doc.querySelector("#view .wayout .btn"));
   assert.equal(p.$(".fpanel"), null, "Esc closes Filters");
   const outs = [...p.doc.querySelectorAll("#view .wayout .btn")];
   assert.ok(outs.length >= 1, "ways out are offered");
   assert.match(outs[0].textContent, /^Without .+: [\d,]+ movies?$/);
-  outs[0].click(); await wait(60);
+  outs[0].click();
+  await until(() => p.$(".grid.cards"));
   assert.match(p.$(".results .count").textContent, /^[\d,]+ movies?$/);
   assert.ok(p.$(".grid.cards"), "taking that one off brings movies back");
   assert.deepEqual(p.errors, []);

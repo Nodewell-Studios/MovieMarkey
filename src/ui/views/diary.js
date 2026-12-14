@@ -11,7 +11,7 @@
 // If you do this: draw every month at once
 // Then this happens: someone with 2,000 watches waits for 2,000 rows before the page opens.
 // So it draws 12 months at a time, and the find box and year menu narrow it down.
-import { esc, markeySays, poster, starText, ICONS, emptyState } from "../dom.js";
+import { esc, poster, starText, ICONS, emptyState } from "../dom.js";
 import { diaryWatches, byMonth, diaryTotals, dayWords, weekday, ordinal, dayOf } from "../../logic/diary.js";
 
 export const MONTHS_PAGE = 12;

@@ -23,10 +23,11 @@ const WALL = [
 const COLS = 10; // phones show the first five
 const img = (path, size = "w185") => `<img src="https://image.tmdb.org/t/p/${size}${path}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
 
-// Ten columns of five posters (some repeat, the browser fetches each picture once). Each column
+// Ten columns of five posters. Phones show the first five columns, all different; only the last four
+// columns on a wide screen reuse posters (30 pictures, 50 slots), shifted so they don't line up. Each column
 // holds its posters twice so the drift loops with no seam.
 function wall() {
-  const cols = Array.from({ length: COLS }, (_, c) => [0, 1, 2, 3, 4].map((k) => WALL[(c * 3 + k * 7) % WALL.length]));
+  const cols = Array.from({ length: COLS }, (_, c) => [0, 1, 2, 3, 4].map((k) => WALL[(c * 5 + k + (c > 5 ? 2 : 0)) % WALL.length]));
   return `<div class="si-bg" aria-hidden="true"><div class="si-wall">${cols
     .map((col) => `<div class="si-col">${col.map((p) => img(p)).join("")}${col.map((p) => img(p)).join("")}</div>`)
     .join("")}</div></div>`;
