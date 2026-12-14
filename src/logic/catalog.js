@@ -83,8 +83,10 @@ function textOf(m) {
 }
 
 // Does the text work for every movie ahead of time, so the first letter typed is quick too.
-export function prepareSearch(movies) {
-  for (const m of movies) textOf(m);
+// from/to: do only that stretch of the list (ui/app.js does it a stretch at a time, so an
+// old phone can still scroll in between).
+export function prepareSearch(movies, from = 0, to = movies.length) {
+  for (let i = from; i < to && i < movies.length; i++) textOf(movies[i]);
 }
 
 // Ranks movies for a search box. Title matches beat director or genre matches.
@@ -217,4 +219,19 @@ export function cleanMovie(raw) {
     { title, year: okYear, genres, director: typeof raw?.director === "string" ? raw.director : "", runtime: Number.isFinite(runtime) ? runtime : null },
     makeMovieId(title.slice(0, 120), okYear),
   );
+}
+
+// The first `n` of a list as sort(order) would put them, without sorting the whole list:
+// each one is only compared with the few kept so far. Ties stay in the list's own order,
+// the same as sort() leaves them.
+export function firstFew(list, n, order) {
+  const kept = [];
+  for (const x of list) {
+    if (kept.length === n && order(kept[n - 1], x) <= 0) continue; // no better than the last one kept
+    let at = kept.length;
+    while (at > 0 && order(kept[at - 1], x) > 0) at -= 1;
+    kept.splice(at, 0, x);
+    if (kept.length > n) kept.pop();
+  }
+  return kept;
 }

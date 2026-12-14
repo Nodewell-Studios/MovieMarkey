@@ -16,7 +16,9 @@
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
-export function glassSelects(html) {
+// key (optional): put in front of the ids made for dropdowns that have none, so two pieces of
+// one page drawn separately (ui/parts.js) never make the same id.
+export function glassSelects(html, key = "") {
   if (!html || !html.includes("<select")) return html;
   const t = document.createElement("template");
   t.innerHTML = html;
@@ -25,7 +27,7 @@ export function glassSelects(html) {
     if (sel.multiple || sel.size > 1 || sel.hasAttribute("data-native") || sel.closest(".gsel")) continue;
     const opts = [...sel.options];
     if (!opts.length) continue;
-    const id = sel.id || `gs${++n}`;
+    const id = sel.id || `gs${key}${++n}`;
     const label = (sel.id && t.content.querySelector(`label[for="${sel.id}"]`)?.textContent.trim()) || sel.getAttribute("aria-label") || "";
     const cur = opts.find((o) => o.selected) || opts[0];
     sel.setAttribute("tabindex", "-1");

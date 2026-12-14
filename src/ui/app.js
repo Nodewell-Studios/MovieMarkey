@@ -8,16 +8,20 @@
 import { createStore } from "../store/store.js";
 import { chooseAdapter } from "../store/connect.js";
 import { auth } from "../store/auth.js";
-import { buildCtx } from "./derive.js";
+import { buildCtx, thinkSteps, thinkNeeded } from "./derive.js";
 import { takePaintFirst } from "./snappy.js";
 import { bindEvents } from "./events.js";
 import { createMarkeyActions } from "./markey-actions.js";
 import { aiAvailable } from "../ai/claude.js";
 import { EMPTY_FILTERS } from "../logic/filter.js";
-import { prepareSearch } from "../logic/catalog.js";
 import { loadCatalog, BUILT_IN_POSTERS } from "../data/movies.js";
-import { homeView } from "./views/home.js";
-import { searchView, warmSearch } from "./views/search.js";
+import { homeView, homeParts } from "./views/home.js";
+import { sameDrawing } from "./parts.js";
+import { createTabParts, mainHeading } from "./tab-parts.js"; // Home goes on the page a part at a time (NOD-516)
+import { thinkFirst } from "./in-steps.js";
+import { createSearchWarmer } from "./search-warm.js";
+import { replaceKeeping } from "./keeping.js";
+import { searchView } from "./views/search.js";
 import { libraryView } from "./views/library.js";
 import { bindLibrary } from "./library-events.js";
 import { friendsView } from "./views/friends.js";
@@ -32,9 +36,9 @@ import { checkAchievements } from "./achievement-sync.js";
 import { settingsView } from "./settings.js";
 import { applyMotion, applyTheme, motionOff, getPrefs } from "./prefs.js";
 import { signInView, signInAction } from "./signin.js";
-import { usePosters, posterAsk, oopsPage, esc } from "./dom.js";
+import { usePosters, posterAsk, oopsPage } from "./dom.js";
 import { bindRails, updateRails, markRow } from "./rails.js";
-import { startOver, watchLaterRows, bindLaterRows, bindLaterKeys } from "./later-rows.js";
+import { startOver, watchLaterRows, bindLaterRows, bindLaterKeys, canWait } from "./later-rows.js";
 import { bindBillboard } from "./billboard.js";
 import { bindHome } from "./home-events.js";
 import { bindRecentSearches } from "./recent-searches.js";
@@ -205,54 +209,43 @@ function lookUpNames(ids) {
 // ---- drawing ------------------------------------------------------------
 const $ = (s) => document.querySelector(s);
 const getCtx = () => buildCtx({ store, ui, profiles });
+const warmSearchSoon = createSearchWarmer({ ui, getCtx, ready: () => catalogReady && !ui.signIn });
 let queued = false;
 let postersAsked = false;
 if (__V2__) usePosters(store.state.posters); // v1 keeps its drawn posters
 let lastViewKey = null;
-let searchReady = false;
-let warmTimer = null;
+let asks = 0; // how many times a redraw has been asked for
 function render() {
+  asks += 1;
   if (queued) return;
   queued = true;
+  // Data can land between the thinking and the frame it waited for: then the fresh thinking is
+  // done in steps too, not inside the draw (at most 3 rounds, so it can't hold the draw back for ever).
+  let rounds = 3;
+  const run = () => {
+    if (rounds-- > 0 && shouldThink()) { think(frame); return; }
+    queued = false;
+    draw();
+  };
   // After a tap that lit its button (ui/snappy.js), the screen shows that first, then redraws.
-  const run = () => { queued = false; draw(); };
-  requestAnimationFrame(() => { if (takePaintFirst()) setTimeout(run, 0); else run(); });
+  const frame = () => requestAnimationFrame(() => { if (takePaintFirst()) setTimeout(run, 0); else run(); });
+  think(frame);
 }
 
-// Redrawing replaces HTML, so keep the text box you're typing in, and scroll spots.
-// Where the keyboard's cursor is, written down so it can be found again after a redraw
-// (a redraw replaces every element). A button with no id is found by what it does: its
-// data-... attributes, and which one of those it is on the page.
-// If you do this: only remember buttons that have an id
-// Then this happens: someone using the keyboard presses a chip or a sort button, the page
-// redraws, and their cursor is thrown back to the very top of the page every time.
-function focusMark(container, el) {
-  if (!el || el === container || !container.contains(el) || el.id) return null;
-  const attrs = [...el.attributes].filter((a) => a.name.startsWith("data-") || a.name === "href" || a.name === "name")
-    .map((a) => `[${a.name}="${a.value.replace(/["\\]/g, "\\$&")}"]`).join("");
-  if (!attrs) return null;
-  const sel = el.tagName.toLowerCase() + attrs;
-  try { return { sel, n: [...container.querySelectorAll(sel)].indexOf(el) }; } catch { return null; }
-}
-
-function replaceKeeping(container, html) {
-  const active = document.activeElement;
-  const focusId = container.contains(active) ? active.id : null;
-  const mark = focusMark(container, active);
-  const sel = focusId && typeof active.selectionStart === "number" ? [active.selectionStart, active.selectionEnd] : null;
-  const scrolls = [...container.querySelectorAll(".row[id], .scroll[id], .side[id], .sheet")].map((el) => [el.id, el.scrollLeft, el.scrollTop]);
-  container.innerHTML = html;
-  for (const [id, left, top] of scrolls) {
-    const el = id ? document.getElementById(id) : container.querySelector(".sheet");
-    if (el) { el.scrollLeft = left; el.scrollTop = top; }
-  }
-  const el = focusId && document.getElementById(focusId);
-  if (el) {
-    el.focus({ preventScroll: true });
-    if (sel) try { el.setSelectionRange(sel[0], sel[1]); } catch { /* not a text field */ }
-  } else if (mark && mark.n >= 0) {
-    try { container.querySelectorAll(mark.sel)[mark.n]?.focus({ preventScroll: true }); } catch { /* an odd attribute: skip */ }
-  }
+// Think first, then draw (ui/in-steps.js).
+const thinkArgs = { store, ui, profiles };
+const drawsTabs = () => !ui.signIn && catalogReady && !(store.state.mode === "loading" && !store.state.note); // draw() shows the sign-in or loading screen otherwise
+const shouldThink = () => canWait() && drawsTabs() && (postersWaiting() || thinkNeeded(thinkArgs));
+const think = (then) => (shouldThink()
+  ? thinkFirst({ steps: [takeBuiltInPosters, ...thinkSteps(thinkArgs), () => tabParts.ahead()], rev: () => store.state.rev, go: drawsTabs, then })
+  : then());
+// The built-in movies' posters came inside the movie file: the store takes them once, before the first draw.
+const postersWaiting = () => !postersAsked && (store.state.mode === "shared" || store.state.mode === "offline");
+function takeBuiltInPosters() {
+  if (!postersWaiting()) return 0;
+  postersAsked = true;
+  store.loadPosters(BUILT_IN_POSTERS);
+  return 1;
 }
 
 // Draws the tab itself (Home, Library, ...) into #view. See draw() for when it's skipped.
@@ -272,48 +265,58 @@ function catchUpSoon() {
     render();
   }), CATCH_UP_AFTER);
 }
-// The same drawing as what's on the page? A poster's picture arriving adds "ploaded" to the
-// HTML (ui/dom.js), but the page already has that class on the element, so it doesn't count.
-//
-// If you do this: compare the HTML as it is
-// Then this happens: every poster that finishes loading makes the next redraw rebuild all of
-// Home (~5,000 elements), which froze an old iPhone for over half a second after opening a movie.
-const unloaded = (html) => html.replaceAll(" ploaded", "");
-function sameDrawing(html, last) {
-  if (html === last) return true;
-  if (last == null || html.length - last.length > 8 * 2000 || last.length - html.length > 8 * 2000) return false;
-  return unloaded(html) === unloaded(last);
-}
-
 // Home's lower rows are built as you scroll near them (ui/later-rows.js). Each one put in
 // is written into the saved drawing too, so the next redraw doesn't count it as a change.
 bindLaterRows({
   onFill(wait, full, row) {
     if (lastMain?.includes(wait)) lastMain = lastMain.replace(wait, () => full);
+    tabParts.patch(wait, full);
     markRow(row);
   },
 });
 
+// Home is drawn a part at a time (ui/tab-parts.js); the other tabs have their whole HTML swapped at once.
+// Which screen the tab shows: a different key means a fresh visit.
+const viewKey = () => `${ui.tab}:${ui.friend || ""}:${ui.tab === "person" ? ui.person?.slug : ui.tab === "series" ? ui.series || "" : ui.tab === "list" ? ui.list : ""}`;
+// A panel (a movie's page) covers the tab, so the tab isn't redrawn for now; Settings changes show beside it.
+const tabCovered = (key) => Boolean(ui.sheet) && !ui.settings && key === lastViewKey && !viewCatchUp;
+const tabName = () => pageTitle(ui).replace(/^\(\d+\) /, "").replace(/ · MovieMarkey$/, "") || "MovieMarkey";
+const tabParts = createTabParts({
+  parts: { home: homeParts }, ui, getCtx, viewKey,
+  asks: () => asks,
+  skip: (key) => tabCovered(key),
+  fresh: (key) => { if (key !== lastViewKey) startOver(); }, // a fresh visit: Home's lower rows wait again
+  dress: (html, key) => glassSelects(withInfo(html, `v-${key}-`), `${key}-`),
+  // A later frame put more parts on the page: wire up what a draw wires up.
+  wired: (view) => { updateRails(); watchLaterRows(view); if (store.state.platform === "web") watchPosters(); mainHeading(view, tabName()); },
+  broke: () => { lastMain = null; render(); },
+});
+
 function drawView(ctx, key) {
-  if (key !== lastViewKey) startOver(); // a fresh visit to a tab: Home's lower rows wait again
-  let main;
-  try { main = VIEWS[ui.tab](ctx); } catch (e) {
+  const partsOf = tabParts.of(ui.tab);
+  let main = null;
+  let list = partsOf ? tabParts.take(ctx, key) : null;
+  if (!list && key !== lastViewKey) startOver(); // a fresh visit to a tab: Home's lower rows wait again
+  try { if (partsOf) list ??= partsOf(ctx); else main = VIEWS[ui.tab](ctx); } catch (e) {
     console.error(e);
+    list = null;
     main = oopsPage({ title: "This tab tripped over something", text: "Your movies are safe. Reloading usually fixes it.",
       actions: `<button class="btn pri" data-reload>Reload</button>${ui.tab === "home" ? "" : `<a class="btn" href="#home">Go to Home</a>`}` });
   }
   const view = $("#view");
   view.dataset.tab = ui.tab; // the page width and layout follow the tab (base.css)
-  if (!sameDrawing(main, lastMain) || view.firstElementChild !== lastFirst) replaceKeeping(view, glassSelects(withInfo(main)));
-  // Every page gets one main heading. Screen reader users jump by heading, and "heading
-  // level 1" is how they find where the page starts. Tabs whose own headings start smaller
-  // get an invisible one with the tab's name (.sr = for screen readers only).
-  if (!view.querySelector("h1")) {
-    const name = pageTitle(ui).replace(/^\(\d+\) /, "").replace(/ · MovieMarkey$/, "") || "MovieMarkey";
-    view.insertAdjacentHTML("afterbegin", `<h1 class="sr">${esc(name)}</h1>`);
+  // A tab in parts: only the pieces that changed are swapped, a few per frame (ui/parts.js).
+  if (list && !tabParts.draw(view, list)) { main = list.map((p) => p.html).join(""); list = null; }
+  if (list) lastMain = lastFirst = null; // the plain way starts afresh when another tab is drawn
+  else {
+    tabParts.stop();
+    if (!sameDrawing(main, lastMain) || view.firstElementChild !== lastFirst) replaceKeeping(view, glassSelects(withInfo(main)));
   }
-  lastMain = main;
-  lastFirst = view.firstElementChild;
+  mainHeading(view, tabName());
+  if (!list) {
+    lastMain = main;
+    lastFirst = view.firstElementChild;
+  }
   viewBehind = false;
   if (ui.focusSearch && ui.tab === "search") {
     ui.focusSearch = false;
@@ -329,24 +332,7 @@ function drawView(ctx, key) {
     view.classList.add("enter");
   }
   lastViewKey = key;
-  // Search: get its text ready while the page is idle, so the first letter typed is quick.
-  // On any other tab: once things have been quiet for 2 seconds, get Search ready ahead of the tap.
-  // If you do this: work it out only when Search is tapped
-  // Then this happens: the tap waits for ~10,000 movies to be sorted into rows (a third of a
-  // second on an old iPhone) before anything shows.
-  if (ui.tab !== "search") {
-    clearTimeout(warmTimer);
-    warmTimer = setTimeout(() => {
-      if (ui.tab === "search" || ui.signIn || !catalogReady) return;
-      const c = getCtx();
-      warmSearch(c);
-      if (!searchReady) { searchReady = true; setTimeout(() => prepareSearch(c.movies), 0); }
-    }, 2000);
-  }
-  if (ui.tab === "search" && !searchReady) {
-    searchReady = true;
-    (window.requestIdleCallback || setTimeout)(() => prepareSearch(ctx.movies));
-  }
+  warmSearchSoon(ctx);
 }
 
 function draw() {
@@ -354,6 +340,7 @@ function draw() {
   if (ui.signIn) {
     document.body.classList.add("signed-out");
     lastMain = null; // the sign-in screen took over #view: the tab is drawn afresh after
+    tabParts.stop();
     const act = $("#view .si-act"); // already showing: swap only the button, so the poster wall keeps drifting
     if (act) replaceKeeping(act, signInAction(ui)); // keeps your cursor in the email box
     else replaceKeeping($("#view"), signInView(ui));
@@ -366,7 +353,7 @@ function draw() {
   // out a whole Home for an empty account, only to throw it away a moment later.
   if (store.state.mode === "loading" && !store.state.note) { $("#mode").textContent = "Loading…"; return; }
   const ctx = getCtx();
-  if ((ctx.state.mode === "shared" || ctx.state.mode === "offline") && !postersAsked) { postersAsked = true; store.loadPosters(BUILT_IN_POSTERS); }
+  takeBuiltInPosters(); // usually done already, in the think-first steps above
   const { state } = ctx;
   // Names for friends, and for anyone in a movie night with me (a host's other guests
   // might not be my friends).
@@ -390,8 +377,8 @@ function draw() {
   // If you do this: redraw the whole tab under the movie page on every tap
   // Then this happens: tapping Mark it rebuilds all of Home (a few thousand elements) before
   // the button can light up, which took over a second on a mid-range phone.
-  const key = `${ui.tab}:${ui.friend || ""}:${ui.tab === "person" ? ui.person?.slug : ui.tab === "series" ? ui.series || "" : ui.tab === "list" ? ui.list : ""}`;
-  const covered = Boolean(ui.sheet) && !ui.settings && key === lastViewKey && !viewCatchUp; // a movie's page; Settings changes show beside it
+  const key = viewKey();
+  const covered = tabCovered(key);
   if (covered) viewBehind = true;
   else drawView(ctx, key);
   viewCatchUp = false;

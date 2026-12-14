@@ -15,6 +15,7 @@ import { esc, poster, reasonText, markeySays, starText, timeAgo, ICONS, emptySta
 import { billboard, shelf, card, fit, runtimeText, publicStars } from "../shelves.js";
 import { BILLBOARD_PICKS, billboardSpot } from "../billboard.js";
 import { bestReason } from "../../logic/rows.js";
+import { commas } from "../../logic/commas.js";
 import { nameLinks } from "../person-link.js";
 import { lockedRows, shuffledPicks, SHUFFLE_PAGES } from "../../logic/home-extra.js";
 import { finishShelf, finishItems } from "../series.js";
@@ -22,9 +23,18 @@ import { tileShelf, tilePics } from "./tiles.js"; // "Play and plan": the extra 
 import { QUICK_START_IDS, QUICK_RATINGS, QUICK_START_GOAL } from "../../data/movies.js";
 
 
-export function homeView(ctx) {
+// Home as a list of parts, top to bottom: [{ key, html }]. Each part is ONE element (a
+// <section>), and its key never changes, so ui/parts.js can swap just the parts that changed
+// and put a fresh Home on the page a few parts per frame (NOD-516).
+//
+// If you do this: add a new piece to Home with put("a-key", html)
+// Then this happens: it's drawn in its place like the others. Give it its own key and wrap
+// it in one element. Two pieces with one key, or a piece of two elements, and Home falls
+// back to being swapped whole (the 0.5 s freeze on an old phone comes back).
+export function homeParts(ctx) {
   const { taste } = ctx;
   const parts = [];
+  const put = (key, html) => { if (html) parts.push({ key, html }); };
   const me = ctx.state.me;
   const enough = taste.ratedCount >= 3;
   // Someone tapping through the quick start keeps it until 8 ratings or "Show my picks".
@@ -38,34 +48,34 @@ export function homeView(ctx) {
   // Someone who just did (or skipped) Markey's tutorial has heard his hello already, so the
   // welcome card doesn't say it all again: they go straight to rating (cold review M1).
   const welcoming = !me.welcomed && !me.toured && !me.blankCanvas;
-  if (welcoming) parts.push(welcome());
-  if (rating) parts.push(quickStart(ctx, welcoming));
+  if (welcoming) put("welcome", welcome());
+  if (rating) put("quick", quickStart(ctx, welcoming));
 
   // The billboard takes the first 5 picks; the "Top picks" row carries on from the 6th,
   // so no movie shows twice.
   const top = ready ? ctx.recs.slice(0, BILLBOARD_PICKS) : [];
   if (top.length) {
-    parts.push(billboard(ctx, top.map((r) => ({ movie: r.movie, score: r.score, why: why(r) })),
+    put("billboard", billboard(ctx, top.map((r) => ({ movie: r.movie, score: r.score, why: why(r) })),
       billboardSpot(ctx.ui.billboard, top.map((r) => r.movie.id))));
   } else if (!ready && ctx.recs.length && !enough) {
-    parts.push(`<section class="sec">${markeySays(taste.ratedCount ? "Here's my first guess. It gets sharper with every movie you rate." : "Here's a start from the genres you picked. Rate a few movies and I'll get sharper.", "happy", 44)}</section>`);
+    put("first-guess", `<section class="sec">${markeySays(taste.ratedCount ? "Here's my first guess. It gets sharper with every movie you rate." : "Here's a start from the genres you picked. Rate a few movies and I'll get sharper.", "happy", 44)}</section>`);
   }
   // You've run Markey dry (rare: usually a lot of genres are switched off in Settings).
   if (ready && !ctx.recs.length) {
-    parts.push(`<section class="sec">${emptyState({ mood: "think", title: "You've been through every pick", text: "You've been through every movie I'd pick for you. Rate a few more so I can dig deeper.", actions: `<a class="btn pri" href="#search">Look around in Search</a>` })}</section>`);
+    put("dry", `<section class="sec">${emptyState({ mood: "think", title: "You've been through every pick", text: "You've been through every movie I'd pick for you. Rate a few more so I can dig deeper.", actions: `<a class="btn pri" href="#search">Look around in Search</a>` })}</section>`);
   }
   const undo = justHidden(ctx);
   if (undo) {
-    parts.push(`<section class="sec tip undo" role="status">${ICONS.nope}<span>You won't see <b>${esc(undo.title)}</b> in your picks any more.</span>
+    put("undo", `<section class="sec tip undo" role="status">${ICONS.nope}<span>You won't see <b>${esc(undo.title)}</b> in your picks any more.</span>
       <button class="btn sm" data-action="unhide" data-id="${esc(undo.id)}">Undo</button></section>`);
   }
   if (ready && !me.friendTipDone && !ctx.friends.length && ctx.state.mode === "shared") {
-    parts.push(`<section class="sec tip">${markeySays(`Movies are better with friends. <a href="#friends">See how to invite them</a>.`, "happy", 44)}
+    put("friend-tip", `<section class="sec tip">${markeySays(`Movies are better with friends. <a href="#friends">See how to invite them</a>.`, "happy", 44)}
       <button class="link" data-action="friend-tip-done">Hide this</button></section>`);
   }
-  if (ctx.inbox.length) parts.push(inboxSection(ctx));
-  if (ready) parts.push(tileShelf({ title: "Play and plan", ids: ["tonight", "series", "diary"], state: { watched: ctx.taste.watchedCount, shared: ctx.state.mode === "shared" }, id: "play-plan", pics: tilePics(ctx), level: 2 }));
-  if (ctx.notes?.length) parts.push(notesSection(ctx));
+  if (ctx.inbox.length) put("inbox", inboxSection(ctx));
+  if (ready) put("play-plan", tileShelf({ title: "Play and plan", ids: ["tonight", "series", "diary"], state: { watched: ctx.taste.watchedCount, shared: ctx.state.mode === "shared" }, id: "play-plan", pics: tilePics(ctx), level: 2 }));
+  if (ctx.notes?.length) put("notes", notesSection(ctx));
 
   const rows = ctx.homeRows();
   // Shuffle: each press shows the next 14 picks (movies in the rows below are left out, so
@@ -85,27 +95,27 @@ export function homeView(ctx) {
     // Under each poster: the movie's rating out of 5 (TMDB). No trusted rating: Markey's guess.
     const caption = (r) => publicStars(r.movie) || fit(r.score);
     const n = taste.ratedCount;
-    parts.push(shelf({ id: "row-recs", title: shuffled ? "More picks for you" : "Top picks for you", recs: true,
+    put("row-recs", shelf({ id: "row-recs", title: shuffled ? "More picks for you" : "Top picks for you", recs: true,
       note: shuffled ? `Batch ${page + 1} of ${SHUFFLE_PAGES}. Still good guesses, just further down Markey's list.`
         : n ? `Worked out from your ${n} rating${n === 1 ? "" : "s"}. Every movie you rate sharpens these.` : "",
       more: ready && ctx.pickAll ? `<button class="more link" id="recs-shuffle" data-home="shuffle" title="Show different picks">${shuffled && page === SHUFFLE_PAGES - 1 ? "Back to the best" : "Shuffle"}</button>` : "",
       cards: picks.map((r) => card(ctx, r.movie, caption(r), { quick: true })) }));
   }
   if (ctx.upNext.length) {
-    parts.push(shelf({ id: "row-next", title: "Up next from your list", more: `<a class="more" href="#library" data-lib="want">See all ${taste.wantCount}</a>`,
+    put("row-next", shelf({ id: "row-next", title: "Up next from your list", more: `<a class="more" href="#library" data-lib="want">See all ${taste.wantCount}</a>`,
       cards: ctx.upNext.map((r) => card(ctx, r.movie, `${fit(r.score)} <span>${esc(runtimeText(r.movie.runtime) || "Markey's guess")}</span>`)) }));
   }
-  if (series.length) parts.push(finishShelf(ctx, series));
+  if (series.length) put("row-series", finishShelf(ctx, series));
   // From here down, a row's posters are built when you scroll near it (ui/later-rows.js).
   // The billboard, Top picks and Up next above are drawn in full: they're on the first screen.
   const later = true;
-  rows.because.forEach((row, i) => parts.push(shelf({ id: `row-because-${i}`, later, note: seedNote(ctx, row.seed), title: `Because you loved <a class="seed" href="#home" data-open="${esc(row.seed.id)}" title="Open ${esc(row.seed.title)}"><em>${esc(row.seed.title)}</em></a>`,
+  rows.because.forEach((row, i) => put(`row-because-${i}`, shelf({ id: `row-because-${i}`, later, note: seedNote(ctx, row.seed), title: `Because you loved <a class="seed" href="#home" data-open="${esc(row.seed.id)}" title="Open ${esc(row.seed.title)}"><em>${esc(row.seed.title)}</em></a>`,
     cards: row.items.map((r) => card(ctx, r.movie, fit(r.score), { quick: true })) })));
   if (rows.friendsLoved.length) {
-    parts.push(shelf({ id: "row-friends", later, title: "Your friends loved these", more: `<a class="more" href="#friends">See friends</a>`,
+    put("row-friends", shelf({ id: "row-friends", later, title: "Your friends loved these", more: `<a class="more" href="#friends">See friends</a>`,
       cards: rows.friendsLoved.map((r) => card(ctx, r.movie, publicStars(r.movie), { quick: true })) }));
   }
-  rows.genres.forEach((row, i) => parts.push(shelf({ id: `row-genre-${i}`, later, title: `Your top ${esc(row.genre)} picks`,
+  rows.genres.forEach((row, i) => put(`row-genre-${i}`, shelf({ id: `row-genre-${i}`, later, title: `Your top ${esc(row.genre)} picks`,
     more: `<a class="more" href="#search" data-home="genre" data-genre="${esc(row.genre)}" aria-label="See all ${esc(row.genre)} movies in Search">See all</a>`,
     cards: row.items.map((r) => card(ctx, r.movie, fit(r.score), { quick: true })) })));
   // Directors you love, Hidden gems, Under 100 minutes, your best decade (logic/rows.js).
@@ -121,12 +131,17 @@ export function homeView(ctx) {
   };
   const extra = (row, quick) => shelf({ id: `row-${row.key}`, later, title: esc(row.title), note: ROW_NOTES[row.key] || "",
     cards: row.items.map((r) => card(ctx, r.movie, (under[row.key] || ((x) => fit(x.score)))(r), { quick })) });
-  rows.more.forEach((row) => parts.push(extra(row, true)));
+  rows.more.forEach((row) => put(`row-${row.key}`, extra(row, true)));
   // Rows made from movies you've watched: no Mark it or Not interested on those.
-  (rows.yours || []).forEach((row) => parts.push(extra(row, false)));
-  if (ready && ctx.recs.length) parts.push(homeEnd(ctx, rows));
-  if (ctx.ui.aiReady) parts.push(askMarkey(ctx));
-  return parts.join("");
+  (rows.yours || []).forEach((row) => put(`row-${row.key}`, extra(row, false)));
+  if (ready && ctx.recs.length) put("home-end", homeEnd(ctx, rows));
+  if (ctx.ui.aiReady) put("ask", askMarkey(ctx));
+  return parts;
+}
+
+// The whole of Home as one string (the tests, and the plain way of drawing, use this).
+export function homeView(ctx) {
+  return homeParts(ctx).map((part) => part.html).join("");
 }
 
 // One quiet line under a row's title that says what the row is.
@@ -155,7 +170,7 @@ function seedNote(ctx, seed) {
 function homeEnd(ctx, rows) {
   const has = new Set([...rows.more, ...(rows.yours || [])].map((r) => r.key));
   const locked = lockedRows({ has, friendCount: ctx.friends.length, shared: ctx.state.mode === "shared" });
-  const looked = ctx.tonight.picks.length.toLocaleString("en-US");
+  const looked = commas(ctx.tonight.picks.length);
   return `<section class="sec home-end">
     ${markeySays(`That's every row I've got for now. I went through <b>${looked}</b> movies to pick these.`, "happy", 52)}
     ${locked.length ? `<div class="unlock"><h2>Rows you can still unlock</h2>

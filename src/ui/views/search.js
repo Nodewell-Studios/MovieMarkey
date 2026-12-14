@@ -14,7 +14,7 @@
 // If you do this: draw every movie when the box is empty (it used to)
 // Then this happens: ~10,000 posters on screen, and the tab takes seconds to open.
 import { esc, poster, isPhone, emptyState } from "../dom.js";
-import { GENRES, didYouMean, makeMovieId } from "../../logic/catalog.js";
+import { GENRES, didYouMean, makeMovieId, firstFew } from "../../logic/catalog.js";
 import { filterMovies, matches, peopleIndex, decadesIn, activeCount, runtimeText, typedFilter, waysOut, SORTS, EXTRAS, LENGTH_EXTRAS, EMPTY_FILTERS } from "../../logic/filter.js";
 import { catalogFame } from "../../data/catalog-index.js";
 import { findPeople } from "../../logic/people-search.js";
@@ -122,16 +122,22 @@ const browseCache = new WeakMap();
 export function warmSearch(ctx) { browseRows(ctx); }
 function browseRows(ctx) {
   if (browseCache.has(ctx)) return browseCache.get(ctx);
-  const guess = (m) => ctx.guessFor(m.id) ?? -1;
-  const unseen = ctx.movies.filter((m) => ctx.state.me.entries[m.id]?.s !== "watched");
-  const newest = unseen.slice().sort((a, b) => (b.year || 0) - (a.year || 0) || guess(b) - guess(a)).slice(0, ROW);
+  // Each movie's guess and year are looked up once and kept beside it ({ m, guess, year }),
+  // then the sorting only compares those numbers.
+  //
+  // If you do this: look the guess up inside the sort (ctx.guessFor(a.id) - ctx.guessFor(b.id))
+  // Then this happens: sorting ~10,000 movies asks for a guess ~300,000 times, which froze an
+  // old iPhone for a third of a second two seconds after every change (NOD-516).
+  const entries = ctx.state.me.entries;
+  const unseen = [];
+  for (const m of ctx.movies) if (entries[m.id]?.s !== "watched") unseen.push({ m, guess: ctx.guessFor(m.id) ?? -1, year: m.year || 0 });
+  const newest = firstFew(unseen, ROW, (a, b) => b.year - a.year || b.guess - a.guess).map((x) => x.m);
   const byGenre = new Map(genresShown(ctx).map((g) => [g, []]));
-  for (const m of unseen) for (const g of m.genres) byGenre.get(g)?.push(m);
+  for (const x of unseen) for (const g of x.m.genres) byGenre.get(g)?.push(x);
   // Like Home, a movie shows in one row only: each row skips what's already above it.
   const used = new Set(newest.map((m) => m.id));
   const genres = [...byGenre].map(([g, list]) => {
-    const items = list.sort((a, b) => guess(b) - guess(a) || (b.year || 0) - (a.year || 0))
-      .filter((m) => !used.has(m.id)).slice(0, ROW);
+    const items = firstFew(list.filter((x) => !used.has(x.m.id)), ROW, (a, b) => b.guess - a.guess || b.year - a.year).map((x) => x.m);
     // A row needs 4 movies to be shown, and only a shown row uses its movies up.
     //
     // If you do this: mark the movies as used before checking the row has 4

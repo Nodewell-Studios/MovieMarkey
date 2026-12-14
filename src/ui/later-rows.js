@@ -25,8 +25,10 @@ let near = null;
 let queue = [];
 let pumping = false;
 
-// Browsers without IntersectionObserver (and the jsdom tests) draw every row in full.
-const canWait = () => typeof window !== "undefined" && "IntersectionObserver" in window;
+// Browsers without IntersectionObserver (and the jsdom tests) draw every row in full. The
+// app's other "do it in steps" tricks (ui/app.js: think first, draw Home a part at a time)
+// follow the same rule, so there is one switch between "in steps" and "all in one go".
+export const canWait = () => typeof window !== "undefined" && "IntersectionObserver" in window;
 
 // The row exactly as a full draw writes it, and as a waiting draw writes it.
 export const fullRow = (id, cards) => `<div class="row" id="${id}">${cards}</div>`;

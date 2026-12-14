@@ -19,7 +19,9 @@
 // movie alone isn't enough to decide they like an actor or a decade.
 import { decadeOf } from "./catalog.js";
 import { rated, average } from "./taste.js";
-import { quality, typicalFor } from "./quality.js";
+import { factsFor, mixKey } from "./recommend-facts.js";
+
+export { wellKnown, factsReady, warmFacts } from "./recommend-facts.js";
 
 // How much each signal counts. Change these to tune the recommendations, then check the
 // change with the test lab (`npm run lab`, or the "For You lab" check on a pull request).
@@ -85,34 +87,18 @@ export function baseline(ratings) {
   return (sum + WEIGHTS.neutral * WEIGHTS.neutralFor) / (ratings.length + WEIGHTS.neutralFor);
 }
 
-// 0 to 1: how well known a movie is, from its place in the list (the catalog runs from the
-// hand-picked classics down to the least-voted movies on TMDB). Falls quickly at first.
-export function wellKnown(place, total) {
-  return total > 1 ? 1 - Math.sqrt(place / total) : 0;
-}
 
 // Voice actors in an animated movie don't count as "actors you like": loving Toy Story
 // doesn't mean you want every Tom Hanks drama.
 const actorsOf = (m) => (m.genres.includes("Animation") ? [] : m.cast || []);
-// Each movie's genre list is turned into a key once and remembered (it was re-sorted for
-// every movie on every redraw).
-const mixKeys = new WeakMap();
-const mixKey = (genres) => {
-  let key = mixKeys.get(genres);
-  if (key == null) { key = [...genres].sort().join("|"); mixKeys.set(genres, key); }
-  return key;
-};
 const ageOf = (m) => (m.rating && m.rating !== "NR" ? [m.rating] : []);
 
 // How fully a movie's genre mix matches the mixes you've rated. The closest match (in either
 // direction) wins, scaled by the overlap: the same three genres = all of it, one shared
-// genre out of three = one ninth. Worked out once per mix, since thousands of movies share one.
+// genre out of three = one ninth. recommend() asks once per mix, since thousands of movies share one.
 function mixScorer(mixAff) {
   const rated = [...mixAff].map(([key, value]) => ({ genres: key.split("|"), value }));
-  const memo = new Map();
   return (genres) => {
-    const key = mixKey(genres);
-    if (memo.has(key)) return memo.get(key);
     let best = 0;
     for (const r of rated) {
       const shared = r.genres.filter((g) => genres.includes(g)).length;
@@ -120,7 +106,6 @@ function mixScorer(mixAff) {
       const v = (shared / (r.genres.length + genres.length - shared)) ** 2 * r.value;
       if (Math.abs(v) > Math.abs(best)) best = v;
     }
-    memo.set(key, best);
     return best;
   };
 }
@@ -149,22 +134,24 @@ export function friendWeight(match) {
   return (match.score / 100) ** 2 * (shared / (shared + WEIGHTS.trustAfter));
 }
 
-// Lookups by id and each movie's place in the list, worked out once per list instead of on
-// every redraw (a list that grows gets new ones).
-const listCache = new WeakMap();
-function lookupsFor(movies) {
-  let c = listCache.get(movies);
-  if (!c || c.size !== movies.length) {
-    c = { size: movies.length, byId: new Map(movies.map((m) => [m.id, m])), place: new Map(movies.map((m, i) => [m.id, i])) };
-    listCache.set(movies, c);
+// Your likes (a Map of name -> amount) laid out by number. A name no movie has is skipped.
+function byNumber(likes, ids) {
+  const out = new Float64Array(ids.size);
+  for (const [name, amount] of likes) {
+    const id = ids.get(name);
+    if (id !== undefined) out[id] = amount || 0;
   }
-  return c;
+  return out;
 }
+
+// What recommend() notes about each movie before the loop: one small number per movie.
+const WATCHED = 1, WANT = 2, STATUS = 3, HIDDEN = 4, SENT = 8, FRIEND = 16, LOVED = 32;
 
 // pool (optional): a Set of movie ids to guess for, whatever you've done with them. The group
 // picker used it to guess every person's stars for the same movies.
 export function recommend({ myEntries, friends = [], movies, inbox = [], limit = 12, from = "unwatched", starter = null, hidden = {}, pool = null, reviews = {} }) {
-  const { byId, place } = lookupsFor(movies);
+  const facts = factsFor(movies);
+  const { byId } = facts;
   const mine = rated(myEntries)
     .map((x) => ({ ...x, movie: byId.get(x.movieId) }))
     .filter((x) => x.movie)
@@ -181,66 +168,113 @@ export function recommend({ myEntries, friends = [], movies, inbox = [], limit =
   const P = WEIGHTS.proof;
   const genreAff = affinity(signals, (m) => m.genres, myAvg, seeds.genres, P.genre);
   const mixOf = mixScorer(affinity(signals, (m) => [mixKey(m.genres)], myAvg, {}, P.genreMix));
-  const directorAff = affinity(signals, (m) => [m.director], myAvg, {}, P.director);
   const actorAff = affinity(signals, actorsOf, myAvg, {}, P.actor);
-  const decadeAff = affinity(mine, (m) => [decadeOf(m.year)], myAvg, seeds.decades, P.decade);
-  const ageAff = affinity(signals, ageOf, myAvg, {}, P.ageRating);
-  const typical = typicalFor(movies);
   const loved = mine.filter((x) => x.rating >= 4).sort((a, b) => b.rating - a.rating);
-  const explain = explainer({ loved, genreAff, starter });
 
-  const friendData = friends.map((f) => {
-    const fr = rated(f.entries);
-    return {
-      id: f.id,
-      weight: friendWeight(f.match),
-      avg: average(fr.map((x) => x.rating)) ?? 3,
-      ratings: new Map(fr.map((x) => [x.movieId, x.rating])),
-    };
-  });
+  // Your likes, by number.
+  const genreLike = byNumber(genreAff, facts.numbers.genre.ids);
+  const directorLike = byNumber(affinity(signals, (m) => [m.director], myAvg, {}, P.director), facts.numbers.director.ids);
+  const decadeLike = byNumber(affinity(mine, (m) => [decadeOf(m.year)], myAvg, seeds.decades, P.decade), facts.numbers.decade.ids);
+  const ageLike = byNumber(affinity(signals, ageOf, myAvg, {}, P.ageRating), facts.numbers.age.ids);
+  // Actors: "never rated one of theirs" (left out of the average) is not the same as "rated, came out at 0".
+  const actors = facts.numbers.actor.ids;
+  const actorLike = new Float64Array(actors.size);
+  const actorKnown = new Uint8Array(actors.size);
+  for (const [name, amount] of actorAff) {
+    const id = actors.get(name);
+    if (id !== undefined) { actorLike[id] = amount; actorKnown[id] = 1; }
+  }
+  const mixLike = new Float64Array(facts.numbers.mix.ids.size).fill(NaN); // NaN = not worked out yet
+
+  // One note per movie: your status, Not interested, sent by a friend, rated by a friend, loved.
+  const total = movies.length;
+  const notes = new Uint8Array(total);
+  const note = (id, bit) => {
+    const i = facts.place.get(id);
+    if (i === undefined) return;
+    notes[i] |= bit;
+    if (facts.twins?.has(id)) for (const j of facts.twins.get(id)) notes[j] |= bit;
+  };
+  for (const [id, e] of Object.entries(myEntries || {})) {
+    if (e?.s === "watched") note(id, WATCHED); else if (e?.s === "want") note(id, WANT);
+  }
+  for (const [id, yes] of Object.entries(hidden || {})) if (yes) note(id, HIDDEN);
+  for (const x of loved) note(x.movie.id, LOVED);
   const sentBy = new Map();
   for (const r of inbox) if (!sentBy.has(r.movieId)) sentBy.set(r.movieId, r.from);
+  for (const [id, who] of sentBy) if (who) note(id, SENT);
+  // Friends' ratings, sorted by movie (friend, rating, friend, rating, ...): a movie looks up
+  // its own short list instead of asking every friend about every movie. Friends keep their order.
+  const friendRatings = new Map();
+  for (const f of friends) {
+    const fr = rated(f.entries);
+    const who = { id: f.id, weight: friendWeight(f.match), avg: average(fr.map((x) => x.rating)) ?? 3 };
+    for (const x of fr) {
+      const list = friendRatings.get(x.movieId);
+      if (list) list.push(who, x.rating); else { friendRatings.set(x.movieId, [who, x.rating]); note(x.movieId, FRIEND); }
+    }
+  }
 
-  const candidates = movies.filter((m) => {
-    if (pool) return pool.has(m.id);
-    const s = myEntries?.[m.id]?.s;
-    if (from === "want") return s === "want";
-    return s !== "watched" && s !== "want"; // Not interested movies stay in, ranked far down (see notInterestedSink)
-  });
+  const W = WEIGHTS;
+  const { genreAt, genres, castAt, cast } = facts;
+  const at = new Int32Array(total);       // each candidate's place in `movies`
+  const ranks = new Float64Array(total);  // its real guess, used for the order
+  const fans = new Map();                 // candidate -> the friend who liked it most, weighted by trust
+  let count = 0;
+  for (let i = 0; i < total; i++) {
+    const noted = notes[i];
+    if (pool) { if (!pool.has(movies[i].id)) continue; } else if (from === "want" ? (noted & STATUS) !== WANT : (noted & STATUS) !== 0) continue; // Not interested movies stay in, ranked far down (see notInterestedSink)
 
-  const results = candidates.map((movie, index) => {
-    const g = average(movie.genres.map((x) => genreAff.get(x) || 0)) || 0;
-    const d = directorAff.get(movie.director) || 0;
-    const known = actorsOf(movie).filter((c) => actorAff.has(c)).map((c) => actorAff.get(c));
-    const a = average(known) || 0;
-    const dec = decadeAff.get(decadeOf(movie.year)) || 0;
-    const age = ageAff.get(movie.rating) || 0;
-    const content = WEIGHTS.genre * g + WEIGHTS.genreMix * mixOf(movie.genres) + WEIGHTS.director * d
-      + WEIGHTS.actor * a + WEIGHTS.decade * dec + WEIGHTS.ageRating * age;
-    const fame = WEIGHTS.wellKnown * wellKnown(place.get(movie.id), movies.length) + WEIGHTS.quality * quality(movie, typical(movie));
+    let sum = 0;
+    for (let k = genreAt[i]; k < genreAt[i + 1]; k++) sum += genreLike[genres[k]];
+    const g = (genreAt[i + 1] > genreAt[i] ? sum / (genreAt[i + 1] - genreAt[i]) : 0) || 0;
+    const d = directorLike[facts.director[i]];
+    let a = 0;
+    if (!facts.voiced[i]) {
+      let known = 0;
+      sum = 0;
+      for (let k = castAt[i]; k < castAt[i + 1]; k++) if (actorKnown[cast[k]]) { sum += actorLike[cast[k]]; known += 1; }
+      a = (known ? sum / known : 0) || 0;
+    }
+    const dec = decadeLike[facts.decade[i]];
+    const age = ageLike[facts.age[i]];
+    let mixed = mixLike[facts.mix[i]];
+    if (mixed !== mixed) mixed = mixLike[facts.mix[i]] = mixOf(movies[i].genres); // every movie with this mix gets the same answer
+    const content = W.genre * g + W.genreMix * mixed + W.director * d
+      + W.actor * a + W.decade * dec + W.ageRating * age;
+    const fame = W.wellKnown * facts.known[i] + W.quality * facts.drop[i];
 
     let num = 0;
     let den = 0;
-    let fan = null; // the friend who liked it most, weighted by trust
-    for (const f of friendData) {
-      const r = f.ratings.get(movie.id);
-      if (r == null) continue;
-      num += f.weight * (r - f.avg);
-      den += f.weight;
-      if (r >= 4 && (!fan || f.weight * r > fan.weight * fan.rating)) fan = { who: f.id, rating: r, weight: f.weight };
+    if (noted & FRIEND) {
+      const theirs = friendRatings.get(movies[i].id);
+      let fan = null;
+      for (let k = 0; k < theirs.length; k += 2) {
+        const f = theirs[k];
+        const r = theirs[k + 1];
+        num += f.weight * (r - f.avg);
+        den += f.weight;
+        if (r >= 4 && (!fan || f.weight * r > fan.weight * fan.rating)) fan = { who: f.id, rating: r, weight: f.weight };
+      }
+      if (fan) fans.set(count, fan);
     }
     const social = den ? num / (den + 0.25) : 0;
-    const sender = sentBy.get(movie.id);
     // rank: the real guess, used for the order. score: the guess that's shown, never above 5.
-    const rank = myAvg + content + fame + WEIGHTS.social * social + (sender ? WEIGHTS.sentByFriend : 0)
-      - (hidden?.[movie.id] ? WEIGHTS.notInterestedSink : 0);
+    at[count] = i;
+    ranks[count] = myAvg + content + fame + W.social * social + (noted & SENT ? W.sentByFriend : 0)
+      - (noted & HIDDEN ? W.notInterestedSink : 0);
+    count += 1;
+  }
 
-    return { movie, score: shown(rank), rank, reasons: explain({ movie, sender, fan }), index };
+  // Best guess first. Ties keep catalog order, which starts with classics.
+  const order = new Array(count);
+  for (let k = 0; k < count; k++) order[k] = k;
+  order.sort((x, y) => ranks[y] - ranks[x] || x - y);
+  const explain = explainer({ loved, genreAff, starter, facts, notes, sentBy });
+  return (limit >= count ? order : order.slice(0, limit)).map((k) => {
+    const movie = movies[at[k]];
+    return { movie, score: shown(ranks[k]), rank: ranks[k], reasons: explain(at[k], movie, fans.get(k)) };
   });
-
-  // Ties keep catalog order, which starts with classics.
-  results.sort((a, b) => b.rank - a.rank || a.index - b.index);
-  return results.slice(0, limit).map(({ index, ...r }) => r);
 }
 
 // Picks `limit` from a ranked list, skipping ahead when the same director, lead actor or main
@@ -276,54 +310,68 @@ export function diversify(ranked, limit, { director = 0.35, genre = 0.12, lead =
 // If you do this: look through every loved movie again for each of the ~9,800 candidates
 // Then this happens: someone with 300 loved movies makes For You do millions of checks on
 // every redraw. So the loved movies are sorted into lookups (by director, by actor, by genre
-// mix) once, and each candidate just looks itself up. Same reasons as before, much faster.
-function explainer({ loved, genreAff, starter }) {
+// list) once, and each candidate just looks itself up. Same reasons as before, much faster.
+//
+// Most picks have no personal reason (no friend, no loved director or actor), and then the
+// reason depends only on the movie's genre list. So it's worked out once per genre list and
+// that one answer is handed to every movie with the same list. It's frozen (can't be
+// changed), so a screen that tried to edit one pick's reasons would fail loudly instead of
+// quietly editing thousands of picks.
+const NO_REASON = Object.freeze([]);
+const one = (reason) => Object.freeze([Object.freeze(reason)]);
+function explainer({ loved, genreAff, starter, facts, notes, sentBy }) {
   const byDirector = new Map(); // director -> the first two loved movies of theirs (best first)
-  const byActor = new Map();    // actor -> how many loved movies they're in
-  const lovedIds = new Set();
+  const directors = facts.numbers.director.ids;
+  const actors = facts.numbers.actor.ids;
+  const lovesDirector = new Uint8Array(directors.size);
+  const lovedIn = new Int32Array(actors.size); // actor -> how many loved movies they're in
+  let twice = false; // is any actor in 2+ loved movies?
   for (const x of loved) {
-    lovedIds.add(x.movie.id);
     const list = byDirector.get(x.movie.director) || [];
     if (list.length < 2) byDirector.set(x.movie.director, [...list, x]);
-    for (const c of new Set(x.movie.cast || [])) byActor.set(c, (byActor.get(c) || 0) + 1);
+    lovesDirector[directors.get(x.movie.director)] = 1;
+    for (const c of new Set(x.movie.cast || [])) if ((lovedIn[actors.get(c)] += 1) >= 2) twice = true;
   }
-  const similarMemo = new Map();
-  const similarTo = (genres) => {
-    const key = mixKey(genres);
-    if (similarMemo.has(key)) return similarMemo.get(key);
+  const love = starter?.love;
+  const liking = (g) => genreAff.get(g) || 0;
+  // The reason from the genre list alone: like a movie you loved, then a genre you said you
+  // love (while you've loved fewer than 3 movies), then the genre you like most.
+  const fromGenres = (genres) => {
     let best = null;
     for (const x of loved) {
       const overlap = x.movie.genres.filter((g) => genres.includes(g)).length;
       if (overlap >= 2 && (!best || overlap > best.overlap)) best = { movieId: x.movieId, overlap };
     }
-    similarMemo.set(key, best);
-    return best;
+    if (best) return one({ type: "similar", movieId: best.movieId });
+    const said = love && loved.length < 3 && genres.find((g) => love.includes(g));
+    if (said) return one({ type: "starter", genre: said });
+    // The genre you like most; of two you like the same, the one the movie lists first.
+    let top = genres[0];
+    for (const g of genres) if (liking(g) > liking(top)) top = g;
+    return liking(top) > 0.1 ? one({ type: "genre", genre: top }) : NO_REASON;
   };
+  const byOrder = new Array(facts.numbers.order.ids.size);
 
-  return ({ movie, sender, fan }) => {
-    const reasons = [];
-    if (sender) reasons.push({ type: "sent", who: sender });
-    const sameDirector = (byDirector.get(movie.director) || []).find((x) => x.movie.id !== movie.id);
-    if (sameDirector) reasons.push({ type: "director", movieId: sameDirector.movieId, director: movie.director });
-    if (!sameDirector) {
+  // i: the movie's place in the list. fan: the friend who liked it most, if any.
+  return (i, movie, fan) => {
+    let reasons = null;
+    const sender = notes[i] & SENT ? sentBy.get(movie.id) : null;
+    if (sender) reasons = [{ type: "sent", who: sender }];
+    let sameDirector = null;
+    if (lovesDirector[facts.director[i]]) sameDirector = byDirector.get(movie.director).find((x) => x.movie.id !== movie.id);
+    if (sameDirector) (reasons ??= []).push({ type: "director", movieId: sameDirector.movieId, director: movie.director });
+    else if (twice) {
       // An actor who's in at least 2 movies you loved (not counting this one).
-      const self = (c) => (lovedIds.has(movie.id) && (movie.cast || []).includes(c) ? 1 : 0);
-      const actor = (movie.cast || []).find((c) => (byActor.get(c) || 0) - self(c) >= 2);
-      if (actor) reasons.push({ type: "actor", actor });
+      const self = notes[i] & LOVED ? 1 : 0;
+      for (let k = facts.castAt[i]; k < facts.castAt[i + 1]; k++) {
+        if (lovedIn[facts.cast[k]] - self < 2) continue;
+        const actor = movie.cast[k - facts.castAt[i]];
+        if (actor) (reasons ??= []).push({ type: "actor", actor });
+        break;
+      }
     }
-    if (fan) reasons.push({ type: "friend", who: fan.who, rating: fan.rating });
-    if (!reasons.length) {
-      const best = similarTo(movie.genres);
-      if (best) reasons.push({ type: "similar", movieId: best.movieId });
-    }
-    if (!reasons.length) {
-      const said = movie.genres.find((g) => starter?.love?.includes(g));
-      if (said && loved.length < 3) reasons.push({ type: "starter", genre: said });
-    }
-    if (!reasons.length) {
-      const top = [...movie.genres].sort((a, b) => (genreAff.get(b) || 0) - (genreAff.get(a) || 0))[0];
-      if ((genreAff.get(top) || 0) > 0.1) reasons.push({ type: "genre", genre: top });
-    }
-    return reasons.slice(0, 2);
+    if (fan) (reasons ??= []).push({ type: "friend", who: fan.who, rating: fan.rating });
+    if (reasons) return reasons.length > 2 ? reasons.slice(0, 2) : reasons;
+    return (byOrder[facts.order[i]] ??= fromGenres(movie.genres));
   };
 }
