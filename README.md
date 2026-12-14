@@ -129,6 +129,7 @@ src/
 supabase/                 v2 only: the database (migrations/) and server functions (functions/)
 scripts/
   add-wave.mjs            checks a wave file and adds it (npm run movies:check / movies:add)
+  movie-bot.mjs           the movie bot: adds well-known TMDB movies we don't have yet, newest first (npm run movies:bot; runs monthly on GitHub as "Movie bot")
   sync-shared.mjs         v2: copies shared logic into the server functions
   for-you-lab.mjs         grades For You on real MovieLens ratings (npm run lab; runs on GitHub as "For You lab")
 waves/                    wave files waiting to be checked and added (TEMPLATE.json shows the format)
@@ -198,6 +199,7 @@ npm run build    # make dist/index.html (not saved in git: GitHub builds it fres
                  # running one test file by hand? run `npm run build && npm run build:v2` first, or `npm test` does it for you
 npm run movies:check -- waves/file.json   # check a wave of movies (changes nothing)
 npm run movies:add   -- waves/file.json   # add it to the catalog
+npm run movies:bot   -- --look            # the movie bot: list new TMDB movies it would add (needs TMDB_TOKEN)
 ```
 
 ## The website (v2)

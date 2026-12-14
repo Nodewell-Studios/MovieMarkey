@@ -10,11 +10,11 @@
 //
 // If you do this: run it without TMDB_TOKEN set
 // Then this happens: it stops straight away and changes nothing.
-import { writeFile } from "node:fs/promises";
 import { CATALOG } from "../src/data/movies.js";
 import { SCORES } from "../src/data/scores.js";
 import { candidates, sameDirector } from "../src/v2/tmdb.js";
 import { packScore } from "../src/logic/quality.js";
+import { writeScores } from "./scores-file.mjs";
 
 const TOKEN = process.env.TMDB_TOKEN;
 if (!TOKEN) {
@@ -68,13 +68,6 @@ for (let i = 0; i < todo.length; i += AT_ONCE) {
   if ((i / AT_ONCE) % 100 === 0) console.log(`...${i + AT_ONCE} looked at`);
 }
 
-// Catalog order, one movie per line: a refresh then shows up as a readable change.
-const lines = CATALOG.filter((m) => out[m.id]).map((m) => `  ${JSON.stringify(m.id)}: ${JSON.stringify(out[m.id])},`);
-await writeFile("src/data/scores.js",
-  `// TMDB's score for each built-in movie: id -> [average x 10, number of votes].\n` +
-  `// [78, 2100] means 7.8 out of 10 from about 2,100 votes. Votes are rounded to 2 digits.\n` +
-  `// MADE BY scripts/tmdb-scores.mjs (GitHub Action "TMDB scores"). Don't edit by hand.\n` +
-  `// Used by src/logic/quality.js. Movies missing here count as average.\n` +
-  `export const SCORES = {\n${lines.join("\n")}\n};\n`);
-console.log(`Scored ${done}, not found ${missed}, failed ${failed}. ${lines.length} movies in src/data/scores.js.`);
+const saved = await writeScores(CATALOG, out);
+console.log(`Scored ${done}, not found ${missed}, failed ${failed}. ${saved} movies in src/data/scores.js.`);
 if (failed > todo.length / 10) process.exit(1); // something is wrong (bad key?): don't publish a half list
