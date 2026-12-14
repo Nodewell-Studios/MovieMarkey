@@ -1,0 +1,245 @@
+// STANDARDS.md, checked by a machine. Each test below is one rule from STANDARDS.md.
+// Nothing here needs the internet or a browser, so it runs in seconds.
+//
+// KNOWN_GAPS is the list of rule breaks we already know about (from the Dec 14 cold
+// reviews). It works like a ratchet: it can only shrink.
+//
+// If you do this: break a rule in a new place (a new 420-line file, 9px text, a new
+// database rule with a bare auth.uid())
+// Then this happens: this test fails and names the place. Fix it; don't add it to KNOWN_GAPS.
+//
+// If you do this: fix a known gap (split app.js under 400 lines, drop the challenges tables)
+// Then this happens: this test fails too, saying "is fixed: take it out of KNOWN_GAPS".
+// Delete that line, so the gap can never quietly come back.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
+import { join } from "node:path";
+import { PGlite } from "@electric-sql/pglite";
+
+const ROOT = new URL("..", import.meta.url).pathname;
+const read = (p) => readFileSync(join(ROOT, p), "utf8");
+const readCss = (p) => read(p).replace(/\/\*[\s\S]*?\*\//g, ""); // comments don't count
+function walk(dir, keep) {
+  const out = [];
+  for (const name of readdirSync(join(ROOT, dir))) {
+    const rel = `${dir}/${name}`;
+    if (statSync(join(ROOT, rel)).isDirectory()) out.push(...walk(rel, keep));
+    else if (keep(rel)) out.push(rel);
+  }
+  return out;
+}
+
+const KNOWN_GAPS = {
+  // Code 1: files over 400 lines, with the most lines each may have until it's split.
+  longFiles: {
+    "src/styles/components.css": 1011,
+    "src/store/adapters/supabase.js": 961,
+    "src/store/store.js": 844,
+    "src/ui/events.js": 605,
+    "src/ui/app.js": 583,
+    "src/ui/share-card-draw.js": 522,
+    "src/ui/letterboxd.js": 481,
+  },
+  // Visual 2: how many font sizes under 12 px each CSS file may still hold (clamp() minimums count).
+  tinyText: {
+    "src/styles/components.css": 3, // drawn-poster titles clamp(7px..), clamp(8px..) (2nd review H5)
+  },
+  // Visual 1: raw hex colours outside themes.css that aren't a var() fallback (most allowed, total).
+  rawHex: 18,
+  // Visual 2: different literal font-size values across all CSS (most allowed).
+  fontSizeCount: 26, // the goal is 8 named sizes
+  // Security 2 / Performance: database rules that call auth.uid() once per row ("table.policy").
+  slowPolicies: [ // 2nd review M2: the same 24 the Supabase performance advisor lists
+    "lists.mine and friends' read", "lists.make my own", "lists.rename my own", "lists.delete my own",
+    "list_movies.mine and friends' read", "list_movies.add to my own", "list_movies.take off my own",
+    "movie_nights.host and invited read", "movie_nights.plan my own", "movie_nights.host cancels",
+    "movie_night_invites.host and invited read", "movie_night_invites.host invites friends",
+    "movie_night_invites.answer my own", "movie_night_invites.leave",
+    "movie_night_comments.host and invited read", "movie_night_comments.say something", "movie_night_comments.delete my own",
+    "challenges.host and members read", "challenges.start my own", "challenges.host deletes",
+    "challenge_members.members read", "challenge_members.host adds", "challenge_members.my own row", "challenge_members.leave",
+  ],
+  // Security 10: write rights signed-in people still have on shared or checked data.
+  openWrites: ["movies insert", "people doc update"], // 2nd review H1 and M1
+  // Code 3: lines per file that still name removed features (challenges).
+  removedFeatureCode: { // 2nd review M3
+    "src/store/adapters/supabase.js": 10,
+    "src/ui/privacy.js": 1,
+    "src/v2/push-server.js": 1,
+  },
+  // Docs 2: README's Database list stops at this migration (2nd review M11). "" once it's current.
+  readmeStopsAt: "0025",
+  // Security 9: workflows whose checkout keeps GitHub's write key.
+  workflowsKeepingToken: ["tmdb-scores.yml"],
+  // Performance 10: published pictures over 150 KB.
+  bigImages: ["site/og.png"],
+};
+
+// A ratchet check: `found` must equal what KNOWN_GAPS allows, no more and no less.
+function ratchet(name, found, allowed) {
+  const extra = Object.keys(found).filter((k) => !(k in allowed) || found[k] > allowed[k]);
+  const fixed = Object.keys(allowed).filter((k) => !(k in found) || found[k] < allowed[k]);
+  assert.deepEqual(extra.map((k) => `${k}: ${found[k]}`), [], `${name}: new rule breaks (fix them, don't list them)`);
+  assert.deepEqual(fixed.map((k) => `${k}: now ${found[k] ?? "fixed"}`), [], `${name}: these are fixed or better: lower or take them out of KNOWN_GAPS`);
+}
+const asCounts = (list) => Object.fromEntries(list.map((k) => [k, 1]));
+
+const CODE = walk("src", (p) => /\.(js|css|html)$/.test(p) && !p.startsWith("src/data/"));
+const CSS = [...walk("src/styles", (p) => p.endsWith(".css")), ...walk("site", (p) => p.endsWith(".css"))];
+
+test("Code 1: no file over 400 lines", () => {
+  const found = {};
+  for (const f of CODE) {
+    const lines = read(f).split("\n").length - (read(f).endsWith("\n") ? 1 : 0);
+    if (lines > 400) found[f] = lines;
+  }
+  ratchet("files over 400 lines", found, KNOWN_GAPS.longFiles);
+});
+
+// font-size values in px or rem (a clamp() or min() counts by its smallest number).
+function tinySizes(css) {
+  let n = 0;
+  for (const [, value] of css.matchAll(/font-size\s*:\s*([^;}]+)/g)) {
+    const sizes = [...value.matchAll(/(\d*\.?\d+)(px|rem)\b/g)].map(([, num, unit]) => Number(num) * (unit === "rem" ? 16 : 1));
+    if (sizes.length && Math.min(...sizes) < 12) n++;
+  }
+  return n;
+}
+
+test("Visual 2: no text under 12 px (clamp minimums included)", () => {
+  const found = {};
+  for (const f of CSS) { const n = tinySizes(readCss(f)); if (n) found[f] = n; }
+  ratchet("font sizes under 12 px", found, KNOWN_GAPS.tinyText);
+});
+
+test("Visual 1: colours come from theme variables", () => {
+  let n = 0;
+  for (const f of CSS.filter((p) => !p.endsWith("themes.css") && p.startsWith("src/"))) {
+    // Take out every var(--name, #fallback) first; what's left is a raw colour.
+    const bare = readCss(f).replace(/var\(--[\w-]+\s*,[^()]*(\([^()]*\)[^()]*)*\)/g, "");
+    n += (bare.match(/#[0-9a-fA-F]{3,8}\b/g) || []).length;
+  }
+  ratchet("raw hex colours", { total: n }, KNOWN_GAPS.rawHex ? { total: KNOWN_GAPS.rawHex } : {});
+});
+
+test("Visual 2: a small set of font sizes", () => {
+  const values = new Set();
+  for (const f of CSS.filter((p) => p.startsWith("src/"))) {
+    for (const [, v] of readCss(f).matchAll(/font-size\s*:\s*([^;}]+)/g)) {
+      const t = v.trim();
+      if (!t.startsWith("var(") && !/^(inherit|1em|100%)$/.test(t)) values.add(t);
+    }
+  }
+  ratchet("different font sizes", { total: values.size }, KNOWN_GAPS.fontSizeCount ? { total: KNOWN_GAPS.fontSizeCount } : {});
+});
+
+test("Code 3: removed features leave no code behind", () => {
+  const found = {};
+  for (const f of CODE) {
+    const n = read(f).split("\n").filter((l) => /\bchallenge(s|_members)\b/i.test(l) && !/RETIRED/.test(l)).length;
+    if (n) found[f] = n;
+  }
+  ratchet("lines naming removed features", found, KNOWN_GAPS.removedFeatureCode);
+});
+
+test("Docs 2: migrations are numbered 0001, 0002 ... with no gaps, and the README names the newest", () => {
+  const files = readdirSync(join(ROOT, "supabase/migrations")).filter((f) => f.endsWith(".sql")).sort();
+  files.forEach((f, i) => assert.match(f, new RegExp(`^${String(i + 1).padStart(4, "0")}_`), `migration ${i + 1} is missing or doubled (found ${f})`));
+  const newest = files.at(-1).slice(0, 4);
+  const current = read("README.md").includes(newest);
+  if (KNOWN_GAPS.readmeStopsAt) assert.ok(!current, "README's migration list is current now: set readmeStopsAt to \"\" in KNOWN_GAPS");
+  else assert.ok(current, `README's Database list stops before ${newest}: add the new migrations to it`);
+});
+
+test("Docs 1: every `npm run` in the docs exists", () => {
+  const scripts = JSON.parse(read("package.json")).scripts;
+  const docs = ["README.md", ...walk("docs", (p) => p.endsWith(".md")), ...walk("supabase/functions", (p) => p.endsWith(".ts"))];
+  const bad = [];
+  for (const f of docs) for (const [, s] of read(f).matchAll(/npm run ([\w:-]+)/g)) if (!scripts[s]) bad.push(`${f}: npm run ${s}`);
+  assert.deepEqual(bad, [], "these docs name npm scripts that don't exist");
+});
+
+test("Grading: every guarded tag in STANDARDS.md names a test file that exists", () => {
+  const std = read("STANDARDS.md");
+  const tags = [...std.matchAll(/\(guarded[^)]*\)/g)].map(([whole]) => whole);
+  assert.ok(tags.length > 10, "STANDARDS.md should mark its guarded rules");
+  const bad = [];
+  for (const whole of tags) {
+    const files = whole.match(/[\w-]+\.test\.js/g) || [];
+    if (!files.length) bad.push(`${whole} names no test file`);
+    for (const f of files) if (!existsSync(join(ROOT, "tests", f))) bad.push(`${whole}: no tests/${f}`);
+  }
+  assert.deepEqual(bad, [], "a rule claims a guard that isn't there");
+});
+
+test("Docs 1: STANDARDS.md names no removed feature", () => {
+  assert.doesNotMatch(read("STANDARDS.md"), /\b(Swipe|Guess the movie|Guess banner|Challenges? (tab|page)|tier list|bracket)\b/i);
+});
+
+test("Security 9: no workflow keeps GitHub's write key after checkout", () => {
+  const found = [];
+  for (const f of readdirSync(join(ROOT, ".github/workflows")).filter((n) => n.endsWith(".yml"))) {
+    const steps = read(`.github/workflows/${f}`).split(/\n\s*- /);
+    if (steps.some((s) => s.includes("actions/checkout") && !/persist-credentials:\s*false/.test(s))) found.push(f);
+  }
+  ratchet("workflows keeping the write key", asCounts(found), asCounts(KNOWN_GAPS.workflowsKeepingToken));
+});
+
+test("Performance 10: no published picture over 150 KB", () => {
+  const found = walk("site", (p) => /\.(png|jpe?g|webp|gif)$/.test(p)).filter((p) => statSync(join(ROOT, p)).size > 150 * 1024);
+  ratchet("pictures over 150 KB", asCounts(found), asCounts(KNOWN_GAPS.bigImages));
+});
+
+// ---- The database, built from supabase/migrations in a real Postgres (PGlite) -----------
+const STUB = `
+  create schema auth;
+  create table auth.users (id uuid primary key, raw_user_meta_data jsonb not null default '{}');
+  create table auth.mfa_factors (id uuid primary key default gen_random_uuid(), user_id uuid not null, status text not null);
+  create role authenticated nologin; create role anon nologin;
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  create publication supabase_realtime;
+  grant usage on schema public, auth to anon, authenticated;
+  grant execute on all functions in schema auth to anon, authenticated;
+  alter default privileges in schema public grant all on tables to anon, authenticated;
+  alter default privileges in schema public grant all on functions to anon, authenticated;
+`;
+let dbPromise;
+function db() {
+  dbPromise ??= (async () => {
+    const pg = new PGlite();
+    await pg.exec(STUB);
+    for (const f of readdirSync(join(ROOT, "supabase/migrations")).filter((n) => n.endsWith(".sql")).sort()) {
+      await pg.exec(read(`supabase/migrations/${f}`));
+    }
+    return pg;
+  })();
+  return dbPromise;
+}
+
+test("Security 2: every table has Row Level Security on", async () => {
+  const { rows } = await (await db()).query(
+    "select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity");
+  assert.deepEqual(rows.map((r) => r.relname), [], "tables without Row Level Security");
+});
+
+test("Security 2: database rules ask who you are once per query, not once per row", async () => {
+  const { rows } = await (await db()).query("select tablename, policyname, coalesce(qual, '') || ' ' || coalesce(with_check, '') as body from pg_policies where schemaname = 'public'");
+  // A wrapped call shows up as "( SELECT auth.uid() AS uid)". Take those out; any auth.uid() left is per row.
+  const found = rows.filter((r) => /auth\.uid\(\)/.test(r.body.replace(/\(\s*SELECT auth\.uid\(\) AS uid\)/gi, ""))).map((r) => `${r.tablename}.${r.policyname}`);
+  ratchet("slow database rules", asCounts(found), asCounts(KNOWN_GAPS.slowPolicies));
+});
+
+test("Security 10: signed-in people can't write the shared movie list or skip patch_me", async () => {
+  const pg = await db();
+  const found = [];
+  for (const table of ["movies", "posters"]) {
+    for (const priv of ["INSERT", "UPDATE", "DELETE"]) {
+      const { rows } = await pg.query(`select has_table_privilege('authenticated', $1, $2)${priv === "DELETE" ? "" : " or has_any_column_privilege('authenticated', $1, $2)"} as ok`, [`public.${table}`, priv]);
+      if (rows[0].ok) found.push(`${table} ${priv.toLowerCase()}`);
+    }
+  }
+  const { rows } = await pg.query("select has_column_privilege('authenticated', 'public.people', 'doc', 'UPDATE') as ok");
+  if (rows[0].ok) found.push("people doc update");
+  ratchet("open writes", asCounts(found), asCounts(KNOWN_GAPS.openWrites));
+});
