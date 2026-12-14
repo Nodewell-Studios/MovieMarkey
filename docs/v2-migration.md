@@ -31,7 +31,7 @@ piece of data that comes back, so an adapter only moves data and never needs its
 | `watchReviews(personId, cb)` | Calls `cb(rows)` with that person's reviews (`id` is the movie id) |
 | `watchSentTo(personId, myId, cb)` | Calls `cb(rows)` with recommendations that person sent to me |
 | `watchMovies(cb)` | Calls `cb(rows)` with movies people added |
-| `saveMe(myId, doc)` | Replaces my whole person record |
+| `saveMe(myId, doc, changes)` | Saves my person record: only `changes` (store/changes.js, through `patch_me`, migration 0029) when given, the whole record when `changes` is null |
 | `saveReview(myId, movieId, review)` | Saves `{ text, at }`, or deletes it when `review` is `null` |
 | `sendRec(myId, rec)` | Adds `{ to, movieId, note, at }` |
 | `watchMySent(myId, cb)` / `watchReplies(cb)` | v2 only, movie notes: movies I sent, and replies under sent movies I'm on |

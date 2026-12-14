@@ -73,6 +73,7 @@ src/
     links.js              links to other sites (Where to watch)
   store/
     store.js              your data and everyone's; saves your changes
+    changes.js            what changed since the last save, so a tap sends one movie (0029)
     connect.js            picks where data is saved
     adapters/
       claude-db.js        Claude's database (v1, shared with friends)

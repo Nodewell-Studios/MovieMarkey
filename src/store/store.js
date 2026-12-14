@@ -10,6 +10,7 @@ import { validatePerson, validateMovie, validateReview, validateRec, validateRep
 import { checkNight } from "../logic/nights.js";
 import { validateList, checkName, cleanName, listsOf, MAX_LISTS, MAX_MOVIES } from "../logic/lists.js";
 import { mergePending, diaryAfterPending } from "./offline.js";
+import { changesBetween } from "./changes.js";
 import { validateReaction, kindOf, tapResult, myReaction } from "../logic/reactions.js";
 import { validFeedback, validContact } from "../logic/feedback.js";
 import { validProfileLook } from "../logic/profile-look.js";
@@ -88,6 +89,15 @@ export function createStore(chooseAdapter) {
   let dirty = false;
   let saving = false;
   let timer = null;
+  // The copy of my record the server is known to have: the last one loaded while nothing
+  // was waiting to save, or the last one saved. Each save sends only what changed since
+  // it (store/changes.js), so marks made on another device in the meantime survive.
+  //
+  // If you do this: work out the changes against the copy that just arrived from the
+  // server while a save was waiting
+  // Then this happens: the other device's new marks look like things you took off, and
+  // the save deletes them.
+  let serverMe = null;
   function scheduleSave() {
     dirty = true;
     clearTimeout(timer);
@@ -98,7 +108,11 @@ export function createStore(chooseAdapter) {
     saving = true;
     dirty = false;
     try {
-      await retryOnce(() => adapter.saveMe(state.meId, JSON.parse(JSON.stringify(state.me))));
+      const doc = JSON.parse(JSON.stringify(state.me));
+      // null = the server's copy isn't known (a brand-new record): the whole record goes.
+      const changes = serverMe ? changesBetween(serverMe, doc) : null;
+      await retryOnce(() => adapter.saveMe(state.meId, doc, changes));
+      serverMe = doc;
       adapter.clearPending?.(state.meId); // marks made offline are on the server now
       if (state.note.startsWith("A change didn't save")) state.note = "";
     } catch (e) {
@@ -238,7 +252,7 @@ export function createStore(chooseAdapter) {
       if (!isSafeId(id)) continue;
       if (id === state.meId) {
         iExist = true;
-        if (!dirty && !saving) state.me = validatePerson(data);
+        if (!dirty && !saving) { state.me = validatePerson(data); serverMe = state.me; }
       } else {
         person(id).doc = validatePerson(data);
       }
@@ -687,6 +701,7 @@ export function createStore(chooseAdapter) {
       } catch (e) { problem(e); return false; }
       adapter.forgetCopy?.();
       state.me = emptyMe();
+      serverMe = state.me;
       state.myReviews = {};
       state.nights = [];
       state.lists = state.lists.filter((l) => l.owner !== state.meId);

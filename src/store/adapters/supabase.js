@@ -30,6 +30,8 @@ function fail(error) {
 
 // "That table doesn't exist" (a migration that isn't applied to this database yet).
 const noTable = (error) => Boolean(error) && (error.code === "42P01" || error.code === "PGRST205");
+// Same for a database function (patch_me before migration 0029).
+const noFunction = (error) => Boolean(error) && (error.code === "PGRST202" || error.code === "42883");
 
 // Tables that are NOT in live updates (migration 0028). Supabase sends a deleted row's
 // key to every listener without checking the database rules (the row is already gone),
@@ -41,6 +43,7 @@ const noTable = (error) => Boolean(error) && (error.code === "42P01" || error.co
 // Then this happens: anyone signed in can watch other people's unfriends and deletions.
 export const QUIET_TABLES = ["friendships", "reviews", "reactions", "movie_night_invites", "list_movies", "challenges", "challenge_members"];
 export const QUIET_EVERY_MS = 60_000;
+export const FULL_EVERY_MS = 10 * 60_000; // everyone's records, read again at most this often unless links change
 const quietReads = new Set();
 let quietTimer = null;
 function rereadQuiet() {
@@ -171,6 +174,18 @@ function failList(error) {
   fail(error);
 }
 
+// The part of a patch that goes to people.doc: whole fields only as they are in the public
+// half (a private field like `hidden` lives in private_prefs, 0027). null when nothing's left.
+export function publicPart(changes, pub) {
+  const out = {};
+  if (changes.entries) out.entries = changes.entries;
+  if (changes.diary) out.diary = changes.diary;
+  const set = {};
+  for (const key of Object.keys(changes.set || {})) if (key in pub) set[key] = pub[key];
+  if (Object.keys(set).length) out.set = set;
+  return Object.keys(out).length ? out : null;
+}
+
 // `extraIds`: people to show even though we're not linked yet (someone's friend link).
 export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
   let meId = null;
@@ -190,6 +205,8 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
   // Then this happens: the empty defaults overwrite your real settings.
   // prefsLast: the private half from the last good read, used if a later read fails.
   let prefsTable = null;
+  // false once patch_me turned out to be missing (migration 0029 not applied yet).
+  let patchOn = true;
   let prefsSent = null;
   let prefsLast = null;
   async function readPrefs() {
@@ -253,24 +270,34 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
     // Everyone I can see (the database decides: me and my friends), plus anyone
     // I'm linked to by a request, plus friend-link visitors. Records I can't read yet
     // become an empty "joined" record so requests still show.
+    //
+    // Reading every record on every change was the slow part (NOD-488): one friend's tap
+    // made every listening page download every record it could see. Now a live update
+    // re-reads only the row it names. The whole list is read once at the start, and again
+    // only when your friend links change (checked when you come back to the tab and every
+    // 60 seconds) or every 10 minutes, in case a live update was missed while asleep.
+    //
+    // If you do this: re-read everyone when one person's row changes
+    // Then this happens: each tap by anyone costs every friend a download of every record,
+    // and the free plan's monthly data runs out as people add friends.
     watchPeople(cb, onError) {
-      refreshPeople = live(supabase, "people", ["people", "friendships"], null, async () => {
-        const [{ data, error }, , prefs] = await Promise.all([allRows(() => supabase.from("people").select("id, doc"), "id"), readLinks(), readPrefs()]);
-        // Without your private half, your settings would look empty and the next save would
-        // wipe the real ones, so the whole read waits for the next try instead.
-        if (error || prefs.error) { onError?.(error || prefs.error); return; }
+      const docs = new Map(); // id -> record as last read (yours without its private half)
+      let priv = null;        // your private half (0027), joined into your record
+      let lastFull = 0;
+      let linksSeen = "";
+
+      const deliver = () => {
         const { iAdded, addedMe } = friendLists(links, meId);
-        const docs = new Map();
-        for (const r of data || []) docs.set(r.id, r.doc && typeof r.doc === "object" ? { ...r.doc } : {});
+        const all = new Map([...docs].map(([id, d]) => [id, { ...d }]));
         for (const id of [...iAdded, ...addedMe, ...extraIds.filter((x) => UUID.test(x))]) {
-          if (id !== meId && !docs.has(id)) docs.set(id, { joinedAt: 1 });
+          if (id !== meId && !all.has(id)) all.set(id, { joinedAt: 1 });
         }
         const rows = [];
-        for (const [id, saved] of docs) {
+        for (const [id, saved] of all) {
           let doc = saved;
           if (id === meId) {
             if (!doc.joinedAt) continue; // brand new: the store joins you and saves
-            if (prefs.priv) doc = joinPrivate(doc, prefs.priv); // your private settings: only you get these
+            if (priv) doc = joinPrivate(doc, priv); // your private settings: only you get these
             doc.friends = [...iAdded];
           } else {
             doc.friends = addedMe.has(id) ? [meId] : [];
@@ -278,7 +305,59 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
           rows.push({ id, data: doc });
         }
         cb(rows, { confirmed: true });
-      });
+      };
+      const keep = (r) => docs.set(r.id, r.doc && typeof r.doc === "object" ? { ...r.doc } : {});
+
+      const readAll = async () => {
+        const [{ data, error }, , prefs] = await Promise.all([allRows(() => supabase.from("people").select("id, doc"), "id"), readLinks(), readPrefs()]);
+        // Without your private half, your settings would look empty and the next save would
+        // wipe the real ones, so the whole read waits for the next try instead.
+        if (error || prefs.error) { onError?.(error || prefs.error); return; }
+        docs.clear();
+        for (const r of data || []) keep(r);
+        priv = prefs.priv;
+        lastFull = Date.now();
+        linksSeen = JSON.stringify(links);
+        deliver();
+      };
+
+      // Only the rows a live update named. A row that doesn't come back can't be seen any
+      // more (they unfriended you, or deleted their account), so it's dropped.
+      const readSome = async (ids) => {
+        if (!lastFull) return readAll();
+        const mine = ids.includes(meId);
+        const [{ data, error }, prefs] = await Promise.all([
+          supabase.from("people").select("id, doc").in("id", ids),
+          mine ? readPrefs() : Promise.resolve(null),
+        ]);
+        if (error || prefs?.error) return; // the next update or check tries again
+        for (const id of ids) docs.delete(id);
+        for (const r of data || []) keep(r);
+        if (prefs) priv = prefs.priv;
+        deliver();
+      };
+
+      // Friend links aren't live (0028), so they're checked now and then; only a change
+      // to them (or a long gap) costs a full read.
+      const check = async () => {
+        if (!lastFull) return readAll();
+        await readLinks();
+        if (JSON.stringify(links) !== linksSeen || Date.now() - lastFull > FULL_EVERY_MS) return readAll();
+      };
+
+      let timer = null;
+      const named = new Set();
+      const soon = (id) => {
+        if (typeof id === "string") named.add(id);
+        clearTimeout(timer);
+        timer = setTimeout(() => { const ids = [...named]; named.clear(); if (ids.length) readSome(ids); }, 150);
+      };
+      refreshPeople = () => { clearTimeout(timer); timer = setTimeout(readAll, 150); };
+      readAll();
+      supabase.channel("people:people").on("postgres_changes", { event: "*", schema: "public", table: "people" },
+        (change) => soon(change?.new?.id ?? change?.old?.id)).subscribe();
+      quietReads.add(check);
+      startQuiet();
     },
 
     watchReviews(personId, cb) {
@@ -346,21 +425,36 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
       });
     },
 
-    async saveMe(id, doc) {
+    // changes: what changed since the server's copy (store/changes.js), or null to send the
+    // whole record (a brand-new one). With changes, only those go, through patch_me (0029).
+    async saveMe(id, doc, changes = null) {
       const { friends = [], ...rest } = doc;
       if (prefsTable === null) await readPrefs(); // learn whether private_prefs is there yet
       // Your record goes to people (friends read it); the private half to private_prefs
       // (only you can read it). Before 0027 there's no private_prefs, so it all goes to people.
       const { pub, priv } = prefsTable === false ? { pub: rest, priv: null } : splitPrivate(rest);
-      const { error } = await supabase.from("people").update({ doc: pub, updated_at: new Date().toISOString() }).eq("id", id);
-      fail(error);
-      if (priv && prefsTable) {
-        const json = JSON.stringify(priv);
-        if (json !== prefsSent) {
-          const r = await supabase.from("private_prefs").upsert({ owner_id: id, doc: priv, updated_at: new Date().toISOString() });
-          fail(r.error);
-          prefsSent = json;
+      const privChanged = Boolean(priv && prefsTable) && JSON.stringify(priv) !== prefsSent;
+      let sent = false;
+      if (changes && patchOn) {
+        const patch = publicPart(changes, pub);
+        // Nothing public changed: skip it, unless the private half did (touching your row
+        // is what tells your other devices to re-read it).
+        if (!patch && !privChanged) sent = true;
+        else {
+          const { error } = await supabase.rpc("patch_me", { p: patch || {} });
+          if (noFunction(error)) patchOn = false; // before 0029: the whole record, like before
+          else { fail(error); sent = true; }
         }
+      }
+      if (!sent) {
+        const { error } = await supabase.from("people").update({ doc: pub, updated_at: new Date().toISOString() }).eq("id", id);
+        fail(error);
+      }
+      if (privChanged) {
+        const json = JSON.stringify(priv);
+        const r = await supabase.from("private_prefs").upsert({ owner_id: id, doc: priv, updated_at: new Date().toISOString() });
+        fail(r.error);
+        prefsSent = json;
       }
       // The database decides who can read your record from profiles.profile_visibility,
       // not from your settings, so a change there is copied across.
