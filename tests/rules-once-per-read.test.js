@@ -96,7 +96,7 @@ test("everyone still sees exactly what the old rules showed", async () => {
 test("read rules make one list per read instead of a check per row", async () => {
   const db = await setup();
   const rows = (await db.query(`select tablename, policyname, qual from pg_policies
-    where schemaname = 'public' and cmd = 'SELECT'
+    where schemaname = 'public' and cmd in ('SELECT', 'ALL')
       and tablename in ('people', 'reviews', 'lists', 'list_movies', 'movie_nights', 'movie_night_invites', 'movie_night_comments', 'rec_replies')`)).rows;
   const perRow = /private\.(can_see_person|is_friend|in_night|on_rec|list_owner)\(/;
   assert.deepEqual(rows.filter((r) => perRow.test(r.qual || "")).map((r) => `${r.tablename}: ${r.policyname}`), []);
