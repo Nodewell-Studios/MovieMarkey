@@ -33,8 +33,13 @@ const stepOff = () => {
 //   close   closes it, with the usual slide-out
 export function bindBack({ isOpen, close }) {
   window.addEventListener("popstate", () => {
+    const ours = leaving; // this step back is the one we asked for when a panel closed
     leaving = false;
-    if (isOpen() && !marked()) close();        // Back with a panel open: close the panel
+    // If you do this: treat our own step back like a press of Back (close whatever is open)
+    // Then this happens: close a movie and tap another poster before the browser has stepped
+    // back (a busy phone takes a moment), and the movie you just opened shuts again by itself.
+    if (isOpen() && !marked() && ours) window.history.pushState({ [MARK]: true }, ""); // a new panel opened meanwhile: it gets its own spare place
+    else if (isOpen() && !marked()) close();   // Back with a panel open: close the panel
     else if (!isOpen() && marked()) stepOff(); // landed on a spare place with nothing open: keep going
   });
 }

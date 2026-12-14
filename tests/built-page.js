@@ -13,6 +13,13 @@
 //   - or leave it out: you're the only person, and what you save is kept in this pretend
 //     browser's localStorage under "moviemarkey:v1" (tests read it back from there).
 //
+//   homeReady(doc) waits until the app has started and the first tab is on the page (a poster
+//                  you can tap). A test machine can be several times slower than yours, so a
+//                  fixed "wait 0.2 s" after opening the page is sometimes over too early.
+//
+// If you do this: click something right after a fixed short wait instead of homeReady()
+// Then this happens: on a slow machine the poster isn't there yet and the test fails now and then.
+//
 // If you do this: open dist/v2/index.html in a test with runScripts and no testPage()
 // Then this happens: the page shows the sign-in screen (and never loads its code).
 import { readFile, readdir } from "node:fs/promises";
@@ -108,4 +115,12 @@ function localFake() {
     async names() { return {}; },
     async deleteAllMine() { try { localStorage.removeItem(KEY); } catch { /* nothing saved */ } },
   };
+}
+
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+// Waits (up to 15 s) for `sel` to be on the page, then one short beat more so the start-up
+// jobs that follow the first drawing (welcome notes, saved settings) have had their turn.
+export async function homeReady(doc, sel = "#view [data-open]") {
+  for (const end = Date.now() + 15000; !doc.querySelector(sel) && Date.now() < end;) await pause(20);
+  await pause(40);
 }

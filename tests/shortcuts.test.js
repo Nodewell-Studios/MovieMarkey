@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { shortcutKey, isTyping } from "../src/ui/shortcuts.js";
-import { testPage } from "./built-page.js";
+import { testPage, homeReady } from "./built-page.js";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // Waits until `check()` is true (up to 3 seconds). GitHub's test machines are slow, and a
@@ -22,7 +22,7 @@ async function page() {
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented: HTMLCanvasElement/.test(e.message)) errors.push(e.message); });
   const dom = new JSDOM(html, { url: "https://moviemarkey.test/", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc });
-  await wait(200);
+  await homeReady(dom.window.document);
   return { window: dom.window, doc: dom.window.document, errors };
 }
 // Press a key. `on` is where the cursor is (the page itself unless a box is given).
@@ -152,7 +152,7 @@ test("shortcuts stay quiet while typing a review, and M never wipes a rating", a
 test("/ does nothing while Settings is open, and Esc still closes", async () => {
   const { window, doc, errors } = await page();
   doc.querySelector('[data-action="settings-open"]').click();
-  await wait(50);
+  await until(() => doc.querySelector("#sheet .side"));
   assert.ok(doc.querySelector("#sheet .side"), "Settings is open");
   const ev = press(window, "/");
   await wait(120);

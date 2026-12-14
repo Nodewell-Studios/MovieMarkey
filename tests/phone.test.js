@@ -103,6 +103,32 @@ test("Closing with ✕ uses up the spare place, so the next Back goes to the las
   window.close();
 });
 
+// After ✕ the app asks the browser to step off the movie's spare place, and the browser
+// answers a moment later (longer on a busy phone). A movie opened in that moment must stay.
+test("a movie opened right after closing another stays open: the late step back doesn't shut it", async () => {
+  const { window, doc, errors } = await page();
+  await until(() => doc.querySelector("#view [data-open]"));
+  // A slow browser: it steps back 300 ms after it's asked to.
+  const back = window.history.back.bind(window.history);
+  let asked = 0;
+  window.history.back = () => { asked += 1; setTimeout(back, 300); };
+  doc.querySelector("#view [data-open]").click();
+  await until(() => panel(doc) && window.history.state?.mmPanel);
+  doc.querySelector('#sheet [data-action="close"]').click();
+  assert.ok(await until(() => asked === 1 && panel(doc) === null), "closed, and the step back is on its way");
+
+  doc.querySelector("#view [data-open]").click();
+  assert.ok(await until(() => panel(doc)), "the next movie opens");
+  await wait(600); // the step back lands
+  assert.ok(panel(doc), "and is still open after the step back landed");
+  assert.ok(window.history.state?.mmPanel, "with a spare place of its own");
+  window.history.back = back;
+  window.history.back();
+  assert.ok(await until(() => panel(doc) === null), "so Back closes it");
+  assert.deepEqual(errors, []);
+  window.close();
+});
+
 test("Search on a phone: no giant Top result, the best match is the first card", async () => {
   const { window, doc, errors } = await page({ phone: true });
   window.location.hash = "#search";
