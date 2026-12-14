@@ -308,6 +308,14 @@ test("posters: a list past 1,000 rows comes back whole (the web API sends 1,000 
   assert.equal(tmdbIds["movie-1500"], 1501);
 });
 
+test("posters: more than one batch of pages at once still comes back whole, in order (iPhone 8 Plus speed work)", async () => {
+  const many = Array.from({ length: 7345 }, (_, i) => ({ movie_id: `movie-${String(i).padStart(5, "0")}`, path: `/p${i}.jpg`, tmdb_id: i + 1 }));
+  const adapter = await createSupabaseAdapter(fakeSupabase({ people: [{ id: "u_me", doc: {} }], posters: many }));
+  const { posters } = await adapter.getPosters();
+  assert.equal(Object.keys(posters).length, 7345);
+  assert.equal(posters["movie-07344"], "/p7344.jpg");
+});
+
 test("trailers: the main official English trailer wins, anything else is skipped", () => {
   const v = (key, extra) => ({ site: "YouTube", key, type: "Trailer", official: true, iso_639_1: "en", published_at: "2020-01-01T00:00:00Z", ...extra });
   const videos = { results: [

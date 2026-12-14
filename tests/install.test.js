@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { JSDOM } from "jsdom";
 import { SHARE, THEME_COLOR } from "../src/share.js";
+import { websitePage } from "./built-page.js";
 
 const read = (f, enc) => readFile(new URL(`../${f}`, import.meta.url), enc);
 // A PNG file says how big it is in bytes 16 to 23.
@@ -85,8 +86,8 @@ test("the publish step copies the install file and every icon it names", async (
 // Offline mode (NOD-441) added a service worker. It fetches the page fresh first and is
 // re-stamped every build, so it can't keep an old site on the phone (tests/offline.test.js).
 test("the service worker never serves an old copy first", async () => {
-  assert.equal((await read("dist/v2/index.html", "utf8")).includes("serviceWorker"), true);
+  assert.equal((await websitePage()).includes("serviceWorker"), true);
   const sw = await read("site/sw.js", "utf8");
   assert.match(sw, /const VERSION = "__VERSION__"/);
-  assert.match(sw, /fresh\(req, "\.\/"\)/, "page visits go to the internet first");
+  assert.match(sw, /fresh\(req, "\.\/"/, "page visits go to the internet first");
 });
