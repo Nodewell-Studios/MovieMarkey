@@ -6,7 +6,7 @@
 // for every tab.
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { testPage } from "./built-page.js";
 import { JSDOM as RealJSDOM, VirtualConsole } from "jsdom";
 import { match } from "../src/ui/parts.js";
 import { RULES, createTabParts } from "../src/ui/tab-parts.js";
@@ -86,7 +86,7 @@ test("tab parts: a tab's parts are asked for ahead of the draw, and used when no
   assert.equal(tp.stale(), true, "nothing written yet: the app writes them in a step of their own");
   assert.equal(tp.ahead(), 1);
   assert.equal(tp.stale(), false, "written: the draw can go ahead");
-  assert.equal(tp.take(ctx, "search::")?.[0].key, "bar");
+  assert.equal(tp.take(ctx, "search::")?.[0].key, "bar", "each part is named after its screen too");
   assert.equal(tp.stale(), true, "used up: the next redraw writes them afresh");
   assert.deepEqual(wrote, [""]);
   ui.tab = "library"; // a tab that isn't drawn in parts has nothing to write ahead
@@ -105,7 +105,10 @@ test("tab parts: parts written for an older letter are never drawn", () => {
 test("tab parts: a part that can't be drawn by itself turns parts off for that tab only", () => {
   const { tp, ui } = tabParts({ search: () => [{ key: "two", html: "<p>one</p><p>two</p>" }] });
   const view = doc.createElement("div");
-  assert.equal(tp.draw(view, tp.of("search")({})), false, "two elements in one part: drawn the plain way instead");
+  globalThis.document = doc; // the drawing looks for the cursor on the page (ui/keeping.js)
+  try {
+    assert.equal(tp.draw(view, tp.of("search")({})), false, "two elements in one part: drawn the plain way instead");
+  } finally { delete globalThis.document; }
   assert.equal(tp.of("search"), null, "Search stays on the plain way");
   ui.tab = "home";
   assert.equal(typeof tp.of("home"), "function", "Home is still drawn in parts");
@@ -154,7 +157,7 @@ const RATED = { "inception-2010": 5, "the-dark-knight-2008": 5, "the-prestige-20
 // observer: true = a browser that can do things in steps (a pretend IntersectionObserver that
 // calls everything "near" at once); false = everything in one go, as the other page tests run.
 async function page({ observer, hash = "search" }) {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
@@ -179,9 +182,9 @@ async function page({ observer, hash = "search" }) {
   });
   const d = dom.window.document;
   const settle = async () => {
-    for (let last = "", same = 0, end = Date.now() + 15000; Date.now() < end && same < 3; await wait(150)) {
+    for (let last = "", same = 0, end = Date.now() + 60000; Date.now() < end && same < 3; await wait(150)) {
       const now = d.querySelector("#view")?.innerHTML || "";
-      same = now && now === last && !d.querySelector("#view .row[data-later]") ? same + 1 : 0;
+      same = now && now === last && d.querySelector("#view > :not(.sr)") && !d.querySelector("#view .row[data-later]") ? same + 1 : 0;
       last = now;
     }
   };
