@@ -103,7 +103,16 @@ The movie waves in `src/data/waves/` are left out.
 
 ## src/store/adapters/
 
+- `account-db.js`: Your account's extras in the database: Certified Original, the public profile link, phone pop-ups, feedback and Contact us, your name and picture, and "Copy my data".
 - `batch-reads.js`: Shared readers for everyone's reviews and the movies sent to you (NOD-511).
+- `db-rows.js`: What every database read and save shares: turning rows into { id, data }, Supabase's errors into the codes the store understands, and reading past the 1,000-row limit.
+- `export-extras.js`: "Copy my data": everything saved about you that isn't already in your record or your reviews, read from the database one part at a time.
+- `friend-links.js`: Friend links: the friendships table is the real list (the database decides who sees what from it).
+- `lists-db.js`: Custom lists in the database (migration 0011): reading them with their movies, and the adapter's list saves.
+- `movies-db.js`: A movie's extras through the movies server function and shared tables: Find it on TMDB, adding one, details, posters, where to watch and trigger warnings.
+- `nights-db.js`: Movie nights in the database (migration 0009): the nights I host or am invited to, with their guest lists and chat, and the adapter's night saves.
+- `quiet-reads.js`: Re-reading without live updates: the tables kept out of them (0028) are re-read when the tab comes back and every 60 seconds, paused once nobody has touched the page for 5 minutes.
+- `social-db.js`: You and your friends in the database: movies you sent, movie notes, reactions, and Find by name.
 - `supabase.js`: Adapter: Supabase (v2, MovieMarkey's own website).
 
 ## src/styles/
@@ -117,6 +126,7 @@ The movie waves in `src/data/waves/` are left out.
 - `fonts.css`: The website's own copies of its three fonts (site/fonts/, OFL licence in LICENSE.txt).
 - `friends-social.css`: Friends tab, social style, and profile pictures (NOD-461).
 - `glass.css`: Glass pop-outs: ONE look for everything that floats over the page (Search Filters, the bell, starter tips, toasts, the hover preview).
+- `home.css`: Home: the hero, the billboard, the rows of posters, Markey and the quick start's one-tap ratings.
 - `hover-preview.css`: The hover preview (ui/hover-preview.js): the card a poster grows into when you rest the mouse on it.
 - `letterboxd.css`: Import from Letterboxd (ui/letterboxd.js): a full screen of its own, over everything.
 - `lists.css`: CUSTOM LISTS (NOD-393): the "Your lists" block on a movie, list cards on Taste and a friend's page, and the page for one list (#list/<id>).
@@ -125,7 +135,7 @@ The movie waves in `src/data/waves/` are left out.
 - `public-profile.css`: The public profile page (u.html, src/public/).
 - `reactions.css`: Reactions (ui/reactions.js): three small round emoji buttons under a friend's update, and the "Sam reacted to your rating" line on your own movie's page.
 - `screens-more.css`: The screens' own looks, part 2 (loaded right after screens.css): motion, Triggers, the Taste page, Customize, badges and Watch on your TV.
-- `screens.css`: The screens' own looks, part 1 (split out of components.css, loaded right after it): lists, Library, empty spots, Taste, the movie sheet, Search, Friends and Settings.
+- `screens.css`: The screens' own looks, part 1 (split out of components.css, loaded after it and home.css): lists, Library, empty spots, Taste, the movie sheet, Search, Friends and Settings.
 - `series.css`: The franchise tracker (NOD-432): the Series page (ui/views/series.js), the series strip on a movie's page and the caption under Home's "Finish the series" posters (ui/series.js).
 - `settings.css`: ---------- Settings (ui/settings.js) ---------- A wide panel on a computer: the section list on the left, the sections as cards on the right.
 - `share-card.css`: The Share card page (#share): ui/views/share-card.js draws it, ui/share-card-draw.js paints the picture.

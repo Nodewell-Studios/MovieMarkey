@@ -144,7 +144,7 @@ test("quick start: three 44px buttons sit on the poster (always on touch screens
   card.querySelector('[data-quick="love"]').click();
   await pause(50);
   assert.ok(doc.querySelector(".rate-card .rmark.love"), "badge after rating");
-  const css = await readFile(new URL("../src/styles/components.css", import.meta.url), "utf8");
+  const css = await readFile(new URL("../src/styles/home.css", import.meta.url), "utf8");
   assert.match(css, /\.rate-card \.rbtn\{width:44px;min-height:44px/, "44 x 44 buttons");
   assert.match(css, /@media \(hover:none\)\{\.rate-card \.rbtns\{opacity:1/, "touch screens show them without a first tap");
 });
