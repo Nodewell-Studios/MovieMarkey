@@ -208,10 +208,9 @@ export function bindFeedback({ store, ui, render }) {
 
   // ---- asking by itself ----
   // Something else has the person's attention: a panel, an overlay (Letterboxd,
-  // swipe, the tour...), the sign-in screen, the quick start, or a box they're typing in.
+  // the tour...), the sign-in screen, the quick start, or a box they're typing in.
   const busy = () => {
     if (fb.open || ui.signIn || ui.quick || panelOpen(ui)) return true;
-    if (["swipe", "game"].includes(ui.tab)) return true;
     if (document.visibilityState === "hidden") return true;
     if (document.body.classList.contains("no-scroll") || document.body.classList.contains("lb-on")) return true;
     if (document.querySelector("[data-tour], .tour, .onboard")) return true;
