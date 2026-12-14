@@ -55,6 +55,31 @@ Then this happens: movies by directors you rate highly jump up the list.
 If you do this: set `WEIGHTS.wellKnown` to 0
 Then this happens: a movie nobody has heard of can tie with a classic that has the same genres, and For You fills with forgotten movies.
 
+## Why Home doesn't freeze on an old phone (NOD-516)
+
+Working out the picks for ~10,000 movies and drawing ~20 rows used to happen in one go, and an
+iPhone 8 froze for 1.5 seconds while it did. Now it happens in short steps, with a breather
+between them so the phone can scroll and show a tap:
+
+1. **The movie file** is read 1,500 movies at a time (`data/movies-v2.js`).
+2. **Think first, then draw** (`ui/in-steps.js`, `ui/derive.js thinkSteps`): each movie's facts,
+   your taste, the two For You lists, who has a page, and Home's rows are each worked out in
+   their own step, before the draw. The draw then finds everything ready.
+3. **Home goes on the page a part at a time** (`ui/parts.js`): about 150 pieces per frame, top
+   first. A redraw changes only the pieces that are different, so Mark it on one poster swaps
+   that poster's button, not the whole row.
+
+The rule that keeps this safe: the steps only get things ready early. They never decide what
+is drawn. Skip them all and the page comes out the same, just in one long go. The tests run
+both ways and compare (`tests/home-in-steps.test.js`), and the quick For You math is checked
+against the old plain math pick by pick (`tests/recommend-same.test.js`).
+
+If you do this: call `buildCtx()` and draw without the steps
+Then this happens: nothing breaks, but Home's opening is one long freeze again.
+
+If you do this: raise `PER_FRAME` in `ui/parts.js` to 2000
+Then this happens: all of Home goes on the page in one frame, and that frame is the freeze.
+
 ## More like this (`logic/rows.js`)
 
 Every movie's page has a row of up to 12 movies close to it. No AI: each other movie gets points for how alike it is.

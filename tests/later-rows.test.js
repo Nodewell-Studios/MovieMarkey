@@ -43,10 +43,12 @@ async function page({ observer = true } = {}) {
   });
   await wait(300);
   const doc = dom.window.document;
-  // Let the page settle: wait until Home hasn't been redrawn for a moment (a busy machine is slow).
-  for (let last = null, end = Date.now() + 5000; Date.now() < end; await wait(150)) {
-    const now = doc.querySelector("#view")?.firstElementChild;
-    if (now && now === last) break;
+  // Let the page settle. Home goes on the page over several frames (ui/parts.js, NOD-516), so
+  // wait until its last part (Markey's sign-off) is there and nothing has changed for a moment
+  // (a busy machine is slow).
+  for (let last = "", end = Date.now() + 8000; Date.now() < end; await wait(150)) {
+    const now = doc.querySelector("#view")?.innerHTML || "";
+    if (now && now === last && doc.querySelector("#view .home-end")) break;
     last = now;
   }
   const near = (el) => { for (const w of watchers) if (w.els.has(el)) w.cb([{ target: el, isIntersecting: true }], w); };

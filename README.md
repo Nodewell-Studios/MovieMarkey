@@ -52,6 +52,8 @@ src/
     taste-extras.js       your own Taste page's extras: next milestone, this year vs last, records, genres not tried
     privacy.js            shapes friends' reviews (friendView)
     recommend.js          the For You algorithm: genres, directors, actors, friends, Not interested, variety
+    recommend-facts.js    each movie's facts as numbers, worked out once per movie list, so the picks are quick (NOD-516)
+    commas.js             1500 -> "1,500", written by hand because the browser's own way is slow at start-up
     rows.js               Home's extra rows ("Because you loved X", "Your top Thriller picks", directors you love, Hidden gems, Under 100 minutes, your best decade) and a movie's "More like this"
     filter.js             the Search tab's filters
     recent.js             the recent searches list: newest first, last 5
@@ -83,7 +85,12 @@ src/
     claude.js             sends the requests (the only file that talks to Claude)
   ui/
     app.js                START HERE: screen state, drawing, routes
-    derive.js             taste, friends, inbox and picks worked out for the screens
+    derive.js             taste, friends, inbox and picks worked out for the screens, and the short steps they can be worked out in
+    in-steps.js           long work done in short steps so an old phone doesn't freeze: think first, then draw (NOD-516)
+    parts.js              Home goes on the page a part at a time, and a redraw changes only the pieces that differ
+    tab-parts.js          the wiring between app.js and parts.js (which tabs are drawn in parts: Home)
+    keeping.js            what a redraw would lose and gets back: the keyboard's cursor, a row's sideways scroll
+    search-warm.js        gets Search ready ahead of the tap, a slice at a time
     events.js             every tap and form
     shortcuts.js          keyboard shortcuts: / for search, M to Mark, and when they stay quiet
     chrome.js             what every tab shares: the browser tab's title, the offline strip, Reload buttons,
