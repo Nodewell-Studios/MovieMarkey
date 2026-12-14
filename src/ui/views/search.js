@@ -208,7 +208,7 @@ function nothing(ctx, q, n) {
     : "That's with or without your filters.";
   // Several filters on and nothing fits: name the ones in the way, each one tap to take off.
   const out = n > 1 && !open ? waysOut(ctx.movies, { q, filters: ctx.ui.filters, entries: ctx.state.me.entries, fame }) : [];
-  return `${emptyState({ cls: "empty", title, text: why, actions: `${open ? `<button class="btn sm pri" data-action="filters-clear">Search without filters</button>` : ""}${q && !n ? `<button class="btn sm ${open ? "see-through" : "pri"}" data-s="q-clear">Clear search</button>` : ""}` })}
+  return `${emptyState({ cls: "empty", title, text: why, actions: `${open ? `<button class="btn sm pri" data-action="filters-clear">Search without filters</button>` : ""}${q && !n ? `<button class="btn sm pri" data-s="q-clear">Clear search</button>` : ""}` })}
     ${out.length ? `<div class="wayout" role="group" aria-label="Filters you could take off"><span class="meta">Take one off:</span>
       ${out.map((w) => `<button class="btn sm" ${w.kind === "extra" ? `data-s="extra"` : `data-fremove="${w.kind}"`} data-v="${esc(w.value)}">Without ${esc(w.label)}: ${movieCount(w.n)}</button>`).join("")}</div>` : ""}
     ${close.length ? `<div class="sec-h"><h2>Did you mean</h2></div>

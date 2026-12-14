@@ -85,7 +85,7 @@ function meCard(ctx, web) {
       <span class="fr-me-stats"><span><b>${n}</b> friend${n === 1 ? "" : "s"}</span><span><b>${watched}</b> watched</span></span></div>
     <span class="btns fr-me-btns">
       ${edit ? `<button class="btn sm" data-action="profile-edit">${ICONS.pen}<span>Edit profile</span></button>` : ""}
-      ${web ? `<button class="btn sm ${invitedCard(ctx) ? "see-through" : "pri"}" data-action="copy-friend-link">${ICONS.plus}<span>${shareWord()} my friend link</span></button>${qrButton(ctx, "top", "btn sm")}` : ""}
+      ${web ? `<button class="btn sm ${invitedCard(ctx).includes("btn pri") ? "see-through" : "pri"}" data-action="copy-friend-link">${ICONS.plus}<span>${shareWord()} my friend link</span></button>${qrButton(ctx, "top", "btn sm")}` : ""}
     </span>
   </div>`;
 }

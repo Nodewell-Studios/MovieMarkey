@@ -161,7 +161,7 @@ button.sr-step:hover{border-color:var(--muted)}
   .lbar>.sr-open.sr-on-watched:hover{background:var(--w-22)}
   .lbar>.sr-open.sr-on-marked:hover{color:var(--ink)}
   .lbar>.sr-open.sr-on-marked b{background:var(--line);color:var(--ink)}
-  .lbar>.sr-open.sr-on-watched b{background:var(--white);color:var(--red-d)}
+  .lbar>.sr-open.sr-on-watched b{background:var(--white);color:var(--ink-dark)}
   /* Each draw is new HTML, so a switch plays the slide from the other side once. */
   .lbar>.sr-open.sr-slide.sr-on-watched{animation:sr-to-watched .42s cubic-bezier(.2,.8,.2,1)}
   .lbar>.sr-open.sr-slide.sr-on-marked{animation:sr-to-marked .42s cubic-bezier(.2,.8,.2,1)}
