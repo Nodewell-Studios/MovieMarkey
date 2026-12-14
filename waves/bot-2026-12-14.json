@@ -1,0 +1,1133 @@
+[
+  {
+    "title": "The Last Witch Hunter",
+    "year": 2015,
+    "genres": [
+      "Action",
+      "Adventure",
+      "Fantasy"
+    ],
+    "director": "Breck Eisner",
+    "runtime": 106,
+    "cast": [
+      "Vin Diesel",
+      "Rose Leslie",
+      "Elijah Wood"
+    ],
+    "rating": "PG-13",
+    "tmdbId": 274854
+  },
+  {
+    "title": "Adam's Apples",
+    "year": 2005,
+    "genres": [
+      "Drama",
+      "Comedy",
+      "Crime"
+    ],
+    "director": "Anders Thomas Jensen",
+    "runtime": 95,
+    "cast": [
+      "Mads Mikkelsen",
+      "Ulrich Thomsen",
+      "Paprika Steen"
+    ],
+    "rating": "R",
+    "tmdbId": 1023
+  },
+  {
+    "title": "Compliance",
+    "year": 2012,
+    "genres": [
+      "Drama",
+      "Thriller"
+    ],
+    "director": "Craig Zobel",
+    "runtime": 90,
+    "cast": [
+      "Ann Dowd",
+      "Dreama Walker",
+      "Pat Healy"
+    ],
+    "rating": "R",
+    "tmdbId": 84188
+  },
+  {
+    "title": "Other Mommy",
+    "year": 2026,
+    "genres": [
+      "Horror"
+    ],
+    "director": "Rob Savage",
+    "runtime": 93,
+    "cast": [
+      "Jessica Chastain",
+      "Jay Duplass",
+      "Arabella Olivia Clark"
+    ],
+    "rating": "R",
+    "tmdbId": 1400837
+  },
+  {
+    "title": "Buen Camino",
+    "year": 2025,
+    "genres": [
+      "Comedy",
+      "Family",
+      "Adventure"
+    ],
+    "director": "Gennaro Nunziante",
+    "runtime": 90,
+    "cast": [
+      "Checco Zalone",
+      "Beatriz Arjona",
+      "Letizia Arnò"
+    ],
+    "rating": "NR",
+    "tmdbId": 1472638
+  },
+  {
+    "title": "Practical Magic 2",
+    "year": 2026,
+    "genres": [
+      "Romance",
+      "Fantasy",
+      "Comedy"
+    ],
+    "director": "Susanne Bier",
+    "runtime": 130,
+    "cast": [
+      "Sandra Bullock",
+      "Nicole Kidman",
+      "Dianne Wiest"
+    ],
+    "rating": "PG-13",
+    "tmdbId": 1302904
+  },
+  {
+    "title": "Father Mother Sister Brother",
+    "year": 2025,
+    "genres": [
+      "Drama"
+    ],
+    "director": "Jim Jarmusch",
+    "runtime": 111,
+    "cast": [
+      "Tom Waits",
+      "Adam Driver",
+      "Mayim Bialik"
+    ],
+    "rating": "R",
+    "tmdbId": 1159206
+  },
+  {
+    "title": "Balls Up",
+    "year": 2026,
+    "genres": [
+      "Comedy",
+      "Action",
+      "Adventure"
+    ],
+    "director": "Peter Farrelly",
+    "runtime": 104,
+    "cast": [
+      "Mark Wahlberg",
+      "Paul Walter Hauser",
+      "Sacha Baron Cohen"
+    ],
+    "rating": "R",
+    "tmdbId": 1084577
+  },
+  {
+    "title": "Pillion",
+    "year": 2025,
+    "genres": [
+      "Romance",
+      "Drama",
+      "Comedy"
+    ],
+    "director": "Harry Lighton",
+    "runtime": 107,
+    "cast": [
+      "Harry Melling",
+      "Alexander Skarsgård",
+      "Lesley Sharp"
+    ],
+    "rating": "NR",
+    "tmdbId": 1287141
+  },
+  {
+    "title": "Friendship",
+    "year": 2025,
+    "genres": [
+      "Comedy",
+      "Drama"
+    ],
+    "director": "Andrew DeYoung",
+    "runtime": 100,
+    "cast": [
+      "Tim Robinson",
+      "Paul Rudd",
+      "Kate Mara"
+    ],
+    "rating": "R",
+    "tmdbId": 1239655
+  },
+  {
+    "title": "The Man with the Bag",
+    "year": 2026,
+    "genres": [
+      "Family",
+      "Comedy",
+      "Action"
+    ],
+    "director": "Adam Shankman",
+    "runtime": 114,
+    "cast": [
+      "Alan Ritchson",
+      "Arnold Schwarzenegger",
+      "Awkwafina"
+    ],
+    "rating": "PG",
+    "tmdbId": 1137888
+  },
+  {
+    "title": "Song Sung Blue",
+    "year": 2025,
+    "genres": [
+      "Musical",
+      "Romance",
+      "Drama"
+    ],
+    "director": "Craig Brewer",
+    "runtime": 133,
+    "cast": [
+      "Hugh Jackman",
+      "Kate Hudson",
+      "Michael Imperioli"
+    ],
+    "rating": "PG-13",
+    "tmdbId": 1371185
+  },
+  {
+    "title": "Saccharine",
+    "year": 2026,
+    "genres": [
+      "Horror"
+    ],
+    "director": "Natalie Erika James",
+    "runtime": 113,
+    "cast": [
+      "Midori Francis",
+      "Danielle Macdonald",
+      "Madeleine Madden"
+    ],
+    "rating": "R",
+    "tmdbId": 1363387
+  },
+  {
+    "title": "Blue Moon",
+    "year": 2025,
+    "genres": [
+      "History",
+      "Drama"
+    ],
+    "director": "Richard Linklater",
+    "runtime": 101,
+    "cast": [
+      "Ethan Hawke",
+      "Bobby Cannavale",
+      "Andrew Scott"
+    ],
+    "rating": "R",
+    "tmdbId": 1299655
+  },
+  {
+    "title": "The Forbidden City",
+    "year": 2025,
+    "genres": [
+      "Action",
+      "Drama",
+      "Romance"
+    ],
+    "director": "Gabriele Mainetti",
+    "runtime": 138,
+    "cast": [
+      "Liu Yaxi",
+      "Enrico Borello",
+      "Marco Giallini"
+    ],
+    "rating": "NR",
+    "tmdbId": 1127674
+  },
+  {
+    "title": "Buddy",
+    "year": 2026,
+    "genres": [
+      "Horror",
+      "Comedy",
+      "Fantasy"
+    ],
+    "director": "Casper Kelly",
+    "runtime": 96,
+    "cast": [
+      "Keegan-Michael Key",
+      "Delaney Quinn",
+      "Tristan Borders"
+    ],
+    "rating": "R",
+    "tmdbId": 1514026
+  },
+  {
+    "title": "The Perfect Neighbor",
+    "year": 2025,
+    "genres": [
+      "Crime",
+      "Documentary"
+    ],
+    "director": "Geeta Gandbhir",
+    "runtime": 97,
+    "cast": [
+      "Susan Lorincz",
+      "Ajike Owens",
+      "Pamela Dias"
+    ],
+    "rating": "R",
+    "tmdbId": 1400782
+  },
+  {
+    "title": "The Legend of Ochi",
+    "year": 2025,
+    "genres": [
+      "Family",
+      "Fantasy",
+      "Adventure"
+    ],
+    "director": "Isaiah Saxon",
+    "runtime": 95,
+    "cast": [
+      "Helena Zengel",
+      "Willem Dafoe",
+      "Emily Watson"
+    ],
+    "rating": "PG",
+    "tmdbId": 896536
+  },
+  {
+    "title": "Demon City",
+    "year": 2025,
+    "genres": [
+      "Action",
+      "Crime",
+      "Fantasy"
+    ],
+    "director": "Seiji Tanaka",
+    "runtime": 106,
+    "cast": [
+      "Toma Ikuta",
+      "Masahiro Higashide",
+      "Miou Tanaka"
+    ],
+    "rating": "R",
+    "tmdbId": 1405338
+  },
+  {
+    "title": "She Rides Shotgun",
+    "year": 2025,
+    "genres": [
+      "Action",
+      "Thriller",
+      "Crime"
+    ],
+    "director": "Nick Rowland",
+    "runtime": 120,
+    "cast": [
+      "Taron Egerton",
+      "Ana Sophia Heger",
+      "Rob Yang"
+    ],
+    "rating": "R",
+    "tmdbId": 1196573
+  },
+  {
+    "title": "Hungry",
+    "year": 2026,
+    "genres": [
+      "Horror",
+      "Thriller"
+    ],
+    "director": "James Nunn",
+    "runtime": 93,
+    "cast": [
+      "Madison Davenport",
+      "Tracey Bonner",
+      "Joaquim de Almeida"
+    ],
+    "rating": "NR",
+    "tmdbId": 1382832
+  },
+  {
+    "title": "Godzilla Minus Zero",
+    "year": 2026,
+    "genres": [
+      "Sci-Fi",
+      "Horror",
+      "Action"
+    ],
+    "director": "Takashi Yamazaki",
+    "runtime": 135,
+    "cast": [
+      "Ryunosuke Kamiki",
+      "Minami Hamabe",
+      "Hidetaka Yoshioka"
+    ],
+    "rating": "R",
+    "tmdbId": 1381071
+  },
+  {
+    "title": "The Wrong Paris",
+    "year": 2025,
+    "genres": [
+      "Romance",
+      "Comedy"
+    ],
+    "director": "Janeen Damian",
+    "runtime": 107,
+    "cast": [
+      "Miranda Cosgrove",
+      "Pierson Fodé",
+      "Madison Pettis"
+    ],
+    "rating": "NR",
+    "tmdbId": 1321439
+  },
+  {
+    "title": "Guru",
+    "year": 2026,
+    "genres": [
+      "Drama",
+      "Thriller"
+    ],
+    "director": "Yann Gozlan",
+    "runtime": 126,
+    "cast": [
+      "Pierre Niney",
+      "Marion Barbeau",
+      "Anthony Bajon"
+    ],
+    "rating": "NR",
+    "tmdbId": 1259983
+  },
+  {
+    "title": "Tenzing",
+    "year": 2026,
+    "genres": [
+      "Drama",
+      "History",
+      "Adventure"
+    ],
+    "director": "Jennifer Peedom",
+    "runtime": 126,
+    "cast": [
+      "Genden Phuntsok",
+      "Tom Hiddleston",
+      "Willem Dafoe"
+    ],
+    "rating": "PG",
+    "tmdbId": 1288069
+  },
+  {
+    "title": "iHostage",
+    "year": 2025,
+    "genres": [
+      "Thriller",
+      "Crime",
+      "Drama"
+    ],
+    "director": "Bobby Boermans",
+    "runtime": 100,
+    "cast": [
+      "Soufiane Moussouli",
+      "Admir Šehović",
+      "Emmanuel Ohene Boafo"
+    ],
+    "rating": "R",
+    "tmdbId": 1371202
+  },
+  {
+    "title": "The Home",
+    "year": 2025,
+    "genres": [
+      "Horror",
+      "Mystery",
+      "Thriller"
+    ],
+    "director": "James DeMonaco",
+    "runtime": 95,
+    "cast": [
+      "Pete Davidson",
+      "John Glover",
+      "Mugga"
+    ],
+    "rating": "R",
+    "tmdbId": 926606
+  },
+  {
+    "title": "Love Me Love Me",
+    "year": 2026,
+    "genres": [
+      "Romance",
+      "Drama"
+    ],
+    "director": "Roger Kumble",
+    "runtime": 99,
+    "cast": [
+      "Pepe Barroso",
+      "Mia Jenkins",
+      "Luca Melucci"
+    ],
+    "rating": "NR",
+    "tmdbId": 1317672
+  },
+  {
+    "title": "LA BOLA NEGRA",
+    "year": 2026,
+    "genres": [
+      "Drama",
+      "War"
+    ],
+    "director": "Javier Ambrossi & Javier Calvo",
+    "runtime": 159,
+    "cast": [
+      "Guitarricadelafuente",
+      "Miguel Bernardeau",
+      "Carlos González"
+    ],
+    "rating": "R",
+    "tmdbId": 1422041
+  },
+  {
+    "title": "Kinda Pregnant",
+    "year": 2025,
+    "genres": [
+      "Comedy",
+      "Romance"
+    ],
+    "director": "Tyler Spindel",
+    "runtime": 98,
+    "cast": [
+      "Amy Schumer",
+      "Jillian Bell",
+      "Brianne Howey"
+    ],
+    "rating": "R",
+    "tmdbId": 1212142
+  },
+  {
+    "title": "Shelby Oaks",
+    "year": 2025,
+    "genres": [
+      "Horror",
+      "Mystery"
+    ],
+    "director": "Chris Stuckmann",
+    "runtime": 91,
+    "cast": [
+      "Camille Sullivan",
+      "Sarah Durn",
+      "Brendan Sexton III"
+    ],
+    "rating": "R",
+    "tmdbId": 937941
+  },
+  {
+    "title": "Steve",
+    "year": 2025,
+    "genres": [
+      "Drama"
+    ],
+    "director": "Tim Mielants",
+    "runtime": 92,
+    "cast": [
+      "Cillian Murphy",
+      "Tracey Ullman",
+      "Jay Lycurgo"
+    ],
+    "rating": "R",
+    "tmdbId": 1242404
+  },
+  {
+    "title": "Trap House",
+    "year": 2025,
+    "genres": [
+      "Action",
+      "Crime",
+      "Thriller"
+    ],
+    "director": "Michael Dowse",
+    "runtime": 103,
+    "cast": [
+      "Dave Bautista",
+      "Jack Champion",
+      "Sophia Lillis"
+    ],
+    "rating": "R",
+    "tmdbId": 628847
+  },
+  {
+    "title": "Osiris",
+    "year": 2025,
+    "genres": [
+      "Sci-Fi",
+      "Action",
+      "Horror"
+    ],
+    "director": "William Kaufman",
+    "runtime": 108,
+    "cast": [
+      "Max Martini",
+      "Brianna Hildebrand",
+      "LaMonica Garrett"
+    ],
+    "rating": "NR",
+    "tmdbId": 1241470
+  },
+  {
+    "title": "Shadow Force",
+    "year": 2025,
+    "genres": [
+      "Action",
+      "Thriller"
+    ],
+    "director": "Joe Carnahan",
+    "runtime": 103,
+    "cast": [
+      "Kerry Washington",
+      "Omar Sy",
+      "Jahleel Kamara"
+    ],
+    "rating": "R",
+    "tmdbId": 757725
+  },
+  {
+    "title": "Forgotten Island",
+    "year": 2026,
+    "genres": [
+      "Animation",
+      "Fantasy",
+      "Adventure"
+    ],
+    "director": "Januel Mercado & Joel Crawford",
+    "runtime": 109,
+    "cast": [
+      "H.E.R.",
+      "Liza Soberano",
+      "Dave Franco"
+    ],
+    "rating": "PG",
+    "tmdbId": 1465063
+  },
+  {
+    "title": "Vengeance",
+    "year": 2026,
+    "genres": [
+      "Action",
+      "Thriller"
+    ],
+    "director": "Rodrigo Valdes",
+    "runtime": 103,
+    "cast": [
+      "Omar Chaparro",
+      "Alejandro Speitzer",
+      "Paola Nuñez"
+    ],
+    "rating": "R",
+    "tmdbId": 1613798
+  },
+  {
+    "title": "One of Them Days",
+    "year": 2025,
+    "genres": [
+      "Comedy"
+    ],
+    "director": "Lawrence Lamont",
+    "runtime": 97,
+    "cast": [
+      "Keke Palmer",
+      "SZA",
+      "Joshua David Neal"
+    ],
+    "rating": "R",
+    "tmdbId": 1280672
+  },
+  {
+    "title": "Vicious",
+    "year": 2025,
+    "genres": [
+      "Horror",
+      "Thriller"
+    ],
+    "director": "Bryan Bertino",
+    "runtime": 98,
+    "cast": [
+      "Dakota Fanning",
+      "Kathryn Hunter",
+      "Mary McCormack"
+    ],
+    "rating": "R",
+    "tmdbId": 1251717
+  },
+  {
+    "title": "Case 137",
+    "year": 2025,
+    "genres": [
+      "Crime",
+      "Drama"
+    ],
+    "director": "Dominik Moll",
+    "runtime": 115,
+    "cast": [
+      "Léa Drucker",
+      "Jonathan Turnbull",
+      "Mathilde Riu"
+    ],
+    "rating": "NR",
+    "tmdbId": 1294698
+  },
+  {
+    "title": "My Dearest Assassin",
+    "year": 2026,
+    "genres": [
+      "Action",
+      "Drama",
+      "Romance"
+    ],
+    "director": "Taweewat Wantha",
+    "runtime": 128,
+    "cast": [
+      "Pimchanok Luevisadpaibul",
+      "Thanapob Leeratanakachorn",
+      "Sivakorn Adulsuttikul"
+    ],
+    "rating": "R",
+    "tmdbId": 1630423
+  },
+  {
+    "title": "The Mongoose",
+    "year": 2026,
+    "genres": [
+      "Action",
+      "Thriller"
+    ],
+    "director": "Mark Vanselow",
+    "runtime": 99,
+    "cast": [
+      "Liam Neeson",
+      "Marisa Tomei",
+      "Ving Rhames"
+    ],
+    "rating": "R",
+    "tmdbId": 1294189
+  },
+  {
+    "title": "Bad Influence",
+    "year": 2025,
+    "genres": [
+      "Thriller",
+      "Drama",
+      "Romance"
+    ],
+    "director": "Chloé Wallace",
+    "runtime": 106,
+    "cast": [
+      "Alberto Olmo",
+      "Eléa Rochera",
+      "Enrique Arce"
+    ],
+    "rating": "NR",
+    "tmdbId": 1323784
+  },
+  {
+    "title": "Ebenezer",
+    "year": 2026,
+    "genres": [
+      "Fantasy",
+      "Comedy"
+    ],
+    "director": "Ti West",
+    "runtime": 115,
+    "cast": [
+      "Johnny Depp",
+      "Rupert Grint",
+      "Daisy Ridley"
+    ],
+    "rating": "PG-13",
+    "tmdbId": 1567605
+  },
+  {
+    "title": "Solo Mio",
+    "year": 2026,
+    "genres": [
+      "Romance",
+      "Comedy"
+    ],
+    "director": "Charles Kinnane & Daniel Kinnane",
+    "runtime": 96,
+    "cast": [
+      "Kevin James",
+      "Nicole Grimaudo",
+      "Kim Coates"
+    ],
+    "rating": "PG",
+    "tmdbId": 1291335
+  },
+  {
+    "title": "Downton Abbey: The Grand Finale",
+    "year": 2025,
+    "genres": [
+      "Drama",
+      "Romance"
+    ],
+    "director": "Simon Curtis",
+    "runtime": 123,
+    "cast": [
+      "Michelle Dockery",
+      "Hugh Bonneville",
+      "Elizabeth McGovern"
+    ],
+    "rating": "PG",
+    "tmdbId": 1289936
+  },
+  {
+    "title": "Jackass: Best and Last",
+    "year": 2026,
+    "genres": [
+      "Action",
+      "Comedy",
+      "Documentary"
+    ],
+    "director": "Jeff Tremaine",
+    "runtime": 95,
+    "cast": [
+      "Johnny Knoxville",
+      "Steve-O",
+      "Chris Pontius"
+    ],
+    "rating": "R",
+    "tmdbId": 1612018
+  },
+  {
+    "title": "The Last One for the Road",
+    "year": 2025,
+    "genres": [
+      "Drama",
+      "Comedy"
+    ],
+    "director": "Francesco Sossai",
+    "runtime": 100,
+    "cast": [
+      "Filippo Scotti",
+      "Sergio Romano",
+      "Pierpaolo Capovilla"
+    ],
+    "rating": "NR",
+    "tmdbId": 1462322
+  },
+  {
+    "title": "Night Always Comes",
+    "year": 2025,
+    "genres": [
+      "Drama",
+      "Crime",
+      "Thriller"
+    ],
+    "director": "Benjamin Caron",
+    "runtime": 108,
+    "cast": [
+      "Vanessa Kirby",
+      "Jennifer Jason Leigh",
+      "Zack Gottsagen"
+    ],
+    "rating": "R",
+    "tmdbId": 1254624
+  },
+  {
+    "title": "The Ritual",
+    "year": 2025,
+    "genres": [
+      "Horror",
+      "Drama",
+      "Thriller"
+    ],
+    "director": "David Midell",
+    "runtime": 98,
+    "cast": [
+      "Dan Stevens",
+      "Abigail Cowen",
+      "Al Pacino"
+    ],
+    "rating": "NR",
+    "tmdbId": 1278950
+  },
+  {
+    "title": "De Gaulle: Résistance",
+    "year": 2026,
+    "genres": [
+      "History",
+      "Drama",
+      "War"
+    ],
+    "director": "Antonin Baudry",
+    "runtime": 158,
+    "cast": [
+      "Simon Abkarian",
+      "Simon Russell Beale",
+      "Florian Lesieur"
+    ],
+    "rating": "NR",
+    "tmdbId": 1165366
+  },
+  {
+    "title": "Ziam",
+    "year": 2025,
+    "genres": [
+      "Horror",
+      "Thriller",
+      "Action"
+    ],
+    "director": "Kulp Kaljareuk",
+    "runtime": 96,
+    "cast": [
+      "Prin Suparat",
+      "Nuttanicha Dungwattanawanich",
+      "Wanvayla Boonnithipaisit"
+    ],
+    "rating": "R",
+    "tmdbId": 1429744
+  },
+  {
+    "title": "Worldbreaker",
+    "year": 2025,
+    "genres": [
+      "Action",
+      "Horror",
+      "Sci-Fi"
+    ],
+    "director": "Brad Anderson",
+    "runtime": 95,
+    "cast": [
+      "Billie Boullet",
+      "Luke Evans",
+      "Milla Jovovich"
+    ],
+    "rating": "R",
+    "tmdbId": 1196067
+  },
+  {
+    "title": "The Wizard of the Kremlin",
+    "year": 2026,
+    "genres": [
+      "Drama"
+    ],
+    "director": "Olivier Assayas",
+    "runtime": 136,
+    "cast": [
+      "Paul Dano",
+      "Jude Law",
+      "Alicia Vikander"
+    ],
+    "rating": "R",
+    "tmdbId": 1291659
+  },
+  {
+    "title": "A Widow's Game",
+    "year": 2025,
+    "genres": [
+      "Thriller",
+      "Mystery"
+    ],
+    "director": "Carlos Sedes",
+    "runtime": 122,
+    "cast": [
+      "Ivana Baquero",
+      "Tristán Ulloa",
+      "Carmen Machi"
+    ],
+    "rating": "R",
+    "tmdbId": 1397832
+  },
+  {
+    "title": "Caramelo",
+    "year": 2025,
+    "genres": [
+      "Comedy",
+      "Drama"
+    ],
+    "director": "Diego Freitas",
+    "runtime": 100,
+    "cast": [
+      "Rafael Vitti",
+      "Amendoim",
+      "Kelzy Ecard"
+    ],
+    "rating": "PG-13",
+    "tmdbId": 1277988
+  },
+  {
+    "title": "The Witcher: Sirens of the Deep",
+    "year": 2025,
+    "genres": [
+      "Animation",
+      "Fantasy",
+      "Action"
+    ],
+    "director": "Kang Hei Chul",
+    "runtime": 92,
+    "cast": [
+      "Doug Cockle",
+      "Joey Batey",
+      "Christina Wren"
+    ],
+    "rating": "R",
+    "tmdbId": 1203329
+  },
+  {
+    "title": "A Private Life",
+    "year": 2025,
+    "genres": [
+      "Mystery",
+      "Crime",
+      "Drama"
+    ],
+    "director": "Rebecca Zlotowski",
+    "runtime": 108,
+    "cast": [
+      "Jodie Foster",
+      "Daniel Auteuil",
+      "Virginie Efira"
+    ],
+    "rating": "R",
+    "tmdbId": 1290432
+  },
+  {
+    "title": "Arco",
+    "year": 2025,
+    "genres": [
+      "Animation",
+      "Adventure",
+      "Family"
+    ],
+    "director": "Ugo Bienvenu",
+    "runtime": 89,
+    "cast": [
+      "Margot Ringard Oldra",
+      "Oscar Tresanini",
+      "Nathanaël Perrot"
+    ],
+    "rating": "PG",
+    "tmdbId": 804370
+  },
+  {
+    "title": "Nouvelle Vague",
+    "year": 2025,
+    "genres": [
+      "Drama",
+      "History"
+    ],
+    "director": "Richard Linklater",
+    "runtime": 106,
+    "cast": [
+      "Guillaume Marbeck",
+      "Zoey Deutch",
+      "Aubry Dullin"
+    ],
+    "rating": "R",
+    "tmdbId": 1254808
+  },
+  {
+    "title": "Colours of Time",
+    "year": 2025,
+    "genres": [
+      "History",
+      "Drama",
+      "Comedy"
+    ],
+    "director": "Cédric Klapisch",
+    "runtime": 126,
+    "cast": [
+      "Suzanne Lindon",
+      "Abraham Wapler",
+      "Vincent Macaigne"
+    ],
+    "rating": "NR",
+    "tmdbId": 1235304
+  },
+  {
+    "title": "One Night Only",
+    "year": 2026,
+    "genres": [
+      "Romance",
+      "Comedy"
+    ],
+    "director": "Will Gluck",
+    "runtime": 103,
+    "cast": [
+      "Monica Barbaro",
+      "Callum Turner",
+      "Maya Hawke"
+    ],
+    "rating": "R",
+    "tmdbId": 1433367
+  },
+  {
+    "title": "Splitsville",
+    "year": 2025,
+    "genres": [
+      "Comedy"
+    ],
+    "director": "Michael Angelo Covino",
+    "runtime": 105,
+    "cast": [
+      "Dakota Johnson",
+      "Adria Arjona",
+      "Kyle Marvin"
+    ],
+    "rating": "R",
+    "tmdbId": 1337562
+  },
+  {
+    "title": "Heartstopper Forever",
+    "year": 2026,
+    "genres": [
+      "Romance",
+      "Drama"
+    ],
+    "director": "Wash Westmoreland",
+    "runtime": 110,
+    "cast": [
+      "Kit Connor",
+      "Joe Locke",
+      "William Gao"
+    ],
+    "rating": "R",
+    "tmdbId": 1468683
+  },
+  {
+    "title": "Jingle Bell Heist",
+    "year": 2025,
+    "genres": [
+      "Romance",
+      "Crime",
+      "Comedy"
+    ],
+    "director": "Michael Fimognari",
+    "runtime": 96,
+    "cast": [
+      "Olivia Holt",
+      "Connor Swindells",
+      "Lucy Punch"
+    ],
+    "rating": "PG-13",
+    "tmdbId": 1218762
+  }
+]

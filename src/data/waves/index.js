@@ -68,6 +68,7 @@ import w065 from "./065-wave-66-tmdb-44.js";
 import w066 from "./066-wave-67-tmdb-45.js";
 import w067 from "./067-wave-68-tmdb-46.js";
 import w068 from "./068-wave-69-tmdb-47.js";
+import w069 from "./069-bot-2026-12-14.js";
 
 export const WAVES = [
   w001,
@@ -138,4 +139,5 @@ export const WAVES = [
   w066,
   w067,
   w068,
+  w069,
 ];
