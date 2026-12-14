@@ -216,7 +216,7 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 7. **Coverage is a gate, not a report.** The run fails under 95% of lines, 85% of branches and 90%
    of functions in `src/logic`, `src/store` and `src/v2`, and no file there is under 80% of lines.
    (guarded: standards.test.js and src-coverage.test.js for the gate, counted Node's way over all
-   the test machines) (audit for the lowest file)
+   the test machines; the gate job prints the lowest file)
 8. **The screens count too.** Everything under `src` except the movie data is counted: 90% or
    more of the lines that hold code overall, and no file under 70%. A line counts as run when
    any test ran it, a whole-page test included (`scripts/src-coverage.mjs` walks from the packed

@@ -44,8 +44,16 @@ const FILE_MIN = 70;
 // A page test's timers don't fire the same on every machine, so a file's number moves a point
 // or so from run to run. A listed file is told to leave the list only once it is clearly over.
 const LEAVE_MARGIN = 3;
-// Tests 7: Node's own gate, for these folders only.
+// Tests 7: Node's own gate, for these folders only: these for the folders together, and no file
+// under NODE_FILE_MIN of its lines.
+//
+// If you do this: leave a file in these folders to be run only by tests of other files (store.js
+// loads src/store/movie-info.js) and by the page tests
+// Then this happens: Node counts only what tests that import it ran (page tests run the packed
+// copy), so it can sit under 80% and fail the gate. Give it a test of its own, like
+// tests/movie-info.test.js.
 export const NODE_GATE = { lines: 95, branches: 85, functions: 90 };
+export const NODE_FILE_MIN = 80;
 export const NODE_FOLDERS = ["src/logic/", "src/store/", "src/v2/"];
 
 // --- reading a source map ------------------------------------------------------------------
@@ -307,9 +315,12 @@ export function nodeSummary(scripts, root = ROOT) {
   return { files, totals: Object.fromEntries(Object.entries(sum).map(([k, [c, t]]) => [k, pctOf(c, t)])) };
 }
 
-export function nodeProblems(summary, gate = NODE_GATE) {
-  return Object.entries(gate).filter(([k, min]) => summary.totals[k] < min)
+export function nodeProblems(summary, gate = NODE_GATE, fileMin = NODE_FILE_MIN) {
+  const together = Object.entries(gate).filter(([k, min]) => summary.totals[k] < min)
     .map(([k, min]) => `${NODE_FOLDERS.join(", ")}: ${summary.totals[k].toFixed(2)}% ${k.replace(/s$/, "")} coverage does not meet the floor of ${min}%`);
+  const low = summary.files.filter((f) => f.lines < fileMin)
+    .map((f) => `${f.file} is at ${f.lines.toFixed(1)}% of its lines, under ${fileMin}% (add tests that import it)`);
+  return [...together, ...low];
 }
 
 // --- shards: each machine's small count, and adding the counts up -----------------------------
@@ -358,6 +369,8 @@ function report({ result, node }) {
   if (low.length) console.log(`\nFiles under ${FILE_MIN}%:\n` + low.map((r) => `  ${r.pct.toFixed(1).padStart(5)}%  ${r.file}`).join("\n"));
   const t = node.totals;
   console.log(`\n${NODE_FOLDERS.join(", ")} counted Node's way: ${t.lines.toFixed(2)}% of lines, ${t.branches.toFixed(2)}% of branches, ${t.functions.toFixed(2)}% of functions`);
+  const lowest = [...node.files].sort((a, b) => a.lines - b.lines)[0];
+  if (lowest) console.log(`  lowest file: ${lowest.file}, ${lowest.lines.toFixed(1)}% of its lines (the floor is ${NODE_FILE_MIN}%)`);
   const found = [
     ...problems(result, JSON.parse(readFileSync(join(ROOT, "tests/coverage-known.json"), "utf8"))).map((p) => `Tests 8: ${p}`),
     ...nodeProblems(node).map((p) => `Tests 7: ${p}`),

@@ -291,11 +291,10 @@ test("Tests 6 and 10: no todo test and no skipped test", () => {
 
 // The gate lives in scripts/src-coverage.mjs since the suite was split over machines: Node's own
 // --test-coverage-lines can only see one machine's quarter of the tests.
-test("Tests 7: coverage is a gate (95% of lines, 85% of branches, 90% of functions)", async () => {
-  const { NODE_GATE, NODE_FOLDERS } = await import("../scripts/src-coverage.mjs");
-  for (const [k, least] of [["lines", 95], ["branches", 85], ["functions", 90]]) {
-    assert.ok(NODE_GATE[k] >= least, `the coverage gate must fail under ${least}% of ${k} (it is set to ${NODE_GATE[k]})`);
-  }
+test("Tests 7: coverage is a gate (95% of lines, 85% of branches, 90% of functions, 80% for each file)", async () => {
+  const { NODE_GATE, NODE_FOLDERS, NODE_FILE_MIN } = await import("../scripts/src-coverage.mjs");
+  assert.deepEqual(NODE_GATE, { lines: 95, branches: 85, functions: 90 }, "the floors STANDARDS Tests 7 names");
+  assert.equal(NODE_FILE_MIN, 80, "no file in logic, store or v2 may be under 80% of its lines");
   assert.deepEqual(NODE_FOLDERS, ["src/logic/", "src/store/", "src/v2/"]);
   assert.match(JSON.parse(read("package.json")).scripts["test:coverage"], /node scripts\/src-coverage\.mjs --test /, "npm run test:coverage runs the gate");
 });
