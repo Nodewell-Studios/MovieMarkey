@@ -130,11 +130,34 @@ const searchCard = (ctx, m) => card(ctx, m, caption(ctx, m), { quick: "mark", ba
 // ---- empty box: browse rows, like Home ----------------------------------------------
 // Worked out once per change of saved data (ctx is reused while you only type or tap).
 const browseCache = new WeakMap();
-// Works out Search's rows ahead of time, while you're on another tab (ui/app.js), so tapping
-// Search only has to draw them. They're kept until your saved data changes.
-export function warmSearch(ctx) { browseRows(ctx); }
+// Works out Search's rows ahead of time, while you're on another tab (ui/search-warm.js), so
+// tapping Search only has to draw them. They're kept until your saved data changes.
+// It hands back step(): each call does one short slice and says true while there's more to do.
+//
+// If you do this: work the rows out in one call (browseRows(ctx))
+// Then this happens: same rows, but it's one 0.18 s stretch on an old iPhone, two seconds
+// after Home shows, in which a scroll or a tap has to wait (NOD-517).
+export function warmSearch(ctx) {
+  const work = browseCache.has(ctx) ? null : browseWork(ctx);
+  return () => {
+    if (!work || browseCache.has(ctx)) return false; // (Search was opened meanwhile and worked it out itself)
+    const step = work.next();
+    if (step.done) browseCache.set(ctx, step.value);
+    return !step.done;
+  };
+}
 function browseRows(ctx) {
   if (browseCache.has(ctx)) return browseCache.get(ctx);
+  const work = browseWork(ctx);
+  let step = work.next();
+  while (!step.done) step = work.next();
+  browseCache.set(ctx, step.value);
+  return step.value;
+}
+const WARM_SLICE = 1500; // movies looked at per slice
+// The working out itself. Each `yield` is a place it can stop for a breather (warmSearch);
+// browseRows runs it straight through.
+function* browseWork(ctx) {
   // Each movie's guess and year are looked up once and kept beside it ({ m, guess, year }),
   // then the sorting only compares those numbers.
   //
@@ -142,26 +165,35 @@ function browseRows(ctx) {
   // Then this happens: sorting ~10,000 movies asks for a guess ~300,000 times, which froze an
   // old iPhone for a third of a second two seconds after every change (NOD-516).
   const entries = ctx.state.me.entries;
+  const movies = ctx.movies;
   const unseen = [];
-  for (const m of ctx.movies) if (entries[m.id]?.s !== "watched") unseen.push({ m, guess: ctx.guessFor(m.id) ?? -1, year: m.year || 0 });
+  for (let i = 0; i < movies.length; i += 1) {
+    const m = movies[i];
+    if (entries[m.id]?.s !== "watched") unseen.push({ m, guess: ctx.guessFor(m.id) ?? -1, year: m.year || 0 });
+    if (i % WARM_SLICE === WARM_SLICE - 1) yield;
+  }
   const newest = firstFew(unseen, ROW, (a, b) => b.year - a.year || b.guess - a.guess).map((x) => x.m);
+  yield;
   const byGenre = new Map(genresShown(ctx).map((g) => [g, []]));
   for (const x of unseen) for (const g of x.m.genres) byGenre.get(g)?.push(x);
+  yield;
   // Like Home, a movie shows in one row only: each row skips what's already above it.
   const used = new Set(newest.map((m) => m.id));
-  const genres = [...byGenre].map(([g, list]) => {
+  const genres = [];
+  for (const [g, list] of byGenre) {
     const items = firstFew(list.filter((x) => !used.has(x.m.id)), ROW, (a, b) => b.guess - a.guess || b.year - a.year).map((x) => x.m);
     // A row needs 4 movies to be shown, and only a shown row uses its movies up.
     //
     // If you do this: mark the movies as used before checking the row has 4
     // Then this happens: a dropped 2-movie Western row still "uses" its movies, later
     // rows skip them too, and those movies show nowhere on the page.
-    if (items.length >= MIN_ROW) items.forEach((m) => used.add(m.id));
-    return { genre: g, total: list.length, items };
-  }).filter((r) => r.items.length >= MIN_ROW);
-  const out = { newest, genres };
-  browseCache.set(ctx, out);
-  return out;
+    if (items.length >= MIN_ROW) {
+      items.forEach((m) => used.add(m.id));
+      genres.push({ genre: g, total: list.length, items });
+    }
+    yield;
+  }
+  return { newest, genres };
 }
 
 // Rows from this one down wait as grey stand-ins until you scroll near them (ui/later-rows.js),

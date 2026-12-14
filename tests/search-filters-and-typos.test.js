@@ -207,3 +207,33 @@ test("Search page: Enter in the Filters name box picks the closest name", async 
   assert.deepEqual(p.errors, []);
   p.window.close();
 });
+
+// One typed letter (Titus's pick, Dec 14, NOD-517): titles and words that START with it.
+test("Search: one letter finds titles and words starting with it, title starts first", () => {
+  const word = (m) => m.title.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const found = searchMovies(CATALOG, "d", 500);
+  assert.ok(found.length > 50);
+  assert.ok(found.every((m) => word(m).some((w) => w[0] === "d")), "every one has a word that starts with d");
+  const titles = searchMovies(CATALOG, "d", 10000).map((m) => m.title);
+  assert.ok(titles.includes("Dune") && titles.includes("The Dark Knight"), "Dune and The Dark Knight are both there");
+  assert.ok(!titles.includes("Inception"), "a movie with a d only inside a name (Leonardo) or nowhere in its title isn't");
+  // Titles that start with it (not counting The, A, An) come before titles with it later on.
+  const starts = (m) => { const w = word(m); return w[/^(the|an|a)$/.test(w[0]) && w.length > 1 ? 1 : 0][0] === "d"; };
+  const all = searchMovies(CATALOG, "d", 10000);
+  const firstLater = all.findIndex((m) => !starts(m));
+  assert.ok(firstLater > 0 && all.slice(firstLater).every((m) => !starts(m)), "title starts first, then later words");
+  // A title that IS the letter comes first of all.
+  assert.equal(searchMovies(CATALOG, "m", 5)[0].title, "M");
+  assert.equal(searchMovies(CATALOG, "M", 5)[0].title, "M", "capital or small");
+  // Two letters and more work as before: anywhere, with the word swaps.
+  assert.ok(searchMovies(CATALOG, "ms peregrine", 5).some((m) => /Miss Peregrine/.test(m.title)), "ms = miss still works");
+  assert.ok(searchMovies(CATALOG, "fast & furious", 5).some((m) => /Fast/.test(m.title)), "& = and still works");
+  assert.ok(searchMovies(CATALOG, "da", 500).some((m) => !word(m).some((w) => w.startsWith("da"))), "two letters still match inside a name");
+});
+
+test("Search: the first letter is quick, with every movie", () => {
+  searchMovies(CATALOG, "zz", 5); // every movie's text is got ready once
+  const t0 = performance.now();
+  for (const q of ["d", "t", "s", "a"]) searchMovies(CATALOG, q, 500);
+  assert.ok(performance.now() - t0 < 200, "four first letters in well under a fifth of a second on this machine");
+});

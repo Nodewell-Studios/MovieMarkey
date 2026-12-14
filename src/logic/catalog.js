@@ -109,9 +109,31 @@ function swapWords(q) {
   return out === q ? null : out;
 }
 
+// One typed letter finds titles with a word that starts with it: "d" gives Dune and The
+// Dark Knight (Titus's pick, Dec 14). Titles that start with it come first ("The", "A" and
+// "An" in front don't count as the start), then titles with it at the start of a later word.
+//
+// If you do this: let one letter match anywhere, the way longer text does (it used to)
+// Then this happens: nearly every movie has a "d" somewhere in its title, cast or genre, so
+// the list is most of the catalog in no useful order, and ranking ~10,000 movies makes the
+// first letter the slowest moment of typing on an old phone (NOD-517).
+const ARTICLE = /^(?:the|an|a)$/;
+function startsWithLetter(movies, q, limit) {
+  const ranks = [[], [], []]; // the whole title, the title's start, a later word's start
+  for (const m of movies) {
+    const { title, words } = textOf(m);
+    if (title === q) ranks[0].push(m);
+    else if (words.length && words[ARTICLE.test(words[0]) && words.length > 1 ? 1 : 0][0] === q) ranks[1].push(m);
+    else if (words.some((w) => w[0] === q)) ranks[2].push(m);
+  }
+  const newest = (a, b) => b.year - a.year;
+  return ranks.flatMap((list) => list.sort(newest)).slice(0, limit);
+}
+
 export function searchMovies(movies, query, limit = 40) {
   const q = norm(query).trim();
   if (!q) return [];
+  if (/^[a-z0-9]$/.test(q)) return startsWithLetter(movies, q, limit);
   // "&" can be typed either way: the words compared are "fast", "and", "furious".
   const qAnd = q.replace(/\s*&\s*/g, " and ").trim();
   const words = (qAnd || q).split(/\s+/);

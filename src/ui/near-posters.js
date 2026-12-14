@@ -4,16 +4,11 @@
 // near the screen (on it, or about to scroll on, sideways too):
 //   - a movie with no poster yet is looked up, a screenful at a time. Once looked up it's
 //     saved for everyone.
-//   - it's marked data-near, which lets its grey stand-in shimmer (styles/components.css).
+//   - it's marked data-near, so it isn't looked at twice.
 //
 // If you do this: ask for every poster drawn, instead of the ones near the screen
 // Then this happens: Search and Library draw hundreds of cards, and the first visit asks
 // TMDB for all of them at once, which is slow for that person.
-//
-// If you do this: let every waiting poster shimmer, near the screen or not
-// Then this happens: the phone re-styles and repaints each one 60 times a second, for ever,
-// because pictures you can't see are never fetched. That took over half of an old iPhone's
-// power on Search while nothing on screen moved (NOD-517).
 //
 // data-near is written on the page after the draw, so the part-at-a-time drawing is told it
 // isn't a change (ROW_MARKS in ui/tab-parts.js).

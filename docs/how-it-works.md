@@ -120,10 +120,12 @@ If you do this: restart the CSS animation the old way (remove the class, read `o
 Then this happens: reading `offsetWidth` makes the phone lay out the whole new tab inside the
 draw, which was a quarter of the freeze on every tab switch.
 
-**The grey poster shimmer only moves near the screen** (`ui/near-posters.js`, `styles/snappy.css`).
-A moving shimmer is re-styled and repainted on every frame, and pictures you can't see are never
-fetched, so before this every hidden poster shimmered for ever: over half of an old iPhone's
-power on Search, with nothing on screen moving. `tests/screens-in-steps.test.js` checks all of it.
+**A poster waiting for its picture is plain, still grey** (`styles/components.css`; Titus's
+pick, Dec 14). It used to shimmer. A moving shimmer is re-styled and repainted on every frame,
+and pictures you can't see are never fetched, so every hidden poster shimmered for ever: over
+half of an old iPhone's power on Search, with nothing on screen moving. Posters near the screen
+are still the only ones looked up (`ui/near-posters.js`). `tests/posters.test.js` checks no
+poster rule brings the shimmer back.
 
 ## More like this (`logic/rows.js`)
 
