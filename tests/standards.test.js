@@ -59,6 +59,10 @@ const KNOWN_GAPS = {
   // Code 1: lines over 200 characters in src (most allowed, total). A file kept under 400 lines by
   // joining lines is no easier to read, so the count can only go down.
   longLines: { total: 416 },
+  // Code 8: functions still over the limits, per rule: complexity (more than 30 paths) and
+  // max-lines-per-function (more than 120 lines). These are the totals of eslint-suppressions.json,
+  // so adding a line there to hide a new long function fails here.
+  bigFunctions: { complexity: 23, "max-lines-per-function": 11 },
   // Code 1: files over 30 KB, with the most KB each may weigh until it's split.
   bigFiles: {
     "src/store/adapters/supabase.js": 54,
@@ -112,6 +116,28 @@ test("Code 1: no line over 200 characters, no file over 30 KB", () => {
   }
   ratchet("lines over 200 characters", long ? { total: long } : {}, KNOWN_GAPS.longLines);
   ratchet("files over 30 KB", big, KNOWN_GAPS.bigFiles);
+});
+
+// The code checker holds Code 8 (function size and paths) and Code 9 (a comment can't switch a
+// rule off). This pins its settings, and the list of functions it lets off can only shrink.
+test("Code 8 and 9: the checker limits every function, and no comment can switch a rule off", async () => {
+  const config = (await import(join(ROOT, "eslint.config.js"))).default;
+  const options = config.map((c) => c.linterOptions).filter(Boolean);
+  assert.ok(options.some((o) => o.noInlineConfig === true), "eslint.config.js sets noInlineConfig: true, so an eslint-disable comment does nothing (and the checker warns about it)");
+  assert.ok(options.every((o) => o.noInlineConfig !== false), "no block of eslint.config.js may switch noInlineConfig back off");
+  const src = config.filter((c) => c.files?.includes("src/**/*.js") && c.rules);
+  const rule = (name) => src.map((c) => c.rules[name]).filter(Boolean).at(-1);
+  assert.deepEqual(rule("max-lines-per-function"), ["error", { max: 120, skipBlankLines: true, skipComments: true, IIFEs: true }], "src: no function over 120 lines");
+  assert.deepEqual(rule("complexity"), ["error", 30], "src: no function with more than 30 paths");
+  assert.match(read("package.json"), /"lint": "eslint \. --max-warnings 0"/, "npm run lint fails on any warning");
+  const letOff = {};
+  for (const [file, rules] of Object.entries(JSON.parse(read("eslint-suppressions.json")))) {
+    for (const [name, { count }] of Object.entries(rules)) {
+      assert.ok(name in KNOWN_GAPS.bigFunctions, `eslint-suppressions.json lets ${file} off ${name}: only the Code 8 limits may be listed there`);
+      letOff[name] = (letOff[name] || 0) + count;
+    }
+  }
+  ratchet("functions over the Code 8 limits (eslint-suppressions.json)", letOff, KNOWN_GAPS.bigFunctions);
 });
 
 const TESTS = walk("tests", (p) => p.endsWith(".js"));

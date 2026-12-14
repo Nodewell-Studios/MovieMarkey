@@ -19,8 +19,9 @@ export default [
   { ignores: ["dist/**", "node_modules/**", "supabase/**", "roku/**", "public/**", "waves/**"] },
   js.configs.recommended,
   {
-    // Every file: warnings count as failures (npm run lint uses --max-warnings 0).
-    linterOptions: { reportUnusedDisableDirectives: "error" },
+    // Every file: warnings count as failures (npm run lint uses --max-warnings 0). A comment
+    // can't switch a rule off (STANDARDS Code 9): noInlineConfig.
+    linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: "error" },
     rules: {
       "no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrors: "none", ignoreRestSiblings: true }],
       // We strip control characters (\x00-\x1f) out of names and links on purpose.
@@ -35,7 +36,19 @@ export default [
     languageOptions: { globals: { ...globals.browser, __CATALOG_URL__: "readonly" } },
     // If you do this: name an inner variable the same as one outside it (`open` inside a function that already has `open`)
     // Then this happens: the inner one quietly wins, and the next edit changes the wrong thing. The checker stops it here.
-    rules: { "no-shadow": "error" },
+    //
+    // STANDARDS Code 8: no function over 120 lines (blank lines and comments don't count) and
+    // none with more than 30 paths through it. The ones that were already over are listed in
+    // eslint-suppressions.json; that list can only shrink (a fixed one left in it fails the
+    // checker too, so take it out: npx eslint . --prune-suppressions).
+    //
+    // If you do this: grow a function past 120 lines or 30 paths
+    // Then this happens: `npm run lint` fails. Split it by what it does, never by joining lines.
+    rules: {
+      "no-shadow": "error",
+      "max-lines-per-function": ["error", { max: 120, skipBlankLines: true, skipComments: true, IIFEs: true }],
+      complexity: ["error", 30],
+    },
   },
   {
     // Offline mode's service worker runs in the browser's background.

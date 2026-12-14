@@ -171,9 +171,11 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 
 8. **No function over 120 lines, and none with more than 30 paths through it** (ESLint's
    `max-lines-per-function` and `complexity`). If a function grows past that, split it by what it
-   does, never by joining lines. (audit)
+   does, never by joining lines. (guarded: `npm run lint`; the functions still over are listed in
+   `eslint-suppressions.json`, and standards.test.js lets that list only shrink)
 9. **The strict checker set passes with 0 warnings**: no empty `catch`, no name that hides an
-   outer name (`no-shadow`), and no rule switched off with a comment. (checked by `npm run lint` on every pull request)
+   outer name (`no-shadow`), and no rule switched off with a comment (`noInlineConfig`).
+   (guarded: `npm run lint` on every pull request, settings pinned by standards.test.js)
 10. **No dead code.** No branch for a database older than the newest migration, no check for a
     platform that no longer exists, no code for a feature that is switched off for good, and no
     export that nothing imports. (audit)

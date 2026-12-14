@@ -206,6 +206,9 @@ npm run test:browser   # the built site in a real browser (tests/browser): tap s
                  # first time on your machine: npx playwright install chromium
 npm run test:coverage  # every test, then how much of src the tests ran (scripts/src-coverage.mjs). GitHub runs the
                        # same thing dealt over 4 machines (.github/workflows/test.yml) and adds their counts up.
+npm run lint     # the code checker (eslint.config.js). In src no function may pass 120 lines or 30 paths;
+                 # the ones still over are listed in eslint-suppressions.json, which can only shrink
+                 # (fixed one? npx eslint . --prune-suppressions). A comment can't switch a rule off.
 npm run build    # make the website in dist/v2/ (not saved in git: GitHub builds it fresh when it publishes and tests)
                  # running one test file by hand? run `npm run build` first, or `npm test` does it for you
 npm run movies:check -- waves/file.json   # check a wave of movies (changes nothing)
