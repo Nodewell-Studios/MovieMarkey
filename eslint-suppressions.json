@@ -1,0 +1,159 @@
+{
+  "src/logic/filter.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/logic/inbox.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/logic/letterboxd.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/logic/movie-check.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/logic/recommend.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/logic/stats.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/store/adapters/supabase.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/store/store.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/ui/app.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/bell.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/ui/contact.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/ui/events.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/ui/feedback.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/ui/hover-preview.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/ui/letterboxd-views.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/letterboxd.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/ui/lists.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/person-events.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/settings-events.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/ui/settings.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/ui/sheet-events.js": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/ui/sheet-friends.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/sheet.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/shelves.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/views/achievements.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/views/home.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/views/library.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/views/profile.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/views/search.js": {
+    "complexity": {
+      "count": 1
+    }
+  }
+}
