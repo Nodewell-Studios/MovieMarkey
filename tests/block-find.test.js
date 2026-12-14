@@ -19,7 +19,7 @@ function ctxWith({ friends = ["u_a"], requests = [], blocked = [], ui = {}, canB
     ...requests.map((id) => [id, person({ friends: ["u_me"] })]),
   ]);
   const state = {
-    rev: 1, mode: "shared", platform: "web", meId: "u_me", canReact, reactions: [], blocked,
+    rev: 1, mode: "shared", meId: "u_me", canReact, reactions: [], blocked,
     me: validatePerson({ joinedAt: 1, friends, entries: { "heat-1995": { s: "watched", r: 5, at: 1 } } }), myReviews: {},
     people, added: new Map(),
   };
@@ -67,7 +67,7 @@ test("people you blocked vanish from every list", () => {
   assert.doesNotMatch(d.body.textContent, /Bad Actor/);
 });
 
-test("no Block button where blocking can't work (saved on this device, or the Claude version)", () => {
+test("no Block button where blocking can't work (the offline copy)", () => {
   const d = doc(friendsView(ctxWith({ requests: ["u_r"], canBlock: false })));
   assert.equal(d.querySelector('[data-action="block-ask"]'), null);
 });
@@ -107,7 +107,7 @@ test("store: Block takes them off your friends, keeps a list, and Unblock takes 
   const calls = [];
   const saved = [];
   const a = {
-    kind: "shared", platform: "web",
+    kind: "shared",
     async connect() { return { meId: "u_me", canWrite: true }; },
     watchPeople(cb) { peopleCb = cb; }, watchReviews() {}, watchSentTo() {}, watchMovies() {},
     async saveMe(id, d) { saved.push(d); }, async saveReview() {}, async names() { return {}; },

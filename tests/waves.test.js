@@ -7,7 +7,7 @@ import { CATALOG } from "../src/data/movies.js";
 import { WAVES } from "../src/data/waves/index.js";
 
 test("every movie in the catalog passes the full check", () => {
-  const failures = CATALOG.map((m) => ({ m, r: checkMovie(m, { level: "wave" }) })).filter(({ r }) => r.errors.length);
+  const failures = CATALOG.map((m) => ({ m, r: checkMovie(m) })).filter(({ r }) => r.errors.length);
   assert.deepEqual(failures.map(({ m, r }) => `${m.title}: ${r.errors.join(" ")}`), []);
 });
 
@@ -76,9 +76,11 @@ test("a wave with mistakes adds nothing and says what's wrong", () => {
   assert.equal(checkWave({ not: "a list" }, CATALOG).problems.length, 1);
 });
 
-test("the site's form only needs a title and a genre", () => {
-  const r = checkMovie({ title: "Some Film", genres: ["Comedy"] }, { level: "form" });
-  assert.ok(r.movie);
-  assert.ok(r.warnings.length >= 3);
-  assert.equal(checkMovie({ title: "Some Film", genres: ["Comedy"] }, { level: "wave" }).movie, null);
+test("a wave movie needs every detail, and only a missing age rating is let through", () => {
+  const r = checkMovie({ title: "Some Film", genres: ["Comedy"] });
+  assert.equal(r.movie, null);
+  assert.deepEqual(r.errors, ["Year is missing or not a real release year.", "Director is missing.", "Runtime is missing.", "Add at least 1 main actor."]);
+  const ok = checkMovie({ title: "Some Film", year: 2001, genres: ["Comedy"], director: "A Person", runtime: 90, cast: ["B Person"] });
+  assert.equal(ok.movie.rating, "NR");
+  assert.deepEqual(ok.warnings, ["No age rating: it will count as not rated."]);
 });

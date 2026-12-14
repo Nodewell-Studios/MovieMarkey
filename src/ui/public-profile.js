@@ -91,7 +91,7 @@ export function bindPublicProfile({ store, ui, render, toast, getCtx }) {
 
   store.subscribe(() => {
     const s = store.state;
-    if (s.platform !== "web" || s.mode !== "shared") return;
+    if (s.mode !== "shared") return;
     if (!asked) { load(); return; }
     if (!ui.pub.row) return;
     clearTimeout(timer);

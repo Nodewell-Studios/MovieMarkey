@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { privacyView } from "../src/ui/privacy.js";
 
 test("what we store: the website lists the taste page and nothing from Markey's AI", () => {
-  const html = privacyView({}, true);
+  const html = privacyView({});
   for (const words of ["taste page", "favourite four", "accent colour", "which sections you show", "badges you've earned", "you've equipped", "Roku TVs you link", "display name and email, and your profile picture", "drawn movie picture", "can't upload photos", "scrambled copy", "two-step sign-in (2FA)", "Movie notes"]) {
     assert.ok(html.includes(words), `the website panel should mention "${words}"`);
   }
@@ -12,13 +12,4 @@ test("what we store: the website lists the taste page and nothing from Markey's 
   for (const words of ["if you ask Markey", "Ask Markey picks", "used Markey today"]) {
     assert.ok(!html.includes(words), `the website panel should not mention "${words}"`);
   }
-});
-
-test("what we store: the Claude artifact version still lists what Markey's AI saves", () => {
-  const html = privacyView({}, false);
-  for (const words of ["taste page", "taste summary", "Ask Markey picks", "used Markey today"]) {
-    assert.ok(html.includes(words), `the artifact panel should mention "${words}"`);
-  }
-  // Movie notes only exist on the website, so the artifact must not claim to store them.
-  assert.ok(!html.includes("Movie notes"));
 });

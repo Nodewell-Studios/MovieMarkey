@@ -25,7 +25,7 @@ piece of data that comes back, so an adapter only moves data and never needs its
 
 | Function | Does |
 | --- | --- |
-| `kind` | `"shared"` (friends work) or `"local"` |
+| `kind` | `"shared"` (signed in, friends work) or `"offline"` (the copy on this device, `store/offline.js`) |
 | `connect()` | Returns `{ meId, canWrite, note? }` for whoever is signed in |
 | `watchPeople(cb, onError)` | Calls `cb(rows, { confirmed })` now and whenever any person record changes. `rows` is `[{ id, data }]` |
 | `watchReviews(personId, cb)` | Calls `cb(rows)` with that person's reviews (`id` is the movie id) |
@@ -36,8 +36,8 @@ piece of data that comes back, so an adapter only moves data and never needs its
 | `sendRec(myId, rec)` | Adds `{ to, movieId, note, at }` |
 | `watchMySent(myId, cb)` / `watchReplies(cb)` | v2 only, movie notes: movies I sent, and replies under sent movies I'm on |
 | `sendReply(myId, { recId, text, at })` / `deleteReply(myId, replyId)` | v2 only, movie notes: add a reply under a sent movie, or delete my own |
-| `saveMovie(movie)` | Saves an added movie |
-| `getDetails(movieId)` / `saveDetails(movieId, d)` | Reads or writes overview, cast and tags |
+| `findMovies(query)` / `addFromTmdb(tmdbId)` | "Find it on TMDB": the movies server function adds a movie for everyone (nobody can type one in, migration 0035) |
+| `getDetails(movieId)` | Reads overview, cast and tags (the server writes them) |
 | `names(ids)` | Returns `{ id: { name, avatarUrl } }`. Names are never saved |
 | `deleteAllMine(myId)` | Erases my record, reviews and sent recommendations ("Delete my data") |
 

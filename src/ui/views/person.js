@@ -63,7 +63,6 @@ function top(ctx, page, st) {
   const size = page.name.length > 22 ? "s" : page.name.length > 13 ? "m" : "";
   const vs = versusUsual(page.avg, ctx.taste.ratedCount >= 5 ? ctx.taste.avg : null);
   const toMark = page.films.filter((f) => !f.status).length;
-  const web = ctx.state.platform === "web";
   return `<section class="pp-hero" aria-labelledby="pp-name" style="--a:${genreColour(g[0]?.name)};--b:${genreColour(g[1]?.name || g[0]?.name)}">
     ${wall(page)}
     <div class="pp-in">
@@ -91,7 +90,7 @@ function top(ctx, page, st) {
         ${toMark && toMark <= MARK_ALL_MAX ? `<button class="btn big pri" data-pp="mark-all">${ICONS.plus}<span>${st.markAsk ? `Tap again to Mark all ${toMark}` : page.markedCount ? `Mark the other ${toMark}` : toMark === 1 ? "Mark the one you haven't seen" : `Mark the ${toMark} you haven't seen`}</span></button>`
           : page.done ? `<span class="btn big pri done">${ICONS.check}<span>Seen them all</span></span>`
           : !toMark ? `<span class="btn big pri done">${ICONS.check}<span>All on your lists</span></span>` : ""}
-        ${web ? `<button class="btn big glass" data-pp="share">${ICONS.send}<span>Share</span></button>` : ""}
+        <button class="btn big glass" data-pp="share">${ICONS.send}<span>Share</span></button>
       </div>
     </div>
   </section>`;

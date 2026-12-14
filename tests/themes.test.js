@@ -83,7 +83,7 @@ test("the page puts a saved look on before it first draws, for exactly the looks
 });
 
 test("What we store and the Privacy Policy both say the theme stays on the device", async () => {
-  for (const web of [true, false]) assert.match(privacyView({}, web), /On this device only[\s\S]*the theme you picked/);
+  assert.match(privacyView({}), /On this device only[\s\S]*the theme you picked/);
   assert.match(await read("site/privacy.html"), /settings on your device[^<]*which theme you picked/);
 });
 

@@ -168,11 +168,9 @@ test("Search: broken storage doesn't break the page", async () => {
 
 // ---- the privacy pages say so -------------------------------------------------------------
 test("what we store and the Privacy Policy both say recent searches stay on your device", async () => {
-  for (const web of [true, false]) {
-    const html = privacyView({}, web);
-    const device = html.slice(html.indexOf("On this device only"), html.indexOf("Never saved"));
-    assert.match(device, /last 5 searches/, `"On this device only" lists them (${web ? "website" : "artifact"})`);
-  }
+  const html = privacyView({});
+  const device = html.slice(html.indexOf("On this device only"), html.indexOf("Never saved"));
+  assert.match(device, /last 5 searches/, `"On this device only" lists them`);
   const policy = await readFile(new URL("../site/privacy.html", import.meta.url), "utf8");
   const section = policy.slice(policy.indexOf("Cookies and storage on your device"), policy.indexOf("Your data, your control"));
   assert.match(section, /last 5 searches/);

@@ -1,6 +1,6 @@
-// The checker every new movie passes before it joins MovieMarkey, whether it comes
-// from a wave file (scripts/add-wave.mjs) or the "Add a movie" form on the site.
-// Stricter than validate.js: validate.js keeps the page safe from bad data, this
+// The checker every movie in a wave file passes before it joins MovieMarkey
+// (scripts/add-wave.mjs). Movies people add on the site come from TMDB through the movies
+// server function instead (migration 0035). Stricter than validate.js: validate.js keeps the page safe from bad data, this
 // keeps the movie list complete and free of duplicates.
 import { GENRES } from "../data/genres.js";
 import { makeMovieId } from "./catalog.js";
@@ -21,8 +21,7 @@ export function titleKey(title) {
 }
 
 // Returns { movie, errors, warnings }. A movie with any error must not be added.
-// level "wave" = everything required (curated list). level "form" = what a person can know.
-export function checkMovie(raw, { level = "wave" } = {}) {
+export function checkMovie(raw) {
   const errors = [];
   const warnings = [];
   const title = typeof raw?.title === "string" ? raw.title.trim() : "";
@@ -31,7 +30,7 @@ export function checkMovie(raw, { level = "wave" } = {}) {
 
   const year = Number(raw?.year);
   const hasYear = Number.isInteger(year) && year >= 1888 && year <= THIS_YEAR + 2;
-  if (!hasYear) (level === "wave" ? errors : warnings).push("Year is missing or not a real release year.");
+  if (!hasYear) errors.push("Year is missing or not a real release year.");
 
   const genres = Array.isArray(raw?.genres) ? raw.genres : [];
   const bad = genres.filter((g) => !GENRE_SET.has(g));
@@ -41,27 +40,27 @@ export function checkMovie(raw, { level = "wave" } = {}) {
   if (new Set(genres).size !== genres.length) errors.push("A genre is listed twice.");
 
   const director = typeof raw?.director === "string" ? raw.director.trim() : "";
-  if (!director) (level === "wave" ? errors : warnings).push("Director is missing.");
+  if (!director) errors.push("Director is missing.");
 
   const runtime = raw?.runtime == null || raw.runtime === "" ? null : Number(raw.runtime);
-  if (runtime == null) (level === "wave" ? errors : warnings).push("Runtime is missing.");
+  if (runtime == null) errors.push("Runtime is missing.");
   else if (!Number.isInteger(runtime) || runtime < 1 || runtime > 600) errors.push("Runtime should be minutes, 1 to 600.");
 
   const cast = (Array.isArray(raw?.cast) ? raw.cast : []).map((c) => (typeof c === "string" ? c.trim() : "")).filter(Boolean);
-  if (!cast.length) (level === "wave" ? errors : warnings).push("Add at least 1 main actor.");
+  if (!cast.length) errors.push("Add at least 1 main actor.");
   if (cast.length > 3) errors.push("At most 3 main actors.");
 
   const rating = raw?.rating ?? null;
   if (rating !== null && !["G", "PG", "PG-13", "R", "NC-17", "NR"].includes(rating)) errors.push("Age rating should be G, PG, PG-13, R, NC-17 or NR.");
-  if (rating === null && level === "wave") warnings.push("No age rating: it will count as not rated.");
+  if (rating === null) warnings.push("No age rating: it will count as not rated.");
 
   if (errors.length) return { movie: null, errors, warnings };
   const movie = {
-    id: makeMovieId(title, hasYear ? year : null),
+    id: makeMovieId(title, year),
     title,
-    year: hasYear ? year : null,
+    year,
     genres: genres.slice(),
-    director: director || "Unknown",
+    director,
     runtime,
     cast,
     rating: rating || "NR",
@@ -83,7 +82,7 @@ export function checkWave(list, existing) {
   if (!Array.isArray(list)) return { ok: [], problems: [{ index: -1, title: "", errors: ["The file must hold a list: [ {...}, {...} ]"] }] };
   const seen = [];
   list.forEach((raw, index) => {
-    const { movie, errors, warnings } = checkMovie(raw, { level: "wave" });
+    const { movie, errors, warnings } = checkMovie(raw);
     const title = raw?.title || `(movie ${index + 1})`;
     if (!movie) { report.problems.push({ index, title, errors }); return; }
     const dupe = findDuplicate(movie, existing) || findDuplicate(movie, seen);

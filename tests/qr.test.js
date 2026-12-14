@@ -69,9 +69,9 @@ test("QR: the picture is dark squares on white with a blank border", () => {
 });
 
 // The Friends tab with a pretend store. friendQr is what the "Show QR code" button sets.
-function friendsDoc(friendQr, platform = "web") {
+function friendsDoc(friendQr) {
   const state = {
-    rev: 1, mode: "shared", platform, meId: ME,
+    rev: 1, mode: "shared", meId: ME,
     me: validatePerson({ joinedAt: 1 }), myReviews: {}, people: new Map(), added: new Map(),
   };
   const ctx = buildCtx({ store: { state }, profiles: new Map(),
@@ -91,8 +91,4 @@ test("Friends: one QR button, in your card at the top; the code opens under it",
   assert.equal(top.querySelectorAll(".qr").length, 1, "one code");
   assert.equal(top.querySelector('[data-at="top"]').textContent, "Hide QR code");
   assert.equal(top.querySelector(".qr").outerHTML.includes(qrSvg(LINK).match(/d="([^"]+)"/)[1]), true, "it is the code of my own friend link");
-});
-
-test("Friends: no QR button on the Claude version, which has no friend links", () => {
-  assert.equal(friendsDoc(null, "claude").querySelector('[data-action="friend-qr"]'), null);
 });

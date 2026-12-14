@@ -86,7 +86,7 @@ test("keyboard shortcuts off: 1 to 5 and / do nothing, Esc still closes", async 
 });
 
 test("What we store and the Privacy Policy name the new device settings", async () => {
-  const panel = privacyView({}, true);
+  const panel = privacyView({});
   assert.match(panel, /which tab MovieMarkey opens on/);
   assert.match(panel, /keyboard shortcuts/);
   const policy = await read("site/privacy.html");

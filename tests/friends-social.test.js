@@ -16,7 +16,7 @@ function ctxWith({ friends = ["u_a", "u_b"], names = { u_me: "Titus M", u_a: "Al
   const person = (doc) => ({ doc: validatePerson({ joinedAt: 1, ...doc }), reviews: {}, sentToMe: [] });
   const people = Object.fromEntries(friends.map((id, i) => [id, { friends: ["u_me"], entries: i === 0 ? { m1: { s: "watched", r: 4, at: now - 1000 } } : {} }]));
   const state = {
-    rev: 1, mode: "shared", platform: "web", meId: "u_me",
+    rev: 1, mode: "shared", meId: "u_me",
     me: validatePerson({ joinedAt: 1, friends }), myReviews: {},
     people: new Map(Object.entries(people).map(([id, doc]) => [id, person(doc)])), added: new Map(),
   };
@@ -96,13 +96,13 @@ test("display name and picture are checked before saving", () => {
   assert.equal(validProfileLook({ name: "T\u0007" }).name, "T", "control characters dropped");
 });
 
-test("Edit profile: name box and picture choices on the website, not on the Claude version", () => {
+test("Edit profile: name box and picture choices, and no name box where it can't be saved", () => {
   const draft = { tagline: "", bio: "", favs: [], hide: [], accent: "red", favQuery: "", pic: avatarUrlOf("ghost") };
   const d = doc(profileEditView(ctxWith({ pics: { u_me: "https://lh3.googleusercontent.com/me" } }), draft));
   assert.equal(d.querySelector("#pe-name").value, "Titus M");
   const pics = [...d.querySelectorAll("[data-mp-pic]")];
   assert.equal(pics.length, AVATAR_KEYS.length + 2, "initial, sign-in photo, and every drawn one");
   assert.equal(d.querySelector('[data-mp-pic][aria-pressed="true"]').dataset.mpPic, `${AV_BASE}ghost`);
-  const v1 = doc(profileEditView(ctxWith({ canEdit: false }), draft));
-  assert.equal(v1.querySelector("#pe-name"), null);
+  const cant = doc(profileEditView(ctxWith({ canEdit: false }), draft));
+  assert.equal(cant.querySelector("#pe-name"), null);
 });

@@ -260,7 +260,7 @@ test("nights on the page: the planner on a movie, and the calendar button on a c
   const alone = nightBlock(ctxWith({ friends: [] }), HEAT.id);
   assert.match(alone, /Add a friend/);
   assert.equal(alone.includes("data-night-plan"), false);
-  // Where the database has no movie nights (the old Claude version), nothing shows at all.
+  // Where movie nights can't be read, nothing shows at all.
   assert.equal(nightBlock(ctxWith({ nightsOn: false }), HEAT.id), "");
   assert.equal(nightsSection(ctxWith({ nightsOn: false })), "");
 
@@ -298,11 +298,10 @@ test("nights on the page: invited friends answer, the host cancels, and attack t
 });
 
 test("nights: What we store and the Privacy Policy both list movie nights", async () => {
-  const panel = privacyView({}, true);
+  const panel = privacyView({});
   for (const words of ["Movie nights", "which friends you invited", "night's chat", "only to the host and the friends invited"]) {
     assert.ok(panel.includes(words), `the website panel should mention "${words}"`);
   }
-  assert.equal(privacyView({}, false).includes("Movie nights"), false, "the old Claude version has no movie nights");
   const policy = await readFile(new URL("../site/privacy.html", import.meta.url), "utf8");
   for (const words of ["<td>Movie nights</td>", "which friends you invited", "that night's chat", "The host and invited friends of a movie night", "erased"]) {
     assert.ok(policy.includes(words), `the policy should mention "${words}"`);

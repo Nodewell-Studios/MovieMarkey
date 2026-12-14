@@ -59,7 +59,7 @@ test("many friends: the first five, then View all", () => {
 
 test("no friends or not signed in: no section", () => {
   assert.equal(friendsBlock(ctxWith(), ID, ""), "");
-  assert.equal(friendsBlock(ctxWith({ people: { sam: {} }, mode: "local" }), ID, ""), "");
+  assert.equal(friendsBlock(ctxWith({ people: { sam: {} }, mode: "offline" }), ID, ""), "");
 });
 
 test("Recommended by: every friend who sent it, and the newest note", () => {

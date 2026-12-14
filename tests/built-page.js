@@ -72,7 +72,6 @@ async function sharedFake(fake) {
   const meId = await user.id();
   return {
     kind: "shared",
-    platform: "web", // what the real site's database says (store/adapters/supabase.js)
     async connect() { return { meId, canWrite: (await user.can("data.write")) !== false }; },
     watchPeople(cb, onError) {
       db.collection("people").onSnapshot((snap) => cb(rowsOf(snap), { confirmed: !snap.metadata.fromCache }), onError);
@@ -86,12 +85,10 @@ async function sharedFake(fake) {
       return review ? ref.set(review) : ref.delete();
     },
     sendRec: (id, rec) => db.collection(`people/${id}/sent`).add(rec),
-    saveMovie: (movie) => db.doc(`movies/${movie.id}`).set(movie),
     async getDetails(movieId) {
       const snap = await db.doc(`details/${movieId}`).get();
       return snap.exists ? snap.data() : null;
     },
-    saveDetails: (movieId, d) => db.doc(`details/${movieId}`).set(d),
     async deleteAllMine(id) { await db.doc(`people/${id}`).delete(); },
     names: (ids) => (ids.length ? user.profiles(ids) : Promise.resolve({})),
   };
@@ -107,7 +104,6 @@ function localFake() {
   const update = (patch) => write(KEY, { ...saved(), ...patch });
   return {
     kind: "shared",
-    platform: "web", // what the real site's database says (store/adapters/supabase.js)
     async connect() { return { meId: ME, canWrite: true }; },
     watchPeople(cb) { const s = saved(); queueMicrotask(() => cb(s.me ? [{ id: ME, data: s.me }] : [], { confirmed: true })); },
     watchReviews(_id, cb) { const r = saved().reviews || {}; queueMicrotask(() => cb(Object.entries(r).map(([id, data]) => ({ id, data })))); },
@@ -120,9 +116,7 @@ function localFake() {
       update({ reviews });
     },
     async sendRec() { throw { code: "invalid_argument" }; },
-    async saveMovie(movie) { update({ added: [...(saved().added || []).filter((m) => m?.id !== movie.id), movie] }); },
     async getDetails(movieId) { return read(`${KEY}:details:${movieId}`, null); },
-    async saveDetails(movieId, d) { write(`${KEY}:details:${movieId}`, d); },
     async names() { return {}; },
     async deleteAllMine() { try { localStorage.removeItem(KEY); } catch { /* nothing saved */ } },
   };

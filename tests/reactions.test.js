@@ -129,7 +129,7 @@ function fakeAdapter({ refuse = false } = {}) {
     calls,
     send: (rows) => push(rows),
     adapter: {
-      kind: "shared", platform: "web",
+      kind: "shared",
       connect: async () => ({ meId: "me", canWrite: true }),
       watchPeople: (cb) => cb([
         { id: "me", data: { joinedAt: 1, friends: ["sam"], entries: {} } },
@@ -206,8 +206,8 @@ test("drawn: three labelled buttons, yours lit and pressed", () => {
 test("drawn: any friend's review, nothing off the website", () => {
   assert.notEqual(reactBar(drawCtx(), { owner: "sam", movieId: "heat-1995", target: "review" }), "", "haven't watched Heat: still fine");
   assert.notEqual(reactBar(drawCtx({ myEntries: { "heat-1995": { s: "watched" } } }), { owner: "sam", movieId: "heat-1995", target: "review" }), "");
-  assert.equal(reactBar(drawCtx({ canReact: false }), { owner: "sam", movieId: "heat-1995", target: "mark" }), "", "v1 / Claude artifact");
-  assert.equal(reactBar(drawCtx({ mode: "local" }), { owner: "sam", movieId: "heat-1995", target: "mark" }), "", "this device only");
+  assert.equal(reactBar(drawCtx({ canReact: false }), { owner: "sam", movieId: "heat-1995", target: "mark" }), "", "where reactions can't be saved");
+  assert.equal(reactBar(drawCtx({ mode: "offline" }), { owner: "sam", movieId: "heat-1995", target: "mark" }), "", "the offline copy");
   assert.equal(reactBar(drawCtx(), { owner: "stranger", movieId: "heat-1995", target: "mark" }), "", "not a friend");
 });
 

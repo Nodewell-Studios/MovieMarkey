@@ -55,9 +55,8 @@ export function retryHandle(h, rand = Math.random) {
   return `${base}-${100 + Math.floor(rand() * 900)}`;
 }
 
-// The site's address, written out here (not imported from share.js) so the Claude artifact
-// version never carries the website's database address. tests/public-profile.test.js
-// checks it still matches SITE_URL in src/share.js.
+// The site's address. tests/public-profile.test.js checks it still matches SITE_URL in
+// src/share.js.
 export const SITE = "https://moviemarkey.com/";
 export const publicLink = (handle) => `${SITE}u.html#${handle}`;
 

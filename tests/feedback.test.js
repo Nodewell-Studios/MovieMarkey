@@ -65,10 +65,9 @@ test("the card: stars, the box, says who reads it, and escapes what you typed", 
 });
 
 test("What we store and the Privacy Policy both describe feedback", async () => {
-  const panel = privacyView({}, true);
+  const panel = privacyView({});
   assert.ok(panel.includes("Feedback you send the MovieMarkey team"));
   assert.ok(panel.includes("Don't ask again"));
-  assert.ok(!privacyView({}, false).includes("Feedback you send")); // website only
   const policy = await readFile(new URL("../site/privacy.html", import.meta.url), "utf8");
   for (const words of ["Feedback and messages (only if you send them)", "read only by the MovieMarkey team", "feedback you sent us", "asked you for feedback"]) assert.ok(policy.includes(words), words);
 });

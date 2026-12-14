@@ -24,10 +24,9 @@ const toggle = (id, on, label, sub = "") => `<label class="tgl" for="${id}">
 const row = (label, sub, control) => `<div class="set-row"><b>${label}</b>${sub ? `<span class="meta">${sub}</span>` : ""}${control}</div>`;
 
 // The sections, in order. The list on the left (a chip row on phones) jumps to each one.
-// `web` sections only exist on the website, `keys` ones only where there's a keyboard and mouse.
 const SECTIONS = [
   ["look", "Appearance"], ["browse", "Browsing"], ["sound", "Sound"], ["picks", "Your picks"],
-  ["privacy", "Privacy"], ["alerts", "Notifications", "web"], ["tv", "Watch on TV", "web"], ["data", "Your data"], ["account", "Account"],
+  ["privacy", "Privacy"], ["alerts", "Notifications"], ["tv", "Watch on TV"], ["data", "Your data"], ["account", "Account"],
 ];
 
 // A section is a card with a header, so related settings sit together with room around them.
@@ -42,10 +41,9 @@ export function settingsView(ctx) {
   const ex = s.exclude;
   const shared = ctx.state.mode === "shared";
   const ui = ctx.ui;
-  const web = ctx.state.platform === "web";
   const movieName = (id) => ctx.byId.get(id) ? `${ctx.byId.get(id).title} (${ctx.byId.get(id).year || "?"})` : id;
   const recent = getRecent().length;
-  const shown = SECTIONS.filter(([, , only]) => only !== "web" || web);
+  const shown = SECTIONS;
   const lit = shown.some(([id]) => id === ui.setSection) ? ui.setSection : shown[0][0];
 
   return `<div class="sheet-bg" data-action="close"></div>
@@ -120,22 +118,22 @@ export function settingsView(ctx) {
       <p class="meta set-foot">Age ratings are a guide, not a guarantee.</p>`)}
 
     ${section("privacy", "Privacy", "", `
-      ${row("Who can see your taste profile", web ? "Friends see your taste and all your reviews. Strangers never see your movies or reviews; your public profile link is how to show them your taste." : "Friends see all your reviews, whether or not they've watched that movie.", `
+      ${row("Who can see your taste profile", "Friends see your taste and all your reviews. Strangers never see your movies or reviews; your public profile link is how to show them your taste.", `
         <div class="seg small" role="group" aria-label="Who sees your taste profile">
           <button data-visibility="friends" aria-pressed="${s.profileVisibility === "friends"}">Friends only</button>
-          <button data-visibility="everyone" aria-pressed="${s.profileVisibility === "everyone"}">${web ? "Everyone on MovieMarkey" : "Everyone on the page"}</button>
+          <button data-visibility="everyone" aria-pressed="${s.profileVisibility === "everyone"}">Everyone on MovieMarkey</button>
         </div>`)}
-      ${web && shared ? toggle("set-findable", s.findable, "Let people find me by name", "Off: only people with your friend link or QR code can add you. On: anyone signed in can search your name on the Friends tab and send a request.") : ""}
-      ${web ? publicBlock(ctx) : ""}
-      ${web && ctx.store?.canBlock?.() ? blockedBlock(ctx) : ""}`)}
+      ${shared ? toggle("set-findable", s.findable, "Let people find me by name", "Off: only people with your friend link or QR code can add you. On: anyone signed in can search your name on the Friends tab and send a request.") : ""}
+      ${publicBlock(ctx)}
+      ${ctx.store?.canBlock?.() ? blockedBlock(ctx) : ""}`)}
 
-    ${web ? section("alerts", "Notifications", "What shows in the bell", `
+    ${section("alerts", "Notifications", "What shows in the bell", `
       <div class="set-rows">
         ${BELL_GROUPS.map((g) => toggle(`set-bell-${g.id}`, !s.bellOff.includes(g.id), g.label, g.sub)).join("")}
       </div>
-      <p class="meta set-foot">Friend requests still show on your Friends tab when this is off.</p>`) : ""}
+      <p class="meta set-foot">Friend requests still show on your Friends tab when this is off.</p>`)}
 
-    ${web ? section("tv", "Watch on your TV", "Roku", tvBlock(ui)) : ""}
+    ${section("tv", "Watch on your TV", "Roku", tvBlock(ui))}
 
     ${section("data", "Your data", "", `
       <div class="btns">
@@ -150,26 +148,23 @@ export function settingsView(ctx) {
         <div class="btns"><button class="btn sm" id="lb-open" data-lb="open">${ICONS.download}Import from Letterboxd</button></div>
       </div>`)}
 
-    ${section("account", web ? "Account" : "Account and about", "", `
-      ${web ? `<div class="btns"><button class="btn sm" data-action="sign-out">Sign out</button></div>` : ""}
-      ${web ? twoStepBlock(ctx.ui) : ""}
+    ${section("account", "Account", "", `
+      <div class="btns"><button class="btn sm" data-action="sign-out">Sign out</button></div>
+      ${twoStepBlock(ctx.ui)}
       <div class="set-danger">
-      ${web ? webDelete(ui) : ui.confirmDelete
-        ? `<div class="danger"><p><b>Delete everything?</b> Your movies, ratings, reviews, friends and settings${shared ? " are erased from this page for everyone" : " are erased from this device"}. This can't be undone. Copy your data first if you want a backup.</p>
-           <div class="btns"><button class="btn sm danger-btn" data-action="delete-mine">Yes, delete everything</button><button class="btn sm" data-action="delete-cancel">Keep my data</button></div></div>`
-        : `<button class="link" data-action="delete-ask">Delete my data</button>`}
+      ${deleteBlock(ui)}
       </div>
-      ${web ? `<div class="set-sub">
+      <div class="set-sub">
         <h4>Tell us what you think</h4>
         <p class="meta">Love something, hate something, wish for something? It goes straight to the MovieMarkey team.</p>
         <div class="btns">${feedbackButton()}${contactButton()}<a class="btn sm" href="faq.html" target="_blank" rel="noopener">Questions and answers</a></div>
-      </div>` : ""}
-      ${web ? `<div class="set-sub">
+      </div>
+      <div class="set-sub">
         <h4>About</h4>
         <p class="meta"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms</a> · <a href="faq.html" target="_blank" rel="noopener">FAQ</a></p>
         <div class="credit"><a href="https://www.themoviedb.org" target="_blank" rel="noopener" aria-label="TMDB">${TMDB_LOGO}</a>
           <p class="meta">${esc(TMDB_CREDIT)}</p></div>
-      </div>` : ""}`)}
+      </div>`)}
 
     </div>
     </div>
@@ -195,7 +190,7 @@ function tvBlock(ui) {
 // v2: deleting removes your whole account, not just your movies. It asks you to sign in
 // again first (NOD-487): ui.deleteAgain is "ask" (the server wants a fresh sign-in) or
 // "back" (you just signed in again for this).
-function webDelete(ui) {
+function deleteBlock(ui) {
   if (ui.confirmDelete && ui.deleteAgain === "ask") {
     return `<div class="danger"><p><b>Sign in again to delete your account.</b> To keep your account safe if someone else picks up your device, MovieMarkey asks you to sign in once more. You'll come straight back here.</p>
        <div class="btns"><button class="btn sm danger-btn" data-action="delete-sign-in">Sign in again</button><button class="btn sm" data-action="delete-cancel">Keep my account</button></div></div>`;
