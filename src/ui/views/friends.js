@@ -85,7 +85,7 @@ function meCard(ctx, web) {
       <span class="fr-me-stats"><span><b>${n}</b> friend${n === 1 ? "" : "s"}</span><span><b>${watched}</b> watched</span></span></div>
     <span class="btns fr-me-btns">
       ${edit ? `<button class="btn sm" data-action="profile-edit">${ICONS.pen}<span>Edit profile</span></button>` : ""}
-      ${web ? `<button class="btn sm ${invitedCard(ctx).includes("btn pri") ? "see-through" : "pri"}" data-action="copy-friend-link">${ICONS.plus}<span>${shareWord()} my friend link</span></button>${qrButton(ctx, "top", "btn sm")}` : ""}
+      ${web ? `<button class="btn sm ${inviteAsks(ctx) ? "see-through" : "pri"}" data-action="copy-friend-link">${ICONS.plus}<span>${shareWord()} my friend link</span></button>${qrButton(ctx, "top", "btn sm")}` : ""}
     </span>
   </div>`;
 }
@@ -147,6 +147,14 @@ const shareWord = () => (typeof navigator !== "undefined" && navigator.share ? "
 // If you do this: forget this filter on one of the lists (requests, waiting, add friends)
 // Then this happens: the same person shows twice on the page, on the card and in that list.
 const notOnCard = (ctx) => (id) => id !== invitedBy() || ctx.ui.inviteHidden;
+
+// True when the invited card shows its red Add/Accept button. Then your own friend-link button
+// steps down to clear glass, so the screen keeps one red button (NOD-492).
+function inviteAsks(ctx) {
+  const id = invitedBy();
+  const { rel } = ctx;
+  return Boolean(id) && !ctx.ui.inviteHidden && id !== ctx.state.meId && !rel.friends.includes(id) && !rel.outgoing.includes(id);
+}
 
 // You opened someone's friend link: show them first, with one button.
 function invitedCard(ctx) {
