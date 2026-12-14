@@ -90,24 +90,6 @@ test("a movie a friend sent gets a boost and says who sent it", () => {
   assert.deepEqual(recs[0].reasons[0], { type: "sent", who: "f1" });
 });
 
-import { canUseAi, recordAi, AI_LIMITS } from "../src/logic/limits.js";
-
-test("AI limits: one Ask Markey per day, a daily cap, summary once a week", () => {
-  const now = new Date(2026, 11, 7, 12);
-  let u = {};
-  assert.ok(canUseAi(u, "picks", now).ok);
-  u = recordAi(u, "picks", now);
-  assert.equal(canUseAi(u, "picks", now).ok, false);
-  assert.ok(canUseAi(u, "picks", new Date(2026, 11, 8, 9)).ok); // next day is fine
-
-  for (let i = 1; i < AI_LIMITS.perDay; i++) u = recordAi(u, "details", now);
-  assert.equal(canUseAi(u, "details", now).ok, false); // daily cap hit
-
-  const s = recordAi({}, "summary", now);
-  assert.equal(canUseAi(s, "summary", new Date(2026, 11, 10)).ok, false);
-  assert.ok(canUseAi(s, "summary", new Date(2026, 11, 15)).ok);
-});
-
 test("taste starter: loved genres rise, skipped genres sink, for a brand new user", () => {
   const starter = { love: ["Horror"], skip: ["Animation"], era: "new" };
   const recs = recommend({ myEntries: {}, movies: CATALOG, starter, limit: 10 });

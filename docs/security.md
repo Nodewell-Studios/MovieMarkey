@@ -95,5 +95,6 @@ deciding who may call it, and check that inside the function.
    data arrives, in `store/store.js`.
 2. Showing any value in HTML? Wrap it in `esc()`. `markeySays()` takes HTML: only our own wording.
 3. New link to another site? Build it in `logic/links.js`.
-4. New AI button? Check `canUseAi()` first. See `ui/markey-actions.js`.
+4. No AI in the page. Markey's AI was removed (Dec 14 2026). If Titus ever brings it back, the
+   key lives in a server function with its own limits, never in the page.
 5. Then add a line to `tests/page.test.js` that puts attack text in the new field.

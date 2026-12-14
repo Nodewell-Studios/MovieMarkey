@@ -149,9 +149,9 @@ Friends can read all of each other's reviews, watched or not (NOD-479, Dec 13). 
 decides who is a friend: the reviews policy "read if friend" (migration 0025) refuses anyone
 else, and anyone blocked. `friendView` only shapes the rows for the page.
 
-## AI limits (`logic/limits.js`)
+## No AI
 
-The AI is off on the website, so none of this runs today. It stays for if Titus turns it back on.
-
-Every AI button calls `canUseAi()` first. 6 requests a day per person, Ask Markey once a day,
-taste summary once a week. Overview and cast are saved in `details/`, so each movie is only looked up once.
+AI is charged per request, and MovieMarkey stays free to run, so Markey's AI was off on the
+website. Its code (the AI buttons, their limits, the prompts and the `markey` server function)
+was removed on Dec 14 2026 (NOD-528). The last commit that has it is `50dd4b9`, if it's ever
+wanted. For You never used AI, and overview and cast come from TMDB.

@@ -11,8 +11,8 @@ v2 costs nothing to run. Every service below is on a free tier, and three rules 
 - **No money, no ads.** TMDB's free API and the free hosting are for non-commercial projects only.
 - **No Apple sign-in.** It needs a paid Apple Developer account (about $99 a year). Google and Microsoft are free.
 - **Markey's AI is off.** On our own site, AI is charged per request. TMDB gives every movie an
-  overview, cast and poster for free, and For You never used AI. The code for AI stays in the
-  repo (`supabase/functions/markey`), switched off, in case you ever want it.
+  overview, cast and poster for free, and For You never used AI. The AI code was removed on
+  Dec 14 2026 (NOD-528); git history has it (commit `50dd4b9`) in case you ever want it.
 
 ## 1. Free accounts (about 20 minutes)
 

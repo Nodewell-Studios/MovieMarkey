@@ -16,9 +16,6 @@ import { pickRows, watchedRows } from "../logic/home-extra.js";
 import { noteThreads, recOwnId } from "../logic/notes.js";
 import { allSeries, finishRow } from "../logic/franchises.js";
 
-// A movie's place in the catalog, 0 = best known. The Hidden gems row uses it (logic/rows.js).
-export const isCatalogMovie = (id) => isCatalogId(id);
-
 // Working all this out takes a while with ~10,000 movies (the For You picks alone run
 // twice over every movie). So it's done once per change of saved data, and reused while
 // only the screen changes: typing in Search, opening Filters, switching tabs.
@@ -68,24 +65,20 @@ export function thinkSteps({ store, ui, profiles }) {
 }
 
 // The full movie list, the id lookup and the "allowed" list are kept between changes unless
-// the movies people added, your Ask Markey picks or your exclude settings changed.
+// the movies people added or your exclude settings changed.
 //
 // If you do this: build a new movies list on every change (a mark, a rating)
 // Then this happens: everything remembered per list (the people directory behind every name
 // link, ~10,000 movies) is thrown away, and each mark takes a beat longer on a phone.
 let lists = null;
-const NO_PICKS = [];
 function movieLists(state) {
   const added = [...state.added.values()].filter((m) => !isCatalogId(m.id));
-  const picks = state.me.picks?.items || NO_PICKS;
   const settings = state.me.settings;
-  if (lists && lists.n === CATALOG.length && lists.picks === picks && lists.settings === settings && lists.added.length === added.length && lists.added.every((m, i) => m === added[i])) return lists;
+  if (lists && lists.n === CATALOG.length && lists.settings === settings && lists.added.length === added.length && lists.added.every((m, i) => m === added[i])) return lists;
   const movies = [...CATALOG, ...added];
   const byId = new Map(movies.map((m) => [m.id, m]));
-  // Ask Markey picks can be movies nobody has added yet: findable by id, not in search.
-  for (const p of picks) if (!byId.has(p.movie.id)) byId.set(p.movie.id, p.movie);
   const allowed = movies.filter((m) => !isExcluded(m, settings));
-  lists = { n: CATALOG.length, added, picks, settings, movies, byId, allowed };
+  lists = { n: CATALOG.length, added, settings, movies, byId, allowed };
   return lists;
 }
 

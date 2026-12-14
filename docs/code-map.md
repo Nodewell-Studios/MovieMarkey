@@ -9,11 +9,6 @@ The movie waves in `src/data/waves/` are left out.
 - `index.html`: The website's page shell: header, tabs and the empty spots the app fills (build.mjs adds the styles, code and fonts).
 - `share.js`: What a browser tab and a pasted link show for MovieMarkey: the tab icon, and the card (picture, name, one line) that iMessage, Discord, X and the rest draw.
 
-## src/ai/
-
-- `claude.js`: Markey's AI.
-- `prompts.js`: What we ask Claude, and how we check its answers.
-
 ## src/data/
 
 - `blocked-words.js`: The block list (NOD-497): words MovieMarkey won't show to other people.
@@ -49,7 +44,6 @@ The movie waves in `src/data/waves/` are left out.
 - `inbox.js`: The notification bell's thinking: one list of everything friends did that involves you.
 - `letterboxd.js`: Import from Letterboxd: the thinking part.
 - `library.js`: The Library tab's thinking: which orders you can sort by, the quick filters, the find box, and the "Did you watch it?" check-ins.
-- `limits.js`: AI usage limits.
 - `links.js`: Links to other sites.
 - `lists.js`: Custom lists (NOD-393): the thinking behind them.
 - `look.js`: A movie card that looks like its movie: colours sampled from the poster, and a title style picked from the genre.
@@ -175,7 +169,6 @@ The movie waves in `src/data/waves/` are left out.
 - `lists.js`: Custom lists on the page (NOD-393).
 - `look.js`: v2: reads a movie's poster colours in the browser (logic/look.js turns them into a palette).
 - `marathon-events.js`: The marathon planner's own clicks and typing (NOD-431).
-- `markey-actions.js`: Everything that asks Markey (Claude) for something.
 - `my-profile.js`: Saving your display name and picture (NOD-461).
 - `near-posters.js`: Posters near the screen (the website only: it has real poster pictures).
 - `nights.js`: Movie nights on the page (the thinking is logic/nights.js, the saving is store/store.js): nightBlock "Plan a movie night" on a movie: day and time, a note, which friends...
@@ -247,7 +240,6 @@ The movie waves in `src/data/waves/` are left out.
 
 - `config.js`: v2: where the website finds its Supabase project.
 - `friend-link.js`: v2: friend links.
-- `markey-server.js`: v2: the server side of Markey.
 - `push-server.js`: v2 server logic for phone pop-ups (web push, NOD-467).
 - `rate.js`: v2 server logic: "slow down" for the server functions (NOD-470).
 - `tmdb.js`: v2: turns TMDB (The Movie Database) answers into MovieMarkey's movie shape.

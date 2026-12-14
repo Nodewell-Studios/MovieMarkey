@@ -135,7 +135,6 @@ export function homeParts(ctx) {
   // Rows made from movies you've watched: no Mark it or Not interested on those.
   (rows.yours || []).forEach((row) => put(`row-${row.key}`, extra(row, false)));
   if (ready && ctx.recs.length) put("home-end", homeEnd(ctx, rows));
-  if (ctx.ui.aiReady) put("ask", askMarkey(ctx));
   return parts;
 }
 
@@ -323,33 +322,3 @@ function inboxSection(ctx) {
   </section>`;
 }
 
-function askMarkey(ctx) {
-  const ai = ctx.ui.ai;
-  const enough = ctx.taste.ratedCount >= 3;
-  let body = "";
-  if (ai.loading) body = markeySays("Hmm, let me look through everything you've rated…", "think", 44);
-  else if (ai.error) body = `<p class="sub err">${esc(ai.error)}</p>`;
-  else if (ai.picks.length) {
-    body = `<div class="picks">${ai.picks.filter((p) => !ctx.isExcluded(p.movie)).map((p) => {
-      const m = ctx.byId.get(p.movie.id) || p.movie;
-      const s = ctx.state.me.entries[m.id]?.s;
-      return `<article class="pick">
-        ${poster(m, { size: "sm" })}
-        <div class="rec-b">
-          <h3>${esc(m.title)} <span class="yr">${esc(m.year || "")}</span></h3>
-          <p class="meta">${esc(m.director)} · ${esc(m.genres.join(", "))}</p>
-          <p class="note">${esc(p.why)}</p>
-          ${s === "want" ? `<span class="chip on">Marked</span>`
-            : s === "watched" ? `<span class="chip on">Watched</span>`
-            : `<button class="btn sm see-through" data-action="pick-add" data-id="${esc(m.id)}">Mark it</button>`}
-        </div>
-      </article>`;
-    }).join("")}</div>`;
-  }
-  return `<section class="sec ask">
-    <div class="sec-h"><h2>Ask Markey</h2></div>
-    <p class="sub">${enough ? "Six picks you haven't seen, each with a reason. Once a day." : "Rate at least 3 movies first, so Markey has something to go on."}</p>
-    <button class="btn pri" data-action="ask-markey" ${enough && !ai.loading ? "" : "disabled"}>${ICONS.spark}<span>${ai.picks.length ? "Ask again" : "Get picks"}</span></button>
-    ${body}
-  </section>`;
-}

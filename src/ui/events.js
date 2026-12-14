@@ -8,7 +8,6 @@ import { onAwards } from "./awards.js";
 import { auth } from "../store/auth.js";
 import { checkMovie, findDuplicate } from "../logic/movie-check.js";
 import { wordProblem } from "../logic/words.js";
-import { isCatalogMovie } from "./derive.js";
 import { EMPTY_FILTERS, peopleIndex } from "../logic/filter.js";
 import { bindSheetEvents } from "./sheet-events.js";
 import { play } from "./sound.js";
@@ -25,10 +24,10 @@ import { QUICK_RATINGS, QUICK_START_GOAL } from "../data/movies.js";
 import { showPick } from "./billboard.js";
 import { bindBack, bindSwipeClose, panelOpen } from "./closing.js";
 
-const RESET_ADD = () => ({ loading: false, preview: null, manual: false, error: "", errors: [], dupe: null, genres: [], draft: null, found: null });
+const RESET_ADD = () => ({ loading: false, manual: false, error: "", errors: [], dupe: null, genres: [], draft: null, found: null });
 const toggle = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
-export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
+export function bindEvents({ store, ui, render, toast, getCtx }) {
   const $ = (s) => document.querySelector(s);
 
   // Store changes return false when they can't happen yet.
@@ -57,7 +56,7 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
     }
     const r = from?.getBoundingClientRect?.();
     ui.sheetOrigin = r ? { x: Math.round(((r.left + r.width / 2) / window.innerWidth) * 100), y: Math.round(((r.top + r.height / 2) / window.innerHeight) * 100) } : null;
-    Object.assign(ui, { sheet: id, privacy: false, starter: null, settings: false, detailsError: "", exportText: "", justOpened: true, triggers: null, profileEdit: null, badgeCase: null });
+    Object.assign(ui, { sheet: id, privacy: false, starter: null, settings: false, exportText: "", justOpened: true, triggers: null, profileEdit: null, badgeCase: null });
     // v2: overview and cast are already saved for every catalog movie, so just read them.
     if (store.state.platform === "web") {
       store.getDetails(id).then((d) => { if (d) render(); });
@@ -110,7 +109,6 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
       if (await store.setReview(d.id, text)) { delete ui.drafts[d.id]; toast("Review saved"); }
       else did(false);
     },
-    "get-details": (d) => { const m = getCtx().byId.get(d.id); if (m) markey.getDetails(m); },
     // Triggers: a view inside the sheet. A spoiler warning first, then the votes.
     "triggers-open": (d) => { ui.triggers = { id: d.id, step: "warn" }; render(); },
     "triggers-close": () => { ui.triggers = null; render(); },
@@ -125,17 +123,9 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
       }
       render();
     },
-    "ask-markey": () => markey.askPicks(getCtx()),
-    "write-summary": () => markey.writeSummary(getCtx()),
-    "pick-add": (d) => {
-      const m = getCtx().byId.get(d.id);
-      if (m && !isCatalogMovie(m.id) && !store.state.added.has(m.id)) store.addMovie(m);
-      if (did(store.setStatus(d.id, "want"), "Marked it!")) { play("mark"); hop(); }
-    },
     "inbox-add": (d) => { if (did(store.setStatus(d.id, "want"), "Marked it!")) { store.setSeen(d.rec, "added"); play("mark"); hop(); } },
     "inbox-dismiss": (d) => did(store.setSeen(d.rec, "dismissed")),
     "reply-delete": async (d) => { if (await store.deleteReply(d.id)) toast("Reply deleted"); },
-    "add-lookup": () => markey.lookUp(ui.q.trim()),
     "add-manual": () => { ui.add = { ...RESET_ADD(), manual: true }; render(); },
     // v2: "Find it on TMDB" (the shared movie list only takes movies the server finds there).
     "add-find": async () => {
@@ -156,13 +146,6 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
       if (movie) { ui.add = RESET_ADD(); open(movie.id); }
     },
     "add-cancel": () => { ui.add = RESET_ADD(); render(); },
-    "add-save": async () => {
-      const m = ui.add.preview;
-      if (m && findDuplicate(m, getCtx().allMovies)) { toast("That movie is already here"); return; }
-      const bad = m && wordProblem([m.title, m.director, ...(m.cast || [])].join(" "));
-      if (bad) { toast(bad); return; }
-      if (m && did(await store.addMovie(m))) { ui.add = RESET_ADD(); open(m.id); }
-    },
     "welcome-done": () => did(store.patchMe({ welcomed: true })),
     // ---- the quick start (one-tap ratings for new people) ----
     "blank-ask": () => { ui.blankAsk = true; render(); },
@@ -356,7 +339,7 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
   };
 
   // Actions that make their own sound; every other tap gets a soft click.
-  const OWN_SOUND = new Set(["friend-add", "friend-accept-all", "pick-add", "inbox-add", "close", "settings-open"]);
+  const OWN_SOUND = new Set(["friend-add", "friend-accept-all", "inbox-add", "close", "settings-open"]);
 
   watchPosters(document);
 

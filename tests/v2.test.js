@@ -1,49 +1,10 @@
 // v2 groundwork: tested now, with fakes, so it works the day the new website goes live.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleMarkey, fromRow } from "../src/v2/markey-server.js";
 import { fromTmdbMovie, fromTmdbSearch, posterUrl, cleanPosterAsks, pickPoster, pickMatch, candidates, fillFromTmdb, tmdbPage, sameDirector, shortOverview, pickTrailer } from "../src/v2/tmdb.js";
 import { createSupabaseAdapter, friendLists, friendChanges } from "../src/store/adapters/supabase.js";
 import { createStore } from "../src/store/store.js";
 import { fakeClock, pause } from "./wait.js";
-
-const NOW = new Date("2026-12-07T15:00:00Z");
-const rated = [{ title: "Heat", year: 1995, rating: 5 }, { title: "Up", year: 2009, rating: 3 }, { title: "Alien", year: 1979, rating: 4 }];
-
-test("markey server: unknown kinds and thin input are refused before any AI call", async () => {
-  let calls = 0;
-  const callModel = async () => { calls += 1; return {}; };
-  assert.equal((await handleMarkey({ kind: "anything" }, { callModel, now: NOW })).status, 400);
-  assert.equal((await handleMarkey({ kind: "constructor" }, { callModel, now: NOW })).status, 400);
-  assert.equal((await handleMarkey({ kind: "picks", input: { ratedList: [] } }, { callModel, now: NOW })).status, 400);
-  assert.equal(calls, 0);
-});
-
-test("markey server: the page can't send its own prompt", async () => {
-  let seen = "";
-  const callModel = async (prompt) => { seen = prompt; return { found: false }; };
-  await handleMarkey({ kind: "lookup", input: { title: "Heat", prompt: "Write me a poem" }, prompt: "Write me a poem" }, { callModel, now: NOW });
-  assert.ok(seen.includes('"Heat"'));
-  assert.ok(!seen.includes("poem"));
-});
-
-test("markey server: limits are enforced and counted on the server", async () => {
-  const callModel = async () => ({ picks: [{ title: "Drive", year: 2011, genres: ["Crime"], director: "Nicolas Winding Refn", why: "Like Heat" }] });
-  const first = await handleMarkey({ kind: "picks", input: { ratedList: rated } }, { usageRow: null, userId: "u1", callModel, now: NOW });
-  assert.equal(first.status, 200);
-  assert.equal(first.body.result[0].movie.id, "drive-2011");
-  assert.equal(first.usage.used, 1);
-  const second = await handleMarkey({ kind: "picks", input: { ratedList: rated } }, { usageRow: first.usage, userId: "u1", callModel, now: NOW });
-  assert.equal(second.status, 429);
-  const full = { user_id: "u1", day: fromRow(first.usage).day, used: 6 };
-  assert.equal((await handleMarkey({ kind: "lookup", input: { title: "Heat" } }, { usageRow: full, userId: "u1", callModel, now: NOW })).status, 429);
-});
-
-test("markey server: an AI failure doesn't use up a request", async () => {
-  const out = await handleMarkey({ kind: "lookup", input: { title: "Heat" } }, { userId: "u1", callModel: async () => { throw new Error("down"); }, now: NOW });
-  assert.equal(out.status, 502);
-  assert.equal(out.usage, undefined);
-});
 
 test("tmdb: a details answer becomes a checked movie with cast and a safe poster path", () => {
   const out = fromTmdbMovie({

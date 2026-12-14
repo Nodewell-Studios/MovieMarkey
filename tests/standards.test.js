@@ -35,8 +35,8 @@ const KNOWN_GAPS = {
   longFiles: {
     "src/store/adapters/supabase.js": 1023,
     "src/store/store.js": 874,
-    "src/ui/events.js": 623,
-    "src/ui/app.js": 559,
+    "src/ui/events.js": 606,
+    "src/ui/app.js": 547,
   },
   // Visual 2: how many font sizes under 12 px each CSS file may still hold (clamp() minimums count).
   tinyText: {},
@@ -58,7 +58,7 @@ const KNOWN_GAPS = {
   bigImages: [],
   // Code 1: lines over 200 characters in src (most allowed, total). A file kept under 400 lines by
   // joining lines is no easier to read, so the count can only go down.
-  longLines: { total: 416 },
+  longLines: { total: 414 },
   // Code 8: functions still over the limits, per rule: complexity (more than 30 paths) and
   // max-lines-per-function (more than 120 lines). These are the totals of eslint-suppressions.json,
   // so adding a line there to hide a new long function fails here.
@@ -69,20 +69,19 @@ const KNOWN_GAPS = {
     "src/store/store.js": 43,
     "src/styles/components.css": 32,
     "src/ui/app.js": 32,
-    "src/ui/events.js": 32
+    "src/ui/events.js": 31
   },
   // Tests 6 and 10: `todo` tests per file (each is a written-down bug waiting for its fix).
   todoTests: { "tests/for-you-personas.test.js": 5 },
   // Tests 10: workflows that run the tests a second time to get past a flaky one.
   retryWorkflows: [],
-  // Server functions no test runs yet. markey is switched off on the site and goes out with
-  // the dead code batch (NOD-528); until then it stays listed here.
-  unrunFunctions: ["markey"],
+  // Server functions no test runs yet.
+  unrunFunctions: [],
   // Coverage of all of src, the screens included (scripts/src-coverage.mjs, counted in
   // `npm run test:coverage`). The low files and their floors are in tests/coverage-known.json;
   // here is how far that list is from A+: files still under 70%, and whole points the floor
   // for all of src is under 90%.
-  lowCoverage: { "files under 70%": 26, "points under 90% overall": 2 },
+  lowCoverage: { "files under 70%": 25, "points under 90% overall": 2 },
 };
 
 // A ratchet check: `found` must equal what KNOWN_GAPS allows, no more and no less.
@@ -326,6 +325,23 @@ test("Code 3: removed features leave no code behind", () => {
     if (n) found[f] = n;
   }
   ratchet("lines naming removed features", found, KNOWN_GAPS.removedFeatureCode);
+});
+
+// Markey's AI was switched off for good (the site stays free to run, and For You never uses AI),
+// so its code went too (Dec 14 2026, NOD-528). It is in git history if it's ever wanted.
+//
+// If you do this: bring an AI button or an AI server function back
+// Then this happens: this test fails. Bringing AI back is Titus's call (it costs money to run).
+test("Code 3: Markey's switched-off AI left no code behind", () => {
+  for (const gone of ["src/ai", "src/ui/markey-actions.js", "src/v2/markey-server.js", "src/logic/limits.js", "supabase/functions/markey"]) {
+    assert.equal(existsSync(join(ROOT, gone)), false, `${gone} is back`);
+  }
+  const found = {};
+  for (const f of CODE) {
+    const n = read(f).split("\n").filter((l) => /"(ask-markey|write-summary|get-details|add-lookup|pick-add)"|aiReady|\/ai\//.test(l)).length;
+    if (n) found[f] = n;
+  }
+  assert.deepEqual(found, {}, "lines still wired to Markey's AI");
 });
 
 test("Code 4: one build (the old v1 Claude page and its database are gone)", () => {
