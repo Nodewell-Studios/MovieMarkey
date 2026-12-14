@@ -83,7 +83,10 @@ for (let i = 0; i < leads.length && entries.length < room * 2; i += AT_ONCE) {
 const report = checkWave(entries, CATALOG);
 for (const p of report.problems) console.log(`skipped ${p.title}: ${p.errors.join(" ")}`);
 const chosen = report.ok.slice(0, room).map(({ movie }) => movie);
-const byId = new Map(entries.map((e) => [makeMovieId(e.title, e.year), e]));
+// First entry wins: if two TMDB films share a title and year, the checker kept the first one,
+// so its TMDB id and score must be the ones saved.
+const byId = new Map();
+for (const e of entries) if (!byId.has(makeMovieId(e.title, e.year))) byId.set(makeMovieId(e.title, e.year), e);
 console.log(`\n${chosen.length} movies to add:`);
 for (const m of chosen) console.log(`  ${m.title} (${m.year}), ${byId.get(m.id).votes.toLocaleString()} votes`);
 if (!chosen.length || LOOK) {

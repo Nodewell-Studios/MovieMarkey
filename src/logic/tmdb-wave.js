@@ -62,6 +62,7 @@ export function waveEntry(raw, today = new Date()) {
 // Then this happens: The Dictator (2012) blocks any other 83-minute Larry Charles film from 2011-2013.
 export function sameFilmByDirector(entry, catalog) {
   const first = titleKey(entry.title).split(" ")[0];
+  if (!first) return null; // no letters to compare (a title in another alphabet): leave it to the title check
   return catalog.find((m) => m.director === entry.director
     && Math.abs((m.year ?? 0) - entry.year) <= 1
     && titleKey(m.title).split(" ")[0] === first) || null;

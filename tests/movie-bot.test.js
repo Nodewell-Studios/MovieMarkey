@@ -48,6 +48,7 @@ test("a longer official title is still caught as a movie we have", () => {
   const e = { title: "Borat: Cultural Learnings of America for Make Benefit Glorious Nation of Kazakhstan", year: borat.year, director: borat.director };
   assert.equal(sameFilmByDirector(e, CATALOG), borat);
   assert.equal(sameFilmByDirector({ ...e, title: "Something Else", year: 2011 }, CATALOG), null, "a different Larry Charles film");
+  assert.equal(sameFilmByDirector({ ...e, title: "七人の侍" }, CATALOG), null, "a title in another alphabet isn't matched on an empty word");
 });
 
 test("the catalog stays under the bot's size limit", () => {
@@ -60,5 +61,6 @@ test("the TMDB key stays out of the repo: the bot and its Action only read a sec
   assert.match(script, /process\.env\.TMDB_TOKEN/);
   assert.match(flow, /secrets\.TMDB_TOKEN/);
   assert.doesNotMatch(script + flow, /eyJ[A-Za-z0-9_-]{20,}/, "no token pasted in");
-  assert.match(flow, /npm test/, "the Action runs every test before saving the new movies");
+  assert.ok(flow.indexOf("npm test") > 0 && flow.indexOf("npm test") < flow.indexOf("git push"), "the Action runs every test before saving the new movies");
+  assert.match(flow, /persist-credentials: false/, "the write token isn't on disk while packages install and tests run");
 });

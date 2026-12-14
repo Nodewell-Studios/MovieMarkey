@@ -27,6 +27,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false # the write token is only handed over in the last step
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -44,6 +46,8 @@ jobs:
           fi
           npm test
       - name: Save them to the movie-bot-data branch
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if git diff --quiet && [ -z "$(git ls-files --others --exclude-standard)" ]; then
             exit 0
@@ -53,7 +57,7 @@ jobs:
           git checkout -B movie-bot-data
           git add waves src/data/waves src/data/scores.js
           git commit -m "Movie bot: new movies from TMDB (from ${GITHUB_SHA::7})"
-          git push --force origin movie-bot-data
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" movie-bot-data
           {
             echo "### New movies are ready"
             echo "Open a pull request to bring them onto the site:"
