@@ -69,6 +69,8 @@
 /* top:-20px because the movie has 20px of padding at its top, and "sticky" measures from inside it. */
 .sheet > .sh-bar.sh-bar{position:sticky;top:-20px;height:0;z-index:2}
 .sheet > .x.x{z-index:3}
+/* Share, Not interested and ✕ sit in .sh-tools. The rule above (.sheet > :not(.sh-bg):not(.x)) is more specific than .sheet .sh-tools, so it dropped the tools to z-index 1, level with the title and posters below, and those covered most of each round button. If you remove this line: only the top sliver of each circle can be clicked. */
+.sheet > .sh-tools.sh-tools{position:sticky;z-index:3}
 .sheet .sh-bar-in{position:absolute;top:0;left:-18px;right:-18px;display:flex;align-items:baseline;gap:10px;padding:19px 64px 17px 18px;border:0;border-bottom:1px solid var(--line);background:var(--mm-bg,var(--surface));color:var(--ink);font:inherit;text-align:left;cursor:pointer;opacity:0;pointer-events:none;transform:translateY(-8px);transition:opacity .18s,transform .18s}
 .sheet.scrolled .sh-bar-in{opacity:1;pointer-events:auto;transform:none}
 .sheet .sh-bar-in b{font:800 20px/1.1 var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
