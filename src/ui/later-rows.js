@@ -84,11 +84,14 @@ function flush() {
 export function watchLaterRows(view) {
   near?.disconnect();
   near = null;
-  // Rows already in line stay in line: Home goes on the page over several frames (ui/parts.js)
-  // and this runs after each one. Emptying the line every time would keep a row near the
-  // screen grey until the last frame.
-  queue = queue.filter((el) => el.isConnected && el.hasAttribute("data-later"));
-  if (queue.length) pump();
+  // The line of rows waiting to be built is emptied on purpose. Home goes on the page over
+  // several frames (ui/parts.js) and this runs after each one, so no row is built in the
+  // middle of them: the new watcher reports the rows near the screen again once they stop.
+  //
+  // If you do this: keep the line going between those frames
+  // Then this happens: a frame carries its share of Home AND a whole row of posters, about
+  // 0.3 s of work on an old iPhone instead of 0.15 s (measured, NOD-516).
+  queue = [];
   const rows = view.querySelectorAll(".row[data-later]");
   if (!rows.length || !canWait()) return;
   near = new IntersectionObserver((hits) => {
