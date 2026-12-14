@@ -34,7 +34,7 @@ const KNOWN_GAPS = {
   // Code 1: files over 400 lines, with the most lines each may have until it's split.
   longFiles: {
     "src/styles/components.css": 1011,
-    "src/store/adapters/supabase.js": 961,
+    "src/store/adapters/supabase.js": 931,
     "src/store/store.js": 844,
     "src/ui/events.js": 605,
     "src/ui/app.js": 583,
@@ -50,26 +50,13 @@ const KNOWN_GAPS = {
   // Visual 2: different literal font-size values across all CSS (most allowed).
   fontSizeCount: 26, // the goal is 8 named sizes
   // Security 2 / Performance: database rules that call auth.uid() once per row ("table.policy").
-  slowPolicies: [ // 2nd review M2: the same 24 the Supabase performance advisor lists
-    "lists.mine and friends' read", "lists.make my own", "lists.rename my own", "lists.delete my own",
-    "list_movies.mine and friends' read", "list_movies.add to my own", "list_movies.take off my own",
-    "movie_nights.host and invited read", "movie_nights.plan my own", "movie_nights.host cancels",
-    "movie_night_invites.host and invited read", "movie_night_invites.host invites friends",
-    "movie_night_invites.answer my own", "movie_night_invites.leave",
-    "movie_night_comments.host and invited read", "movie_night_comments.say something", "movie_night_comments.delete my own",
-    "challenges.host and members read", "challenges.start my own", "challenges.host deletes",
-    "challenge_members.members read", "challenge_members.host adds", "challenge_members.my own row", "challenge_members.leave",
-  ],
+  slowPolicies: [],
   // Security 10: write rights signed-in people still have on shared or checked data.
   openWrites: ["movies insert", "people doc update"], // 2nd review H1 and M1
   // Code 3: lines per file that still name removed features (challenges).
-  removedFeatureCode: { // 2nd review M3
-    "src/store/adapters/supabase.js": 10,
-    "src/ui/privacy.js": 1,
-    "src/v2/push-server.js": 1,
-  },
+  removedFeatureCode: {},
   // Docs 2: README's Database list stops at this migration (2nd review M11). "" once it's current.
-  readmeStopsAt: "0025",
+  readmeStopsAt: "",
   // Security 9: workflows whose checkout keeps GitHub's write key.
   workflowsKeepingToken: ["tmdb-scores.yml"],
   // Performance 10: published pictures over 150 KB.
