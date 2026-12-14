@@ -177,6 +177,7 @@ The movie waves in `src/data/waves/` are left out.
 - `marathon-events.js`: The marathon planner's own clicks and typing (NOD-431).
 - `markey-actions.js`: Everything that asks Markey (Claude) for something.
 - `my-profile.js`: Saving your display name and picture (NOD-461).
+- `near-posters.js`: Posters near the screen (the website only: it has real poster pictures).
 - `nights.js`: Movie nights on the page (the thinking is logic/nights.js, the saving is store/store.js): nightBlock "Plan a movie night" on a movie: day and time, a note, which friends...
 - `panel-focus.js`: Keyboard focus for the panels that open over the page: Settings, What we store, the taste starter and Customize.
 - `parts.js`: A tab drawn as parts (NOD-516).
@@ -234,6 +235,7 @@ The movie waves in `src/data/waves/` are left out.
 - `person.js`: An actor's or director's page (NOD-433): #person/christopher-nolan Opens when you tap a name: on a movie, on Home's billboard, in Search, on Taste.
 - `profile.js`: "Taste" tab: your taste profile, your way.
 - `recap.js`: "Your year at the movies": the recap card at the top of the Stats page (it sat on Taste until NOD-476).
+- `search-add.js`: Search's "Not in the list yet?" box, under the results (views/search.js): add a movie that isn't in MovieMarkey.
 - `search.js`: Search tab, laid out like Home (the same rows, cards and spotlight, from ui/shelves.js): search bar the box, then a sideways row of genres to tap, then Filters and Sort recent...
 - `series.js`: The Series page (#series): every movie series MovieMarkey knows, with your progress.
 - `share-card.js`: The Share card page (#share, opened from the Taste tab and the Stats page): a picture of your taste you can save or send.
