@@ -295,7 +295,11 @@ function activity(ctx) {
     { id: meId, entries: ctx.state.me.entries, reviews: ctx.state.myReviews || {} },
     ...ctx.friends.map((f) => ({ id: f.id, entries: f.entries, reviews: ctx.state.people.get(f.id)?.reviews })),
   ];
-  const everything = activityFeed(people, ctx.state.me.entries, { limit: 40 }).filter((e) => ctx.byId.has(e.movieId));
+  // A friend's "marked" line only shows when it's a movie you've marked too (Titus, Dec 14):
+  // their whole watchlist was noise; a shared one is a movie night waiting to happen.
+  const mine = ctx.state.me.entries || {};
+  const worthIt = (e) => e.who === meId || e.kind !== "marked" || mine[e.movieId]?.s === "want";
+  const everything = activityFeed(people, ctx.state.me.entries, { limit: 80 }).filter((e) => ctx.byId.has(e.movieId) && worthIt(e)).slice(0, 40);
   // Nothing from anyone in the last 30 days: say so instead of leaving a gap.
   if (!everything.length) {
     return emptyState({ small: true, title: "Nothing in your feed yet", text: ctx.friends.length

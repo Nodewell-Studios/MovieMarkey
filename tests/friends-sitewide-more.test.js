@@ -207,3 +207,18 @@ test("the Friends side shows your friends, and a search keeps you there", () => 
   const searching = friendsView(friendsCtx({ peopleQ: "sa" }));
   assert.match(searching, /id="fr-feed"[^>]*hidden/, "typing a name never hides the box you typed in");
 });
+
+test("a friend's mark only shows in the Feed when you marked that movie too", () => {
+  const now = Date.now();
+  const ctx = friendsCtx({ feedAll: true });
+  const sam = { both: { s: "want", at: now - 100 }, theirs: { s: "want", at: now - 200 } };
+  ctx.friends[0].entries = sam;
+  ctx.byId.set("both", { id: "both", title: "Both Marked", year: 2000, genres: [] });
+  ctx.byId.set("theirs", { id: "theirs", title: "Only Theirs", year: 2000, genres: [] });
+  ctx.state.me = { entries: { both: { s: "want", at: now - 300 } }, hidden: {} };
+  const html = friendsView(ctx);
+  const feed = html.slice(html.indexOf('id="fr-feed"'), html.indexOf('id="fr-list"'));
+  assert.match(feed, /Sam<\/span><\/b> marked <b>Both Marked|Sam.*marked.*Both Marked/s, "a movie you both marked shows");
+  assert.doesNotMatch(feed, /Only Theirs/, "a movie only they marked stays out");
+  assert.match(feed, /You<\/b> marked <b>Both Marked/, "your own marks always show");
+});
