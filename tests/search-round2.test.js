@@ -78,14 +78,15 @@ test("Typed a genre or a decade: the filter is offered, and only real ones", () 
 });
 
 test("Ways out: says which single filter to take off, most movies first", () => {
-  const filters = f({ genres: ["Western"], decades: ["2020s"], extras: ["fresh", "quick"] });
+  // 1990s + New releases can never both fit, whatever movies the catalog gains (the movie bot adds new ones).
+  const filters = f({ genres: ["Western"], decades: ["1990s"], extras: ["fresh"] });
   assert.equal(filterMovies(CATALOG, { filters, fame }).length, 0, "this mix fits nothing");
   const out = waysOut(CATALOG, { filters, fame });
   assert.ok(out.length >= 1 && out.length <= 3);
   for (const w of out) assert.ok(w.n > 0 && w.label);
   assert.deepEqual(out.map((w) => w.n), out.map((w) => w.n).sort((a, b) => b - a));
-  const without = { ...filters, genres: [] };
-  assert.equal(out.find((w) => w.kind === "genre").n, filterMovies(CATALOG, { filters: without, fame }).length, "the number is true");
+  const without = { ...filters, extras: [] };
+  assert.equal(out.find((w) => w.value === "fresh").n, filterMovies(CATALOG, { filters: without, fame }).length, "the number is true");
   assert.deepEqual(waysOut(CATALOG, { filters: f({ genres: ["Western"] }), fame }), [], "1 filter: nothing to choose between");
 });
 

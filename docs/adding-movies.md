@@ -78,13 +78,13 @@ No AI: it reads TMDB's free API and follows fixed rules (`src/logic/tmdb-wave.js
 
 On the 1st of every month the GitHub Action **Movie bot** runs it. It:
 
-1. Asks TMDB for every year's most-rated movies, this year first, going back to 1920.
-2. Keeps only well-known ones: **150+ votes** for this year and last year (new films are still
+1. Asks TMDB for every year's most-rated movies, going back to 1920.
+2. Keeps only well-known ones: **300+ votes** for this year and last year (new films are still
    collecting votes), **500+ votes** for anything older. The catalog's least-known movies have
    about 400, so this keeps the same bar.
 3. Throws out movies we have (title check, plus same director and first word for long official
    titles), adult and NC-17 movies, shorts under 40 minutes, and anything not out yet.
-4. Adds up to **300** as a normal wave (with their TMDB scores), then runs every test.
+4. Adds up to **300**, best known first, as a normal wave (with their TMDB scores), then runs every test.
 5. Saves it to the branch `movie-bot-data`. The run's summary has a link to open a pull request.
    Merge it and the movies are on the site.
 

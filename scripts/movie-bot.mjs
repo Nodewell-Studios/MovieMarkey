@@ -71,7 +71,7 @@ console.log(`${leads.length} movies on TMDB look new to MovieMarkey (room for ${
 
 // 2. Details for each lead: genres, director, cast, runtime, US rating.
 const entries = [];
-for (let i = 0; i < leads.length && entries.length < room * 2; i += AT_ONCE) {
+for (let i = 0; i < leads.length; i += AT_ONCE) {
   const got = await Promise.all(leads.slice(i, i + AT_ONCE).map(async (id) => {
     try { return waveEntry(await tmdb(`/movie/${id}`, { language: "en-US", append_to_response: "credits,release_dates" }), today); }
     catch (e) { console.log(`TMDB movie ${id}: ${e.message}`); return null; }
@@ -82,11 +82,14 @@ for (let i = 0; i < leads.length && entries.length < room * 2; i += AT_ONCE) {
 // 3. The usual checker: complete details, known genres, no duplicates (in the catalog or the wave).
 const report = checkWave(entries, CATALOG);
 for (const p of report.problems) console.log(`skipped ${p.title}: ${p.errors.join(" ")}`);
-const chosen = report.ok.slice(0, room).map(({ movie }) => movie);
 // First entry wins: if two TMDB films share a title and year, the checker kept the first one,
 // so its TMDB id and score must be the ones saved.
 const byId = new Map();
 for (const e of entries) if (!byId.has(makeMovieId(e.title, e.year))) byId.set(makeMovieId(e.title, e.year), e);
+// Best known first, so when there's only room for some, the ones people have heard of win.
+const chosen = report.ok.map(({ movie }) => movie)
+  .sort((a, b) => byId.get(b.id).votes - byId.get(a.id).votes)
+  .slice(0, room);
 console.log(`\n${chosen.length} movies to add:`);
 for (const m of chosen) console.log(`  ${m.title} (${m.year}), ${byId.get(m.id).votes.toLocaleString()} votes`);
 if (!chosen.length || LOOK) {

@@ -6,12 +6,14 @@ import { titleKey } from "./movie-check.js";
 
 // How many people must have rated a movie on TMDB before the bot adds it.
 // The catalog's least-known movies have about 400 votes, so older films need 500 to get in.
-// New releases haven't had time to collect votes, so this year and last year need 150.
+// New releases haven't had time to collect votes, so this year and last year need 300.
+// (The first real run, Dec 14 2026, tried 150: 300 movies came in, mostly foreign releases
+// nobody here had heard of, with 150-300 votes. 300 keeps the ones people talk about.)
 //
 // If you do this: drop OLD_FLOOR to 50
 // Then this happens: thousands of films nobody has heard of flood Search and For You.
 export const OLD_FLOOR = 500;
-export const NEW_FLOOR = 150;
+export const NEW_FLOOR = 300;
 export const floorFor = (year, thisYear) => (year >= thisYear - 1 ? NEW_FLOOR : OLD_FLOOR);
 
 // Size limits, so the movie file phones download stays quick. Every 1,000 movies adds about
