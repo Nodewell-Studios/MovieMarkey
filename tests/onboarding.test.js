@@ -6,7 +6,8 @@ import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { recommend, diversify, baseline, wellKnown } from "../src/logic/recommend.js";
 import { CATALOG, QUICK_START_IDS, QUICK_RATINGS, QUICK_START_GOAL } from "../src/data/movies.js";
-import { testPage, homeReady } from "./built-page.js";
+import { testPage, homeReady, savedWhen } from "./built-page.js";
+import { pause } from "./wait.js";
 
 const byId = new Map(CATALOG.map((m) => [m.id, m]));
 const w = (r) => ({ s: "watched", r, at: 1 });
@@ -88,13 +89,12 @@ test("the page: three one-tap ratings bring picks, and the quick start stays unt
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   const { window } = new JSDOM(html, { url: "https://moviemarkey.test/", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc });
   const doc = window.document;
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await homeReady(doc, '[data-action="welcome-done"]');
   doc.querySelector('[data-action="welcome-done"]').click();
   await homeReady(doc, ".rate-card");
   assert.equal(doc.querySelectorAll(".rate-card").length, 12, "12 posters at a time");
   doc.querySelector('[data-action="quick-more"]').click();
-  await wait(50);
+  await pause(50);
   assert.equal(doc.querySelectorAll(".rate-card").length, 24);
   assert.equal(doc.querySelector('[data-action="quick-done"]'), null, "no Show my picks before 3 ratings");
 
@@ -102,7 +102,7 @@ test("the page: three one-tap ratings bring picks, and the quick start stays unt
   tap("love", "toy-story-1995");
   tap("love", "shrek-2001");
   tap("nope", "get-out-2017");
-  await wait(50);
+  await pause(50);
   assert.ok(doc.querySelector('[data-quick="love"][data-id="toy-story-1995"]').classList.contains("on"));
   assert.ok(doc.querySelector(".quick"), "the quick start stays up after 3 ratings");
   assert.ok(doc.querySelectorAll("#row-recs [data-open]").length > 0, "and the first picks show under it");
@@ -110,19 +110,18 @@ test("the page: three one-tap ratings bring picks, and the quick start stays unt
 
   // Tapping the lit button again undoes it.
   tap("nope", "get-out-2017");
-  await wait(50);
+  await pause(50);
   assert.equal(doc.querySelector('[data-quick="nope"][data-id="get-out-2017"]').classList.contains("on"), false);
   tap("like", "get-out-2017");
-  await wait(50);
+  await pause(50);
 
   doc.querySelector('[data-action="quick-done"]').click();
-  await wait(50);
+  await pause(50);
   assert.equal(doc.querySelector(".quick"), null, "Show my picks closes the quick start");
   assert.ok(doc.querySelector(".hero"), "and Home shows Markey's pick");
 
   // Saved as normal star ratings: nothing new is stored.
-  let saved = null;
-  for (const end = Date.now() + 10_000; Date.now() < end && !saved?.me?.entries?.["get-out-2017"]?.r; await wait(25)) saved = JSON.parse(window.localStorage.getItem("moviemarkey:v1"));
+  const saved = await savedWhen(window, (s) => s.me.entries["get-out-2017"].r, "the quick start's stars");
   assert.deepEqual(Object.fromEntries(Object.entries(saved.me.entries).map(([id, e]) => [id, [e.s, e.r]])),
     { "toy-story-1995": ["watched", 5], "shrek-2001": ["watched", 5], "get-out-2017": ["watched", 4] });
   assert.deepEqual(errors, []);
@@ -135,7 +134,6 @@ test("quick start: three 44px buttons sit on the poster (always on touch screens
   vc.on("jsdomError", () => {});
   const { window } = new JSDOM(html, { url: "https://moviemarkey.test/", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc });
   const doc = window.document;
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await homeReady(doc, '[data-action="welcome-done"]');
   doc.querySelector('[data-action="welcome-done"]').click();
   await homeReady(doc, ".rate-card");
@@ -144,7 +142,7 @@ test("quick start: three 44px buttons sit on the poster (always on touch screens
   assert.equal(card.querySelectorAll(".rbtns button[aria-label]").length, 3, "heart, like and nope stay labelled buttons (the poster itself opens exact stars)");
   assert.equal(card.querySelector(".rmark"), null, "no badge before rating");
   card.querySelector('[data-quick="love"]').click();
-  await wait(50);
+  await pause(50);
   assert.ok(doc.querySelector(".rate-card .rmark.love"), "badge after rating");
   const css = await readFile(new URL("../src/styles/components.css", import.meta.url), "utf8");
   assert.match(css, /\.rate-card \.rbtn\{width:44px;min-height:44px/, "44 x 44 buttons");

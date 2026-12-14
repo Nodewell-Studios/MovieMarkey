@@ -7,8 +7,8 @@ import assert from "node:assert/strict";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { actorRow, pickRows, watchedRows, lockedRows, shuffledPicks, freshGenre, BIG_ONES, EPIC_FROM } from "../src/logic/home-extra.js";
 import { testPage } from "./built-page.js";
+import { until, pause } from "./wait.js";
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const NOW = Date.UTC(2026, 11, 11);
 const DAY = 86400000;
 
@@ -122,8 +122,8 @@ async function page() {
   const doc = dom.window.document;
   // The movies come in their own file, read a stretch at a time (data/movies-v2.js), so wait
   // for Home itself instead of a fixed time: a busy GitHub runner can take a few seconds.
-  for (const end = Date.now() + 15_000; Date.now() < end && !doc.querySelector("#view .bb-slide .hero-t, #view [data-home=genre]"); ) await wait(50);
-  await wait(100);
+  await until(() => doc.querySelector("#view .bb-slide .hero-t, #view [data-home=genre]"), { timeout: 15000, what: "Home's billboard" });
+  await pause(100);
   const key = (el, k) => el.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
   return {
     window: dom.window, doc, errors, key,
@@ -155,13 +155,13 @@ test("Home: Shuffle shows different picks and comes back round to the best", asy
   const first = ids("row-recs");
   const lower = new Set([...doc.querySelectorAll(".shelf .row:not(#row-recs) .poster")].map((p) => p.dataset.open));
   doc.querySelector('[data-home="shuffle"]').click();
-  await wait(60); // the page redraws on the next frame
+  await pause(60); // the page redraws on the next frame
   const second = ids("row-recs");
   assert.equal(second.length, 14);
   assert.ok(!second.some((id) => first.includes(id)), "a whole new batch");
   assert.ok(!second.some((id) => lower.has(id)), "none that are already in a row below");
   assert.match(doc.querySelector("#row-recs-h").textContent, /More picks for you/);
-  for (let i = 0; i < 3; i++) { doc.querySelector('[data-home="shuffle"]').click(); await wait(60); }
+  for (let i = 0; i < 3; i++) { doc.querySelector('[data-home="shuffle"]').click(); await pause(60); }
   assert.deepEqual(ids("row-recs"), first, "after the last batch, the best picks again");
   assert.deepEqual(errors, []);
   window.close();
@@ -173,7 +173,7 @@ test("Home: See all on a genre row opens Search with that genre picked", async (
   assert.ok(link, "genre rows have a See all link");
   const genre = link.dataset.genre;
   link.click();
-  await wait(60);
+  await pause(60);
   assert.equal(window.location.hash, "#search");
   assert.ok(doc.querySelector(`[data-fremove], [data-fgenre="${genre}"].on, .chip.on`), "the genre filter is on");
   assert.ok(doc.body.textContent.includes(genre));
@@ -185,15 +185,15 @@ test("billboard: pause stops it, Next names the coming pick, number keys jump", 
   const { doc, key, showing, pass, errors, window } = await page();
   const title = (i) => doc.querySelectorAll(".bb-slide .hero-t")[i].textContent;
   assert.equal(doc.querySelector(".bb-next b").textContent, title(1));
-  const pause = doc.querySelector("[data-bbpause]");
-  pause.click();
-  assert.equal(pause.getAttribute("aria-pressed"), "true");
+  const pauseButton = doc.querySelector("[data-bbpause]");
+  pauseButton.click();
+  assert.equal(pauseButton.getAttribute("aria-pressed"), "true");
   pass(30);
   assert.equal(showing(), 0, "paused: half a minute later it's still on the first pick");
   doc.querySelector('[data-bbstep="1"]').click();
   assert.equal(showing(), 1, "the arrows still work while paused");
   assert.equal(doc.querySelector(".bb-next b").textContent, title(2));
-  pause.click();
+  pauseButton.click();
   pass(9);
   assert.equal(showing(), 2, "playing again: it moves on");
   const info = doc.querySelector(".bb-slide.on .hero-t-go");

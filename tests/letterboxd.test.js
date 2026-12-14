@@ -11,6 +11,7 @@ import { validateEntries } from "../src/logic/validate.js";
 import { createStore } from "../src/store/store.js";
 import { privacyView } from "../src/ui/privacy.js";
 import { testPage } from "./built-page.js";
+import { pause, until, timeoutForFakes } from "./wait.js";
 
 const ATTACK = `<img src=x onerror="window.__pwned=1">`;
 
@@ -291,8 +292,8 @@ function fakeAdapter({ failAfter = Infinity } = {}) {
     saved,
     kind: "shared",
     connect: async () => ({ meId: "u_me", canWrite: true }),
-    watchPeople: (fn) => setTimeout(() => fn([{ id: "u_me", data: { joinedAt: 1, entries: { "up-2009": { s: "watched", r: 3, at: 2 } } } }], { confirmed: true }), 0),
-    watchReviews: (id, fn) => setTimeout(() => fn([]), 0),
+    watchPeople: (fn) => timeoutForFakes(() => fn([{ id: "u_me", data: { joinedAt: 1, entries: { "up-2009": { s: "watched", r: 3, at: 2 } } } }], { confirmed: true }), 0),
+    watchReviews: (id, fn) => timeoutForFakes(() => fn([]), 0),
     watchSentTo: () => {},
     watchMovies: () => {},
     names: async () => ({}),
@@ -304,13 +305,12 @@ function fakeAdapter({ failAfter = Infinity } = {}) {
     },
   };
 }
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test("store: reviews are saved one by one with progress, never over one you wrote, never for an unwatched movie", async () => {
   const adapter = fakeAdapter();
   const store = createStore(async () => adapter);
   await store.start();
-  await wait(20);
+  await pause(20);
   const p = plan(store.state.me.entries);
   assert.equal(store.patchMe({ entries: p.entries }), true);
   await store.setReview("alien-1979", "mine, written here");
@@ -321,7 +321,8 @@ test("store: reviews are saved one by one with progress, never over one you wrot
   assert.equal(adapter.saved.reviews["heat-1995"].at, dayToTime("2024-06-01"), "the review keeps the day it was written for");
   assert.equal(store.state.myReviews["heat-1995"].text.startsWith("The diner scene."), true);
   assert.equal(steps.at(-1), "1/5");
-  await wait(700); // the movies are saved in one go, shortly after
+  // The movies are saved in one go, half a second after.
+  await until(() => adapter.saved.me?.entries["heat-1995"], { what: "the movies to be saved" });
   assert.equal(adapter.saved.me.entries["heat-1995"].r, 4.5);
   assert.deepEqual(adapter.saved.me.entries["up-2009"], { s: "watched", r: 3, at: 2 }, "what was already there is untouched");
 });
@@ -330,7 +331,7 @@ test("store: a dropped connection stops the reviews and says how many made it", 
   const adapter = fakeAdapter({ failAfter: 1 });
   const store = createStore(async () => adapter);
   await store.start();
-  await wait(20);
+  await pause(20);
   const p = plan(store.state.me.entries);
   store.patchMe({ entries: p.entries });
   const out = await store.importReviews(p.addReviews);
@@ -356,7 +357,7 @@ function fakeDb(entries, writes) {
   const rows = { people: [{ id: "u_me", data: { joinedAt: 1, welcomed: true, badgesSince: 1, friends: [], entries } }] };
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
   const doc = (path) => ({ set: async (data) => { writes.push({ path, data }); }, delete: async () => { writes.push({ path, gone: true }); }, get: async () => ({ exists: false, data: () => undefined }) });
-  const collection = (path) => ({ where() { return this; }, onSnapshot(fn) { setTimeout(() => fn(snap(rows[path] || [])), 0); return () => {}; }, add: async () => ({}), doc: (id) => doc(`${path}/${id}`) });
+  const collection = (path) => ({ where() { return this; }, onSnapshot(fn) { timeoutForFakes(() => fn(snap(rows[path] || [])), 0); return () => {}; }, add: async () => ({}), doc: (id) => doc(`${path}/${id}`) });
   const user = { id: async () => "u_me", can: async () => true, profiles: async () => ({}) };
   const sample = Object.assign(async () => ({ text: "" }), { json: async () => ({}) });
   return { use: async (name) => ({ db: { collection, doc }, user, sample }[name] ?? null) };
@@ -372,35 +373,31 @@ async function page(entries, hash = "#home") {
     beforeParse(w) { w.fakeDb = fakeDb(entries, writes); } });
   dom.window.addEventListener("error", (e) => errors.push(String(e.message)));
   const doc = dom.window.document;
-  const until = async (fn, what) => {
-    for (let i = 0; i < 100; i++) { if (fn()) return; await wait(30); }
-    assert.fail(`waited 3 seconds for: ${what}`);
-  };
-  await until(() => doc.querySelector("#view section"), "the page to draw");
-  const tap = async (sel) => { const el = doc.querySelector(sel); assert.ok(el, `missing ${sel}`); el.click(); await wait(60); };
+  await until(() => doc.querySelector("#view section"), { what: "the page to draw" });
+  const tap = async (sel) => { const el = doc.querySelector(sel); assert.ok(el, `missing ${sel}`); el.click(); await pause(60); };
   const choose = async (files) => {
     const input = doc.querySelector("#lb-file");
     assert.ok(input, "the file chooser is there");
     Object.defineProperty(input, "files", { configurable: true, value: files.map(([name, text]) => new dom.window.File([text], name, { type: "text/csv" })) });
     input.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
   };
-  return { window: dom.window, doc, errors, writes, until, tap, choose };
+  return { window: dom.window, doc, errors, writes, tap, choose };
 }
 const csvFiles = (names) => names.map((nm) => [nm, FILES[nm]]);
 
 test("page: Settings opens the import, a file shows a preview, Import saves it, Undo takes it back", async () => {
   const mine = { "up-2009": { s: "watched", r: 3, at: 2 } };
-  const { window, doc, errors, writes, until, tap, choose } = await page(mine);
+  const { window, doc, errors, writes, tap, choose } = await page(mine);
   await tap('[data-action="settings-open"]');
   await tap('.side [data-lb="open"]');
-  await until(() => doc.querySelector("#lb .lb-drop"), "the import screen");
+  await until(() => doc.querySelector("#lb .lb-drop"), { what: "the import screen" });
   assert.equal(doc.querySelector("#sheet").children.length, 0, "Settings closed underneath");
   assert.match(doc.querySelector("#lb").textContent, /never uploaded/);
   assert.ok(doc.querySelector('#lb a[href="https://letterboxd.com/settings/data/"]'));
 
   // profile.csv is handed over too (someone picked every file): it must not be read or shown.
   await choose(csvFiles(["watched.csv", "ratings.csv", "diary.csv", "reviews.csv", "watchlist.csv", "profile.csv"]));
-  await until(() => doc.querySelector('#lb [data-lb="go"]'), "the preview");
+  await until(() => doc.querySelector('#lb [data-lb="go"]'), { what: "the preview" });
   const text = () => doc.querySelector("#lb").textContent.replace(/\s+/g, " ");
   assert.match(text(), /Found 6 of your 8 movies/);
   assert.match(text(), /2 not in MovieMarkey yet/);
@@ -414,19 +411,19 @@ test("page: Settings opens the import, a file shows a preview, Import saves it, 
 
   // Switch the watchlist off: one fewer.
   doc.querySelector("#lb-opt-watchlist").click();
-  await wait(60);
+  await pause(60);
   assert.equal(doc.querySelector('#lb [data-lb="go"]').textContent, "Import 4 movies");
   doc.querySelector("#lb-opt-watchlist").click();
-  await wait(60);
+  await pause(60);
 
   await tap('#lb [data-lb="fold-missing"]');
   assert.match(text(), /Some Tiny Short Nobody Has/);
 
   await tap('#lb [data-lb="go"]');
-  await until(() => doc.querySelector('#lb [data-lb="undo"]'), "the done screen");
+  await until(() => doc.querySelector('#lb [data-lb="undo"]'), { what: "the done screen" });
   assert.match(text(), /5 movies brought over/);
   assert.match(text(), /2 reviews/);
-  await until(() => writes.some((w) => w.path === "people/u_me" && w.data?.entries?.["heat-1995"]), "the movies to be saved");
+  await until(() => writes.some((w) => w.path === "people/u_me" && w.data?.entries?.["heat-1995"]), { what: "the movies to be saved" });
   const savedMe = writes.filter((w) => w.path === "people/u_me").at(-1).data;
   const plain = (x) => JSON.parse(JSON.stringify(x)); // the page's objects come from its own window
   assert.deepEqual(plain(savedMe.entries["heat-1995"]), { s: "watched", r: 4.5, at: dayToTime("2025-02-10") });
@@ -439,16 +436,16 @@ test("page: Settings opens the import, a file shows a preview, Import saves it, 
 
   // Undo: the Library goes back to just Up, and the two reviews are removed.
   await tap('#lb [data-lb="undo"]');
-  await until(() => doc.querySelector('#lb [data-lb="go"]'), "the preview again after Undo");
-  await until(() => { const w = writes.filter((x) => x.path === "people/u_me").at(-1); return w && Object.keys(w.data.entries).length === 1; }, "the undo to be saved");
+  await until(() => doc.querySelector('#lb [data-lb="go"]'), { what: "the preview again after Undo" });
+  await until(() => { const w = writes.filter((x) => x.path === "people/u_me").at(-1); return w && Object.keys(w.data.entries).length === 1; }, { what: "the undo to be saved" });
   assert.equal(writes.filter((w) => w.gone && w.path.startsWith("people/u_me/reviews/")).length, 2);
 
   // Import again, then go to the Library from the done screen.
   await tap('#lb [data-lb="go"]');
-  await until(() => doc.querySelector('#lb [data-lb="to"]'), "done again");
+  await until(() => doc.querySelector('#lb [data-lb="to"]'), { what: "done again" });
   await tap('#lb [data-lb="to"][data-to="library"]');
-  await until(() => !doc.querySelector("#lb") && window.location.hash === "#library", "the Library to open");
-  await until(() => doc.querySelector('#view [data-open="heat-1995"]'), "Heat in the Library");
+  await until(() => !doc.querySelector("#lb") && window.location.hash === "#library", { what: "the Library to open" });
+  await until(() => doc.querySelector('#view [data-open="heat-1995"]'), { what: "Heat in the Library" });
   assert.equal(doc.body.classList.contains("lb-on"), false);
   assert.equal(window.__pwned, undefined);
   assert.deepEqual(errors, []);
@@ -456,18 +453,17 @@ test("page: Settings opens the import, a file shows a preview, Import saves it, 
 });
 
 test("page: a file that isn't a Letterboxd export says so, and Esc closes the screen", async () => {
-  const { window, doc, errors, writes, until, tap, choose } = await page({}, "#library");
+  const { window, doc, errors, writes, tap, choose } = await page({}, "#library");
   await tap('#view [data-lb="open"]'); // the empty Library offers the import too
-  await until(() => doc.querySelector("#lb .lb-drop"), "the import screen");
+  await until(() => doc.querySelector("#lb .lb-drop"), { what: "the import screen" });
   await choose([["holiday.csv", "Place,Cost\nRome,100\n"]]);
-  await until(() => doc.querySelector("#lb .lb-err"), "the error");
+  await until(() => doc.querySelector("#lb .lb-err"), { what: "the error" });
   assert.match(doc.querySelector("#lb .lb-err").textContent, /No movies in that file|isn't a Letterboxd export/);
   await choose([["profile.csv", FILES["profile.csv"]]]);
-  await wait(150);
-  assert.match(doc.querySelector("#lb .lb-err").textContent, /isn't a Letterboxd export/);
+  await until(() => /isn't a Letterboxd export/.test(doc.querySelector("#lb .lb-err")?.textContent || ""), { what: "the not-an-export error" });
   // A film whose name is attack text shows as plain text.
   await choose([["watched.csv", `Date,Name,Year,Letterboxd URI\n2024-01-01,"${ATTACK.replace(/"/g, '""')}",2020,x\n2024-01-02,Heat,1995,x\n`]]);
-  await until(() => doc.querySelector('#lb [data-lb="fold-missing"]'), "the preview");
+  await until(() => doc.querySelector('#lb [data-lb="fold-missing"]'), { what: "the preview" });
   await tap('#lb [data-lb="fold-missing"]');
   assert.match(doc.querySelector("#lb .lb-miss").textContent, /onerror/);
   assert.equal(doc.querySelectorAll("#lb img[onerror]").length, 0);
@@ -475,10 +471,10 @@ test("page: a file that isn't a Letterboxd export says so, and Esc closes the sc
 
   // "/" would normally jump to Search: not while this is open.
   doc.dispatchEvent(new window.KeyboardEvent("keydown", { key: "/", bubbles: true }));
-  await wait(60);
+  await pause(60);
   assert.equal(window.location.hash, "#library");
   doc.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-  await until(() => !doc.querySelector("#lb"), "the screen to close");
+  await until(() => !doc.querySelector("#lb"), { what: "the screen to close" });
   assert.equal(writes.filter((w) => w.data?.entries?.["heat-1995"]).length, 0, "closing without Import saves nothing");
   assert.deepEqual(errors, []);
   window.close();

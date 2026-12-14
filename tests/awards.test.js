@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { JSDOM } from "jsdom";
 import { awardsQuery, awardsUrl, majorAward, parseAwards, awardsOf, awardText, nameKey } from "../src/logic/awards.js";
+import { pause } from "./wait.js";
 
 const row = (person, award, date) => ({ personLabel: { value: person }, awardLabel: { value: award }, ...(date ? { date: { value: date } } : {}) });
 const answer = (...rows) => ({ results: { bindings: rows } });
@@ -110,14 +111,14 @@ test("while the page draws: asks once, tells the page when awards land, and give
   const ok = async () => { asked++; return { ok: true, json: async () => answer(row("Heath Ledger", "Academy Award for Best Supporting Actor")) }; };
   assert.equal(wantAwards(155, ok), undefined, "not known yet");
   assert.equal(wantAwards(155, ok), undefined, "a redraw meanwhile doesn't ask again");
-  await new Promise((r) => setTimeout(r, 10));
+  await pause(10);
   assert.equal(asked, 1);
   assert.deepEqual(heard, [[155, 1]]);
   assert.equal(wantAwards(155, ok)[0].award, "Oscar");
 
   const bad = async () => { asked++; throw new Error("offline"); };
   wantAwards(7, bad);
-  await new Promise((r) => setTimeout(r, 10));
+  await pause(10);
   assert.equal(wantAwards(7, bad), undefined);
   assert.equal(asked, 2, "a failed movie isn't asked again on every redraw");
   assert.equal(heard.length, 1, "nothing to tell the page");

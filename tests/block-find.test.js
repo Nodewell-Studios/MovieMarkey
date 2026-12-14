@@ -9,6 +9,7 @@ import { buildCtx } from "../src/ui/derive.js";
 import { validatePerson } from "../src/logic/validate.js";
 import { buildInbox, BELL_GROUPS } from "../src/logic/inbox.js";
 import { createStore } from "../src/store/store.js";
+import { fakeClock } from "./wait.js";
 
 const now = Date.now();
 function ctxWith({ friends = ["u_a"], requests = [], blocked = [], ui = {}, canBlock = true, canReact = true } = {}) {
@@ -100,7 +101,8 @@ test("notifications: a kind you turned off never reaches the bell", () => {
   assert.deepEqual(BELL_GROUPS.map((g) => g.id), ["friends", "recs", "nights", "reviews", "reactions"], "never rename an id: they're saved");
 });
 
-test("store: Block takes them off your friends, keeps a list, and Unblock takes them off it", async () => {
+test("store: Block takes them off your friends, keeps a list, and Unblock takes them off it", async (t) => {
+  const clock = fakeClock(t);
   let peopleCb = null;
   const calls = [];
   const saved = [];
@@ -128,6 +130,6 @@ test("store: Block takes them off your friends, keeps a list, and Unblock takes 
   assert.equal(await store.unblock("u_x"), true);
   assert.deepEqual(store.state.blocked, []);
   assert.deepEqual(calls.filter((c) => c[0] !== "find"), [["block", "u_x"], ["unblock", "u_x"]]);
-  await new Promise((res) => setTimeout(res, 700));
+  await clock.advance(700);
   assert.deepEqual(saved.at(-1).friends, ["u_s"], "the friend list without them is saved");
 });

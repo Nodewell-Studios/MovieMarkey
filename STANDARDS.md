@@ -210,7 +210,9 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
    code back to the line in `src`). (guarded: src-coverage.test.js, standards.test.js; the gate
    runs in `npm run test:coverage`, and on GitHub in test.yml's gate job)
 9. **A test waits for a thing, never for a time.** No fixed wait over 100 ms outside the shared
-   wait helpers. (guarded: standards.test.js)
+   wait helpers (`tests/wait.js`: wait until something is true, or move fake time on for a
+   timer). (guarded: the code checker refuses a timer in any other test file, eslint.config.js;
+   standards.test.js pins the helpers and the ban)
 10. **Nothing is switched off.** No `todo` test, no skipped test, and no workflow that runs the
     tests twice to get past a flaky one. (guarded: standards.test.js)
 11. **main stays green.** The last 30 runs of the Tests workflow on main all passed. (checked by

@@ -12,13 +12,13 @@ import { match } from "../src/ui/parts.js";
 import { RULES, createTabParts, slideIn } from "../src/ui/tab-parts.js";
 import { createPosterWatcher } from "../src/ui/near-posters.js";
 import { usePosters } from "../src/ui/dom.js";
+import { until, shown, timeoutForFakes } from "./wait.js";
 
 const openPages = [];
 class JSDOM extends RealJSDOM {
   constructor(...args) { super(...args); openPages.push(this.window); }
 }
 afterEach(() => { for (const w of openPages.splice(0)) w.close(); });
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const doc = new RealJSDOM("<!doctype html><body></body>").window.document;
 const el = (html) => { const t = doc.createElement("template"); t.innerHTML = html; return t.content.firstElementChild; };
@@ -264,7 +264,7 @@ test("posters: only one that comes near the screen is marked data-near (and aske
     report([{ target: q("near-1"), isIntersecting: true }, { target: q("far-1"), isIntersecting: false }, { target: q("no-picture-1"), isIntersecting: true }]);
     assert.equal(q("near-1").hasAttribute("data-near"), true);
     assert.equal(q("far-1").hasAttribute("data-near"), false, "off the side of its row: it stays still grey");
-    await wait(200);
+    await until(() => asked.length, { what: "the posters to be asked for" });
     assert.deepEqual(asked, ["no-picture-1"]);
   } finally {
     Object.assign(globalThis, saved);
@@ -281,6 +281,8 @@ async function page({ observer, hash = "search", fake = null, me = null }) {
   const html = await testPage();
   const errors = [];
   let landed = false; // is the whole tab on the page?
+  let draws = 0; // redraws so far ("mm-drawn")
+  let warm = false; // Search's rows worked out ahead ("mm-search-warm", ui/search-warm.js)
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   vc.on("error", (...a) => errors.push(a.map(String).join(" ")));
@@ -296,14 +298,15 @@ async function page({ observer, hash = "search", fake = null, me = null }) {
       window.scrollTo = () => {};
       // The app says when a draw starts ("mm-drawn") and when the WHOLE tab is on the page
       // ("mm-landed", ui/tab-parts.js). Between the two, pieces are still going in.
-      window.document.addEventListener("mm-drawn", () => { landed = false; });
+      window.document.addEventListener("mm-drawn", () => { landed = false; draws += 1; });
+      window.document.addEventListener("mm-search-warm", () => { warm = true; });
       window.document.addEventListener("mm-landed", () => { landed = true; });
       if (!window.CSS) window.CSS = {};
       window.CSS.escape ||= (x) => String(x).replace(/["\\]/g, "\\$&");
       if (!observer) return;
       window.IntersectionObserver = class {
         constructor(cb) { this.cb = cb; }
-        observe(target) { window.setTimeout(() => this.cb([{ target, isIntersecting: true }], this), 0); }
+        observe(target) { timeoutForFakes(() => this.cb([{ target, isIntersecting: true }], this), 0); }
         unobserve() {}
         disconnect() {}
       };
@@ -311,32 +314,40 @@ async function page({ observer, hash = "search", fake = null, me = null }) {
   });
   const d = dom.window.document;
   const settle = async () => {
-    // Settled: the app said the whole tab landed, nothing has changed for a moment, and no
-    // row is still waiting.
+    // Settled: the app said the whole tab landed, no part is still waiting for its frame
+    // (aria-busy, ui/parts.js), no row is still waiting, and two looks in a row see the same page.
     //
     // If you do this: only wait for the page to stop changing for a moment
     // Then this happens: on GitHub's slower machine one frame of a long page (Series) can take
     // longer than that moment, and the test compares a page that's still being put up.
-    for (let last = "", same = 0, end = Date.now() + 60000; Date.now() < end && same < 3; await wait(150)) {
-      const now = d.querySelector("#view")?.innerHTML || "";
-      same = now && now === last && landed && d.querySelector("#view > :not(.sr)") && !d.querySelector("#view .row[data-later]") ? same + 1 : 0;
+    let last = "";
+    await until(() => {
+      const view = d.querySelector("#view");
+      const now = view?.innerHTML || "";
+      const still = now !== "" && now === last;
       last = now;
-    }
+      return still && landed && !view.hasAttribute("aria-busy") && view.querySelector(":scope > :not(.sr)") && !view.querySelector(".row[data-later]");
+    }, { timeout: 60000, what: "the whole tab on the page" });
   };
   await settle();
-  const type = async (text) => {
+  // Does what a tap or a key does, then waits for the redraw it asks for to be all on the page.
+  const redraw = async (act) => {
+    const before = draws;
+    act();
+    await until(() => draws > before, { what: "the redraw" });
+    await settle();
+  };
+  const type = (text) => redraw(() => {
     const q = d.querySelector("#q");
     q.focus();
     q.value = text;
     q.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
-    await wait(300);
-    await settle();
-  };
-  return { window: dom.window, doc: d, errors, settle, type };
+  });
+  return { window: dom.window, doc: d, errors, settle, type, redraw, warmed: () => warm };
 }
 // What a screen shows, part by part: its words and its movies, in order. ("Surprise me" opens
 // a movie picked afresh on every draw, so it's left out.)
-const shown = (d) => [...d.querySelectorAll("#view > *")].map((part) => [
+const onScreen = (d) => [...d.querySelectorAll("#view > *")].map((part) => [
   part.tagName, part.className, part.textContent.replace(/\s+/g, " ").trim(),
   [...part.querySelectorAll("[data-open]:not(.lucky)")].map((x) => x.dataset.open).join(","),
 ]);
@@ -347,7 +358,7 @@ test("Search drawn in steps ends up the same Search as drawn in one go", async (
   assert.ok(steps.doc.querySelector("#q"), "the search box is there");
   assert.ok(steps.doc.querySelectorAll("#view > .shelf").length >= 5, "with its rows");
   assert.equal(steps.doc.querySelectorAll("#view .wait-card").length, 0, "and every row near the screen got its posters");
-  assert.deepEqual(shown(steps.doc), shown(oneGo.doc));
+  assert.deepEqual(onScreen(steps.doc), onScreen(oneGo.doc));
   assert.deepEqual(steps.errors, []);
   assert.deepEqual(oneGo.errors, []);
 });
@@ -357,12 +368,12 @@ test("Search drawn in steps ends up the same Search as drawn in one go", async (
 test("Search got ready a slice at a time is the same Search as one opened cold", async () => {
   const cold = await page({ observer: false }); // opened straight away: its rows worked out in one go
   const warm = await page({ observer: true, hash: "home" });
-  await wait(2600); // the quiet spell, then the slices
+  await until(warm.warmed, { what: "Search worked out ahead (2 quiet seconds, then the slices)" });
   warm.window.location.hash = "#search";
-  for (let end = Date.now() + 15000; !warm.doc.querySelector("#q") && Date.now() < end;) await wait(25);
+  await shown(warm.doc, "#q");
   await warm.settle();
   assert.ok(warm.doc.querySelectorAll("#view > .shelf").length >= 5, "Search with its rows");
-  assert.deepEqual(shown(warm.doc), shown(cold.doc));
+  assert.deepEqual(onScreen(warm.doc), onScreen(cold.doc));
   assert.deepEqual(warm.errors, []);
   cold.window.close();
   warm.window.close();
@@ -391,18 +402,18 @@ test("Typing in Search in steps: same results as in one go, and the box you type
     assert.equal(steps.doc.querySelector("#q"), box, `"${text}": still the same box`);
     assert.equal(box.value, text);
     assert.ok(steps.doc.querySelector(".results .card"), `"${text}" found movies`);
-    assert.deepEqual(shown(steps.doc), shown(oneGo.doc), `"${text}": the same results`);
+    assert.deepEqual(onScreen(steps.doc), onScreen(oneGo.doc), `"${text}": the same results`);
   }
   // Clearing the box brings the browse rows back, the same ones.
   await oneGo.type("");
   await steps.type("");
   assert.ok(steps.doc.querySelector("#srow-new"), "the rows are back");
-  assert.deepEqual(shown(steps.doc), shown(oneGo.doc));
+  assert.deepEqual(onScreen(steps.doc), onScreen(oneGo.doc));
   assert.deepEqual(steps.errors, []);
 });
 
 test("Search's parts: each is one element with its own key, whatever is showing", async () => {
-  const { doc: d, type, window } = await page({ observer: false });
+  const { doc: d, type, redraw, window } = await page({ observer: false });
   const { searchParts } = await import("../src/ui/views/search.js");
   assert.equal(typeof searchParts, "function");
   const oneEach = () => {
@@ -417,8 +428,7 @@ test("Search's parts: each is one element with its own key, whatever is showing"
   assert.ok(oneEach().includes("sec results"));
   await type("zzzzqqqq"); // nothing found
   assert.ok(d.querySelector(".results"), "the empty results part is still one part");
-  d.querySelector('[data-action="filters-toggle"]').click();
-  await wait(200);
+  await redraw(() => d.querySelector('[data-action="filters-toggle"]').click());
   assert.ok(oneEach().includes("fpanel"), "the filters panel is a part of its own");
   window.close();
 });
@@ -438,7 +448,7 @@ function withFriend(entries) {
   const doc = () => ({ set: async () => {}, delete: async () => {}, get: async () => ({ exists: false, data: () => undefined }) });
   const collection = (path) => ({
     where() { return this; },
-    onSnapshot(next) { setTimeout(() => next(snap(rows[path] || [])), 0); return () => {}; },
+    onSnapshot(next) { timeoutForFakes(() => next(snap(rows[path] || [])), 0); return () => {}; },
     add: async () => ({}),
     doc: (id) => doc(`${path}/${id}`),
   });
@@ -463,7 +473,7 @@ for (const [name, hash, has, fake] of [
     assert.ok(kids.length >= 1);
     assert.equal(steps.doc.querySelectorAll("#view .wait-card").length, 0);
     assert.equal(steps.doc.querySelector("#view").innerHTML.length > 500, true);
-    assert.deepEqual(shown(steps.doc), shown(oneGo.doc));
+    assert.deepEqual(onScreen(steps.doc), onScreen(oneGo.doc));
     assert.deepEqual(steps.errors, []);
     assert.deepEqual(oneGo.errors, []);
   });
@@ -474,7 +484,7 @@ test("Diary in steps: after a tap, the cursor lands in the box that tap opened (
   const edit = d.querySelector('#view [data-dy="day"]');
   assert.ok(edit, "a day you can change");
   edit.click();
-  await wait(300);
+  await until(() => d.activeElement?.id === "dy-day", { what: "the cursor in the day box" });
   await settle();
   assert.equal(d.activeElement?.id, "dy-day", "the cursor is in the day box");
   assert.deepEqual(errors, []);
@@ -484,22 +494,21 @@ test("Diary in steps: after a tap, the cursor lands in the box that tap opened (
 test("Library in steps: switching to Marked slides the Series button, and typing in a find box keeps the box", async () => {
   const many = Object.fromEntries(["jaws-1975", "up-2009", "heat-1995", "alien-1979", "the-matrix-1999", "inception-2010", "the-prestige-2006", "the-dark-knight-2008",
     "batman-begins-2005", "the-godfather-1972", "pulp-fiction-1994", "fight-club-1999", "goodfellas-1990", "se7en-1995"].map((id, i) => [id, { s: "watched", r: 4, at: 1000 + i }]));
-  const { doc: d, window, settle, type, errors } = await page({ observer: true, hash: "library", me: many });
+  const { doc: d, window, settle, type, redraw, errors } = await page({ observer: true, hash: "library", me: many });
   const bar = d.querySelector("#view > .lbar");
   assert.ok(bar && d.querySelector("#lib-q"), "the bar and the find box are there");
   const box = d.querySelector("#lib-q");
-  box.focus();
-  box.value = "dark";
-  box.dispatchEvent(new window.Event("input", { bubbles: true }));
-  await wait(300);
-  await settle();
+  await redraw(() => {
+    box.focus();
+    box.value = "dark";
+    box.dispatchEvent(new window.Event("input", { bubbles: true }));
+  });
   assert.equal(d.querySelector("#lib-q"), box, "the box you type in is the same box");
   assert.equal(box.value, "dark");
   assert.ok([...d.querySelectorAll("#lib-panel .card .poster")].every((p) => /dark/i.test(p.getAttribute("aria-label") || p.dataset.open)), "only matches show");
   assert.equal(d.querySelector("#view > .lbar"), bar, "the bar above wasn't drawn again");
   d.querySelector('[data-lib="want"]').click();
-  await wait(120);
-  assert.ok(d.querySelector("#sr-open")?.classList.contains("sr-slide"), "switching tabs slides the Series button across");
+  await until(() => d.querySelector("#sr-open")?.classList.contains("sr-slide"), { what: "switching tabs slides the Series button across" });
   await settle();
   assert.equal(d.querySelector('[data-lib="want"]').getAttribute("aria-selected"), "true");
   assert.equal(typeof type, "function");

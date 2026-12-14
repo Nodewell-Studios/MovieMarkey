@@ -12,14 +12,14 @@ import { commas } from "../src/logic/commas.js";
 import { packCatalog, unpackCatalog, catalogText, catalogLines, rowsOnLines } from "../src/data/pack.js";
 import { peopleDirectory, warmPeople, peopleReady } from "../src/logic/person.js";
 import { CATALOG } from "../src/data/movies.js";
-import { testPage } from "./built-page.js";
+import { testPage, savedWhen } from "./built-page.js";
+import { until, timeoutForFakes } from "./wait.js";
 
 const openPages = [];
 class JSDOM extends RealJSDOM {
   constructor(...args) { super(...args); openPages.push(this.window); }
 }
 afterEach(() => { for (const w of openPages.splice(0)) w.close(); });
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---- ui/parts.js match(): change only what's different ---------------------------------
 const doc = new RealJSDOM("<!doctype html><body></body>").window.document;
@@ -230,6 +230,7 @@ async function page({ observer }) {
   const html = await testPage();
   const errors = [];
   let landed = false; // is the whole tab on the page?
+  let draws = 0; // redraws so far ("mm-drawn")
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   vc.on("error", (...a) => errors.push(a.map(String).join(" ")));
@@ -243,12 +244,12 @@ async function page({ observer }) {
       window.scrollTo = () => {};
       // The app says when a draw starts ("mm-drawn") and when the WHOLE tab is on the page
       // ("mm-landed", ui/tab-parts.js). Between the two, pieces are still going in.
-      window.document.addEventListener("mm-drawn", () => { landed = false; });
+      window.document.addEventListener("mm-drawn", () => { landed = false; draws += 1; });
       window.document.addEventListener("mm-landed", () => { landed = true; });
       if (!observer) return;
       window.IntersectionObserver = class {
         constructor(cb) { this.cb = cb; }
-        observe(target) { window.setTimeout(() => this.cb([{ target, isIntersecting: true }], this), 0); }
+        observe(target) { timeoutForFakes(() => this.cb([{ target, isIntersecting: true }], this), 0); }
         unobserve() {}
         disconnect() {}
       };
@@ -263,14 +264,17 @@ async function page({ observer }) {
     // Then this happens: on GitHub's slower machine with coverage on, Home can still be going
     // on the page when the wait runs out, and the test fails for being slow, not for being wrong.
     const rows = () => d.querySelector("#row-recs .poster") && d.querySelectorAll("#view > .shelf").length >= 6;
-    for (let last = "", same = 0, end = Date.now() + 90000; Date.now() < end && same < 3; await wait(150)) {
-      const now = d.querySelector("#view")?.innerHTML || "";
-      same = now && now === last && landed && rows() && !d.querySelector("#view .row[data-later]") ? same + 1 : 0;
+    let last = "";
+    await until(() => {
+      const view = d.querySelector("#view");
+      const now = view?.innerHTML || "";
+      const still = now !== "" && now === last;
       last = now;
-    }
+      return still && landed && rows() && !view.hasAttribute("aria-busy") && !view.querySelector(".row[data-later]");
+    }, { timeout: 90000, what: "Home all on the page" });
   };
   await settle();
-  return { window: dom.window, doc: d, errors, settle };
+  return { window: dom.window, doc: d, errors, settle, draws: () => draws };
 }
 // What Home shows, part by part: its words and its movies, in order.
 const shown = (d) => [...d.querySelectorAll("#view > *")].map((part) => [
@@ -289,19 +293,19 @@ test("Home drawn in steps ends up the same Home as drawn in one go", async () =>
 });
 
 test("Mark it on Home: the row stays, the other posters are the very same elements, and Home is still right", async () => {
-  const { doc: d, errors, settle } = await page({ observer: true });
+  const { doc: d, errors, settle, draws } = await page({ observer: true });
   const row = d.querySelector("#row-recs");
   const before = [...row.querySelectorAll(".card")];
   const button = before[1].querySelector('[data-status="want"]');
   assert.ok(button, "the second Top pick has a Mark it button");
+  const drawn = draws();
   button.click();
-  await wait(400);
+  await until(() => draws() > drawn, { what: "the redraw after Mark it" });
   await settle();
   assert.equal(d.querySelector("#row-recs"), row, "the row itself wasn't rebuilt");
   const kept = before.filter((c) => c.isConnected).length;
   assert.ok(kept >= before.length - 2, `${kept} of ${before.length} posters were left alone`);
   // And it's the Home a fresh one-go draw of the same saved data would give.
-  const saved = d.defaultView.localStorage.getItem("moviemarkey:v1");
-  assert.match(saved, /"want"/, "the mark was saved");
+  await savedWhen(d.defaultView, (s) => Object.values(s.me.entries).some((e) => e.s === "want"), "the mark");
   assert.deepEqual(errors, []);
 });

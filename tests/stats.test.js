@@ -6,6 +6,7 @@ import { JSDOM, VirtualConsole } from "jsdom";
 import { computeStats, statsHighlights, statsYears, STATS_MIN, GENRE_SERIES } from "../src/logic/stats.js";
 import { pageTitle } from "../src/ui/chrome.js";
 import { testPage } from "./built-page.js";
+import { until, timeoutForFakes } from "./wait.js";
 
 const on = (y, month, day = 15, hour = 12) => new Date(y, month - 1, day, hour).getTime();
 const w = (r, at) => ({ s: "watched", r, at });
@@ -200,16 +201,7 @@ test("the browser tab is named Stats", () => {
 
 // ---- the real page ---------------------------------------------------------
 const ATTACK = '"><img src=x onerror="window.__pwned=1"><script>window.__pwned=1</script>';
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // Waits until something is true (instead of a fixed pause, which is what makes page tests flaky).
-async function until(check, what) {
-  for (let i = 0; i < 100; i += 1) {
-    const v = check();
-    if (v) return v;
-    await wait(30);
-  }
-  throw new Error(`timed out waiting for ${what}`);
-}
 const IDS = ["heat-1995", "up-2009", "alien-1979", "the-dark-knight-2008", "inception-2010", "interstellar-2014", "se7en-1995", "fight-club-1999", "jaws-1975", "pulp-fiction-1994"];
 
 function fakeDb(myIds, { evil = true } = {}) {
@@ -229,7 +221,7 @@ function fakeDb(myIds, { evil = true } = {}) {
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
   const collection = (path) => ({
     where() { return this; },
-    onSnapshot(next) { setTimeout(() => next(snap(rows[path] || [])), 0); return () => {}; },
+    onSnapshot(next) { timeoutForFakes(() => next(snap(rows[path] || [])), 0); return () => {}; },
     add: async () => ({}),
     doc: (id) => doc(`${path}/${id}`),
   });
@@ -255,7 +247,7 @@ async function openPage(hash, myIds, opts) {
 test("the page: every chart draws, the year and Movies/Hours buttons work, attack text stays text", async () => {
   const { window, doc, errors } = await openPage("stats", IDS);
   try {
-    await until(() => doc.querySelector(".stats-page .st-tiles"), "the stats page");
+    await until(() => doc.querySelector(".stats-page .st-tiles"), { what: "the stats page" });
     const clean = (where) => {
       assert.equal(window.__pwned, undefined, `attack code ran (${where})`);
       assert.equal(doc.querySelectorAll("img[onerror], [onload], [onmouseover]").length, 0, `attack became an element (${where})`);
@@ -280,7 +272,7 @@ test("the page: every chart draws, the year and Movies/Hours buttons work, attac
     const year = new Date().getFullYear();
     assert.equal(doc.querySelectorAll(".st-range .chip").length, 3);
     doc.querySelector(`[data-st-year="${year - 1}"]`).click();
-    await until(() => doc.querySelector(`[data-st-year="${year - 1}"]`).classList.contains("on"), "last year to be picked");
+    await until(() => doc.querySelector(`[data-st-year="${year - 1}"]`).classList.contains("on"), { what: "last year to be picked" });
     assert.equal(doc.querySelector(".st-tile b").textContent, "5");
     assert.equal(doc.getElementById("st-years"), null, "Year by year only shows on All time");
     assert.match(doc.querySelector("#st-cal").closest(".panel").querySelector("h3").textContent, new RegExp(`${year - 1}, day by day`));
@@ -289,7 +281,7 @@ test("the page: every chart draws, the year and Movies/Hours buttons work, attac
     // Movies / Hours.
     assert.equal(doc.querySelector("#st-months h3").textContent, "Movies per month");
     doc.querySelector('[data-st-unit="hours"]').click();
-    await until(() => doc.querySelector("#st-months h3").textContent === "Hours per month", "the hours chart");
+    await until(() => doc.querySelector("#st-months h3").textContent === "Hours per month", { what: "the hours chart" });
     assert.equal(doc.querySelector('[data-st-unit="hours"]').getAttribute("aria-pressed"), "true");
 
     // Pointing at a bar shows its label, as text.
@@ -302,9 +294,9 @@ test("the page: every chart draws, the year and Movies/Hours buttons work, attac
 
     // A director's name is a shortcut into the Library.
     doc.querySelector('[data-st-year="all"]').click();
-    await until(() => doc.getElementById("st-years"), "all time again");
+    await until(() => doc.getElementById("st-years"), { what: "all time again" });
     doc.querySelector("#st-directors [data-libgo]").click();
-    await until(() => window.location.hash === "#library" && doc.querySelector("#lib-q"), "the Library");
+    await until(() => window.location.hash === "#library" && doc.querySelector("#lib-q"), { what: "the Library" });
     clean("library");
     assert.deepEqual(errors, []);
   } finally { window.close(); }
@@ -313,11 +305,11 @@ test("the page: every chart draws, the year and Movies/Hours buttons work, attac
 test("the page: Taste links to Stats, and too few movies gets Markey instead of empty charts", async () => {
   const few = await openPage("stats", IDS.slice(0, STATS_MIN - 1), { evil: false });
   try {
-    await until(() => few.doc.querySelector(".stats-page"), "the stats page");
+    await until(() => few.doc.querySelector(".stats-page"), { what: "the stats page" });
     assert.equal(few.doc.querySelector(".st-grid"), null);
     assert.match(few.doc.querySelector(".stats-page").textContent, /1 more movie/);
     few.window.location.hash = "#taste";
-    await until(() => few.doc.querySelector(".taste-page"), "the Taste tab");
+    await until(() => few.doc.querySelector(".taste-page"), { what: "the Taste tab" });
     assert.ok(few.doc.querySelector('.taste-page a.ft[href="#stats"]'), "the Stats tile is always on Taste");
     assert.equal(few.doc.querySelector(".st-promo"), null, "the big Stats card waits until there's something to chart");
     assert.deepEqual(few.errors, []);
@@ -325,10 +317,10 @@ test("the page: Taste links to Stats, and too few movies gets Markey instead of 
 
   const many = await openPage("taste", IDS, { evil: false });
   try {
-    await until(() => many.doc.querySelector(".taste-page .st-promo"), "the Stats card on Taste");
+    await until(() => many.doc.querySelector(".taste-page .st-promo"), { what: "the Stats card on Taste" });
     many.doc.querySelector(".st-promo").click();
     many.window.location.hash = "#stats"; // jsdom doesn't follow links on click
-    await until(() => many.doc.querySelector(".stats-page .st-grid"), "the stats page");
+    await until(() => many.doc.querySelector(".stats-page .st-grid"), { what: "the stats page" });
     assert.deepEqual(many.errors, []);
   } finally { many.window.close(); }
 });

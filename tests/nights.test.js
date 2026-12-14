@@ -10,8 +10,8 @@ import { createStore } from "../src/store/store.js";
 import { nightBlock, nightsSection, nightQuick } from "../src/ui/nights.js";
 import { privacyView } from "../src/ui/privacy.js";
 import { readFile } from "node:fs/promises";
+import { fakeClock } from "./wait.js";
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const HOUR = 3600000;
 const NOW = new Date(2026, 11, 11, 14, 0).getTime(); // Dec 11, 2026, 2 PM on this machine
 const ME = "00000000-0000-0000-0000-00000000000a";
@@ -126,7 +126,7 @@ function fakeSupabase(tables, userId = ME) {
   };
 }
 
-async function started(extra = {}) {
+async function started(clock, extra = {}) {
   const sb = fakeSupabase({
     people: [{ id: ME, doc: { joinedAt: 1 } }, { id: SAM, doc: { joinedAt: 1 } }, { id: ANA, doc: { joinedAt: 1 } }],
     profiles: [{ id: ME, display_name: "Titus" }],
@@ -135,13 +135,14 @@ async function started(extra = {}) {
   });
   const store = createStore(async () => createSupabaseAdapter(sb));
   await store.start();
-  await wait(250);
+  await clock.advance(250);
   return { sb, store };
 }
 const tomorrow = () => Date.now() + 24 * HOUR;
 
-test("nights: planning one saves the night first, then an invite for each friend", async () => {
-  const { sb, store } = await started();
+test("nights: planning one saves the night first, then an invite for each friend", async (t) => {
+  const clock = fakeClock(t);
+  const { sb, store } = await started(clock);
   assert.equal(store.state.nightsOn, true);
   const problem = await store.planNight({ movieId: "heat-1995", at: tomorrow(), note: "  My place  ", invite: [SAM, SAM] });
   assert.equal(problem, "");
@@ -150,13 +151,14 @@ test("nights: planning one saves the night first, then an invite for each friend
   assert.equal(saved[0].payload.host_id, ME);
   assert.equal(saved[0].payload.note, "My place");
   assert.deepEqual(saved[1].payload.map((r) => r.person_id), [SAM], "each friend once");
-  await wait(250);
+  await clock.advance(250);
   assert.equal(store.state.nights.length, 1);
   assert.deepEqual(store.state.nights[0].invites, [{ person: SAM, reply: "invited" }]);
 });
 
-test("nights: you can't plan one in the past, with nobody, or with someone who isn't a friend yet", async () => {
-  const { sb, store } = await started();
+test("nights: you can't plan one in the past, with nobody, or with someone who isn't a friend yet", async (t) => {
+  const clock = fakeClock(t);
+  const { sb, store } = await started(clock);
   assert.match(await store.planNight({ movieId: "heat-1995", at: Date.now() - HOUR, invite: [SAM] }), /already passed/);
   assert.match(await store.planNight({ movieId: "heat-1995", at: tomorrow(), invite: [] }), /at least one friend/);
   assert.match(await store.planNight({ movieId: "heat-1995", at: tomorrow(), invite: [ANA] }), /only invite friends/, "Ana hasn't accepted yet");
@@ -164,9 +166,10 @@ test("nights: you can't plan one in the past, with nobody, or with someone who i
   assert.equal(sb.writes.filter((w) => w.table.startsWith("movie_night")).length, 0, "nothing was sent");
 });
 
-test("nights: answering, chatting, deleting my own line and cancelling", async () => {
+test("nights: answering, chatting, deleting my own line and cancelling", async (t) => {
+  const clock = fakeClock(t);
   const at = new Date(tomorrow()).toISOString();
-  const { sb, store } = await started({
+  const { sb, store } = await started(clock, {
     movie_nights: [{ id: "n-sam", host_id: SAM, movie_id: "up-2009", starts_at: at, note: "" }, { id: "n-me", host_id: ME, movie_id: "heat-1995", starts_at: at, note: "" }],
     movie_night_invites: [{ night_id: "n-sam", person_id: ME, reply: "invited" }, { night_id: "n-me", person_id: SAM, reply: "going" }],
     movie_night_comments: [{ id: "c-sam", night_id: "n-sam", person_id: SAM, text: "Bring snacks", created_at: new Date(Date.now() - HOUR).toISOString() }],
@@ -179,7 +182,7 @@ test("nights: answering, chatting, deleting my own line and cancelling", async (
   assert.equal(await store.sayInNight("n-sam", "  On it  "), true);
   assert.equal(await store.sayInNight("n-sam", "   "), false, "nothing to say, nothing sent");
   assert.equal(await store.sayInNight("n-nope", "hello"), false, "not a night I'm in");
-  await wait(250);
+  await clock.advance(250);
   const chat = store.state.nights.find((n) => n.id === "n-sam").comments;
   assert.deepEqual(chat.map((c) => c.text), ["Bring snacks", "On it"]);
 
@@ -189,23 +192,25 @@ test("nights: answering, chatting, deleting my own line and cancelling", async (
   assert.equal(sb.tables.movie_nights.some((n) => n.id === "n-me"), false);
 });
 
-test("nights: a night I hosted more than a day ago is erased when the page opens", async () => {
+test("nights: a night I hosted more than a day ago is erased when the page opens", async (t) => {
+  const clock = fakeClock(t);
   const old = new Date(Date.now() - 30 * HOUR).toISOString();
   const recent = new Date(Date.now() - 2 * HOUR).toISOString();
-  const { sb } = await started({
+  const { sb } = await started(clock, {
     movie_nights: [
       { id: "old-mine", host_id: ME, movie_id: "heat-1995", starts_at: old, note: "" },
       { id: "recent-mine", host_id: ME, movie_id: "heat-1995", starts_at: recent, note: "" },
       { id: "old-sams", host_id: SAM, movie_id: "heat-1995", starts_at: old, note: "" },
     ],
   });
-  await wait(100);
+  await clock.advance(100);
   assert.deepEqual(sb.tables.movie_nights.map((n) => n.id).sort(), ["old-sams", "recent-mine"]);
 });
 
-test("nights: Copy my data and Delete my data both cover movie nights", async () => {
+test("nights: Copy my data and Delete my data both cover movie nights", async (t) => {
+  const clock = fakeClock(t);
   const at = new Date(tomorrow()).toISOString();
-  const { sb, store } = await started({
+  const { sb, store } = await started(clock, {
     movie_nights: [{ id: "n-me", host_id: ME, movie_id: "heat-1995", starts_at: at, note: "My place", created_at: at }, { id: "n-sam", host_id: SAM, movie_id: "up-2009", starts_at: at, note: "Sam's secret note" }],
     movie_night_invites: [{ night_id: "n-me", person_id: SAM, reply: "going" }, { night_id: "n-sam", person_id: ME, reply: "no" }, { night_id: "n-sam", person_id: ANA, reply: "going" }],
     movie_night_comments: [{ id: "c1", night_id: "n-sam", person_id: ME, text: "Sorry, can't", created_at: at }, { id: "c2", night_id: "n-sam", person_id: SAM, text: "Sam said this", created_at: at }],

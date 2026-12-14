@@ -11,10 +11,9 @@ import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { readdir } from "node:fs/promises";
 import { tipFor, TIPS } from "../src/ui/tips.js";
-import { testPage } from "./built-page.js";
+import { testPage, tabReady } from "./built-page.js";
+import { until, timeoutForFakes } from "./wait.js";
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const until = async (ok) => { for (let i = 0; i < 60 && !ok(); i++) await wait(50); return ok(); };
 const me = { joinedAt: 1, welcomed: true, entries: { "heat-1995": { s: "watched", r: 4, at: 2 } } };
 const on = { tips: true, tipsSeen: {} };
 
@@ -39,7 +38,7 @@ function fakeDb() {
   const rows = { people: [{ id: "u_me", data: me }] };
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
   const doc = () => ({ set: async () => {}, delete: async () => {}, get: async () => ({ exists: false, data: () => undefined }) });
-  const collection = (path) => ({ where() { return this; }, onSnapshot(n) { setTimeout(() => n(snap(rows[path] || [])), 0); return () => {}; }, add: async () => ({}), doc });
+  const collection = (path) => ({ where() { return this; }, onSnapshot(n) { timeoutForFakes(() => n(snap(rows[path] || [])), 0); return () => {}; }, add: async () => ({}), doc });
   const user = { id: async () => "u_me", can: async () => true, profiles: async (ids) => Object.fromEntries(ids.map((id) => [id, { id, name: "Titus" }])) };
   const sample = Object.assign(async () => ({ text: "" }), { json: async () => ({}) });
   return { use: async (name) => ({ db: { collection, doc }, user, sample }[name] ?? null) };
@@ -63,7 +62,7 @@ test("the built page: Home's tip shows once, Got it saves it on this device, Set
   assert.equal(saved.tipsSeen.home, true, "remembered on this device");
 
   window.location.hash = "#search";
-  await wait(300);
+  await tabReady(doc, "search");
   assert.ok(doc.querySelector("#tip").hidden, "one tip per visit: Search waits for the next visit");
 
   // Next visit: Search's tip shows; Home's stays away.

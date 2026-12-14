@@ -4,8 +4,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { reviewBook, recInbox } from "../src/store/adapters/batch-reads.js";
 import { createSupabaseAdapter, allRows, quietTick, quietActive, IDLE_MS, QUIET_EVERY_MS } from "../src/store/adapters/supabase.js";
+import { fakeClock, pause } from "./wait.js";
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // A pretend Supabase that keeps every request, so the test can count them and see the columns.
 function fake(tables) {
@@ -39,7 +39,7 @@ test("reviews: every friend's reviews come in one read, not one each", async () 
   const got = {};
   const book = reviewBook({ supabase: sb, allRows, wait: 10 });
   for (const id of ["a", "b", "c"]) book.watch(id, (rows) => { got[id] = rows; });
-  await wait(40);
+  await pause(40);
   assert.equal(sb.asked.length, 1, "three people, one request");
   assert.deepEqual(got.a, [{ id: "up-2009", data: { text: "Lovely", at: 1 } }]);
   assert.deepEqual(got.b, [{ id: "heat-1995", data: { text: "Tense", at: 2 } }]);
@@ -56,7 +56,7 @@ test("reviews: the minute check downloads no text unless something changed", asy
   const latest = {};
   const book = reviewBook({ supabase: sb, allRows, wait: 10 });
   for (const id of ["a", "b"]) book.watch(id, (r) => { calls[id]++; latest[id] = r; });
-  await wait(40);
+  await pause(40);
 
   await book.check();
   assert.equal(sb.asked.at(-1).cols, "person_id, movie_id, at", "the check skips the text");
@@ -75,7 +75,8 @@ test("reviews: the minute check downloads no text unless something changed", asy
   assert.deepEqual(latest.b, [], "a deleted review is caught too");
 });
 
-test("movies sent to you: one live listener and one read for every friend", async () => {
+test("movies sent to you: one live listener and one read for every friend", async (t) => {
+  const clock = fakeClock(t);
   const sb = fake({ recs: [
     { id: "r1", from_id: "a", to_id: "me", movie_id: "up-2009", note: "", at: 1 },
     { id: "r2", from_id: "b", to_id: "me", movie_id: "heat-1995", note: "Go", at: 2 },
@@ -85,7 +86,7 @@ test("movies sent to you: one live listener and one read for every friend", asyn
   const inbox = recInbox({ supabase: sb, allRows, live, toId: "me" });
   const got = {};
   for (const id of ["a", "b", "c"]) inbox.watch(id, (r) => { got[id] = r; });
-  await wait(100);
+  await clock.advance(100);
   assert.deepEqual(channels, [["inbox:me", "to_id=eq.me"]]);
   assert.equal(sb.asked.length, 1);
   assert.deepEqual(got.a.map((r) => r.id), ["r1"]);
@@ -96,26 +97,27 @@ test("movies sent to you: one live listener and one read for every friend", asyn
   assert.equal(sb.asked.length, 1);
 });
 
-test("a page nobody touches for 5 minutes stops re-reading, and the next tap catches up", async () => {
+test("a page nobody touches for 5 minutes stops re-reading, and the next tap catches up", async (ctx) => {
+  const clock = fakeClock(ctx);
   assert.equal(IDLE_MS, 5 * QUIET_EVERY_MS);
   const sb = fake({ reviews: [] });
   sb.channel = () => ({ on() { return this; }, subscribe() { return this; } });
   createSupabaseAdapter(sb).watchReviews("a", () => {});
-  await wait(200);
+  await clock.advance(200);
   const t = Date.now();
   quietActive(t);
   const before = sb.asked.length;
   quietTick(t + QUIET_EVERY_MS); // someone's using it: the minute check runs
-  await wait(20);
+  await clock.advance(20);
   assert.equal(sb.asked.length, before + 1);
   quietTick(t + IDLE_MS + 1); // nobody's touched it for 5 minutes: skipped
   quietTick(t + IDLE_MS + QUIET_EVERY_MS);
-  await wait(20);
+  await clock.advance(20);
   assert.equal(sb.asked.length, before + 1, "no reads while idle");
   quietActive(t + IDLE_MS + QUIET_EVERY_MS + 5); // the first tap afterwards
-  await wait(20);
+  await clock.advance(20);
   assert.equal(sb.asked.length, before + 2, "catches up at once");
   quietActive(t + IDLE_MS + QUIET_EVERY_MS + 6); // more taps don't read again
-  await wait(20);
+  await clock.advance(20);
   assert.equal(sb.asked.length, before + 2);
 });

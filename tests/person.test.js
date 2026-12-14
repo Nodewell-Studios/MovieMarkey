@@ -6,12 +6,8 @@ import { JSDOM, VirtualConsole } from "jsdom";
 import { personSlug, personHash, peopleDirectory, findPerson, hasPage, roleOf, personPage, filmography, byDecade, progressText, versusUsual } from "../src/logic/person.js";
 import { CATALOG } from "../src/data/movies.js";
 import { testPage } from "./built-page.js";
+import { pause, until, timeoutForFakes } from "./wait.js";
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const until = async (check, what, ms = 3000) => {
-  for (let t = 0; t < ms; t += 25) { if (check()) return; await wait(25); }
-  assert.fail(`waited ${ms}ms for: ${what}`);
-};
 
 // A small made-up movie list, so the numbers below can be checked by hand.
 const MOVIES = [
@@ -177,7 +173,7 @@ function fakeDb(entries = {}, { friend = false } = {}) {
   const saved = [];
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
   const doc = () => ({ set: async (d) => { saved.push(d); }, delete: async () => {}, get: async () => ({ exists: false, data: () => undefined }) });
-  const collection = (path) => ({ where() { return this; }, onSnapshot(n) { setTimeout(() => n(snap(rows[path] || [])), 0); return () => {}; }, add: async () => ({}), doc });
+  const collection = (path) => ({ where() { return this; }, onSnapshot(n) { timeoutForFakes(() => n(snap(rows[path] || [])), 0); return () => {}; }, add: async () => ({}), doc });
   const user = { id: async () => "u_me", can: async () => true, profiles: async () => ({ u_me: { id: "u_me", name: "Titus" }, u_sam: { id: "u_sam", name: "Sam" } }) };
   const sample = Object.assign(async () => ({ text: "" }), { json: async () => ({}) });
   return { use: async (name) => ({ db: { collection, doc }, user, sample }[name] ?? null), saved };
@@ -191,8 +187,8 @@ async function page(hash, entries, opts) {
   const dom = new JSDOM(html, { url: `https://moviemarkey.test/${hash}`, runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) { w.fakeDb = fakeDb(entries, opts); } });
   const doc = dom.window.document;
-  await until(() => doc.querySelector("#view section") && !doc.querySelector("#view .skel") && doc.querySelector("#mode").textContent !== "Loading…", "the page to load");
-  await wait(60);
+  await until(() => doc.querySelector("#view section") && !doc.querySelector("#view .skel") && doc.querySelector("#mode").textContent !== "Loading…", { what: "the page to load" });
+  await pause(60);
   return { window: dom.window, doc, errors };
 }
 const NOLAN_SEEN = {
@@ -228,7 +224,7 @@ test("the page: opened by its link, it shows the name, the ring, your average an
 test("the page: filters, sorting, and Mark the rest (which asks first)", async () => {
   const { window, doc, errors } = await page("#person/christopher-nolan", NOLAN_SEEN);
   const total = findPerson(CATALOG, "christopher-nolan").directed.length;
-  const tap = async (sel) => { const el = doc.querySelector(sel); assert.ok(el, `missing ${sel}`); el.click(); await wait(80); };
+  const tap = async (sel) => { const el = doc.querySelector(sel); assert.ok(el, `missing ${sel}`); el.click(); await pause(80); };
   const shown = () => [...doc.querySelectorAll(".pp-movies .card .poster")].map((p) => p.dataset.open);
 
   await tap('[data-pp="show"][data-v="seen"]');
@@ -270,36 +266,36 @@ test("getting there: a cast name on a movie, Home's billboard, Search and Taste 
   const onTaste = doc.querySelector('#view a.bl-go[href="#person/christopher-nolan"]');
   assert.ok(onTaste, "Taste's director bar links to his page");
   onTaste.click();
-  await until(() => doc.querySelector("#pp-name"), "the page to open from Taste");
+  await until(() => doc.querySelector("#pp-name"), { what: "the page to open from Taste" });
   assert.equal(window.location.hash, "#person/christopher-nolan");
 
   // From his page to a collaborator's: the page changes and starts at the top with filters cleared.
   doc.querySelector('[data-pp="show"][data-v="seen"]').click();
-  await wait(60);
+  await pause(60);
   window.location.hash = "#person/christian-bale";
-  await until(() => text(doc, "#pp-name") === "Christian Bale", "Christian Bale's page");
+  await until(() => text(doc, "#pp-name") === "Christian Bale", { what: "Christian Bale's page" });
   assert.equal(text(doc, ".pp-hero .eyebrow"), "Actor");
   assert.equal(doc.querySelector('[data-pp="show"][data-v="all"]').getAttribute("aria-pressed"), "true");
   assert.equal(doc.title, "Christian Bale · MovieMarkey");
 
   // Search: the row's title is the link.
   window.location.hash = "#search";
-  await until(() => doc.querySelector("#q"), "Search");
+  await until(() => doc.querySelector("#q"), { what: "Search" });
   const q = doc.querySelector("#q");
   q.focus(); q.value = "Nolan"; q.dispatchEvent(new window.Event("input", { bubbles: true }));
-  await until(() => doc.querySelector('#view .shelf-h a[href="#person/christopher-nolan"]'), "the person row's link in Search");
+  await until(() => doc.querySelector('#view .shelf-h a[href="#person/christopher-nolan"]'), { what: "the person row's link in Search" });
 
   // Home's billboard names link too (when there is one).
   window.location.hash = "#home";
-  await until(() => doc.querySelector("#view .hero-by a.pname"), "the billboard's director and cast as links");
+  await until(() => doc.querySelector("#view .hero-by a.pname"), { what: "the billboard's director and cast as links" });
   for (const a of doc.querySelectorAll("#view a.pname")) assert.match(a.getAttribute("href"), /^#person\/[a-z0-9-]+$/);
 
   // A movie's director: the movie closes and the page opens.
   doc.querySelector('#view [data-open]').click();
-  await until(() => doc.querySelector('#sheet [data-sheet="person"]'), "a name on the movie");
+  await until(() => doc.querySelector('#sheet [data-sheet="person"]'), { what: "a name on the movie" });
   const name = doc.querySelector('#sheet [data-sheet="person"]').textContent;
   doc.querySelector('#sheet [data-sheet="person"]').click();
-  await until(() => text(doc, "#pp-name") === name, `${name}'s page`);
+  await until(() => text(doc, "#pp-name") === name, { what: `${name}'s page` });
   assert.equal(doc.querySelector("#sheet .sheet"), null, "the movie closed");
   assert.deepEqual(errors, []);
   window.close();
@@ -307,8 +303,8 @@ test("getting there: a cast name on a movie, Home's billboard, Search and Taste 
 
 test("friends on the page show counts and ratings, never a review", async () => {
   const { window, doc, errors } = await page("#person/christopher-nolan", NOLAN_SEEN, { friend: true });
-  await until(() => doc.querySelector(".pp-friends"), "the friends block");
-  await until(() => /Sam/.test(text(doc, ".pp-friends")), "the friend's name");
+  await until(() => doc.querySelector(".pp-friends"), { what: "the friends block" });
+  await until(() => /Sam/.test(text(doc, ".pp-friends")), { what: "the friend's name" });
   assert.match(text(doc, ".pp-flist li"), /Sam ?seen 3 of \d+ · ★ 4\.0 on average/);
   assert.ok(!doc.querySelector("#view").textContent.includes("SPOILER"), "this block shows ratings only, never a review");
   assert.deepEqual(errors, []);
@@ -324,7 +320,7 @@ test("a link to nobody, and a name made of attack text, are both harmless", asyn
   // The attack director has 2 added movies, so they get a page. Its address is only
   // letters and dashes, and the name is shown as text, not run.
   window.location.hash = `#person/${personSlug(ATTACK)}`;
-  await until(() => doc.querySelector("#pp-name"), "the attack name's page");
+  await until(() => doc.querySelector("#pp-name"), { what: "the attack name's page" });
   assert.equal(doc.querySelector("#pp-name").textContent, ATTACK);
   assert.equal(window.__pwned, undefined, "attack code ran");
   assert.equal(doc.querySelectorAll("img[onerror]").length, 0);
@@ -332,7 +328,7 @@ test("a link to nobody, and a name made of attack text, are both harmless", asyn
 
   // Junk after the slash never reaches the page as anything but letters.
   window.location.hash = `#person/${encodeURIComponent(ATTACK)}`;
-  await until(() => /Nobody here/.test(text(doc, "#view")), "the not-found page");
+  await until(() => /Nobody here/.test(text(doc, "#view")), { what: "the not-found page" });
   assert.equal(window.__pwned, undefined);
   assert.deepEqual(errors, []);
   window.close();

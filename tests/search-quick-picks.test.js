@@ -9,15 +9,14 @@ import { JSDOM, VirtualConsole } from "jsdom";
 import { CATALOG } from "../src/data/movies.js";
 import { searchMovies, otherSpelling, GENRES } from "../src/logic/catalog.js";
 import { filterMovies, activeCount, isQuick, isLong, isFresh, typedFilter, waysOut, decadesIn, EMPTY_FILTERS, EXTRAS, SORTS } from "../src/logic/filter.js";
-import { testPage } from "./built-page.js";
+import { testPage, redrawn } from "./built-page.js";
+import { until, timeoutForFakes } from "./wait.js";
 
 const f = (over) => ({ ...EMPTY_FILTERS, ...over });
 const fame = new Map(CATALOG.map((m, i) => [m.id, i]));
 const titles = (list) => list.map((m) => m.title);
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // Asks again every 20 ms until ok() is true (up to 5 seconds), instead of one fixed wait:
 // GitHub's 2-core test machine is sometimes slower than a fixed wait, and the test failed at random.
-const until = async (ok) => { for (const end = Date.now() + 5000; Date.now() < end && !ok(); await wait(20)); return ok(); };
 const DECADES = decadesIn(CATALOG);
 
 // ---- quick picks and sort ---------------------------------------------------------------
@@ -98,7 +97,7 @@ function fakeDb() {
   const rows = { people: [{ id: "u_me", data: { joinedAt: 1, welcomed: true, friends: [], entries: {} } }] };
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
   const doc = () => ({ set: async () => {}, delete: async () => {}, get: async () => ({ exists: false, data: () => undefined }) });
-  const collection = (path) => ({ where() { return this; }, onSnapshot(n) { setTimeout(() => n(snap(rows[path] || [])), 0); return () => {}; }, add: async () => ({}), doc });
+  const collection = (path) => ({ where() { return this; }, onSnapshot(n) { timeoutForFakes(() => n(snap(rows[path] || [])), 0); return () => {}; }, add: async () => ({}), doc });
   const user = { id: async () => "u_me", can: async () => true, profiles: async (ids) => Object.fromEntries(ids.map((id) => [id, { id, name: "Titus" }])) };
   const sample = Object.assign(async () => ({ text: "" }), { json: async () => ({}) });
   return { use: async (name) => ({ db: { collection, doc }, user, sample }[name] ?? null) };
@@ -115,13 +114,12 @@ async function page({ recent } = {}) {
   const doc = window.document;
   await until(() => doc.querySelector("#q") && doc.querySelector("#view .results, #view .bydecade, #view section"));
   const $ = (sel) => doc.querySelector(`#view ${sel}`);
-  const type = async (text) => {
+  const type = (text) => redrawn(doc, () => {
     const el = doc.querySelector("#q");
     el.focus(); el.value = text; el.dispatchEvent(new window.Event("input", { bubbles: true }));
-    await wait(160);
-  };
-  const tap = async (sel) => { $(sel).click(); await wait(60); };
-  const key = async (sel, k) => { $(sel).dispatchEvent(new window.KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true })); await wait(160); };
+  });
+  const tap = (sel) => redrawn(doc, () => $(sel).click());
+  const key = (sel, k) => redrawn(doc, () => $(sel).dispatchEvent(new window.KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true })));
   return { window, doc, errors, $, type, tap, key };
 }
 
@@ -131,7 +129,6 @@ test("Search page: typing a genre offers the filter, and one tap swaps the word 
   await p.type("horror");
   assert.match(p.$(".shint").textContent, /Looking for the genre\?\s*Show all Horror movies/);
   await p.tap('.shint [data-s="typed-genre"]');
-  await wait(120);
   assert.equal(p.doc.querySelector("#q").value, "", "the box is emptied");
   assert.deepEqual([...p.doc.querySelectorAll("#view .fchips.active .chip")].map((c) => c.textContent), ["Horror ✕"]);
   assert.equal(p.$(".shint"), null);
@@ -139,7 +136,6 @@ test("Search page: typing a genre offers the filter, and one tap swaps the word 
   await p.type("90s");
   assert.match(p.$(".shint").textContent, /Show movies from the 1990s/);
   await p.tap('.shint [data-s="typed-decade"]');
-  await wait(120);
   assert.deepEqual([...p.doc.querySelectorAll("#view .fchips.active .chip")].map((c) => c.textContent), ["Horror ✕", "1990s ✕"]);
   assert.match(p.$(".results .count").textContent, /^[\d,]+ movies$/);
   assert.deepEqual(p.errors, []);

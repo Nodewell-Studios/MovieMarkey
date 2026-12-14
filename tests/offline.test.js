@@ -7,8 +7,8 @@ import { createHash } from "node:crypto";
 import vm from "node:vm";
 import { createStore } from "../src/store/store.js";
 import { COPY_KEY, readCopy, keepCopy, forgetCopy, diffEntries, mergePending, diaryAfterPending, pendingFor, clearPending, createOfflineAdapter } from "../src/store/offline.js";
+import { fakeClock, timeoutForFakes } from "./wait.js";
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function memoryStorage() {
   const m = new Map();
@@ -57,33 +57,37 @@ test("diffEntries and mergePending: marks made offline win for their movie only"
   assert.deepEqual(mergePending(server, d), { b: seen(5, 2), c: want(3), z: want(9) });
 });
 
-test("offline adapter: opens from the copy and keeps marks as pending", async () => {
+test("offline adapter: opens from the copy and keeps marks as pending", async (t) => {
+  const clock = fakeClock(t);
   const box = memoryStorage();
   keepCopy(fakeState({ "heat-1995": want(1), "my-film-2020": want(2) }), box);
   const a = createOfflineAdapter(readCopy(box), box);
   assert.equal(a.kind, "offline");
   const store = createStore(async () => a);
   await store.start();
-  await wait(10);
+  await clock.advance(10);
   assert.equal(store.state.mode, "offline");
   assert.equal(store.state.me.entries["heat-1995"].s, "want");
   assert.equal(store.state.added.get("my-film-2020").title, "My Film");
   store.setStatus("up-2009", "want");
   store.setRating("heat-1995", 4);
-  await wait(700);
+  await clock.advance(700);
   const pending = pendingFor("u_me", box);
   assert.equal(pending["up-2009"].s, "want");
   assert.equal(pending["heat-1995"].r, 4);
   // Marking it back the way it was means nothing is waiting for it.
   store.setStatus("up-2009", null);
-  await wait(700);
+  await clock.advance(700);
   assert.equal("up-2009" in pendingFor("u_me", box), false);
-  // Reviews need the internet: refused, with a plain note.
-  assert.equal(await store.setReview("heat-1995", "Changed"), false);
+  // Reviews need the internet: refused (after one try again 0.4 to 1 s later), with a plain note.
+  const review = store.setReview("heat-1995", "Changed");
+  await clock.advance(1000);
+  assert.equal(await review, false);
   assert.match(store.state.note, /offline/i);
 });
 
-test("back online: offline marks go on top of the saved record, save, then clear", async () => {
+test("back online: offline marks go on top of the saved record, save, then clear", async (t) => {
+  const clock = fakeClock(t);
   const box = memoryStorage();
   keepCopy(fakeState({ "heat-1995": want(1) }), box);
   const off = createOfflineAdapter(readCopy(box), box);
@@ -109,7 +113,7 @@ test("back online: offline marks go on top of the saved record, save, then clear
   assert.equal(store.state.me.entries["heat-1995"].r, 5);
   assert.equal(store.state.me.entries["up-2009"].s, "want");
   assert.equal(store.state.me.entries["jaws-1975"].s, "want");
-  await wait(1200);
+  await clock.advance(1200);
   assert.equal(saved.length, 1);
   assert.equal(saved[0].entries["up-2009"].s, "want");
   assert.deepEqual(pendingFor("u_me", box), {});
@@ -186,11 +190,11 @@ async function worker({ online = true, assets = [], delay = 0, patience = 3000 }
   const fetch = async (req) => {
     fetched.push(req.url);
     if (!online) throw new TypeError("Failed to fetch");
-    if (delay) await new Promise((r) => setTimeout(r, delay));
+    if (delay) await new Promise((r) => timeoutForFakes(r, delay));
     return { ok: true, type: "basic", body: `net ${req.url}`, clone() { return this; } };
   };
   const src = (await readFile("site/sw.js", "utf8")).replace("__VERSION__", "v2").replace("__ASSETS__", JSON.stringify(assets)).replace("PATIENCE = 3000", `PATIENCE = ${patience}`);
-  vm.runInNewContext(src, { self, caches, fetch, URL, Promise, setTimeout });
+  vm.runInNewContext(src, { self, caches, fetch, URL, Promise, setTimeout: timeoutForFakes });
   const send = async (url, mode = "no-cors") => {
     let answer = null;
     // Browsers refuse waitUntil() once the event has finished dispatching (after an await).
@@ -218,10 +222,11 @@ test("service worker: Supabase and the Roku files are left alone", async () => {
   assert.equal(await w.send("https://moviemarkey.com/catalog.json"), "untouched");
 });
 
-test("service worker: posters are kept, at most 200", async () => {
+test("service worker: posters are kept, at most 200", async (t) => {
+  const clock = fakeClock(t);
   const w = await worker();
   for (let i = 0; i < 205; i++) await w.send(`https://image.tmdb.org/t/p/w342/p${i}.jpg`);
-  await wait(10);
+  await clock.advance(10);
   assert.ok(w.store.get("mm-posters").size <= 200);
   const before = w.fetched.length;
   await w.send("https://image.tmdb.org/t/p/w342/p204.jpg");
@@ -241,7 +246,8 @@ test("service worker: a new version throws the old page copy away, keeps posters
 
 // Speed (iPhone 8 Plus work): the code and movie files are named by fingerprints, so they're
 // used straight from the phone, and an old version's files are thrown away.
-test("service worker: the code and movie files come from the phone once kept", async () => {
+test("service worker: the code and movie files come from the phone once kept", async (t) => {
+  const clock = fakeClock(t);
   const w = await worker({ assets: ["assets/app.aaa.js", "assets/movies.bbb.json"] });
   let done;
   w.handlers.install({ waitUntil: (p) => { done = p; } });
@@ -249,7 +255,7 @@ test("service worker: the code and movie files come from the phone once kept", a
   assert.ok(w.store.get("mm-assets").has("https://moviemarkey.com/assets/app.aaa.js"), "the code is kept when the worker installs");
   assert.equal(w.store.get("mm-assets").has("https://moviemarkey.com/assets/movies.bbb.json"), false, "the movies wait until someone signs in and uses them");
   await w.send("https://moviemarkey.com/assets/movies.bbb.json", "cors");
-  await wait(5);
+  await clock.advance(5);
   const before = w.fetched.length;
   const res = await w.send("https://moviemarkey.com/assets/movies.bbb.json", "cors");
   assert.match(res.body, /^net /);
@@ -261,12 +267,15 @@ test("service worker: the code and movie files come from the phone once kept", a
   assert.ok(w.store.get("mm-assets").has("https://moviemarkey.com/assets/app.aaa.js"));
 });
 
-test("service worker: a slow network shows the saved page instead of a white screen", async () => {
+test("service worker: a slow network shows the saved page instead of a white screen", async (t) => {
+  const clock = fakeClock(t);
   const w = await worker({ delay: 200, patience: 20 });
   w.store.set("mm-page-v2", new Map([["https://moviemarkey.com/", { ok: true, body: "saved page", clone() { return this; } }]]));
-  const a = await w.send("https://moviemarkey.com/#home", "navigate");
+  const answer = w.send("https://moviemarkey.com/#home", "navigate");
+  await clock.advance(20);
+  const a = await answer;
   assert.equal(a.body, "saved page", "waited 20 ms, then used the saved page");
-  await wait(250);
+  await clock.advance(200);
   assert.match(w.store.get("mm-page-v2").get("https://moviemarkey.com/").body, /^net /, "the slow answer still updates the copy for next time");
 });
 

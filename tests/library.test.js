@@ -6,9 +6,9 @@ import assert from "node:assert/strict";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { CATALOG } from "../src/data/movies.js";
 import { titleKey } from "../src/logic/library.js";
-import { testPage } from "./built-page.js";
+import { testPage, homeReady, redrawn } from "./built-page.js";
+import { pause, until, shown, timeoutForFakes } from "./wait.js";
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const WATCHED = CATALOG.slice(0, 500);
 const MARKED = CATALOG.slice(500, 560);
 const RATINGS = [4, 3.5, 5, 2.5, 4.5, 3];
@@ -28,7 +28,7 @@ function fakeDb(entries) {
   };
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
   const doc = () => ({ set: async () => {}, delete: async () => {}, get: async () => ({ exists: false, data: () => undefined }) });
-  const collection = (path) => ({ where() { return this; }, onSnapshot(n) { setTimeout(() => n(snap(rows[path] || [])), 0); return () => {}; }, add: async () => ({}), doc });
+  const collection = (path) => ({ where() { return this; }, onSnapshot(n) { timeoutForFakes(() => n(snap(rows[path] || [])), 0); return () => {}; }, add: async () => ({}), doc });
   const user = { id: async () => "u_me", can: async () => true, profiles: async () => ({}) };
   const sample = Object.assign(async () => ({ text: "" }), { json: async () => ({}) });
   return { use: async (name) => ({ db: { collection, doc }, user, sample }[name] ?? null) };
@@ -41,7 +41,7 @@ async function page(entries = library()) {
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   const dom = new JSDOM(html, { url: "https://moviemarkey.test/#library", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) { w.fakeDb = fakeDb(entries); } });
-  await wait(500);
+  await homeReady(dom.window.document, "#view .lbar, #view .lib-empty");
   return { window: dom.window, doc: dom.window.document, errors };
 }
 const cards = (doc) => [...doc.querySelectorAll("#view .grid.cards .card")];
@@ -50,7 +50,7 @@ const sortBy = async (window, value) => {
   const sel = window.document.querySelector("#lib-sort");
   sel.value = value;
   sel.dispatchEvent(new window.Event("change", { bubbles: true }));
-  await wait(80);
+  await pause(80);
 };
 
 test("Library: a library of 500 movies draws 48 Home-style cards, then Show more", async () => {
@@ -67,7 +67,7 @@ test("Library: a library of 500 movies draws 48 Home-style cards, then Show more
   }
   // The movie you reviewed carries the pen. Reviews arrive in their own load, which a slow
   // test machine (GitHub) can finish after page()'s fixed half second: give it up to 3 more.
-  for (let t = 0; t < 60 && !doc.querySelector("#view .cap .rvd"); t++) await wait(50);
+  for (let t = 0; t < 60 && !doc.querySelector("#view .cap .rvd"); t++) await pause(50);
   assert.equal(firstId(doc), REVIEWED, "newest first");
   assert.ok(cards(doc)[0].querySelector(".cap .rvd"), "a reviewed movie shows the pen");
   assert.equal(doc.querySelectorAll("#view .cap .rvd").length, 1, "only reviewed movies show it");
@@ -75,7 +75,7 @@ test("Library: a library of 500 movies draws 48 Home-style cards, then Show more
   const more = doc.querySelector('[data-action="lib-more"]');
   assert.match(more.textContent, /452 left/);
   more.click();
-  await wait(80);
+  await pause(80);
   assert.equal(cards(doc).length, 96, "Show more adds 48");
   assert.match(doc.querySelector('[data-action="lib-more"]').textContent, /404 left/);
   assert.deepEqual(errors, []);
@@ -85,7 +85,7 @@ test("Library: a library of 500 movies draws 48 Home-style cards, then Show more
 test("Library: sorting still works, and a new order starts back at one page", async () => {
   const { window, doc, errors } = await page();
   doc.querySelector('[data-action="lib-more"]').click();
-  await wait(80);
+  await pause(80);
   assert.equal(cards(doc).length, 96);
 
   await sortBy(window, "rating");
@@ -108,10 +108,10 @@ test("Library: sorting still works, and a new order starts back at one page", as
   await sortBy(window, "rating-low");
   assert.equal(cards(doc)[0].querySelector(".pb").textContent, "★★½", "lowest rated first");
   doc.querySelector('[data-lib="want"]').click();
-  await wait(80);
+  await pause(80);
   assert.equal(doc.querySelector("#lib-sort").value, "recent", "Marked starts on its own order");
   doc.querySelector('[data-lib="watched"]').click();
-  await wait(80);
+  await pause(80);
   assert.equal(doc.querySelector("#lib-sort").value, "rating-low", "Watched remembered its order");
   assert.deepEqual(errors, []);
   window.close();
@@ -120,16 +120,16 @@ test("Library: sorting still works, and a new order starts back at one page", as
 test("Library: Marked uses the same cards, with no rating sort and no badge", async () => {
   const { window, doc, errors } = await page();
   doc.querySelector('[data-action="lib-more"]').click();
-  await wait(80);
+  await pause(80);
   doc.querySelector('[data-lib="want"]').click();
-  await wait(80);
+  await pause(80);
   assert.equal(cards(doc).length, 48, "switching lists starts back at one page");
   assert.equal(firstId(doc), MARKED[59].id, "most recently Marked first");
   assert.equal(doc.querySelectorAll("#view .pb").length, 0, "every card here is Marked, so no badge says so");
   assert.equal(doc.querySelector('#lib-sort option[value="rating"]'), null, "you can't sort unwatched movies by your rating");
   assert.match(doc.querySelector('[data-action="lib-more"]').textContent, /12 left/);
   doc.querySelector('[data-action="lib-more"]').click();
-  await wait(80);
+  await pause(80);
   assert.equal(cards(doc).length, 60);
   assert.equal(doc.querySelector('[data-action="lib-more"]'), null, "no button once everything shows");
   assert.deepEqual(errors, []);
@@ -147,12 +147,11 @@ test("Library: an empty list has Markey pointing you to Search", async () => {
   window.close();
 });
 
-const type = async (window, text) => {
+const type = (window, text) => redrawn(window.document, () => {
   const box = window.document.querySelector("#lib-q");
   box.value = text;
   box.dispatchEvent(new window.Event("input", { bubbles: true }));
-  await wait(200);
-};
+});
 
 test("Library: the find box and quick filters narrow the list, and Show all brings it back", async () => {
   const { window, doc, errors } = await page();
@@ -166,16 +165,16 @@ test("Library: the find box and quick filters narrow the list, and Show all brin
   assert.equal(cards(doc).length, 0);
   assert.match(doc.querySelector(".lib-empty").textContent, /No movie in your Watched list matches/);
   doc.querySelector("[data-lib-reset]").click();
-  await wait(80);
+  await pause(80);
   assert.equal(cards(doc).length, 48, "Show all clears the find box");
   assert.equal(doc.querySelector("#lib-q").value, "");
 
   // Loved = 4.5 stars and up. Reviewed = the one movie with a review.
   doc.querySelector('[data-libf="loved"]').click();
-  await wait(80);
+  await pause(80);
   assert.ok(cards(doc).every((c) => /★★★★(★|½)/.test(c.querySelector(".pb").textContent)), "only 4.5 and 5 star movies");
   doc.querySelector('[data-libf="reviewed"]').click();
-  await wait(80);
+  await pause(80);
   assert.equal(cards(doc).length, 1);
   assert.equal(firstId(doc), REVIEWED);
   assert.equal(doc.querySelector('[data-libf="unrated"]'), null, "a filter with nothing in it isn't offered");
@@ -191,18 +190,18 @@ test("Library: Did you watch it? asks about old Marked movies, and a star moves 
   const { window, doc, errors } = await page(entries);
   assert.equal(doc.querySelector(".ci"), null, "nothing is asked on Watched");
   doc.querySelector('[data-lib="want"]').click();
-  await wait(80);
+  await pause(80);
   const asked = () => [...doc.querySelectorAll(".ci-card .poster")].map((p) => p.dataset.open);
   assert.deepEqual(asked(), [MARKED[2].id, MARKED[1].id, MARKED[0].id], "the longest-waiting first");
   assert.match(doc.querySelector(".ci-card").textContent, /Marked 4 weeks ago/);
 
   doc.querySelector(`[data-ci-skip="${MARKED[2].id}"]`).click();
-  await wait(80);
+  await pause(80);
   assert.deepEqual(asked(), [MARKED[1].id, MARKED[0].id], "Not yet takes it out of the row");
   assert.match(doc.querySelector('[data-lib="want"]').textContent, /60/, "and it stays Marked");
 
   doc.querySelector(`.ci-card [data-rate="4"][data-id="${MARKED[1].id}"]`).click();
-  await wait(80);
+  await pause(80);
   assert.deepEqual(asked(), [MARKED[0].id]);
   assert.match(doc.querySelector('[data-lib="want"]').textContent, /59/, "rated, so it left Marked");
   assert.match(doc.querySelector('[data-lib="watched"]').textContent, /501/);
@@ -216,24 +215,23 @@ test("Library: arrow keys switch lists, Show more moves the cursor to the new ca
   assert.equal(doc.querySelector("#lib-panel").getAttribute("aria-labelledby"), "lib-tab-watched");
   doc.querySelector("#lib-tab-watched").focus();
   key(doc.querySelector("#lib-tab-watched"), "ArrowRight");
-  await wait(120);
+  await until(() => doc.querySelector("#lib-tab-want").getAttribute("aria-selected") === "true" && doc.activeElement.id === "lib-tab-want", { what: "the Marked tab picked, with the cursor" });
   assert.equal(doc.querySelector("#lib-tab-want").getAttribute("aria-selected"), "true");
   assert.equal(doc.activeElement.id, "lib-tab-want", "the cursor follows the tab");
   key(doc.activeElement, "ArrowLeft");
-  await wait(120);
+  await until(() => doc.querySelector("#lib-tab-watched").getAttribute("aria-selected") === "true" && doc.activeElement.id === "lib-tab-watched", { what: "the Watched tab picked, with the cursor" });
   assert.equal(doc.querySelector("#lib-tab-watched").getAttribute("aria-selected"), "true");
 
   doc.querySelector("#lib-more").click();
-  await wait(120);
+  await until(() => cards(doc).length > 48 && doc.activeElement === cards(doc)[48].querySelector(".poster"), { what: "the next posters, the cursor on the first" });
   assert.equal(doc.activeElement, cards(doc)[48].querySelector(".poster"), "the first new poster has the cursor");
   assert.match(doc.querySelector(".lib-count").textContent, /Showing 96 of 500/);
   assert.ok(doc.querySelector("[data-lib-top]"), "Back to top shows once the list is long");
 
   doc.querySelector("#tn-open").click();
-  await wait(80);
-  assert.ok(doc.querySelector(".tn"));
+  await shown(doc, ".tn");
   key(doc.body, "Escape");
-  await wait(120);
+  await until(() => !doc.querySelector(".tn") && doc.activeElement.id === "tn-open", { what: "Pick for tonight to close and the cursor to go back" });
   assert.equal(doc.querySelector(".tn"), null, "Esc closes it");
   assert.equal(doc.activeElement.id, "tn-open", "and the cursor goes back to the button");
   assert.deepEqual(errors, []);

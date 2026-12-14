@@ -11,10 +11,10 @@ import { FRANCHISES } from "../src/data/franchises.js";
 import { franchiseOf, franchiseById, orderOf, hasStoryOrder, seriesProgress, allSeries, seriesTotals, finishRow,
   seriesOfMovie, findSeries, friendProgress, lengthOf } from "../src/logic/franchises.js";
 import { seriesFromHash } from "../src/ui/series-events.js";
-import { testPage } from "./built-page.js";
+import { testPage, homeReady, tabReady, sheetClosed } from "./built-page.js";
+import { pause, until, timeoutForFakes } from "./wait.js";
 
 const byId = new Map(CATALOG.map((m) => [m.id, m]));
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const watched = (ids, r = 4, at = 1000) => Object.fromEntries(ids.map((id, i) => [id, { s: "watched", r, at: at + i }]));
 
 // ---- the data file -----------------------------------------------------------------
@@ -196,7 +196,7 @@ function fakeDb(entries, saved) {
   const rows = { people: [{ id: "u_me", data: { joinedAt: 1, welcomed: true, friends: [], entries } }] };
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
   const doc = () => ({ set: async (d) => { saved.push(d); }, delete: async () => {}, get: async () => ({ exists: false, data: () => undefined }) });
-  const collection = (path) => ({ where() { return this; }, onSnapshot(n) { setTimeout(() => n(snap(rows[path] || [])), 0); return () => {}; }, add: async () => ({}), doc });
+  const collection = (path) => ({ where() { return this; }, onSnapshot(n) { timeoutForFakes(() => n(snap(rows[path] || [])), 0); return () => {}; }, add: async () => ({}), doc });
   const user = { id: async () => "u_me", can: async () => true, profiles: async () => ({}) };
   const sample = Object.assign(async () => ({ text: "" }), { json: async () => ({}) });
   return { use: async (name) => ({ db: { collection, doc }, user, sample }[name] ?? null) };
@@ -212,12 +212,11 @@ async function page(entries, hash) {
     beforeParse(w) { w.fakeDb = fakeDb(entries, saved); } });
   const doc = dom.window.document;
   // Wait until the page has drawn something of ours (a busy machine can take a while).
-  for (let i = 0; i < 60 && !doc.querySelector(".sr-head, .sr-hero, .shelf, .lbar"); i++) await wait(100);
-  await wait(150);
+  await homeReady(doc, ".sr-head, .sr-hero, .shelf, .lbar");
   return { window: dom.window, doc, errors, saved };
 }
-const until = async (ok) => { for (let i = 0; i < 40 && !ok(); i++) await wait(50); return ok(); };
-const go = async (window, hash) => { window.location.hash = hash; await wait(200); };
+// Goes to a tab and waits for it to be drawn (a series page is on the Series tab).
+const go = async (window, hash) => { window.location.hash = hash; await tabReady(window.document, hash.slice(1).split("/")[0]); };
 
 // Three Matrix movies, two Back to the Futures, every Kill Bill, and a few others so Home has picks.
 const BTTF = franchiseById("back-to-the-future");
@@ -251,7 +250,7 @@ test("page: the Series list shows Keep going, Finished and the rest, and the fin
     doc.querySelector("#sr-f-done").click();
     assert.ok(await until(() => doc.querySelectorAll(".sr-tile").length === 1), "Finished shows only finished series");
     doc.querySelector("#sr-f-all").click();
-    await wait(80);
+    await pause(80);
 
     const q = doc.querySelector("#sr-q");
     q.focus();
@@ -286,7 +285,7 @@ test("page: one series shows every movie in order, up next, and Mark the rest sa
     const before = saved.length;
     doc.querySelector("#sr-mark-rest").click();
     assert.ok(await until(() => doc.querySelector(".sr-row.next .sr-did.marked")), "the last movie now says Marked");
-    await wait(900); // saves wait half a second so a burst of taps becomes one
+    await until(() => saved.length > before, { what: "the save (half a second after the last tap)" });
     assert.equal(saved.length - before, 1, "one save for the whole series");
     assert.equal(saved.at(-1).entries[MATRIX.movies[3]].s, "want");
     assert.equal(saved.at(-1).entries[MATRIX.movies[0]].s, "watched", "watched movies are left alone");
@@ -320,7 +319,7 @@ test("page: Mark series watched asks first, throws the WATCHED SERIES party, gol
     assert.match(doc.querySelector(".sp-card").textContent, /Reviewer of Ogre Layers/);
     assert.ok(doc.querySelector(".sr-hero.done .sr-gold"), "the series gets its gold star");
     assert.ok(await until(() => /Reviewer of Ogre Layers/.test(doc.querySelector("#sr-badge")?.textContent)), "the badge shows on the series");
-    await wait(900);
+    await until(() => "series-shrek" in (saved.at(-1)?.badges || {}), { what: "the save with the badge in it" });
     const after = saved.at(-1);
     assert.equal(after.entries[SHREK.movies[0]].r, 5, "already-watched movies keep their stars");
     assert.equal(after.entries[SHREK.movies[1]].l, true, "a Marked movie counts as watched from your list");
@@ -334,7 +333,7 @@ test("page: Mark series watched asks first, throws the WATCHED SERIES party, gol
 
     doc.querySelector("#sr-undo").click();
     assert.ok(await until(() => !doc.querySelector(".sr-hero.done")), "Undo un-finishes the series");
-    await wait(900);
+    await until(() => saved.at(-1)?.entries[SHREK.movies[1]]?.s === "want", { what: "the save after Undo" });
     const back = saved.at(-1);
     assert.equal(back.entries[SHREK.movies[1]].s, "want", "the Marked one is Marked again");
     assert.equal(back.entries[SHREK.movies[2]], undefined, "the rest are off your lists again");
@@ -439,7 +438,7 @@ test("page: a movie in a series shows its strip; other movies don't", async () =
 
     await go(window, "#home");
     doc.querySelector('#sheet [data-action="close"]')?.click();
-    await wait(400);
+    await sheetClosed(doc);
     assert.deepEqual(errors, []);
   } finally { window.close(); }
 });

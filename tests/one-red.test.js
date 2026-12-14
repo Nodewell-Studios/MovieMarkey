@@ -10,10 +10,10 @@ import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
-import { testPage } from "./built-page.js";
+import { testPage, tabReady } from "./built-page.js";
+import { shown, until } from "./wait.js";
 
 const read = (p) => readFile(new URL(`../${p}`, import.meta.url), "utf8");
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const pages = [];
 afterEach(() => { for (const w of pages.splice(0)) w.close(); });
 
@@ -32,7 +32,7 @@ async function openPage() {
   });
   pages.push(dom.window);
   const doc = dom.window.document;
-  for (const end = Date.now() + 10_000; Date.now() < end && !doc.querySelector("#view h1, #view h2"); await wait(25));
+  await until(() => doc.querySelector("#view h1, #view h2"), { what: "the page's heading" });
   return { window: dom.window, doc };
 }
 
@@ -46,19 +46,19 @@ test("every main tab has at most one red button", async () => {
   const many = [];
   for (const tab of ["home", "search", "library", "friends", "taste", "stats", "diary", "series", "marathon", "share"]) {
     window.location.hash = tab;
-    await wait(250);
+    await tabReady(doc, tab);
     assert.ok(doc.querySelector("#view").children.length, `#${tab} drew nothing`);
     const r = reds(doc.querySelector("#view"));
     if (r.length > 1) many.push(`#${tab}: ${r.join(" | ")}`);
   }
   window.location.hash = "library";
-  await wait(250);
+  await tabReady(doc, "library");
   doc.querySelector("#tn-open").click(); // Pick for tonight opens its card on the same screen
-  await wait(250);
+  await shown(doc, "#view .tn");
   const r = reds(doc.querySelector("#view"));
   if (r.length > 1) many.push(`#library with Pick for tonight open: ${r.join(" | ")}`);
   doc.querySelector("#view .poster[data-open]").click();
-  await wait(400);
+  await shown(doc, "#sheet [data-status]");
   const sheet = reds(doc.querySelector("#sheet"));
   if (sheet.length > 1) many.push(`movie page: ${sheet.join(" | ")}`);
   assert.deepEqual(many, []);

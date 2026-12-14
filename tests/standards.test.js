@@ -69,8 +69,6 @@ const KNOWN_GAPS = {
   },
   // Tests 6 and 10: `todo` tests per file (each is a written-down bug waiting for its fix).
   todoTests: { "tests/for-you-personas.test.js": 5 },
-  // Tests 9: fixed waits over 100 ms in the tests (most allowed, total). A test waits for a thing, not a time.
-  longWaits: { total: 150 },
   // Tests 10: workflows that run the tests a second time to get past a flaky one.
   retryWorkflows: [],
   // Server functions no test runs yet. markey is switched off on the site and goes out with
@@ -189,10 +187,25 @@ test("Tests 7: coverage is a gate (95% of lines, 85% of branches, 90% of functio
   assert.match(JSON.parse(read("package.json")).scripts["test:coverage"], /node scripts\/src-coverage\.mjs --test /, "npm run test:coverage runs the gate");
 });
 
-test("Tests 9: a test waits for a thing, never for a time (no fixed wait over 100 ms)", () => {
-  let long = 0;
-  for (const f of TESTS) for (const [, ms] of read(f).matchAll(/\b(?:wait|pause|sleep|waitForTimeout)\((\d+)\)/g)) if (Number(ms) > 100) long++;
-  ratchet("fixed waits over 100 ms", long ? { total: long } : {}, KNOWN_GAPS.longWaits);
+// Every wait in the tests comes from tests/wait.js; the code checker refuses a timer anywhere
+// else in tests/ (eslint.config.js). This pins both, so neither can quietly loosen.
+test("Tests 9: a test waits for a thing, never for a time (no fixed wait over 100 ms)", async () => {
+  const helpers = await import("./wait.js");
+  assert.deepEqual(Object.keys(helpers).sort(), ["PAUSE_LIMIT", "fakeClock", "gone", "pause", "shown", "timeoutForFakes", "until"], "tests/wait.js is the one place waits come from");
+  assert.equal(helpers.PAUSE_LIMIT, 100);
+  assert.throws(() => helpers.pause(101), /never for a time/, "pause() refuses anything over 100 ms");
+  const lint = read("eslint.config.js");
+  for (const bit of ['files: ["tests/**/*.js"]', 'ignores: ["tests/wait.js"]', '"no-restricted-globals"', '"no-restricted-syntax"', '"no-restricted-imports"', "setTimeout|setInterval|setImmediate|waitForTimeout"]) {
+    assert.ok(lint.includes(bit), `the code checker's timer ban for tests needs ${bit}`);
+  }
+  // A number written straight into a wait or into a fake's timer, over 100 ms.
+  const long = [];
+  for (const f of TESTS) {
+    if (f === "tests/wait.js" || f === "tests/standards.test.js") continue; // the helpers, and this check's own words
+    for (const [hit, ms] of read(f).matchAll(/\b(?:wait|pause|sleep|waitForTimeout|timeoutForFakes\(\s*[\w.]+\s*,)\s*\(?\s*(\d+)\s*\)/g)) if (Number(ms) > 100) long.push(`${f}: ${hit}`);
+    if (/(?<![\w.])(?:wait|sleep)\(/.test(read(f))) long.push(`${f}: a wait() of its own`);
+  }
+  assert.deepEqual(long, []);
 });
 
 test("Tests 10: no workflow runs the tests twice to get past a flaky one", () => {

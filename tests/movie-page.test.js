@@ -7,8 +7,8 @@ import { JSDOM, VirtualConsole } from "jsdom";
 import { fromTmdbWatch, cleanWatch } from "../src/v2/tmdb.js";
 import { runtimeText } from "../src/ui/dom.js";
 import { testPage } from "./built-page.js";
+import { pause, until } from "./wait.js";
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const DARK_KNIGHT = "the-dark-knight-2008";
 
 async function page(saved = null) {
@@ -23,7 +23,7 @@ async function page(saved = null) {
   // Home is drawn in steps (parts.js), so on a slow machine the card can land after 200 ms:
   // wait for it instead of a fixed time (up to 15 s, the coverage run is slow).
   const doc = dom.window.document;
-  for (let end = Date.now() + 15000; !doc.querySelector(`[data-open="${DARK_KNIGHT}"]`) && Date.now() < end;) await wait(25);
+  await until(() => doc.querySelector(`[data-open="${DARK_KNIGHT}"]`), { timeout: 15000, what: "The Dark Knight's poster" });
   return { window: dom.window, doc, errors };
 }
 const watched = (r, review) => ({
@@ -61,20 +61,20 @@ test("runtime reads as hours and minutes", () => {
 test("the movie page: runtime, tab name, the director's page, and the genre link into Search", async () => {
   const { window, doc, errors } = await page();
   doc.querySelector(`[data-open="${DARK_KNIGHT}"]`).click();
-  await wait(50);
+  await pause(50);
   assert.match(doc.querySelector("#sheet .sh-info .meta").textContent, /2008 · 2h 32m/);
   assert.equal(doc.title, "The Dark Knight (2008) · MovieMarkey");
   assert.equal(doc.activeElement.id, "movie-sheet", "the keyboard's cursor moves into the movie");
 
   // Tapping the movie's own poster doesn't open it again.
   doc.querySelector("#sheet .sh-head .poster").click();
-  await wait(30);
+  await pause(30);
   assert.ok(doc.querySelector("#sheet .sheet"));
 
   const director = doc.querySelector('#sheet [data-sheet="person"]');
   assert.equal(director.textContent, "Christopher Nolan");
   director.click();
-  await wait(80);
+  await pause(80);
   assert.equal(doc.querySelector("#sheet .sheet"), null, "the movie closes");
   assert.equal(window.location.hash, "#person/christopher-nolan", "a name opens that person's page");
   assert.ok(!doc.title.includes("Dark Knight"), "the tab stops showing the movie's name");
@@ -82,11 +82,11 @@ test("the movie page: runtime, tab name, the director's page, and the genre link
   assert.ok(doc.querySelector(`#view [data-open="memento-2000"]`) && doc.querySelector(`#view [data-open="inception-2010"]`), "the page shows his movies");
 
   doc.querySelector(`#view [data-open]`).click();
-  await wait(50);
+  await pause(50);
   const genre = doc.querySelector('#sheet button.tag[data-sheet="genre"]');
   const name = genre.dataset.v;
   genre.click();
-  await wait(80);
+  await pause(80);
   assert.equal(doc.querySelector("#sheet .sheet"), null);
   assert.ok(doc.querySelector(`#view [data-fremove][data-v="${name}"], #view [data-fgenre="${name}"]`), "Search is filtered to that genre");
   assert.deepEqual(errors, []);
@@ -96,20 +96,20 @@ test("the movie page: runtime, tab name, the director's page, and the genre link
 test("tapping the lit Watched button asks, and only Confirm removes (rating goes too)", async () => {
   const { window, doc, errors } = await page(watched(5, "Why so serious."));
   doc.querySelector(`[data-open="${DARK_KNIGHT}"]`).click();
-  await wait(50);
+  await pause(50);
   assert.match(doc.querySelector("#sheet .star-n").textContent, /5 \/ 5 · Loved it/);
   assert.equal(doc.querySelector("#sheet .sh-links [data-status='']"), null, "the small Remove text is gone");
   doc.querySelector('#sheet [data-status="watched"]').click();
-  await wait(50);
+  await pause(50);
   assert.ok(doc.querySelector('#sheet [data-status="watched"][aria-pressed="true"]'), "still watched after one tap");
   assert.match(doc.querySelector("#sheet .rm-confirm").textContent, /also removes your rating and review/);
   doc.querySelector('#sheet [data-sheet="remove-cancel"]').click();
-  await wait(50);
+  await pause(50);
   assert.equal(doc.querySelector("#sheet .rm-confirm"), null, "Keep it closes the box");
   doc.querySelector('#sheet [data-status="watched"]').click();
-  await wait(50);
+  await pause(50);
   doc.querySelector('#sheet .rm-confirm [data-status=""]').click();
-  await wait(50);
+  await pause(50);
   assert.ok(doc.querySelector('#sheet [data-status="watched"][aria-pressed="false"]'), "gone after Confirm");
   assert.deepEqual(errors, []);
   window.close();
@@ -118,7 +118,7 @@ test("tapping the lit Watched button asks, and only Confirm removes (rating goes
 test("a watched movie hides Mark it, and the Share link is gone from the bottom", async () => {
   const { window, doc } = await page(watched(4));
   doc.querySelector(`[data-open="${DARK_KNIGHT}"]`).click();
-  await wait(50);
+  await pause(50);
   assert.equal(doc.querySelector('#sheet .status [data-status="want"]'), null, "no Mark button once watched");
   assert.equal(doc.querySelector("#sheet .sh-links [data-sheet=share]"), null, "the old text link is gone");
   assert.equal(doc.querySelector("#sheet .sheet").textContent.includes("Share this movie"), false, "no 'Share this movie' words on the page");
@@ -128,7 +128,7 @@ test("a watched movie hides Mark it, and the Share link is gone from the bottom"
 test("an unseen movie: I've seen it, no Where to watch button, and a thumbs-down that stays lit and undoes", async () => {
   const { window, doc, errors } = await page({ me: { joinedAt: 1, welcomed: true, entries: {} } });
   doc.querySelector(`[data-open="${DARK_KNIGHT}"]`).click();
-  await wait(50);
+  await pause(50);
   assert.equal(doc.querySelector('#sheet .status [data-status="watched"]').textContent.trim(), "I've seen it");
   assert.equal(doc.querySelector('#sheet .status [data-sheet="watch"]'), null, "the Where to watch button is gone");
   assert.equal([...doc.querySelectorAll("#sheet .status a")].some((a) => a.textContent.includes("Where to watch")), false);
@@ -137,14 +137,14 @@ test("an unseen movie: I've seen it, no Where to watch button, and a thumbs-down
   assert.equal(nope().getAttribute("aria-label"), "Not interested");
   assert.equal(nope().getAttribute("aria-pressed"), "false");
   nope().click();
-  await wait(50);
+  await pause(50);
   assert.ok(doc.querySelector("#sheet .sheet"), "the movie stays open");
   assert.equal(nope().getAttribute("aria-pressed"), "true", "lit");
   nope().click();
-  await wait(50);
+  await pause(50);
   assert.equal(nope().getAttribute("aria-pressed"), "false", "tapped again: undone");
   doc.querySelector('#sheet [data-status="watched"]').click();
-  await wait(50);
+  await pause(50);
   assert.equal(doc.querySelector('#sheet .status [data-status="watched"]').textContent.trim(), "✓ Watched");
   assert.equal(nope(), null, "no thumbs-down once you've seen it");
   assert.deepEqual(errors, []);
@@ -154,7 +154,7 @@ test("an unseen movie: I've seen it, no Where to watch button, and a thumbs-down
 test("the review box counts, says when it isn't saved, and Ctrl+Enter saves", async () => {
   const { window, doc, errors } = await page(watched(4));
   doc.querySelector(`[data-open="${DARK_KNIGHT}"]`).click();
-  await wait(50);
+  await pause(50);
   const box = () => doc.querySelector("#sheet textarea[data-draft]");
   assert.equal(doc.querySelector("#rv-count").textContent, "0 / 4000");
   assert.equal(doc.querySelector("#rv-save").textContent, "Save review");
@@ -163,7 +163,7 @@ test("the review box counts, says when it isn't saved, and Ctrl+Enter saves", as
   assert.equal(doc.querySelector("#rv-count").textContent, "14 / 4000");
   assert.equal(doc.querySelector("#rv-state").textContent, "Not saved yet");
   box().dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true }));
-  await wait(80);
+  await pause(80);
   assert.equal(doc.querySelector("#rv-state").textContent, "Saved today");
   assert.equal(doc.querySelector("#rv-save").textContent, "Update review");
   assert.equal(box().value, "Great villain.");

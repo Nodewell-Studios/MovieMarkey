@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { CATALOG } from "../src/data/movies.js";
 import { pickTonight, fitsTime, TIMES, POOL } from "../src/logic/tonight.js";
-import { testPage } from "./built-page.js";
+import { testPage, homeReady } from "./built-page.js";
+import { pause, timeoutForFakes } from "./wait.js";
 
 const mv = (id, runtime) => ({ id, title: id, runtime, genres: ["Drama"] });
 const ranked = (...movies) => movies.map((movie, i) => ({ movie, score: 5 - i * 0.1 }));
@@ -57,7 +58,6 @@ test("tonight: an empty Marked list, or one with nothing that fits, falls back t
 });
 
 // ---- the real page ----
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const WATCHED = CATALOG.slice(0, 30);
 const MARKED = CATALOG.slice(30, 90);
 
@@ -65,7 +65,7 @@ function fakeDb(entries) {
   const rows = { people: [{ id: "u_me", data: { joinedAt: 1, welcomed: true, friends: [], entries } }] };
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
   const doc = () => ({ set: async () => {}, delete: async () => {}, get: async () => ({ exists: false, data: () => undefined }) });
-  const collection = (path) => ({ where() { return this; }, onSnapshot(n) { setTimeout(() => n(snap(rows[path] || [])), 0); return () => {}; }, add: async () => ({}), doc });
+  const collection = (path) => ({ where() { return this; }, onSnapshot(n) { timeoutForFakes(() => n(snap(rows[path] || [])), 0); return () => {}; }, add: async () => ({}), doc });
   const user = { id: async () => "u_me", can: async () => true, profiles: async () => ({}) };
   const sample = Object.assign(async () => ({ text: "" }), { json: async () => ({}) });
   return { use: async (name) => ({ db: { collection, doc }, user, sample }[name] ?? null) };
@@ -78,10 +78,10 @@ async function page(entries) {
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   const dom = new JSDOM(html, { url: "https://moviemarkey.test/#library", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) { w.fakeDb = fakeDb(entries); } });
-  await wait(500);
+  await homeReady(dom.window.document, "#view .lbar, #view .lib-empty");
   return { window: dom.window, doc: dom.window.document, errors };
 }
-const tap = async (doc, sel) => { doc.querySelector(sel).click(); await wait(80); };
+const tap = async (doc, sel) => { doc.querySelector(sel).click(); await pause(80); };
 const byId = new Map(CATALOG.map((m) => [m.id, m]));
 const shown = (doc) => doc.querySelector(".tn-pick")?.dataset.tonight;
 

@@ -6,6 +6,7 @@ import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM as RealJSDOM, VirtualConsole } from "jsdom";
 import { testPage } from "./built-page.js";
+import { pause, until } from "./wait.js";
 
 const openPages = [];
 class JSDOM extends RealJSDOM {
@@ -13,7 +14,6 @@ class JSDOM extends RealJSDOM {
 }
 afterEach(() => { for (const w of openPages.splice(0)) w.close(); });
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const DAY = 86400000;
 const RATED = { "inception-2010": 5, "the-dark-knight-2008": 5, "the-prestige-2006": 4.5, "heat-1995": 4.5, "alien-1979": 5, "the-matrix-1999": 5 };
 
@@ -41,16 +41,18 @@ async function page({ observer = true } = {}) {
       };
     },
   });
-  await wait(300);
   const doc = dom.window.document;
   // Let the page settle. Home goes on the page over several frames (ui/parts.js, NOD-516), so
-  // wait until its last part (Markey's sign-off) is there and nothing has changed for a moment
-  // (a busy machine is slow).
-  for (let last = "", end = Date.now() + 8000; Date.now() < end; await wait(150)) {
-    const now = doc.querySelector("#view")?.innerHTML || "";
-    if (now && now === last && doc.querySelector("#view .home-end")) break;
+  // wait until its last part (Markey's sign-off) is there, no part is still waiting for its
+  // frame (aria-busy), and two looks in a row see the same page.
+  let last = "";
+  await until(() => {
+    const view = doc.querySelector("#view");
+    const now = view?.innerHTML || "";
+    const still = now !== "" && now === last;
     last = now;
-  }
+    return still && view.querySelector(".home-end") && !view.hasAttribute("aria-busy");
+  }, { timeout: 15000, what: "Home all on the page" });
   const near = (el) => { for (const w of watchers) if (w.els.has(el)) w.cb([{ target: el, isIntersecting: true }], w); };
   return { window: dom.window, doc, errors, near };
 }
@@ -84,13 +86,13 @@ test("Home: a row gets the same posters as a full draw once you scroll near it, 
   // One row per frame: give it a moment. A redraw while the page settles replaces the row,
   // so the current one is looked up each time (the real observer sees the new one too).
   const now = () => doc.getElementById(id);
-  for (const end = Date.now() + 5000; Date.now() < end && now().hasAttribute("data-later"); await wait(20)) near(now());
+  await until(() => { if (!now().hasAttribute("data-later")) return true; near(now()); return false; }, { what: "the row to be drawn once it's near" });
   assert.equal(now().hasAttribute("data-later"), false);
   assert.deepEqual(ids(doc, id), ids(full.doc, id), "same movies, same order as drawing it all at once");
   // A redraw that changes nothing leaves the page alone: the filled row isn't rebuilt.
   const first = doc.querySelector("#view").firstElementChild;
   window.dispatchEvent(new window.HashChangeEvent("hashchange")); // same tab: Home redraws
-  await wait(80);
+  await pause(80);
   assert.equal(doc.querySelector("#view").firstElementChild, first);
   assert.ok(doc.getElementById(id).querySelector(".poster"), "the row keeps its posters");
   assert.deepEqual(errors, []);

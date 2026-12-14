@@ -10,12 +10,12 @@ import { CATALOG } from "../src/data/movies.js";
 import { searchMovies, didYouMean, oneSlipApart } from "../src/logic/catalog.js";
 import { filterMovies, matches, activeCount, isGem, isShort, runtimeText, closestPerson, peopleIndex, EMPTY_FILTERS, SHORT_UNDER_MIN } from "../src/logic/filter.js";
 import { moreRows, GEM_FROM, GEM_TO } from "../src/logic/rows.js";
-import { testPage } from "./built-page.js";
+import { testPage, homeReady, redrawn } from "./built-page.js";
+import { pause, timeoutForFakes, until } from "./wait.js";
 
 const f = (over) => ({ ...EMPTY_FILTERS, ...over });
 const fame = new Map(CATALOG.map((m, i) => [m.id, i]));
 const titles = (list) => list.map((m) => m.title);
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---- filters (NOD-405) ------------------------------------------------------------------
 test("Under 2 hours: only movies with a runtime under 120 minutes, alone and with other filters", () => {
@@ -104,7 +104,7 @@ function fakeDb() {
   const rows = { people: [{ id: "u_me", data: { joinedAt: 1, welcomed: true, friends: [], entries: {} } }] };
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
   const doc = () => ({ set: async () => {}, delete: async () => {}, get: async () => ({ exists: false, data: () => undefined }) });
-  const collection = (path) => ({ where() { return this; }, onSnapshot(n) { setTimeout(() => n(snap(rows[path] || [])), 0); return () => {}; }, add: async () => ({}), doc });
+  const collection = (path) => ({ where() { return this; }, onSnapshot(n) { timeoutForFakes(() => n(snap(rows[path] || [])), 0); return () => {}; }, add: async () => ({}), doc });
   const user = { id: async () => "u_me", can: async () => true, profiles: async (ids) => Object.fromEntries(ids.map((id) => [id, { id, name: "Titus" }])) };
   const sample = Object.assign(async () => ({ text: "" }), { json: async () => ({}) });
   return { use: async (name) => ({ db: { collection, doc }, user, sample }[name] ?? null) };
@@ -117,17 +117,16 @@ async function page({ recent } = {}) {
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   const dom = new JSDOM(html, { url: "https://moviemarkey.test/#search", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) { w.fakeDb = fakeDb(); if (recent) w.localStorage.setItem("moviemarkey:recent-searches", JSON.stringify(recent)); } });
-  await wait(450);
   const { window } = dom;
   const doc = window.document;
+  await homeReady(doc, "#q");
   const $ = (sel) => doc.querySelector(`#view ${sel}`);
-  const type = async (text) => {
+  const type = (text) => redrawn(doc, () => {
     const el = doc.querySelector("#q");
     el.focus(); el.value = text; el.dispatchEvent(new window.Event("input", { bubbles: true }));
-    await wait(160);
-  };
-  const tap = async (sel) => { $(sel).click(); await wait(60); };
-  const key = async (sel, k) => { $(sel).dispatchEvent(new window.KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true })); await wait(160); };
+  });
+  const tap = (sel) => redrawn(doc, () => $(sel).click());
+  const key = (sel, k) => redrawn(doc, () => $(sel).dispatchEvent(new window.KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true })));
   return { window, doc, errors, $, type, tap, key };
 }
 
@@ -180,7 +179,7 @@ test("Search page: ✕ and Esc empty the box, and the ✕ on a recent search for
   assert.equal(p.$(".qclear"), null, "no ✕ while the box is empty");
   await p.type("Alien");
   await p.tap(".qclear");
-  await wait(60);
+  await pause(60);
   assert.equal(p.doc.querySelector("#q").value, "");
   assert.equal(p.doc.activeElement.id, "q", "the cursor stays in the box");
   assert.ok(p.$(".recent"), "back to the empty box, with recent searches");
@@ -188,7 +187,9 @@ test("Search page: ✕ and Esc empty the box, and the ✕ on a recent search for
   await p.type("Heat");
   await p.key("#q", "Escape");
   assert.equal(p.doc.querySelector("#q").value, "", "Esc empties the box");
-  await p.key("#q", "Escape");
+  // Esc again only moves the cursor out (nothing to redraw).
+  p.doc.querySelector("#q").dispatchEvent(new p.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+  await until(() => p.doc.activeElement.id !== "q", { what: "Esc again to leave the box" });
   assert.notEqual(p.doc.activeElement.id, "q", "Esc again leaves it");
 
   await p.tap('.recent [data-recent-remove="heat"]');

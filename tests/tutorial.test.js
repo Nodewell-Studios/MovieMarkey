@@ -6,9 +6,9 @@ import { JSDOM, VirtualConsole } from "jsdom";
 import { needsTutorial, practicePicks, lines } from "../src/ui/tutorial.js";
 import { CATALOG } from "../src/data/movies.js";
 import { validatePerson } from "../src/logic/validate.js";
-import { testPage } from "./built-page.js";
+import { testPage, homeReady, savedWhen } from "./built-page.js";
+import { pause } from "./wait.js";
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function open(seed) {
   const html = await testPage();
@@ -22,7 +22,7 @@ async function open(seed) {
       if (seed) w.localStorage.setItem("moviemarkey:v1", JSON.stringify(seed));
     },
   });
-  await wait(250);
+  await homeReady(window.document, "#view section, #tut:not([hidden])");
   return { window, doc: window.document, errors };
 }
 
@@ -73,7 +73,7 @@ test("tutorial: a new account plays it through, nothing is saved but 'toured', a
   click('[data-tut="mark"]');
   click('[data-tut="watched"]');
   click('[data-rate="4.5"]');
-  await wait(30);
+  await pause(30);
   assert.equal(tut.querySelectorAll(".tut-picks [data-open]").length, 6, "six picks from one rating");
   assert.equal(tut.querySelectorAll(".tut-dots li.done").length, 4);
   click('[data-tut="next"]');
@@ -81,13 +81,12 @@ test("tutorial: a new account plays it through, nothing is saved but 'toured', a
   click('[data-tut="next"]');
   assert.match(tut.textContent, /your turn/i);
   click('[data-tut="done"]');
-  await wait(100);
+  await pause(100);
   assert.equal(tut.hidden, true, "it closes");
   assert.ok(doc.querySelector(".quick"), "Home's quick start is next");
   assert.equal(doc.querySelector(".welcome"), null, "no second welcome card: Markey already said hi");
   assert.doesNotMatch(doc.querySelector(".quick").textContent, /Hi, I'm Markey/);
-  let saved = null;
-  for (const end = Date.now() + 10_000; Date.now() < end && !saved?.me?.toured; await wait(25)) saved = JSON.parse(window.localStorage.getItem("moviemarkey:v1"));
+  const saved = await savedWhen(window, (s) => s.me.toured, "the tutorial as done");
   assert.equal(saved.me.toured, true);
   assert.deepEqual(saved.me.entries || {}, {}, "the practice marks never reached the Library");
   assert.deepEqual(errors, []);
@@ -99,12 +98,11 @@ test("tutorial: Skip on the first screen closes it for good and lands on the qui
   const tut = doc.querySelector("#tut");
   assert.equal(tut.hidden, false);
   tut.querySelector(".tut-x").click();
-  await wait(100);
+  await pause(100);
   assert.equal(tut.hidden, true, "it closes");
   assert.ok(doc.querySelector(".quick"), "the quick start is there");
   assert.equal(doc.querySelector(".welcome"), null, "and no extra welcome card");
-  let saved = null;
-  for (const end = Date.now() + 10_000; Date.now() < end && !saved?.me?.toured; await wait(25)) saved = JSON.parse(window.localStorage.getItem("moviemarkey:v1"));
+  const saved = await savedWhen(window, (s) => s.me.toured, "the tutorial as done");
   assert.equal(saved.me.toured, true, "skipped counts as done, so it doesn't come back");
   assert.deepEqual(errors, []);
   window.close();
@@ -115,9 +113,9 @@ test("tutorial: someone who's done it doesn't see it, but can replay it from Set
   const tut = doc.querySelector("#tut");
   assert.equal(tut.hidden, true);
   doc.querySelector(".gear").click();
-  await wait(50);
+  await pause(50);
   doc.querySelector('[data-action="tutorial-open"]').click();
-  await wait(50);
+  await pause(50);
   assert.equal(tut.hidden, false, "Replay opens it");
   assert.equal(doc.querySelector(".side"), null, "Settings closed");
   tut.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
@@ -129,9 +127,9 @@ test("tutorial: someone who's done it doesn't see it, but can replay it from Set
 test("Settings: Edit my taste starter opens the starter (it used to do nothing from the sidebar)", async () => {
   const { window, doc, errors } = await open({ me: { joinedAt: 1, toured: true, entries: {} } });
   doc.querySelector(".gear").click();
-  await wait(50);
+  await pause(50);
   doc.querySelector('#sheet .side [data-action="starter-open"]').click();
-  await wait(50);
+  await pause(50);
   assert.equal(doc.querySelector("#sheet .side.set"), null, "Settings closed");
   assert.ok(doc.querySelector('#sheet [data-action="starter-save"], #sheet .starter'), "the taste starter is open");
   assert.deepEqual(errors, []);

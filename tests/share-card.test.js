@@ -9,6 +9,7 @@ import { buildShareCard, cardWords, defaultParts, cleanName, ownerWord, cardFile
 import { drawShareCard } from "../src/ui/share-card-draw.js";
 import { pageTitle } from "../src/ui/chrome.js";
 import { testPage } from "./built-page.js";
+import { pause, until, timeoutForFakes } from "./wait.js";
 
 const on = (y, month, day = 15) => new Date(y, month - 1, day, 12).getTime();
 const w = (r, at) => ({ s: "watched", r, at });
@@ -172,15 +173,6 @@ test("the browser tab is named Share card", () => {
 
 // ---- the real page ---------------------------------------------------------
 const ATTACK = '"><img src=x onerror="window.__pwned=1"><script>window.__pwned=1</script>';
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-async function until(check, what) {
-  for (let i = 0; i < 100; i += 1) {
-    const v = check();
-    if (v) return v;
-    await wait(30);
-  }
-  throw new Error(`timed out waiting for ${what}`);
-}
 const IDS = ["heat-1995", "up-2009", "alien-1979", "the-dark-knight-2008", "inception-2010", "interstellar-2014", "se7en-1995", "fight-club-1999"];
 
 function fakeDb(myIds, { hide = [] } = {}) {
@@ -190,7 +182,7 @@ function fakeDb(myIds, { hide = [] } = {}) {
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
   const collection = (path) => ({
     where() { return this; },
-    onSnapshot(next) { setTimeout(() => next(snap(rows[path] || [])), 0); return () => {}; },
+    onSnapshot(next) { timeoutForFakes(() => next(snap(rows[path] || [])), 0); return () => {}; },
     add: async () => ({}),
     doc: (id) => doc(`${path}/${id}`),
   });
@@ -215,7 +207,7 @@ async function openPage(hash, myIds, opts) {
 test("the page: the picture, the switches, the shapes and the name box all work, and attack text stays text", async () => {
   const { window, doc, errors } = await openPage("share", IDS, { hide: ["directors"] });
   try {
-    const canvas = await until(() => doc.querySelector(".share-page #sc-canvas"), "the share card page");
+    const canvas = await until(() => doc.querySelector(".share-page #sc-canvas"), { what: "the share card page" });
     assert.equal(canvas.getAttribute("width"), "1080");
     assert.equal(canvas.getAttribute("height"), "1920");
     assert.equal(doc.querySelector('nav [data-tab="taste"]').getAttribute("aria-current"), "page");
@@ -233,7 +225,7 @@ test("the page: the picture, the switches, the shapes and the name box all work,
 
     // Shape buttons change the picture's real size.
     doc.querySelector('[data-sc-shape="wide"]').click();
-    await until(() => doc.getElementById("sc-canvas").getAttribute("width") === "1200", "the wide shape");
+    await until(() => doc.getElementById("sc-canvas").getAttribute("width") === "1200", { what: "the wide shape" });
     assert.equal(doc.getElementById("sc-canvas").getAttribute("height"), "630");
     assert.equal(doc.querySelector('[data-sc-shape="wide"]').getAttribute("aria-pressed"), "true");
 
@@ -242,19 +234,19 @@ test("the page: the picture, the switches, the shapes and the name box all work,
     const genres = box("genres");
     genres.checked = false;
     genres.dispatchEvent(new window.Event("change", { bubbles: true }));
-    await until(() => !box("genres").checked && !/Sci-Fi \d|\d+%/.test(doc.getElementById("sc-canvas").getAttribute("aria-label")), "genres to leave the card");
+    await until(() => !box("genres").checked && !/Sci-Fi \d|\d+%/.test(doc.getElementById("sc-canvas").getAttribute("aria-label")), { what: "genres to leave the card" });
 
     // A year button.
     const year = String(new Date().getFullYear());
     doc.querySelector(`[data-sc-year="${year}"]`).click();
-    await until(() => doc.getElementById("sc-canvas")?.getAttribute("aria-label").includes(`${year} at the movies`), "the year card");
+    await until(() => doc.getElementById("sc-canvas")?.getAttribute("aria-label").includes(`${year} at the movies`), { what: "the year card" });
 
     // The name box: attack text is kept as plain text.
     const name = doc.getElementById("sc-name");
     name.value = ATTACK;
     name.dispatchEvent(new window.Event("input", { bubbles: true }));
     doc.querySelector('[data-sc-accent="blue"]').click();
-    await until(() => doc.querySelector('[data-sc-accent="blue"]').getAttribute("aria-pressed") === "true", "the blue glow");
+    await until(() => doc.querySelector('[data-sc-accent="blue"]').getAttribute("aria-pressed") === "true", { what: "the blue glow" });
     assert.equal(window.__pwned, undefined, "attack code ran");
     assert.equal(doc.querySelectorAll("img[onerror], [onload]").length, 0, "attack became an element");
     assert.equal(doc.querySelectorAll("body script").length, 1, "an extra <script> was injected");
@@ -262,7 +254,7 @@ test("the page: the picture, the switches, the shapes and the name box all work,
 
     // Save doesn't throw where there's no real canvas (this pretend browser has none).
     doc.querySelector('[data-sc-do="save"]').click();
-    await wait(50);
+    await pause(50);
     assert.deepEqual(errors, []);
   } finally { window.close(); }
 });
@@ -270,17 +262,17 @@ test("the page: the picture, the switches, the shapes and the name box all work,
 test("the page: with too few movies Markey explains, and Taste links to the card once there's enough", async () => {
   const few = await openPage("share", IDS.slice(0, 2));
   try {
-    await until(() => few.doc.querySelector(".share-page .taste-empty"), "the empty share page");
+    await until(() => few.doc.querySelector(".share-page .taste-empty"), { what: "the empty share page" });
     assert.equal(few.doc.getElementById("sc-canvas"), null);
     assert.match(few.doc.querySelector(".share-page").textContent, /1 more movie/);
     few.window.location.hash = "#taste";
-    await until(() => few.doc.querySelector(".taste-page"), "the Taste tab");
+    await until(() => few.doc.querySelector(".taste-page"), { what: "the Taste tab" });
     assert.equal(few.doc.querySelector('.taste-page a[href="#share"]'), null);
   } finally { few.window.close(); }
   const many = await openPage("taste", IDS);
   try {
-    await until(() => many.doc.querySelector('.taste-page a[href="#share"]'), "the Share card button on Taste");
+    await until(() => many.doc.querySelector('.taste-page a[href="#share"]'), { what: "the Share card button on Taste" });
     many.window.location.hash = "#stats";
-    await until(() => many.doc.querySelector('.stats-page a[href="#share"]'), "the Share card button on Stats");
+    await until(() => many.doc.querySelector('.stats-page a[href="#share"]'), { what: "the Share card button on Stats" });
   } finally { many.window.close(); }
 });

@@ -7,19 +7,10 @@ import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { DWELL, WARM_FOR, dwellFor, previewWidth, placePreview, friendAverage, friendsText, shortText } from "../src/logic/hover-preview.js";
 import { testPage } from "./built-page.js";
+import { until, fakeClock } from "./wait.js";
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // Waits for something to become true instead of sleeping a fixed time (fixed sleeps are
 // what make page tests fail at random on a slow machine).
-async function until(fn, what, ms = 4000) {
-  const end = Date.now() + ms;
-  for (;;) {
-    const v = fn();
-    if (v) return v;
-    if (Date.now() > end) assert.fail(`waited ${ms}ms for: ${what}`);
-    await wait(15);
-  }
-}
 
 // ---- the thinking -----------------------------------------------------------
 
@@ -103,7 +94,7 @@ async function page({ mouse = true } = {}) {
   });
   const { window } = dom;
   const doc = window.document;
-  await until(() => doc.querySelector("#view .shelf .card .poster"), "Home's rows");
+  await until(() => doc.querySelector("#view .shelf .card .poster"), { what: "Home's rows" });
   const point = (el, type, more = {}) => el.dispatchEvent(new window.PointerEvent(type, { bubbles: true, cancelable: true, pointerType: "mouse", ...more }));
   const saved = () => JSON.parse(window.localStorage.getItem("moviemarkey:v1")).me;
   const hp = () => doc.querySelector("#hp-layer .hp:not(.out)");
@@ -114,8 +105,8 @@ async function page({ mouse = true } = {}) {
     for (let tries = 0; tries < 10; tries++) {
       const poster = doc.querySelector(`#view .card > .poster[data-open="${id}"]`);
       if (poster) point(poster, "pointerover");
-      const end = Date.now() + DWELL.first + 250;
-      while (Date.now() < end) { if (hp()) return hp(); await wait(15); }
+      const card = await until(hp, { timeout: DWELL.first + 250, what: "the preview card" }).catch(() => null);
+      if (card) return card;
     }
     assert.fail("the preview card never opened");
   };
@@ -154,81 +145,92 @@ test("Mark it, Watched and the stars all work from the card, which stays open", 
   const card = await rest(id);
 
   card.querySelector('[data-status="want"]').click();
-  await until(() => saved().entries[id]?.s === "want", "the Mark to be saved");
-  await until(() => card.querySelector(".hp-btn.on"), "the button to turn into a gold tick");
+  await until(() => saved().entries[id]?.s === "want", { what: "the Mark to be saved" });
+  await until(() => card.querySelector(".hp-btn.on"), { what: "the button to turn into a gold tick" });
   assert.ok(hp(), "still open after the page redrew underneath");
   assert.equal(card.querySelector('[data-action="hide"]'), null, "a Marked movie has no Not interested");
 
   card.querySelector(".hp-btn.on").click();
-  await until(() => !saved().entries[id], "pressing the tick to unmark it");
-  await until(() => card.querySelector('[data-status="want"]'), "Mark it to come back");
+  await until(() => !saved().entries[id], { what: "pressing the tick to unmark it" });
+  await until(() => card.querySelector('[data-status="want"]'), { what: "Mark it to come back" });
 
   card.querySelector('[data-status="watched"]').click();
-  await until(() => card.querySelector(".hp-rate [data-rate]"), "the stars to appear");
+  await until(() => card.querySelector(".hp-rate [data-rate]"), { what: "the stars to appear" });
   assert.equal(card.querySelector('[data-status="want"]'), null, "a watched movie can't be moved back to Marked from here");
   card.querySelector('.hp-rate [data-rate="4.5"]').click();
-  await until(() => saved().entries[id]?.r === 4.5, "the rating to be saved");
-  await until(() => /4\.5 \/ 5/.test(card.querySelector(".star-n")?.textContent || ""), "the card to show the rating");
+  await until(() => saved().entries[id]?.r === 4.5, { what: "the rating to be saved" });
+  await until(() => /4\.5 \/ 5/.test(card.querySelector(".star-n")?.textContent || ""), { what: "the card to show the rating" });
   assert.deepEqual(errors, []);
   window.close();
 });
 
-test("sliding past a poster doesn't open anything, and leaving the card closes it", async () => {
+test("sliding past a poster doesn't open anything, and leaving the card closes it", async (t) => {
   const { window, doc, errors, point, hp, rest } = await page();
   const poster = freshPoster(doc);
-  point(poster, "pointerover");
-  point(poster, "pointerout", { relatedTarget: doc.body });
-  await wait(DWELL.first + 150);
-  assert.equal(hp(), null, "the mouse had already moved on");
-
   const card = await rest(poster.dataset.open);
   card.dispatchEvent(new window.PointerEvent("pointerleave", { pointerType: "mouse" }));
-  await until(() => !hp(), "the card to close");
-  await until(() => !doc.querySelector("#hp-layer .hp"), "the card to be taken off the page");
+  await until(() => !hp(), { what: "the card to close" });
+  await until(() => !doc.querySelector("#hp-layer .hp"), { what: "the card to be taken off the page" });
+
+  // In fake time (wait.js): past the whole wait for a card, and none opened.
+  const clock = fakeClock(t);
+  const other = freshPoster(doc);
+  point(other, "pointerover");
+  point(other, "pointerout", { relatedTarget: doc.body });
+  await clock.advance(DWELL.first + 150);
+  assert.equal(hp(), null, "the mouse had already moved on");
+  clock.stop();
   assert.deepEqual(errors, []);
   window.close();
 });
 
-test("Not interested closes the card, More info opens the movie, Esc closes the card", async () => {
+test("Not interested closes the card, More info opens the movie, Esc closes the card", async (t) => {
   const { window, doc, errors, point, saved, hp, rest } = await page();
   let poster = freshPoster(doc);
   let id = poster.dataset.open;
   let card = await rest(id);
   card.querySelector('[data-action="hide"]').click();
-  await until(() => saved().hidden?.[id], "Not interested to be saved");
-  await until(() => !hp(), "the card to close with its movie");
+  await until(() => saved().hidden?.[id], { what: "Not interested to be saved" });
+  await until(() => !hp(), { what: "the card to close with its movie" });
 
   poster = freshPoster(doc);
   id = poster.dataset.open;
   card = await rest(id);
   doc.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-  await until(() => !hp(), "Esc to close it");
+  await until(() => !hp(), { what: "Esc to close it" });
 
   card = await rest(id);
   card.querySelector(".hp-more").click();
-  await until(() => doc.querySelector("#sheet .sheet"), "the movie's page");
+  await until(() => doc.querySelector("#sheet .sheet"), { what: "the movie's page" });
   assert.equal(doc.querySelector("#sheet #sheet-title").textContent, poster.getAttribute("aria-label"));
-  await until(() => !doc.querySelector("#hp-layer .hp"), "the card to step aside");
-  // With a movie open on top, pointing at posters behind it does nothing.
+  await until(() => !doc.querySelector("#hp-layer .hp"), { what: "the card to step aside" });
+  // With a movie open on top, pointing at posters behind it does nothing (fake time, wait.js).
+  const clock = fakeClock(t);
   point(freshPoster(doc), "pointerover");
-  await wait(DWELL.first + 150);
+  await clock.advance(DWELL.first + 150);
   assert.equal(hp(), null);
+  clock.stop();
   assert.deepEqual(errors, []);
   window.close();
 });
 
-test("phones and finger taps never get a preview", async () => {
+test("phones and finger taps never get a preview", async (t) => {
+  // In fake time (wait.js): past the whole wait for a card, and none opened.
   const phone = await page({ mouse: false });
+  let clock = fakeClock(t);
   phone.point(freshPoster(phone.doc), "pointerover");
-  await wait(DWELL.first + 150);
+  await clock.advance(DWELL.first + 150);
   assert.equal(phone.hp(), null, "no mouse, no card");
+  clock.stop();
   phone.window.close();
 
   // A touch-screen laptop: there IS a mouse, but this was a finger.
   const laptop = await page();
+  clock = fakeClock(t);
   laptop.point(freshPoster(laptop.doc), "pointerover", { pointerType: "touch" });
-  await wait(DWELL.first + 150);
+  await clock.advance(DWELL.first + 150);
   assert.equal(laptop.hp(), null, "a finger taps to open the movie instead");
+  clock.stop();
   assert.deepEqual(laptop.errors, []);
   laptop.window.close();
 });

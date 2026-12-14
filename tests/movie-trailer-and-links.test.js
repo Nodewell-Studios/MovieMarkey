@@ -6,14 +6,11 @@ import assert from "node:assert/strict";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { movieLinkFor, movieFromLink } from "../src/logic/links.js";
 import { vsFriendsText, endsAround } from "../src/logic/sheet-text.js";
-import { testPage, homeReady } from "./built-page.js";
+import { testPage, homeReady, sheetClosed } from "./built-page.js";
+import { pause, until, gone } from "./wait.js";
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // Waits until `check()` is true (up to 15 s). GitHub's test machines can be several times
 // slower than yours, so a fixed short wait is sometimes over before the page has changed.
-async function until(check) {
-  for (const end = Date.now() + 15000; Date.now() < end && !check();) await wait(20);
-}
 const DARK_KNIGHT = "the-dark-knight-2008";
 
 async function page(saved = null, url = "https://moviemarkey.test/") {
@@ -82,14 +79,14 @@ test("an unwatched movie: decade link, end time, title bar, and W marks it Watch
   assert.equal(doc.querySelector("#sheet .sh-bar-in").tabIndex, -1, "the title bar is not a Tab stop");
 
   press(window, "4");
-  await wait(40);
+  await pause(40);
   assert.equal(doc.querySelector("#sheet [data-rate]"), null, "a number does nothing before it's Watched");
   press(window, "w");
   await until(() => doc.querySelector('#sheet [data-status="watched"][aria-pressed="true"]'));
   assert.ok(doc.querySelector('#sheet [data-status="watched"][aria-pressed="true"]'));
   assert.equal(doc.querySelector("#sheet .ends"), null, "no end time for a movie you've seen");
   press(window, "w");
-  await wait(60);
+  await pause(60);
   assert.ok(doc.querySelector('#sheet [data-status="watched"][aria-pressed="true"]'), "W again never un-watches");
 
   const decade = doc.querySelector('#sheet [data-sheet="decade"]');
@@ -111,12 +108,12 @@ test("number keys rate, never while typing, and Save rests until the review chan
   await until(() => doc.querySelector('#sheet [data-rate="4"][aria-pressed="true"]'));
   assert.equal(doc.querySelector('#sheet [data-rate="4"]').getAttribute("aria-pressed"), "true");
   press(window, "4");
-  await wait(60);
+  await pause(60);
   assert.equal(doc.querySelector('#sheet [data-rate="4"]').getAttribute("aria-pressed"), "true", "the same number again keeps the rating");
 
   const box = () => doc.querySelector("#sheet textarea[data-draft]");
   press(window, "2", box());
-  await wait(60);
+  await pause(60);
   assert.equal(doc.querySelector('#sheet [data-rate="4"]').getAttribute("aria-pressed"), "true", "a 2 typed in the review is just a 2");
 
   assert.equal(doc.querySelector("#rv-save").disabled, true);
@@ -151,11 +148,11 @@ test("the trailer plays in a player over the movie; Esc closes the player first"
   assert.match(frame.getAttribute("src"), /^https:\/\/www\.youtube-nocookie\.com\/embed\/Ab_c-12345Z\?/);
   assert.equal(doc.querySelectorAll(".sheet-over img").length, 0, "the movie's name is text, never markup");
   press(window, "Escape");
-  await wait(250);
+  await gone(doc, ".sheet-over");
   assert.equal(doc.querySelector(".sheet-over"), null, "Esc closes the player");
   assert.ok(doc.querySelector("#sheet .sheet"), "and the movie stays open");
   press(window, "Escape");
-  await wait(250);
+  await sheetClosed(doc);
   assert.equal(doc.querySelector("#sheet .sheet"), null, "the next Esc closes the movie");
   assert.deepEqual(errors, []);
   window.close();

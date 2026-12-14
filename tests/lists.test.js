@@ -10,9 +10,8 @@ import { createStore } from "../src/store/store.js";
 import { listBlock, listButton, listsShelf } from "../src/ui/lists.js";
 import { listView } from "../src/ui/views/list.js";
 import { privacyView } from "../src/ui/privacy.js";
+import { until } from "./wait.js";
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const until = async (check, ms = 3000) => { const end = Date.now() + ms; while (!check() && Date.now() < end) await wait(20); };
 const ME = "00000000-0000-0000-0000-00000000000a";
 const SAM = "00000000-0000-0000-0000-00000000000b";
 const ATTACK = `<img src=x onerror="window.__pwned=1"><script>window.__pwned=1</script>`;
@@ -125,7 +124,7 @@ test("lists: making one saves the list, then its first movie, and it reads back"
   const saved = sb.writes.filter((w) => w.table.startsWith("list"));
   assert.deepEqual(saved.map((w) => [w.table, w.op]), [["lists", "insert"], ["list_movies", "insert"]]);
   assert.deepEqual(saved[0].payload, { id, owner_id: ME, name: "Best heists" });
-  await wait(250);
+  await until(() => store.state.lists.find((x) => x.id === id)?.movies.length, { what: "the new list read back" });
   const l = store.state.lists.find((x) => x.id === id);
   assert.deepEqual(l.movies.map((m) => m.id), ["heat-1995"]);
   assert.match((await store.createList("BEST HEISTS")).error, /already have a list/);

@@ -6,19 +6,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM, VirtualConsole } from "jsdom";
-import { testPage } from "./built-page.js";
+import { testPage, homeReady, tabReady, redrawn } from "./built-page.js";
+import { pause, until, timeoutForFakes } from "./wait.js";
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // Checks again every 50ms for up to 3 seconds. A fixed wait fails at random on a busy
 // GitHub runner (this one did on PR 63); waiting for the thing itself doesn't.
-const until = async (ok) => { for (let i = 0; i < 60 && !ok(); i++) await wait(50); return ok(); };
 
 function fakeDb() {
   const entries = { "heat-1995": { s: "watched", r: 4, at: 2 }, "up-2009": { s: "watched", r: 3, at: 2 }, "alien-1979": { s: "watched", r: 5, at: 2 } };
   const rows = { people: [{ id: "u_me", data: { joinedAt: 1, welcomed: true, friends: [], entries } }] };
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
   const doc = () => ({ set: async () => {}, delete: async () => {}, get: async () => ({ exists: false, data: () => undefined }) });
-  const collection = (path) => ({ where() { return this; }, onSnapshot(n) { setTimeout(() => n(snap(rows[path] || [])), 0); return () => {}; }, add: async () => ({}), doc });
+  const collection = (path) => ({ where() { return this; }, onSnapshot(n) { timeoutForFakes(() => n(snap(rows[path] || [])), 0); return () => {}; }, add: async () => ({}), doc });
   const user = { id: async () => "u_me", can: async () => true, profiles: async (ids) => Object.fromEntries(ids.map((id) => [id, { id, name: "Titus" }])) };
   const sample = Object.assign(async () => ({ text: "" }), { json: async () => ({}) });
   return { use: async (name) => ({ db: { collection, doc }, user, sample }[name] ?? null) };
@@ -35,35 +34,32 @@ async function page({ phone = false } = {}) {
       w.fakeDb = fakeDb();
       w.matchMedia = (q) => ({ matches: phone && /max-width:\s*759px/.test(q), media: q, addEventListener() {}, removeEventListener() {} });
     } });
-  await wait(400);
+  await homeReady(dom.window.document);
   return { window: dom.window, doc: dom.window.document, errors };
 }
-const type = async (window, el, text) => { el.focus(); el.value = text; el.dispatchEvent(new window.Event("input", { bubbles: true })); await wait(160); };
+const type = (window, el, text) => redrawn(window.document, () => { el.focus(); el.value = text; el.dispatchEvent(new window.Event("input", { bubbles: true })); });
 const panel = (doc) => doc.querySelector("#sheet .sheet, #sheet .side");
 
 test("Back closes an open movie and stays on the same tab", async () => {
   const { window, doc, errors } = await page();
   window.location.hash = "#library";
-  await wait(120);
+  await tabReady(doc, "library");
   const before = window.history.length;
   doc.querySelector("#view [data-open]").click();
-  await wait(60);
-  assert.ok(panel(doc), "the movie is open");
+  assert.ok(await until(() => panel(doc), { what: "the movie to open" }), "the movie is open");
   assert.equal(window.history.length, before + 1, "opening a movie adds one spare place to the Back list");
 
   window.history.back();
-  await wait(400);
-  assert.equal(panel(doc), null, "Back closed the movie");
+  await until(() => panel(doc) === null, { what: "Back to close the movie" });
   assert.equal(window.location.hash, "#library", "and the tab did not change");
 
   // Opening one movie from inside another (More like this) is still one Back away from closed.
   doc.querySelector("#view [data-open]").click();
-  await wait(60);
+  await until(() => panel(doc), { what: "the movie to open" });
   const inside = doc.querySelector("#sheet .shelf [data-open]");
-  if (inside) { inside.click(); await wait(60); }
+  if (inside) { inside.click(); await pause(60); }
   window.history.back();
-  await wait(400);
-  assert.equal(panel(doc), null, "one Back closes it, however many movies were opened inside");
+  await until(() => panel(doc) === null, { what: "one Back to close it, however many movies were opened inside" });
   assert.equal(window.location.hash, "#library");
   assert.deepEqual(errors, []);
   window.close();
@@ -108,10 +104,13 @@ test("Closing with ✕ uses up the spare place, so the next Back goes to the las
 test("a movie opened right after closing another stays open: the late step back doesn't shut it", async () => {
   const { window, doc, errors } = await page();
   await until(() => doc.querySelector("#view [data-open]"));
-  // A slow browser: it steps back 300 ms after it's asked to.
+  // A slow browser: it steps back only when this test lets it (a busy phone answers late).
   const back = window.history.back.bind(window.history);
   let asked = 0;
-  window.history.back = () => { asked += 1; setTimeout(back, 300); };
+  let late = null;
+  let popped = 0;
+  window.addEventListener("popstate", () => { popped += 1; });
+  window.history.back = () => { asked += 1; late = back; };
   doc.querySelector("#view [data-open]").click();
   await until(() => panel(doc) && window.history.state?.mmPanel);
   doc.querySelector('#sheet [data-action="close"]').click();
@@ -119,7 +118,9 @@ test("a movie opened right after closing another stays open: the late step back 
 
   doc.querySelector("#view [data-open]").click();
   assert.ok(await until(() => panel(doc)), "the next movie opens");
-  await wait(600); // the step back lands
+  late(); // the step back lands now
+  await until(() => popped === 1, { what: "the late step back" });
+  await pause(50); // the app's turn after it
   assert.ok(panel(doc), "and is still open after the step back landed");
   assert.ok(window.history.state?.mmPanel, "with a spare place of its own");
   window.history.back = back;
