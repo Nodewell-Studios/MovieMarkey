@@ -224,19 +224,42 @@ function drawView(ctx, key) {
   warmSearchSoon(ctx);
 }
 
+function drawSignIn() {
+  document.body.classList.add("signed-out");
+  lastMain = null; // the sign-in screen took over #view: the tab is drawn afresh after
+  tabParts.stop();
+  const act = $("#view .si-act"); // already showing: swap only the button, so the poster wall keeps drifting
+  if (act) replaceKeeping(act, signInAction(ui)); // keeps your cursor in the email box
+  else replaceKeeping($("#view"), signInView(ui));
+  syncTips(null); // no tips on the sign-in screen
+  drawn();
+}
+
+// The bar's words (Offline copy, Loading…), the problem note, and which tab is lit.
+function drawChrome(state) {
+  $("#mode").textContent = state.mode === "offline" ? "Offline copy" : state.mode === "loading" ? "Loading…" : "";
+  $("#note").hidden = !state.note;
+  $("#note-text").textContent = state.note;
+  $("#note-reload").hidden = !/reload/i.test(state.note); // when the fix is "reload", the button is right there
+  for (const a of document.querySelectorAll("nav [data-tab]")) a.setAttribute("aria-current", a.dataset.tab === (NAV_TAB[ui.tab] || ui.tab) ? "page" : "false");
+}
+
+// The open panel's HTML: Settings, the privacy page, the taste starter, your profile, the
+// badge case or a movie page (at most one is open). "" when none is.
+function panelHtml(ctx) {
+  try {
+    if (ui.settings) return settingsView(ctx);
+    if (ui.privacy) return privacyView(ui);
+    if (ui.starter) return starterView(ui.starter);
+    if (ui.profileEdit) return profileEditView(ctx, ui.profileEdit);
+    if (ui.badgeCase) return badgeCaseView(ctx, ui.badgeCase);
+    return ui.sheet ? sheetView(ctx, ui.sheet) : "";
+  } catch (e) { console.error(e); ui.sheet = null; ui.settings = false; return ""; }
+}
+
 function draw() {
   if (document.title !== pageTitle(ui)) document.title = pageTitle(ui); // the browser tab's name follows the tab you're on
-  if (ui.signIn) {
-    document.body.classList.add("signed-out");
-    lastMain = null; // the sign-in screen took over #view: the tab is drawn afresh after
-    tabParts.stop();
-    const act = $("#view .si-act"); // already showing: swap only the button, so the poster wall keeps drifting
-    if (act) replaceKeeping(act, signInAction(ui)); // keeps your cursor in the email box
-    else replaceKeeping($("#view"), signInView(ui));
-    syncTips(null); // no tips on the sign-in screen
-    drawn();
-    return;
-  }
+  if (ui.signIn) { drawSignIn(); return; }
   if (!catalogReady) { if (!catalogAsked) getMovies(); else if (catalogFailed) moviesNote(); return; } // the loading picture stays until the movies arrive (getMovies above)
   // Your saved movies are still on their way: keep the loading picture instead of working
   // out a whole Home for an empty account, only to throw it away a moment later.
@@ -250,11 +273,7 @@ function draw() {
   // You too: your own name and picture head the Friends tab (NOD-461).
   lookUpNames([...new Set([state.meId, ...state.people.keys(), ...inNights])].filter(Boolean));
 
-  $("#mode").textContent = state.mode === "offline" ? "Offline copy" : state.mode === "loading" ? "Loading…" : "";
-  $("#note").hidden = !state.note;
-  $("#note-text").textContent = state.note;
-  $("#note-reload").hidden = !/reload/i.test(state.note); // when the fix is "reload", the button is right there
-  for (const a of document.querySelectorAll("nav [data-tab]")) a.setAttribute("aria-current", a.dataset.tab === (NAV_TAB[ui.tab] || ui.tab) ? "page" : "false");
+  drawChrome(state);
   // The bell (ui/bell.js) is the only "something's waiting" number: Home and Friends used to
   // have their own red numbers, which counted the same friend request twice.
 
@@ -273,10 +292,7 @@ function draw() {
   if (covered) catchUpSoon();
   else clearTimeout(catchUpTimer);
 
-  let sheet = "";
-  try {
-    sheet = ui.settings ? settingsView(ctx) : ui.privacy ? privacyView(ui) : ui.starter ? starterView(ui.starter) : ui.profileEdit ? profileEditView(ctx, ui.profileEdit) : ui.badgeCase ? badgeCaseView(ctx, ui.badgeCase) : ui.sheet ? sheetView(ctx, ui.sheet) : "";
-  } catch (e) { console.error(e); ui.sheet = null; ui.settings = false; }
+  const sheet = panelHtml(ctx);
   const slot = $("#sheet");
   if (!ui.justOpened) slot.classList.remove("in"); // the open animation plays once, not on every redraw
   if (!sameDrawing(sheet, lastSheet) || slot.firstElementChild !== lastSheetFirst) replaceKeeping(slot, glassSelects(withInfo(sheet, "s"))); // the panel's grey lines fold into ⓘ too

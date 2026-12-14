@@ -188,21 +188,8 @@ function genresOverTime(dated, buckets, genres) {
   return { keys, hasOther: periods.some((p) => p.other > 0.001), periods };
 }
 
-// entries: your { movieId: { s, r, at } }. moviesById: Map of every movie.
-// year: a number for one year's stats, or null for all time.
-export function computeStats(entries, moviesById, { now = Date.now(), year = null } = {}) {
-  const everything = watchedList(entries, moviesById);
-  const inRange = year == null ? () => true
-    : ((start, end) => (x) => x.at >= start && x.at < end)(new Date(year, 0, 1).getTime(), new Date(year + 1, 0, 1).getTime());
-  const watched = everything.filter(inRange);
-  const dated = watched.filter((x) => x.at >= FIRST_REAL_DATE);
-  const rated = watched.filter((x) => x.rating != null);
-  const timed = watched.filter((x) => x.movie.runtime > 0);
-
-  const minutes = sum(timed, (x) => x.movie.runtime);
-  const avg = avgOf(rated, (x) => x.rating);
-
-  // ---- over time ----------------------------------------------------------
+// ---- over time ----------------------------------------------------------
+function overTime({ everything, dated, year, now }) {
   const months = monthBuckets(year, now);
   const monthAt = new Map(months.map((m, i) => [m.key, i]));
   for (const x of dated) {
@@ -224,7 +211,22 @@ export function computeStats(entries, moviesById, { now = Date.now(), year = nul
   }
   const years = [...perYear.values()].sort((a, b) => a.year - b.year);
 
-  // The busiest month and day ever in the range (not just the 12 on the chart).
+  const weekdays = WEEKDAYS.map((name) => ({ name, count: 0 }));
+  for (const x of dated) weekdays[mondayIndex(new Date(x.at))].count += 1;
+
+  // How many movies a month, over the months you've been logging (in the range).
+  let pace = null;
+  if (dated.length) {
+    const first = new Date(Math.min(...dated.map((x) => x.at)));
+    const end = year != null && year < new Date(now).getFullYear() ? new Date(year, 11, 31) : new Date(now);
+    const span = Math.max(1, (end.getFullYear() - first.getFullYear()) * 12 + end.getMonth() - first.getMonth() + 1);
+    pace = round1(dated.length / span);
+  }
+  return { months, years, weekdays, pace, ...busiest(dated) };
+}
+
+// The busiest month and day ever in the range (not just the 12 on the chart).
+function busiest(dated) {
   const monthCounts = new Map();
   const dayCounts = new Map();
   for (const x of dated) {
@@ -238,20 +240,11 @@ export function computeStats(entries, moviesById, { now = Date.now(), year = nul
   const bd = top(dayCounts);
   const busiestMonth = bm ? { name: `${MONTHS_LONG[Number(bm[0].slice(5)) - 1]} ${bm[0].slice(0, 4)}`, count: bm[1] } : null;
   const busiestDay = bd && bd[1] >= 2 ? { date: dateOfDay(bd[0]), count: bd[1] } : null;
+  return { busiestMonth, busiestDay };
+}
 
-  const weekdays = WEEKDAYS.map((name) => ({ name, count: 0 }));
-  for (const x of dated) weekdays[mondayIndex(new Date(x.at))].count += 1;
-
-  // How many movies a month, over the months you've been logging (in the range).
-  let pace = null;
-  if (dated.length) {
-    const first = new Date(Math.min(...dated.map((x) => x.at)));
-    const end = year != null && year < new Date(now).getFullYear() ? new Date(year, 11, 31) : new Date(now);
-    const span = Math.max(1, (end.getFullYear() - first.getFullYear()) * 12 + end.getMonth() - first.getMonth() + 1);
-    pace = round1(dated.length / span);
-  }
-
-  // ---- what you watch -----------------------------------------------------
+// ---- what you watch -----------------------------------------------------
+function whatYouWatch(watched) {
   const genres = groupBy(watched, (x) => x.movie.genres || []).sort(byCount);
   // Each genre's share of your movies, splitting a multi-genre movie evenly.
   const weight = new Map();
@@ -262,27 +255,57 @@ export function computeStats(entries, moviesById, { now = Date.now(), year = nul
   const directors = groupBy(watched, (x) => [x.movie.director]).filter((d) => d.name !== "Unknown").sort(byCount);
   const actors = groupBy(watched, (x) => (x.movie.cast || []).slice(0, 4)).sort(byCount);
 
-  const decadeRows = groupBy(watched.filter((x) => x.movie.year > 0), (x) => [decadeOf(x.movie.year)])
+  const decades = groupBy(watched.filter((x) => x.movie.year > 0), (x) => [decadeOf(x.movie.year)])
     .sort((a, b) => a.name.localeCompare(b.name));
 
   const ageCounts = new Map();
   for (const x of watched) { const r = x.movie.rating || "NR"; ageCounts.set(r, (ageCounts.get(r) || 0) + 1); }
   const ages = [...RATING_ORDER, "NR"].filter((r) => ageCounts.has(r)).map((r) => ({ name: r, count: ageCounts.get(r) }));
+  return { genres, directors, actors, directorCount: directors.length, decades, ages };
+}
 
-  // ---- how long -----------------------------------------------------------
+// ---- how long -----------------------------------------------------------
+function howLong(timed, minutes) {
   const runtimeBuckets = RUNTIME_BUCKETS.map((b) => ({ label: b.label, count: 0 }));
   for (const x of timed) runtimeBuckets[RUNTIME_BUCKETS.findIndex((b) => x.movie.runtime <= b.max)].count += 1;
   const pick = (list, score) => list.reduce((best, x) => (best === null || score(x) > score(best) ? x : best), null);
   const longest = pick(timed, (x) => x.movie.runtime);
   const shortest = timed.length > 1 ? pick(timed, (x) => -x.movie.runtime) : null;
+  return {
+    buckets: runtimeBuckets,
+    avg: timed.length ? Math.round(minutes / timed.length) : null,
+    median: median(timed.map((x) => x.movie.runtime)),
+    longest: longest ? { id: longest.id, title: longest.movie.title, runtime: longest.movie.runtime } : null,
+    shortest: shortest ? { id: shortest.id, title: shortest.movie.title, runtime: shortest.movie.runtime } : null,
+  };
+}
 
-  // ---- how you rate -------------------------------------------------------
+// ---- how you rate -------------------------------------------------------
+function howYouRate(rated, genres, avg) {
   const histogram = Array(10).fill(0);
   for (const x of rated) histogram[Math.min(9, Math.max(0, Math.round(x.rating * 2) - 1))] += 1;
   // Kindest to and toughest on: genres with at least 3 ratings, so one movie can't decide it.
   const judged = genres.filter((g) => g.rated >= 3).sort((a, b) => b.avg - a.avg || b.rated - a.rated);
   const kindest = judged.length >= 2 ? judged[0] : null;
   const toughest = judged.length >= 2 && judged.at(-1).avg < judged[0].avg ? judged.at(-1) : null;
+  return { histogram, avg, kindest, toughest };
+}
+
+// entries: your { movieId: { s, r, at } }. moviesById: Map of every movie.
+// year: a number for one year's stats, or null for all time.
+export function computeStats(entries, moviesById, { now = Date.now(), year = null } = {}) {
+  const everything = watchedList(entries, moviesById);
+  const inRange = year == null ? () => true
+    : ((start, end) => (x) => x.at >= start && x.at < end)(new Date(year, 0, 1).getTime(), new Date(year + 1, 0, 1).getTime());
+  const watched = everything.filter(inRange);
+  const dated = watched.filter((x) => x.at >= FIRST_REAL_DATE);
+  const rated = watched.filter((x) => x.rating != null);
+  const timed = watched.filter((x) => x.movie.runtime > 0);
+
+  const minutes = sum(timed, (x) => x.movie.runtime);
+  const avg = avgOf(rated, (x) => x.rating);
+  const time = overTime({ everything, dated, year, now });
+  const what = whatYouWatch(watched);
 
   // How old a movie usually is when you get to it (years between release and logging).
   const aged = dated.filter((x) => x.movie.year > 0);
@@ -297,29 +320,18 @@ export function computeStats(entries, moviesById, { now = Date.now(), year = nul
     hours: Math.round(minutes / 60),
     days: round1(minutes / 1440),
     avg,
-    pace,
-    months,
-    years,
+    pace: time.pace,
+    months: time.months,
+    years: time.years,
     calendar: calendar(dated, year, now),
-    genreTime: genresOverTime(dated, months, genres),
-    weekdays,
-    busiestMonth,
-    busiestDay,
+    genreTime: genresOverTime(dated, time.months, what.genres),
+    weekdays: time.weekdays,
+    busiestMonth: time.busiestMonth,
+    busiestDay: time.busiestDay,
     streak: weekStreaks(dated, now),
-    genres,
-    directors,
-    actors,
-    directorCount: directors.length,
-    decades: decadeRows,
-    ages,
-    runtimes: {
-      buckets: runtimeBuckets,
-      avg: timed.length ? Math.round(minutes / timed.length) : null,
-      median: median(timed.map((x) => x.movie.runtime)),
-      longest: longest ? { id: longest.id, title: longest.movie.title, runtime: longest.movie.runtime } : null,
-      shortest: shortest ? { id: shortest.id, title: shortest.movie.title, runtime: shortest.movie.runtime } : null,
-    },
-    ratings: { histogram, avg, kindest, toughest },
+    ...what,
+    runtimes: howLong(timed, minutes),
+    ratings: howYouRate(rated, what.genres, avg),
     movieAge,
   };
 }

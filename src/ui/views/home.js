@@ -41,6 +41,21 @@ export function homeParts(ctx) {
   // ui.quick lives only on this screen, so coming back later with 3+ ratings shows Home as usual.
   const rating = !me.blankCanvas && (!enough || (ctx.ui.quick && taste.ratedCount < QUICK_START_GOAL));
   const ready = !rating;
+  // The billboard takes the first 5 picks; the "Top picks" row carries on from the 6th,
+  // so no movie shows twice.
+  const top = ready ? ctx.recs.slice(0, BILLBOARD_PICKS) : [];
+  topParts(ctx, put, { ready, rating, enough, top });
+  const rows = ctx.homeRows();
+  pickRows(ctx, put, { ready, top, rows });
+  laterRows(ctx, put, rows);
+  if (ready && ctx.recs.length) put("home-end", homeEnd(ctx, rows));
+  return parts;
+}
+
+// The top of Home: the welcome and quick start, the billboard, and the small notes under it.
+function topParts(ctx, put, { ready, rating, enough, top }) {
+  const { taste } = ctx;
+  const me = ctx.state.me;
   const title = (id) => ctx.byId.get(id)?.title || "a favourite";
   const why = (r) => { const b = bestReason(r.reasons); return b ? reasonText(b, title, ctx.nameOf) : ""; };
 
@@ -51,9 +66,6 @@ export function homeParts(ctx) {
   if (welcoming) put("welcome", welcome());
   if (rating) put("quick", quickStart(ctx, welcoming));
 
-  // The billboard takes the first 5 picks; the "Top picks" row carries on from the 6th,
-  // so no movie shows twice.
-  const top = ready ? ctx.recs.slice(0, BILLBOARD_PICKS) : [];
   if (top.length) {
     put("billboard", billboard(ctx, top.map((r) => ({ movie: r.movie, score: r.score, why: why(r) })),
       billboardSpot(ctx.ui.billboard, top.map((r) => r.movie.id))));
@@ -76,8 +88,11 @@ export function homeParts(ctx) {
   if (ctx.inbox.length) put("inbox", inboxSection(ctx));
   if (ready) put("play-plan", tileShelf({ title: "Play and plan", ids: ["tonight", "series", "diary"], state: { watched: ctx.taste.watchedCount, shared: ctx.state.mode === "shared" }, id: "play-plan", pics: tilePics(ctx), level: 2 }));
   if (ctx.notes?.length) put("notes", notesSection(ctx));
+}
 
-  const rows = ctx.homeRows();
+// Top picks (or a shuffled batch), Up next from your list, and Finish the series.
+function pickRows(ctx, put, { ready, top, rows }) {
+  const { taste } = ctx;
   // Shuffle: each press shows the next 14 picks (movies in the rows below are left out, so
   // nothing shows twice). After the last batch it comes back round to the best ones.
   const page = ready ? (ctx.ui.recsPage || 0) % SHUFFLE_PAGES : 0;
@@ -106,6 +121,10 @@ export function homeParts(ctx) {
       cards: ctx.upNext.map((r) => card(ctx, r.movie, `${fit(r.score)} <span>${esc(runtimeText(r.movie.runtime) || "Markey's guess")}</span>`)) }));
   }
   if (series.length) put("row-series", finishShelf(ctx, series));
+}
+
+// The rows lower down, built when you scroll near them.
+function laterRows(ctx, put, rows) {
   // From here down, a row's posters are built when you scroll near it (ui/later-rows.js).
   // The billboard, Top picks and Up next above are drawn in full: they're on the first screen.
   const later = true;
@@ -134,8 +153,6 @@ export function homeParts(ctx) {
   rows.more.forEach((row) => put(`row-${row.key}`, extra(row, true)));
   // Rows made from movies you've watched: no Mark it or Not interested on those.
   (rows.yours || []).forEach((row) => put(`row-${row.key}`, extra(row, false)));
-  if (ready && ctx.recs.length) put("home-end", homeEnd(ctx, rows));
-  return parts;
 }
 
 // The whole of Home as one string (the tests, and the plain way of drawing, use this).

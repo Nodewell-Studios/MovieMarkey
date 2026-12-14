@@ -47,6 +47,19 @@ export function fit(score) {
   return `<b class="fit">★ ${half(score).toFixed(1).replace(".0", "")}</b>`;
 }
 
+// The hero's buttons: Mark it (or "Marked"), Watched it, and Not interested (not on Search's
+// compact hero). s is your status for the movie: "want", "watched" or nothing.
+function heroButtons(m, s, compact) {
+  const status = s === "want" ? `<span class="btn big pri done">${ICONS.check}<span>Marked</span></span>`
+    : s === "watched" ? ""
+    : `<button class="btn big pri" data-status="want" data-id="${esc(m.id)}">${ICONS.plus}<span>Mark it</span></button>`;
+  // "Watched it": clear glass, same action as "I've seen it" on the movie page (tap again to take it off). The title and the poster open the movie page.
+  const seen = `<button class="btn big bb-seen${s === "watched" ? " on" : ""}" data-status="watched" data-id="${esc(m.id)}" aria-pressed="${s === "watched"}" title="${s === "watched" ? "Tap to take it off Watched" : "Tap once you've seen it"}">${ICONS.check}<span>${s === "watched" ? "Watched" : "Watched it"}</span></button>`;
+  return `${status}
+          ${seen}
+          ${compact ? "" : `<button class="btn big ghost icon" data-action="hide" data-id="${esc(m.id)}" aria-label="Not interested in ${esc(m.title)}" title="Not interested">${ICONS.nope}</button>`}`;
+}
+
 // The big movie at the top. The poster, blurred and darkened, fills the background (v2);
 // v1 has drawn posters, so its background is the movie's genre colours instead.
 //   score    Markey's guess, or null to leave it out
@@ -62,11 +75,6 @@ export function hero(ctx, { movie: m, score = null, why = "", eyebrow = "Markey'
   const size = len > 40 ? "s" : len > 22 ? "m" : "";
   const cast = (m.cast || []).slice(0, 3);
   const s = ctx.state.me.entries[m.id]?.s;
-  const status = s === "want" ? `<span class="btn big pri done">${ICONS.check}<span>Marked</span></span>`
-    : s === "watched" ? ""
-    : `<button class="btn big pri" data-status="want" data-id="${esc(m.id)}">${ICONS.plus}<span>Mark it</span></button>`;
-  // "Watched it": clear glass, same action as "I've seen it" on the movie page (tap again to take it off). The title and the poster open the movie page.
-  const seen = `<button class="btn big bb-seen${s === "watched" ? " on" : ""}" data-status="watched" data-id="${esc(m.id)}" aria-pressed="${s === "watched"}" title="${s === "watched" ? "Tap to take it off Watched" : "Tap once you've seen it"}">${ICONS.check}<span>${s === "watched" ? "Watched" : "Watched it"}</span></button>`;
   // A billboard pick that isn't showing is "inert": it can't be tabbed to, tapped or read out.
   const cls = `hero${compact ? " compact" : ""}${slide ? ` bb-slide${slide.on ? " on" : ""}` : ""}`;
   const asSlide = slide ? ` role="group" aria-roledescription="slide" data-pick="${esc(m.id)}"${slide.on ? "" : " inert"}` : "";
@@ -80,9 +88,7 @@ export function hero(ctx, { movie: m, score = null, why = "", eyebrow = "Markey'
         <p class="hero-by">Directed by <span class="by-dir">${nameLinks(ctx.movies, m.director)}</span>${cast.length ? ` · With <span class="by-cast">${cast.map((c) => nameLinks(ctx.movies, c)).join(", ")}</span>` : ""}</p>
         ${why ? `<p class="hero-why">${esc(why)}</p>` : ""}
         <div class="hero-btns">
-          ${status}
-          ${seen}
-          ${compact ? "" : `<button class="btn big ghost icon" data-action="hide" data-id="${esc(m.id)}" aria-label="Not interested in ${esc(m.title)}" title="Not interested">${ICONS.nope}</button>`}
+          ${heroButtons(m, s, compact)}
         </div>
       </div>
       <div class="hero-art">${poster(m, { size: "feat", later: Boolean(slide && !slide.on), first: !slide || slide.on })}</div>

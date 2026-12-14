@@ -14,6 +14,31 @@ export function openPerson(ui, slug) {
   if (ui.person?.slug !== clean) ui.person = { ...PERSON_START, slug: clean };
 }
 
+// "Mark the ones you haven't seen".
+function markAll({ store, ui, toast, getCtx, set }) {
+  const page = pageFor(getCtx(), ui.person.slug);
+  const ids = page ? page.films.filter((f) => !f.status).map((f) => f.movie.id) : [];
+  if (!ids.length || ids.length > MARK_ALL_MAX) return;
+  // More than one: the first tap only asks, so a slip of the thumb can't fill your list.
+  if (ids.length > 1 && !ui.person.markAsk) { set({ markAsk: true }); return; }
+  const done = ids.filter((id) => store.setStatus(id, "want")).length;
+  set({});
+  toast(done ? `Marked ${done} ${done === 1 ? "movie" : "movies"} from ${page.name}` : "Couldn't Mark them. Try again.");
+}
+
+// Share: phones get the share sheet (Messages, Snapchat, ...). Elsewhere: copy it.
+async function sharePerson({ ui, toast, getCtx }) {
+  const page = pageFor(getCtx(), ui.person.slug);
+  if (!page) return;
+  const url = `${window.location.origin}${window.location.pathname}#person/${page.slug}`;
+  if (navigator.share) {
+    try { await navigator.share({ title: page.name, text: `${page.name} on MovieMarkey`, url }); return; }
+    catch (e) { if (e?.name === "AbortError") return; }
+  }
+  try { await navigator.clipboard.writeText(url); toast("Link copied"); }
+  catch { toast("Couldn't copy the link"); }
+}
+
 export function bindPerson({ store, ui, render, toast, getCtx }) {
   const set = (patch) => { ui.person = { ...PERSON_START, ...ui.person, markAsk: false, ...patch }; render(); };
 
@@ -36,29 +61,7 @@ export function bindPerson({ store, ui, render, toast, getCtx }) {
     if (d.pp === "sort" && SORTS.includes(d.v)) { set({ sort: d.v }); return; }
     if (d.pp === "reset") { set({ role: "all", show: "all" }); return; }
 
-    if (d.pp === "mark-all") {
-      const page = pageFor(getCtx(), ui.person.slug);
-      const ids = page ? page.films.filter((f) => !f.status).map((f) => f.movie.id) : [];
-      if (!ids.length || ids.length > MARK_ALL_MAX) return;
-      // More than one: the first tap only asks, so a slip of the thumb can't fill your list.
-      if (ids.length > 1 && !ui.person.markAsk) { set({ markAsk: true }); return; }
-      const done = ids.filter((id) => store.setStatus(id, "want")).length;
-      set({});
-      toast(done ? `Marked ${done} ${done === 1 ? "movie" : "movies"} from ${page.name}` : "Couldn't Mark them. Try again.");
-      return;
-    }
-
-    if (d.pp === "share") {
-      const page = pageFor(getCtx(), ui.person.slug);
-      if (!page) return;
-      const url = `${window.location.origin}${window.location.pathname}#person/${page.slug}`;
-      // Phones: the share sheet (Messages, Snapchat, ...). Elsewhere: copy it.
-      if (navigator.share) {
-        try { await navigator.share({ title: page.name, text: `${page.name} on MovieMarkey`, url }); return; }
-        catch (e) { if (e?.name === "AbortError") return; }
-      }
-      try { await navigator.clipboard.writeText(url); toast("Link copied"); }
-      catch { toast("Couldn't copy the link"); }
-    }
+    if (d.pp === "mark-all") { markAll({ store, ui, toast, getCtx, set }); return; }
+    if (d.pp === "share") await sharePerson({ ui, toast, getCtx });
   });
 }

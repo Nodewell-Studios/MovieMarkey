@@ -95,8 +95,6 @@ export function tasteBlock(ctx, taste, { summary = "", summaryControl = "", prof
   const unrated = taste.watchedCount - taste.ratedCount;
   const hide = new Set(profile.hide || []);
   const show = (key) => !hide.has(key);
-  // 1234 -> "1,234", so a big number is easy to read.
-  const stat = (n, l) => `<div class="stat"><b>${typeof n === "number" ? n.toLocaleString("en-US") : n}</b><span>${l}</span></div>`;
   // A section with too little behind it is left out, not shown as a placeholder or a one-bar chart.
   // Minimums: genres, ratings and hours need 3 movies (3 rated for ratings); decades need 3 movies
   // across 2+ decades; directors and actors only show once 2 movies share one.
@@ -127,26 +125,44 @@ export function tasteBlock(ctx, taste, { summary = "", summaryControl = "", prof
     ${header(profile, taste)}
     ${favouriteFour(ctx, profile, isMe)}
     ${show("achievements") && Object.keys(earned || {}).length ? badgeShelf({ earned, showcase: profile.showcase || [], isMe, friendId }) : ""}
-    ${show("stats") ? `<div class="stats">
+    ${show("stats") ? statsCard(taste) : ""}
+    ${show("style") ? styleCard(taste, summary, summaryControl) : ""}
+    ${panels ? `<div class="panels">${panels}</div>` : thin}
+    ${show("favourites") && taste.favourites.length ? highestRated(ctx, taste, isMe) : ""}`;
+}
+
+// 1234 -> "1,234", so a big number is easy to read.
+const stat = (n, l) => `<div class="stat"><b>${typeof n === "number" ? n.toLocaleString("en-US") : n}</b><span>${l}</span></div>`;
+
+// The numbers: watched, hours, this year, average stars, marked, typical length.
+function statsCard(taste) {
+  return `<div class="stats">
       ${stat(taste.watchedCount, "watched")}
       ${stat(taste.hours, "hours")}
       ${stat(taste.hoursThisYear, "hours this year")}
       ${stat(taste.avg != null ? taste.avg.toFixed(1) : "–", "average ★")}
       ${stat(taste.wantCount, "marked")}
       ${taste.runtime ? stat(lengthText(Math.round(taste.runtime)), "typical length") : ""}
-    </div>` : ""}
-    ${show("style") ? `<div class="style-card">
+    </div>`;
+}
+
+// Your watching style in a few words, and the summary under it.
+function styleCard(taste, summary, summaryControl) {
+  return `<div class="style-card">
       <p class="style">${esc(taste.style.label)}</p>
       <p class="sub">${esc(taste.style.note)}</p>
       ${summary ? `<p class="summary">${esc(summary)}</p>` : ""}
       ${summaryControl}
-    </div>` : ""}
-    ${panels ? `<div class="panels">${panels}</div>` : thin}
-    ${show("favourites") && taste.favourites.length ? `<div class="sub-h hr-h"><h3 class="h3">Highest rated</h3>${isMe && taste.ratedCount > taste.favourites.length ? `<button class="link" data-libgo data-sort="rating">See all ${taste.ratedCount} by rating</button>` : ""}</div>
+    </div>`;
+}
+
+// Highest rated: the favourites' posters with their stars.
+function highestRated(ctx, taste, isMe) {
+  return `<div class="sub-h hr-h"><h3 class="h3">Highest rated</h3>${isMe && taste.ratedCount > taste.favourites.length ? `<button class="link" data-libgo data-sort="rating">See all ${taste.ratedCount} by rating</button>` : ""}</div>
       <div class="row">${taste.favourites.map((f) => {
         const m = ctx.byId.get(f.id);
         return m ? `<div class="card">${poster(m)}<p class="cap">${starText(f.rating)}</p></div>` : "";
-      }).join("")}</div>` : ""}`;
+      }).join("")}</div>`;
 }
 
 // "3 movies to go until 50 watched. 12 this year, 20 last year."

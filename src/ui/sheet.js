@@ -69,26 +69,16 @@ export function sheetView(ctx, id) {
   </div>`;
 }
 
-// The movie itself: status, rating, review, details, friends, recommending.
-function movieView(ctx, m) {
+// The slim bar that stays at the top once you scroll down: the title and your status.
+function titleBar(m, status, e) {
+  return `<div class="sh-bar" aria-hidden="true"><button class="sh-bar-in" data-sheet="top" tabindex="-1" title="Back to the top"><b>${esc(m.title)}</b><span>${status === "watched" ? `✓ Watched${e.r ? ` · ${esc(starText(e.r))}` : ""}` : status === "want" ? "✓ Marked" : esc(m.year || "")}</span></button></div>`;
+}
+
+// Beside the poster: title, year and length, director, genre tags, and the small lines.
+function headInfo(ctx, m, details, guess) {
   const id = m.id;
-  const { state, ui } = ctx;
-  const e = state.me.entries[id];
-  const status = e?.s || "";
-  const details = state.details.get(id);
-  const review = ui.drafts[id] ?? state.myReviews[id]?.text ?? "";
-  const guess = !status || status === "want" ? ctx.guessFor(id) : null;
-  const trailer = details?.trailer || "";
-  const saved = state.myReviews[id]?.text ?? "";
-  const fr = friendRatings(ctx, id);
-  const vs = status === "watched" ? vsFriendsText(e.r, fr.avg, fr.n) : "";
-  const ends = status !== "watched" ? endsAround(m.runtime) : "";
   const decade = m.year ? decadeOf(m.year) : "";
-  return `
-    <div class="sh-bar" aria-hidden="true"><button class="sh-bar-in" data-sheet="top" tabindex="-1" title="Back to the top"><b>${esc(m.title)}</b><span>${status === "watched" ? `✓ Watched${e.r ? ` · ${esc(starText(e.r))}` : ""}` : status === "want" ? "✓ Marked" : esc(m.year || "")}</span></button></div>
-    <div class="sh-head">
-      ${poster(m, { size: "md" })}
-      <div class="sh-info">
+  return `<div class="sh-info">
         <h2 id="sheet-title">${esc(m.title)}</h2>
         <p class="meta">${decade ? `<button class="plink" data-sheet="decade" data-v="${esc(decade)}" title="See movies from the ${esc(decade)} in Search">${esc(m.year)}</button>` : ""}${m.runtime ? ` · <span title="${m.runtime} minutes">${runtimeText(m.runtime)}</span>` : ""}</p>
         <p class="meta">Directed by ${directorLinks(ctx, m.director)}</p>
@@ -103,22 +93,29 @@ function movieView(ctx, m) {
         ${friendsLine(ctx, id)}
         ${guess ? `<p class="guess">Markey thinks you'd give it about <b>${starText(guess)}</b></p>` : ""}
         ${triggersButton(ctx, id)}
-      </div>
-    </div>
+      </div>`;
+}
 
-    <div class="status${trailer ? " duo" : ""}">
+// I've seen it, Mark it, Watch trailer and Add to list.
+function statusButtons(ctx, m, status, trailer) {
+  const id = m.id;
+  const { ui } = ctx;
+  return `<div class="status${trailer ? " duo" : ""}">
       <button class="btn ${status === "watched" ? "pri" : ""}" data-status="watched" data-id="${esc(id)}" aria-pressed="${status === "watched"}" aria-keyshortcuts="W" title="${status === "watched" ? "Tap to take it off Watched" : "Tap once you've seen it. Shortcut: W"}">${status === "watched" ? "✓ Watched" : "I've seen it"}</button>
       ${status === "watched" ? "" : `<button class="btn ${status === "want" ? "pri" : ""} ${ui.flip === id ? "flip" : ""}" data-status="want" data-id="${esc(id)}" aria-pressed="${status === "want"}" aria-keyshortcuts="M" title="${status === "want" ? "Tap to unmark it" : "Shortcut: M"}">${status === "want" ? "✓ Marked" : "Mark it"}</button>`}
       ${trailer ? `<a class="btn ghost" href="https://www.youtube.com/watch?v=${esc(trailer)}" target="_blank" rel="noopener noreferrer" data-sheet="trailer" data-v="${esc(trailer)}" data-name="${esc(m.title)}" aria-keyshortcuts="T" title="Plays right here. Shortcut: T">${ICONS.play}<span>Watch trailer</span></a>` : ""}
       ${listButton(ctx, id)}
-    </div>
-    ${listBlock(ctx, id)}
-    ${removeConfirm(ctx, id, e)}
-    ${status && e.at ? `<p class="meta when">${status === "watched" ? "You watched this" : "Marked"} ${esc(whenText(e.at))}</p>` : ""}
-    ${status ? reactedLine(ctx, id) : ""}
-    ${ends ? `<p class="meta when ends">Press play now and the credits roll around <b>${esc(ends)}</b></p>` : ""}
+    </div>`;
+}
 
-    ${status === "watched" ? `<div class="blk">
+// Once you've watched it: your stars and your review.
+function ratingBlock(ctx, id, e) {
+  const { state, ui } = ctx;
+  const review = ui.drafts[id] ?? state.myReviews[id]?.text ?? "";
+  const saved = state.myReviews[id]?.text ?? "";
+  const fr = friendRatings(ctx, id);
+  const vs = vsFriendsText(e.r, fr.avg, fr.n);
+  return `<div class="blk">
       <h3>Your rating</h3>
       ${starInput(e.r, id, ui.pop?.id === id ? ui.pop.r : 0)}
       ${vs ? `<p class="meta vs">${esc(vs)}</p>` : ""}
@@ -128,7 +125,34 @@ function movieView(ctx, m) {
       <div class="btns"><button class="btn sm see-through" id="rv-save" data-action="save-review" data-id="${esc(id)}" ${review === saved ? "disabled " : ""}title="Shortcut: Ctrl+Enter (⌘+Enter on a Mac)">${saved ? "Update review" : "Save review"}</button>
       <span class="meta" id="rv-state" aria-live="polite" data-when="${state.myReviews[id] ? `Saved ${esc(timeAgo(state.myReviews[id].at))}` : ""}">${review !== saved ? "Not saved yet" : state.myReviews[id] ? `Saved ${esc(timeAgo(state.myReviews[id].at))}` : ""}</span>
       <span class="meta rv-count${review.length >= 3600 ? " near" : ""}" id="rv-count">${review.length} / 4000</span></div>
-    </div>` : ""}
+    </div>`;
+}
+
+// The movie itself: status, rating, review, details, friends, recommending.
+function movieView(ctx, m) {
+  const id = m.id;
+  const { state, ui } = ctx;
+  const e = state.me.entries[id];
+  const status = e?.s || "";
+  const details = state.details.get(id);
+  const guess = !status || status === "want" ? ctx.guessFor(id) : null;
+  const trailer = details?.trailer || "";
+  const ends = status !== "watched" ? endsAround(m.runtime) : "";
+  return `
+    ${titleBar(m, status, e)}
+    <div class="sh-head">
+      ${poster(m, { size: "md" })}
+      ${headInfo(ctx, m, details, guess)}
+    </div>
+
+    ${statusButtons(ctx, m, status, trailer)}
+    ${listBlock(ctx, id)}
+    ${removeConfirm(ctx, id, e)}
+    ${status && e.at ? `<p class="meta when">${status === "watched" ? "You watched this" : "Marked"} ${esc(whenText(e.at))}</p>` : ""}
+    ${status ? reactedLine(ctx, id) : ""}
+    ${ends ? `<p class="meta when ends">Press play now and the credits roll around <b>${esc(ends)}</b></p>` : ""}
+
+    ${status === "watched" ? ratingBlock(ctx, id, e) : ""}
 
     ${seriesStrip(ctx, id)}
     ${watchBlock(ctx, m)}
