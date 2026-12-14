@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { JSDOM } from "jsdom";
-import { SITE_URL, SHARE } from "../src/share.js";
+import { SITE_URL, SHARE, shareTags } from "../src/share.js";
 
 const read = (f, enc) => readFile(new URL(`../${f}`, import.meta.url), enc);
 // A PNG file says how big it is in bytes 16 to 23.
@@ -46,4 +46,19 @@ test("every page has the tab icon, and the publish step copies the pictures", as
   for (const f of ["favicon.svg", "favicon.png", "apple-touch-icon.png", "og.png"]) {
     assert.ok(copies.includes(`site/${f} `), `${f} is published`);
   }
+});
+
+test("the link preview's tags use the full address for the picture, and escape the words", () => {
+  const head = new JSDOM(`<head>${shareTags()}</head>`).window.document;
+  const meta = (key) => head.querySelector(`meta[property="${key}"], meta[name="${key}"]`)?.getAttribute("content");
+  assert.equal(meta("og:image"), `${SITE_URL}og.png`, "chat apps fetch it from their own servers, so it must be a full address");
+  assert.equal(meta("twitter:image"), `${SITE_URL}og.png`);
+  assert.equal(meta("og:url"), SITE_URL);
+  assert.equal(head.querySelector('link[rel="canonical"]').href, SITE_URL);
+  assert.equal(meta("og:title"), SHARE.title);
+  assert.equal(meta("twitter:description"), SHARE.description, "the apostrophes come through as written");
+  assert.equal(meta("og:image:alt"), SHARE.imageAlt);
+  assert.equal(meta("twitter:card"), "summary_large_image");
+  assert.equal(head.querySelector('link[rel="manifest"]').getAttribute("href"), "manifest.webmanifest", "a relative path, so any address works");
+  assert.ok(head.querySelector('link[rel="preconnect"][href="https://image.tmdb.org"]'), "posters get a head start");
 });

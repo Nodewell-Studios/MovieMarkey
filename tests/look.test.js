@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { paletteFromPixels, titleStyle } from "../src/logic/look.js";
+import { useBrowser } from "./helpers/browser.js";
 
 const fill = (n, [r, g, b]) => { const a = new Uint8ClampedArray(n * 4); for (let i = 0; i < n; i++) a.set([r, g, b, 255], i * 4); return a; };
 const join = (...parts) => { const out = new Uint8ClampedArray(parts.reduce((t, p) => t + p.length, 0)); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out; };
@@ -41,4 +42,50 @@ test("look: title style follows the main genre", () => {
   assert.equal(titleStyle(["Sci-Fi", "Drama"]), "wide");
   assert.equal(titleStyle(["Animation"]), "round");
   assert.equal(titleStyle([]), "tall");
+});
+
+// The browser side (src/ui/look.js): reads the tiny poster through a canvas, once per movie.
+// A pretend Image loads when the test says so; a pretend canvas hands back orange pixels.
+async function posterReader(t, { canvasFails = false } = {}) {
+  const images = [];
+  class Image { constructor() { images.push(this); } }
+  const { window } = useBrowser(t, { extra: { Image } });
+  const orange = new Uint8ClampedArray(24 * 36 * 4).map((_, i) => [230, 120, 20, 255][i % 4]);
+  window.HTMLCanvasElement.prototype.getContext = () => {
+    if (canvasFails) throw new Error("tainted canvas");
+    return { drawImage() {}, getImageData: () => ({ data: orange }) };
+  };
+  return { images, ui: await import(`../src/ui/look.js?copy=${Math.random()}`) };
+}
+
+test("look: a poster is read once, from TMDB's smallest picture, and its palette kept", async (t) => {
+  const { images, ui } = await posterReader(t);
+  let drawn = 0;
+  ui.loadLook("dune-2021", "/dune.jpg", () => drawn++);
+  ui.loadLook("dune-2021", "/dune.jpg"); // asked again while loading: no second read
+  assert.equal(images.length, 1);
+  assert.equal(images[0].src, "https://image.tmdb.org/t/p/w92/dune.jpg");
+  assert.equal(images[0].crossOrigin, "anonymous", "TMDB allows reading its pictures");
+  assert.equal(ui.lookOf("dune-2021"), null, "nothing until it has loaded");
+  images[0].onload();
+  assert.equal(drawn, 1, "the card is drawn again in its colours");
+  assert.ok(ui.lookOf("dune-2021"), "a palette now");
+  ui.loadLook("dune-2021", "/dune.jpg");
+  assert.equal(images.length, 1, "read once per visit");
+});
+
+test("look: a strange poster path is never fetched, and a poster that fails keeps the normal colours", async (t) => {
+  const { images, ui } = await posterReader(t, { canvasFails: true });
+  ui.loadLook("a", "https://evil.example/x.jpg");
+  ui.loadLook("b", null);
+  ui.loadLook("c", "/../../x.svg");
+  assert.equal(images.length, 0);
+  ui.loadLook("d", "/d.png");
+  images[0].onload(); // the canvas refuses to be read
+  assert.equal(ui.lookOf("d"), null);
+  ui.loadLook("e", "/e.webp");
+  images[1].onerror();
+  assert.equal(ui.lookOf("e"), null);
+  ui.loadLook("e", "/e.webp");
+  assert.equal(images.length, 2, "a failed poster isn't asked for again this visit");
 });

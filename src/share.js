@@ -32,9 +32,8 @@ const ICON_TAGS = `<link rel="icon" href="favicon.svg" type="image/svg+xml">
 // Then this happens: at the github.io address the phone looks one folder too high,
 // finds no icon, and the installed app opens a "page not found".
 //
-// There is no service worker (the piece that makes a site work offline), on purpose.
-// If you do this: add one that saves the page on the phone
-// Then this happens: people can keep seeing an old MovieMarkey after a new one is published.
+// The service worker that lets the installed app open offline is site/sw.js (its own
+// "If you do this" notes say why it always asks the network for the page first).
 const INSTALL_TAG = `<link rel="manifest" href="manifest.webmanifest">`;
 
 // The colour of the phone's bar above the page (clock, battery). It is the red at the

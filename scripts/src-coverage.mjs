@@ -139,9 +139,10 @@ export function lineSets(v8Dir, packed, files = srcFiles(), root = ROOT) {
         const dead = new Uint8Array(packedSpots.length);
         for (const [from, to] of neverRan(script)) dead.fill(1, firstAtOrAfter(from), firstAtOrAfter(to));
         packedSpots.forEach((s, i) => { if (!dead[i]) ran.get(packed.map.sources[s[2]]).add(s[3]); });
-      } else if (urls.has(script.url)) {
+      } else if (urls.has(script.url.replace(/[?#].*$/, ""))) {
         // A test imported the file itself: a line was run unless it sits wholly in a never-ran stretch.
-        const f = urls.get(script.url), starts = lineStarts(texts.get(f)), gaps = neverRan(script);
+        // A test that wants a fresh copy imports "file.js?something"; that copy counts for file.js.
+        const f = urls.get(script.url.replace(/[?#].*$/, "")), starts = lineStarts(texts.get(f)), gaps = neverRan(script);
         for (const line of code.get(f)) {
           const from = starts[line], to = (starts[line + 1] ?? texts.get(f).length + 1) - 1;
           if (!gaps.some(([a, b]) => a <= from && b >= to)) ran.get(f).add(line);

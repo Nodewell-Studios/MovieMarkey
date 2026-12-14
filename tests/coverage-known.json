@@ -1,30 +1,18 @@
 {
-  "overallMin": 88,
+  "overallMin": 90,
   "under70": {
-    "src/share.js": 41,
-    "src/store/auth.js": 48,
-    "src/store/connect.js": 64,
-    "src/ui/awards.js": 23,
-    "src/ui/closing.js": 54,
-    "src/ui/confetti.js": 24,
     "src/ui/contact.js": 34,
-    "src/ui/effects.js": 55,
     "src/ui/events.js": 65,
-    "src/ui/glass-select.js": 44,
     "src/ui/home-events.js": 60,
     "src/ui/lists.js": 56,
-    "src/ui/look.js": 25,
     "src/ui/my-profile.js": 46,
     "src/ui/nights.js": 66,
     "src/ui/person-events.js": 66,
     "src/ui/public-profile.js": 40,
-    "src/ui/push.js": 17,
     "src/ui/reactions.js": 66,
     "src/ui/settings-events.js": 59,
     "src/ui/share-card-events.js": 54,
     "src/ui/signin-events.js": 40,
-    "src/ui/sound.js": 41,
-    "src/ui/two-step.js": 61,
-    "src/ui/views/search-add.js": 26
+    "src/ui/two-step.js": 61
   }
 }

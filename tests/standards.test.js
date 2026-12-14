@@ -87,7 +87,7 @@ const KNOWN_GAPS = {
   // `npm run test:coverage`). The low files and their floors are in tests/coverage-known.json;
   // here is how far that list is from A+: files still under 70%, and whole points the floor
   // for all of src is under 90%.
-  lowCoverage: { "files under 70%": 25, "points under 90% overall": 2 },
+  lowCoverage: { "files under 70%": 13 },
 };
 
 // A ratchet check: `found` must equal what KNOWN_GAPS allows, no more and no less.
