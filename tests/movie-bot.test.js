@@ -48,7 +48,19 @@ test("a longer official title is still caught as a movie we have", () => {
   const e = { title: "Borat: Cultural Learnings of America for Make Benefit Glorious Nation of Kazakhstan", year: borat.year, director: borat.director };
   assert.equal(sameFilmByDirector(e, CATALOG), borat);
   assert.equal(sameFilmByDirector({ ...e, title: "Something Else", year: 2011 }, CATALOG), null, "a different Larry Charles film");
-  assert.equal(sameFilmByDirector({ ...e, title: "七人の侍" }, CATALOG), null, "a title in another alphabet isn't matched on an empty word");
+  assert.equal(sameFilmByDirector({ ...e, title: "七人の侍", year: 2011 }, CATALOG), null, "a title in another alphabet isn't matched on an empty word");
+});
+
+test("a movie we have under another title is caught: same director, same year", () => {
+  const monkeys = CATALOG.find((m) => m.title === "12 Monkeys");
+  if (!monkeys) return;
+  assert.equal(sameFilmByDirector({ title: "Twelve Monkeys", year: monkeys.year, director: monkeys.director }, CATALOG), monkeys);
+});
+
+test("explicit and extreme films stay out, like the big TMDB waves", () => {
+  assert.equal(waveEntry(raw({ title: "365 Days", release_date: "2020-02-07" }), TODAY), null, "on the skip list");
+  assert.equal(waveEntry(raw({ keywords: { keywords: [{ name: "Erotic Movie" }] } }), TODAY), null, "TMDB keyword");
+  assert.ok(waveEntry(raw({ keywords: { keywords: [{ name: "time travel" }] } }), TODAY), "other keywords are fine");
 });
 
 test("the catalog stays under the bot's size limit", () => {

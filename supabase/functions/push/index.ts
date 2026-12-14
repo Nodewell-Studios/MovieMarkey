@@ -100,12 +100,6 @@ async function handle(req: Request): Promise<Response> {
     },
     nightInvited: async (id: string) =>
       ((await admin.from("movie_night_invites").select("person_id").eq("night_id", id).eq("reply", "invited")).data ?? []).map((r) => r.person_id),
-    challenge: async (id: string) => {
-      const c = await one(admin.from("challenges").select("host_id, name, created_at").eq("id", id).maybeSingle());
-      return c ? { host: c.host_id, name: c.name, createdAt: ms(c.created_at) } : null;
-    },
-    challengeInvited: async (id: string) =>
-      ((await admin.from("challenge_members").select("person_id").eq("challenge_id", id).eq("status", "invited")).data ?? []).map((r) => r.person_id),
     bellOff: async (id: string) => {
       const p = await one(admin.from("people").select("doc").eq("id", id).maybeSingle());
       return (p?.doc as { settings?: { bellOff?: string[] } } | undefined)?.settings?.bellOff ?? [];
