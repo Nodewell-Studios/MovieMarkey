@@ -1,0 +1,36 @@
+# STANDARDS Tests 13: nothing changes on screen by accident. On a pull request that changes the
+# website's code, scripts/visible-check.mjs builds main's code and this branch's, opens the same
+# ~40 screens in both under fake time, and lists every screen that differs, on the run's summary
+# page. If the two builds are byte for byte the same, it says so and stops.
+#
+# It runs beside Tests, not inside it, so it doesn't count toward Tests' 6 minutes.
+#
+# If you do this: merge a pull request meant only to tidy code while this lists a difference
+# Then this happens: something people see changed, and nobody decided it should.
+name: Visible change check
+
+on:
+  pull_request:
+    paths: ["src/**", "build.mjs", "package.json", "package-lock.json"]
+
+permissions:
+  contents: read
+
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # main's code is built from the history
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Compare this branch's screens with main's
+        env:
+          BASE: ${{ github.base_ref }}
+        run: npm run test:visible -- --base "origin/$BASE"

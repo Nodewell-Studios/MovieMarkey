@@ -27,23 +27,28 @@ import { pause, until, gone } from "./wait.js";
 
 const root = new URL("../", import.meta.url);
 
-export async function websitePage() {
-  const html = await readFile(new URL("dist/v2/index.html", root), "utf8");
+// from: the folder whose dist/v2 to use (another copy of the repo: the visible-change check
+// compares two builds, scripts/visible-check.mjs). This repo when left out.
+export async function websitePage(from = root) {
+  const html = await readFile(new URL("dist/v2/index.html", from), "utf8");
   const src = html.match(/<script src="(assets\/app\.[0-9a-f]+\.js)" defer><\/script>/)?.[1];
   if (!src) throw new Error("dist/v2/index.html has no assets/app.*.js script: run npm run build");
-  const js = (await readFile(new URL(`dist/v2/${src}`, root), "utf8")).replace(/<\/script/gi, "<\\/script");
+  const js = (await readFile(new URL(`dist/v2/${src}`, from), "utf8")).replace(/<\/script/gi, "<\\/script");
   // The last line names the file the code came from. jsdom runs it from inside the page, and
   // without the name the coverage count (scripts/src-coverage.mjs) can't tell it's our code.
   //
   // If you do this: put anything before ${js} inside the <script> tag (even a line break)
   // Then this happens: every position in the code shifts, and coverage lands on wrong lines.
-  return html.replace(`<script src="${src}" defer></script>`, () => `<script>${js}\n//# sourceURL=${new URL(`dist/v2/${src}`, root).href}</script>`);
+  return html.replace(`<script src="${src}" defer></script>`, () => `<script>${js}\n//# sourceURL=${new URL(`dist/v2/${src}`, from).href}</script>`);
 }
 
-let cached = null;
-export async function testPage() {
-  if (cached) return cached;
-  const dir = new URL("dist/v2/assets/", root);
+// from: as websitePage. movies: the folder whose movie file to hand in (the same one for both
+// builds the visible-change check compares, so only the code differs).
+const cached = new Map();
+export async function testPage({ from = root, movies: moviesFrom = from } = {}) {
+  const key = `${from}|${moviesFrom}`;
+  if (cached.has(key)) return cached.get(key);
+  const dir = new URL("dist/v2/assets/", moviesFrom);
   const file = (await readdir(dir)).find((f) => /^movies\.[0-9a-f]+\.json$/.test(f));
   if (!file) throw new Error("dist/v2/assets has no movies file: run npm run build");
   const movies = JSON.stringify(await readFile(new URL(file, dir), "utf8")).replace(/<\/script/gi, "<\\/script");
@@ -51,9 +56,9 @@ export async function testPage() {
 window.mmMovies = Promise.resolve({ ok: true, text: async () => ${movies} });
 window.mmTestDb = () => (window.fakeDb ? (${sharedFake})(window.fakeDb) : (${localFake})());
 </script>`;
-  const html = await websitePage();
-  cached = html.replace(/<head>/, () => `<head>\n${prelude}`);
-  return cached;
+  const html = await websitePage(from);
+  cached.set(key, html.replace(/<head>/, () => `<head>\n${prelude}`));
+  return cached.get(key);
 }
 
 // The pretend database a test describes in window.fakeDb (collection/doc snapshots, the

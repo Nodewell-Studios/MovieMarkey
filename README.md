@@ -135,11 +135,13 @@ scripts/
   suite-time.mjs          the clock on GitHub's Tests run: over 6 minutes fails a pull request
   mutation-check.mjs      a new test can fail: plants small bugs in what a new or changed test runs (npm run test:mutants; on GitHub as "Mutation check")
   mutation-reporter.mjs   tells the mutation check how each test failed (an assert, or a crash)
+  visible-check.mjs       did anything you can see change? main's screens against this branch's (npm run test:visible; on GitHub as "Visible change check")
 waves/                    wave files waiting to be checked and added (TEMPLATE.json shows the format)
 tests/
   wait.js                 the only waits a test may use (STANDARDS Tests 9): until, shown, gone, pause, fakeClock
   logic.test.js           taste, privacy gate, recommendations
   mutation-check.test.js  the mutation check: which bugs it plants, and when it fails
+  visible-check.test.js   the visible change check: how a screen is written out and compared, and fake time
   empty-states.test.js    one look for empty spots, and the first-moment toasts
   tonight.test.js         "Pick for tonight": the math, and the button in the real page
   letterboxd.test.js      Import from Letterboxd: the file reader, matching, the plan, the zip opener, and the real page
@@ -205,6 +207,8 @@ npm run test:coverage  # every test, then how much of src the tests ran (scripts
                        # same thing dealt over 4 machines (.github/workflows/test.yml) and adds their counts up.
 npm run test:mutants  # a new test can fail: plants small bugs in what this branch's new and changed test files
                       # run, and checks each file catches one (GitHub runs it on pull requests that touch tests/)
+npm run test:visible  # did anything you can see change? opens ~40 screens with main's code and this branch's,
+                      # under fake time, and lists the ones that differ (GitHub runs it on pull requests that change src/)
 npm run lint     # the code checker (eslint.config.js). In src no function may pass 120 lines or 30 paths;
                  # the ones still over are listed in eslint-suppressions.json, which can only shrink
                  # (fixed one? npx eslint . --prune-suppressions). A comment can't switch a rule off.
