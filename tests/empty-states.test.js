@@ -46,7 +46,7 @@ test("empty spots use the shared piece, not a grey line that folds behind an ⓘ
 });
 
 test("the shared empty state and oops page are styled once, with theme colours", async () => {
-  const css = `${await read("src/styles/components.css")}\n${await read("src/styles/screens.css")}`;
+  const css = `${await read("src/styles/components.css")}\n${await read("src/styles/home.css")}\n${await read("src/styles/screens.css")}`;
   const rule = css.match(/\.mm-empty\{[^}]+\}/)?.[0] || "";
   assert.match(rule, /var\(--surface\)/);
   assert.match(rule, /var\(--line\)/);

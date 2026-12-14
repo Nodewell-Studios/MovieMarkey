@@ -1,4 +1,4 @@
-/* The screens' own looks, part 1 (split out of components.css, loaded right after it):
+/* The screens' own looks, part 1 (split out of components.css, loaded after it and home.css):
    lists, Library, empty spots, Taste, the movie sheet, Search, Friends and Settings. */
 /* Lists: search hits, recs, picks, people, reviews */
 .hits,.people,.reviews,.cast,.plain{list-style:none;margin:10px 0 0;padding:0}

@@ -45,7 +45,7 @@ const DARK = "#1b0b10"; // the dark words used on gold
 async function looks() {
   const base = await read("src/styles/base.css");
   const themes = await read("src/styles/themes.css");
-  const all = `${base}\n${await read("src/styles/components.css")}\n${await read("src/styles/screens.css")}\n${await read("src/styles/screens-more.css")}\n${await read("src/styles/feedback.css")}`;
+  const all = `${base}\n${await read("src/styles/components.css")}\n${await read("src/styles/home.css")}\n${await read("src/styles/screens.css")}\n${await read("src/styles/screens-more.css")}\n${await read("src/styles/feedback.css")}`;
   // The classic look is the first :root block in themes.css (comments taken out).
   const classic = vars(themes.match(/:root\{([^}]*)\}/)[1].replace(/\/\*[\s\S]*?\*\//g, ""));
   // The classic look's --t-... colours are the fallbacks written where they're used.

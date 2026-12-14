@@ -31,7 +31,8 @@ src/
   index.html              the page shell (header, tabs, empty slots the app fills)
   styles/
     base.css              colours, fonts, header, tab bar, page layout
-    components.css        posters, buttons, the sign-in screen, Home's billboard and rows, Markey's bubble, quick start
+    components.css        posters, buttons, the sign-in screen
+    home.css              Home: the hero, the billboard and rows, Markey's bubble, the quick start (loaded right after components.css)
     screens.css           loaded right after: lists, Library, empty spots, Taste, the movie sheet, Search, Friends, Settings
     screens-more.css      loaded after that: motion, Triggers, the Taste page, Customize, badges, Watch on your TV
     sheet.css             the movie page only (where to watch, links, review box)

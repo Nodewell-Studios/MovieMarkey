@@ -66,9 +66,7 @@ const KNOWN_GAPS = {
   // them changes the functions, so they go in one batch with a deploy (Titus's yes, Security 11).
   functionProblems: 43,
   // Code 1: files over 30 KB, with the most KB each may weigh until it's split.
-  bigFiles: {
-    "src/styles/components.css": 32,
-  },
+  bigFiles: {},
   // Tests 6 and 10: `todo` tests per file (each is a written-down bug waiting for its fix).
   todoTests: { "tests/for-you-personas.test.js": 5 },
   // Tests 10: workflows that run the tests a second time to get past a flaky one.
