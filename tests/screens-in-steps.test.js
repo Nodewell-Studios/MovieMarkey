@@ -346,11 +346,13 @@ async function page({ observer, hash = "search", fake = null, me = null }) {
   return { window: dom.window, doc: d, errors, settle, type, redraw, warmed: () => warm };
 }
 // What a screen shows, part by part: its words and its movies, in order. ("Surprise me" opens
-// a movie picked afresh on every draw, so it's left out.)
-const onScreen = (d) => [...d.querySelectorAll("#view > *")].map((part) => [
-  part.tagName, part.className, part.textContent.replace(/\s+/g, " ").trim(),
-  [...part.querySelectorAll("[data-open]:not(.lucky)")].map((x) => x.dataset.open).join(","),
-]);
+// a movie picked afresh on every draw, so it's left out.) skip: a selector for bits to leave out.
+const onScreen = (d, skip = "") => [...d.querySelectorAll("#view > *")].map((part) => {
+  const copy = part.cloneNode(true);
+  if (skip) copy.querySelectorAll(skip).forEach((x) => x.remove());
+  return [part.tagName, part.className, copy.textContent.replace(/\s+/g, " ").trim(),
+    [...copy.querySelectorAll("[data-open]:not(.lucky)")].map((x) => x.dataset.open).join(",")];
+});
 
 test("Search drawn in steps ends up the same Search as drawn in one go", async () => {
   const oneGo = await page({ observer: false });
@@ -396,19 +398,26 @@ test("Typing in Search in steps: same results as in one go, and the box you type
   const oneGo = await page({ observer: false });
   const steps = await page({ observer: true });
   const box = steps.doc.querySelector("#q");
+  // Recent searches are left out of the comparison. A search counts once you rest on it for
+  // 1.5 s of real time (ui/recent-searches.js), and the two pages type at different moments.
+  //
+  // If you do this: compare the Recent row too
+  // Then this happens: on GitHub's slower machine one page rests long enough on "da" and the
+  // other doesn't, and the test fails now and then although both pages are right (Dec 14 2026).
+  const results = (d) => onScreen(d, ".recent");
   for (const text of ["d", "da", "dark"]) {
     await oneGo.type(text);
     await steps.type(text);
     assert.equal(steps.doc.querySelector("#q"), box, `"${text}": still the same box`);
     assert.equal(box.value, text);
     assert.ok(steps.doc.querySelector(".results .card"), `"${text}" found movies`);
-    assert.deepEqual(onScreen(steps.doc), onScreen(oneGo.doc), `"${text}": the same results`);
+    assert.deepEqual(results(steps.doc), results(oneGo.doc), `"${text}": the same results`);
   }
   // Clearing the box brings the browse rows back, the same ones.
   await oneGo.type("");
   await steps.type("");
   assert.ok(steps.doc.querySelector("#srow-new"), "the rows are back");
-  assert.deepEqual(onScreen(steps.doc), onScreen(oneGo.doc));
+  assert.deepEqual(results(steps.doc), results(oneGo.doc));
   assert.deepEqual(steps.errors, []);
 });
 

@@ -1,18 +1,4 @@
 {
-  "overallMin": 90,
-  "under70": {
-    "src/ui/contact.js": 34,
-    "src/ui/events.js": 65,
-    "src/ui/home-events.js": 60,
-    "src/ui/lists.js": 56,
-    "src/ui/my-profile.js": 46,
-    "src/ui/nights.js": 66,
-    "src/ui/person-events.js": 66,
-    "src/ui/public-profile.js": 40,
-    "src/ui/reactions.js": 66,
-    "src/ui/settings-events.js": 59,
-    "src/ui/share-card-events.js": 54,
-    "src/ui/signin-events.js": 40,
-    "src/ui/two-step.js": 61
-  }
+  "overallMin": 95,
+  "under70": {}
 }

@@ -9,6 +9,7 @@ import { buildShareCard, cardWords, defaultParts, cleanName, ownerWord, cardFile
 import { drawShareCard } from "../src/ui/share-card-draw.js";
 import { pageTitle } from "../src/ui/chrome.js";
 import { testPage } from "./built-page.js";
+import { useBrowser } from "./helpers/browser.js";
 import { pause, until, timeoutForFakes } from "./wait.js";
 
 const on = (y, month, day = 15) => new Date(y, month - 1, day, 12).getTime();
@@ -275,4 +276,121 @@ test("the page: with too few movies Markey explains, and Taste links to the card
     many.window.location.hash = "#stats";
     await until(() => many.doc.querySelector('.stats-page a[href="#share"]'), { what: "the Share card button on Stats" });
   } finally { many.window.close(); }
+});
+
+// A browser with a working canvas, poster pictures that load, and a share sheet and clipboard
+// the test controls: Save, Copy and Share all make a real PNG file of the card.
+function cardBrowser(window, { blob = true, canShare = true, shareFails = null, copyFails = false } = {}) {
+  const log = { downloads: [], shared: [], copied: [], painted: 0 };
+  window.HTMLCanvasElement.prototype.getContext = function () { log.painted++; return fakePen(); };
+  window.HTMLCanvasElement.prototype.toBlob = function (done) { done(blob ? new window.Blob(["png"], { type: "image/png" }) : null); };
+  window.URL.createObjectURL = () => "blob:card";
+  window.URL.revokeObjectURL = () => {};
+  window.HTMLAnchorElement.prototype.click = function () { if (this.download) log.downloads.push(this.download); };
+  window.ClipboardItem = class { constructor(items) { this.items = items; } };
+  Object.defineProperty(window.navigator, "clipboard", { value: { write: async (items) => { if (copyFails) throw new Error("blocked"); log.copied.push(items); } } });
+  Object.defineProperty(window.navigator, "canShare", { value: () => canShare });
+  Object.defineProperty(window.navigator, "share", { value: async (what) => { if (shareFails) throw shareFails; log.shared.push(what); } });
+  window.document.fonts = { load: async () => [] };
+  return log;
+}
+
+async function openCard(t, options = {}) {
+  let log;
+  const html = await testPage();
+  const vc = new VirtualConsole();
+  const dom = new JSDOM(html, {
+    url: "https://moviemarkey.test/#share", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
+    beforeParse(window) { window.fakeDb = fakeDb(IDS); log = cardBrowser(window, options); },
+  });
+  t.after(() => dom.window.close());
+  const doc = dom.window.document;
+  await until(() => doc.querySelector(".share-page #sc-canvas"), { what: "the share card page" });
+  const said = (text) => until(() => doc.querySelector("#toast")?.textContent === text, { what: `the toast "${text}"` });
+  return { window: dom.window, doc, log, said };
+}
+
+test("the page: the card is painted, and Save downloads it as a PNG", async (t) => {
+  const { doc, log, said } = await openCard(t);
+  await until(() => log.painted > 0, { what: "the card to be painted" });
+  doc.querySelector('[data-sc-do="save"]').click();
+  await said("Picture saved");
+  assert.equal(log.downloads.length, 1);
+  assert.match(log.downloads[0], /\.png$/);
+});
+
+test("the page: Share hands the picture to the phone's share menu, or saves it where there is none", async (t) => {
+  const phone = await openCard(t);
+  phone.doc.querySelector('[data-sc-do="share"]').click();
+  await until(() => phone.log.shared.length === 1, { what: "the share menu" });
+  assert.equal(phone.log.shared[0].title, "My MovieMarkey card");
+  assert.equal(phone.log.shared[0].files[0].type, "image/png");
+  assert.equal(phone.log.downloads.length, 0);
+
+  const laptop = await openCard(t, { canShare: false });
+  laptop.doc.querySelector('[data-sc-do="share"]').click();
+  await laptop.said("Saved the picture, ready to send");
+  assert.equal(laptop.log.downloads.length, 1);
+});
+
+test("the page: closing the share menu says nothing; a broken share falls back to saving", async (t) => {
+  const closed = await openCard(t, { shareFails: Object.assign(new Error("closed"), { name: "AbortError" }) });
+  closed.doc.querySelector('[data-sc-do="share"]').click();
+  closed.doc.querySelector('[data-sc-do="save"]').click();
+  await closed.said("Picture saved");
+  assert.equal(closed.log.downloads.length, 1, "only Save downloaded; the closed share menu did nothing");
+
+  const broken = await openCard(t, { shareFails: new Error("NotAllowedError") });
+  broken.doc.querySelector('[data-sc-do="share"]').click();
+  await broken.said("Saved the picture, ready to send");
+});
+
+test("the page: Copy puts the picture on the clipboard, and says what to do when it can't", async (t) => {
+  const ok = await openCard(t);
+  ok.doc.querySelector('[data-sc-do="copy"]').click();
+  await ok.said("Picture copied");
+  assert.equal(ok.log.copied[0][0].items["image/png"].type, "image/png");
+
+  const blocked = await openCard(t, { copyFails: true });
+  blocked.doc.querySelector('[data-sc-do="copy"]').click();
+  await blocked.said("Couldn't copy. Use Save picture instead.");
+});
+
+test("the page: when the picture can't be made, it says so instead of saving a blank file", async (t) => {
+  const { doc, log, said } = await openCard(t, { blob: false });
+  doc.querySelector('[data-sc-do="save"]').click();
+  await said("Couldn't make the picture. Try again.");
+  assert.equal(log.downloads.length, 0);
+});
+
+// The test pages have no poster pictures, so this one calls the card's code straight: the
+// real posters are fetched "with permission" (or Save would fail) and painted once loaded.
+test("painting: real posters are fetched with permission, painted once they load, and skipped if they fail", async (t) => {
+  const images = [], frames = [];
+  class Image { constructor() { images.push(this); } }
+  const { window, document } = useBrowser(t, { html: '<main id="view"></main>', extra: { Image, requestAnimationFrame: (f) => frames.push(f) } });
+  const drawn = [];
+  window.HTMLCanvasElement.prototype.getContext = () => new Proxy(fakePen(), { get: (pen, key) => (key === "drawImage" ? (img) => drawn.push(img.src) : pen[key]) });
+  const { usePosters } = await import("../src/ui/dom.js");
+  usePosters(new Map([["heat", "/heat.jpg"], ["alien", "/alien.jpg"]]));
+  const { bindShareCard } = await import("../src/ui/share-card-events.js");
+  const ui = { tab: "share" };
+  const ctx = { ui, state: { me: { entries: ENTRIES, profile: { favs: ["heat", "alien", "up", "godfather"] } } }, byId: MOVIES, taste: {} };
+  bindShareCard({ ui, render() {}, toast() {}, getCtx: () => ctx });
+  document.getElementById("view").innerHTML = '<canvas id="sc-canvas" width="1080" height="1920"></canvas>';
+  await pause(0); // the page watcher hears the new canvas
+  assert.equal(frames.length, 1, "painting waits for the next frame");
+  frames.shift()();
+  assert.deepEqual(images.map((i) => i.src), ["https://image.tmdb.org/t/p/w780/heat.jpg", "https://image.tmdb.org/t/p/w780/alien.jpg"], "only movies with a poster");
+  assert.ok(images.every((i) => i.crossOrigin === "anonymous"), "with permission, so the canvas can still be saved");
+  assert.deepEqual(drawn, [], "not loaded yet: the drawn posters stand in");
+  images[0].onload();
+  images[1].onerror();
+  frames.shift()();
+  assert.deepEqual(drawn, ["https://image.tmdb.org/t/p/w780/heat.jpg"], "the loaded one is painted, the broken one stays drawn");
+  assert.equal(images.length, 2, "each picture is fetched once");
+  ui.tab = "home";
+  document.getElementById("view").innerHTML = '<canvas id="sc-canvas"></canvas>';
+  await pause(0);
+  assert.equal(frames.length, 0, "off the Share page: nothing is painted");
 });

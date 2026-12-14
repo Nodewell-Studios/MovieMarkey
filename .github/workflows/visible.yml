@@ -3,6 +3,10 @@
 # ~40 screens in both under fake time, and lists every screen that differs, on the run's summary
 # page. If the two builds are byte for byte the same, it says so and stops.
 #
+# When a screen differs, the check fails unless the pull request's description has a line
+# "Visible change: <what people will see>" (Titus's choice, Dec 14 2026). Editing the description
+# runs it again (the "edited" type below).
+#
 # It runs beside Tests, not inside it, so it doesn't count toward Tests' 6 minutes.
 #
 # If you do this: merge a pull request meant only to tidy code while this lists a difference
@@ -12,6 +16,7 @@ name: Visible change check
 on:
   pull_request:
     paths: ["src/**", "build.mjs", "package.json", "package-lock.json", "scripts/visible-check.mjs", ".github/workflows/visible.yml"]
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
@@ -33,4 +38,7 @@ jobs:
       - name: Compare this branch's screens with main's
         env:
           BASE: ${{ github.base_ref }}
+          # The description, as data in an env var (never pasted into the script, where a
+          # description could run as code).
+          PR_BODY: ${{ github.event.pull_request.body }}
         run: npm run test:visible -- --base "origin/$BASE"
