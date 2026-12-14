@@ -20,8 +20,17 @@
 // The styles can't be compared this way (jsdom doesn't lay out the page): when only CSS
 // changed, the report says so.
 //
+// 5. When a screen differs, the pull request must say so (Titus's choice, Dec 14 2026): a line in
+//    its description, "Visible change: <what people will see>". Without one, the check fails.
+//    GitHub hands the description over as PR_BODY (.github/workflows/visible.yml); run by hand,
+//    without it, the check only reports.
+//
 // If you do this: change what a screen shows in a pull request meant to change nothing
-// Then this happens: this check lists the screens that differ and where.
+// Then this happens: this check lists the screens that differ and where, and fails.
+//
+// If you do this: change a screen on purpose and leave the description as it is
+// Then this happens: the check fails too. Add the "Visible change:" line; editing the
+// description starts the check again.
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -187,6 +196,24 @@ function builtFiles(dir) {
   return out;
 }
 
+// The "Visible change:" line in a pull request's description (a list dash or bold around the
+// words is fine): the words after it, or null when there is none or it says nothing.
+export function okLine(body) {
+  const m = String(body ?? "").match(/^[ \t]*(?:[-*][ \t]+)?(?:\*\*)?Visible change:(?:\*\*)?[ \t]*(\S.*)$/im);
+  return m ? m[1].trim() : null;
+}
+
+// How many screens differ, and the description (undefined: not on a pull request) -> { ok, lines }.
+export function gate(differ, body) {
+  if (!differ) return { ok: true, lines: [] };
+  if (body === undefined) return { ok: true, lines: ["", "Not on a pull request, so there is no description to read: reported only."] };
+  const said = okLine(body);
+  if (said) return { ok: true, lines: ["", `OK'd by the pull request's description: "Visible change: ${said}"`] };
+  return { ok: false, lines: ["", `${differ} ${differ === 1 ? "screen looks" : "screens look"} different from main's, and the pull request doesn't say so.`,
+    "Meant? Add a line to the pull request's description: `Visible change: <what people will see>`. Editing the description runs this check again.",
+    "Not meant? Something changed by accident: the lines above show where."] };
+}
+
 function report(lines) {
   const text = lines.join("\n");
   console.log(text);
@@ -224,8 +251,9 @@ async function main(args) {
     }
     const newErrors = branchScreens.filter((b, k) => b.errors.length > mainScreens[k].errors.length);
     if (newErrors.length) out.push("", "Page errors this branch adds:", ...newErrors.map((b) => `- ${b.journey}: ${b.step}: ${b.errors.at(-1)}`));
-    report(out);
-    return 0; // reported, not a gate yet: how a visible change is OK'd waits for Titus (gate Q4)
+    const { ok, lines } = gate(diffs.length, process.env.PR_BODY);
+    report([...out, ...lines]);
+    return ok ? 0 : 1;
   } finally {
     git(["worktree", "remove", "--force", copy]);
     rmSync(copy, { recursive: true, force: true });

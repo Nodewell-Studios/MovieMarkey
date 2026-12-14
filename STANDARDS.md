@@ -221,9 +221,12 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
    standards.test.js pins the helpers and the ban)
 10. **Nothing is switched off.** No `todo` test, no skipped test, and no workflow that runs the
     tests twice to get past a flaky one. (guarded: standards.test.js)
-11. **main stays green.** The last 30 runs of the Tests workflow on main all passed. (checked by
-    GitHub: the "Main stays green" workflow reads the last 30 runs and is red until all passed)
-    (guarded: standards.test.js for its shape)
+11. **main stays green.** The last 30 runs of the Tests workflow on main all passed. To find a
+    flaky test sooner, Tests also runs on main every 6 hours (those runs never publish), and each
+    new test runs 3 more times on its pull request, where one red run of the three fails. (checked
+    by GitHub: the "Main stays green" workflow reads the last 30 runs and is red until all passed;
+    the "New tests run 3 times" workflow on pull requests that touch tests/) (guarded:
+    repeat-new-tests.test.js, standards.test.js for their shape)
 12. **A new test can fail.** Every test file a pull request adds, and the new tests in a file it
     changes (a name main doesn't have, with a check main doesn't have), must catch at least one of
     the small bugs planted, one at a time, in the code they run (3 bugs, then 3 more if none is
@@ -232,9 +235,10 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
     standards.test.js for its shape)
 13. **Nothing changes on screen by accident.** On every pull request that changes the website's
     code, about 40 screens are opened with main's code and with the branch's, under fake time,
-    and every screen that differs is listed on the pull request. A pull request meant only to tidy
-    code must list none. (checked by GitHub: the "Visible change check" workflow) (guarded:
-    visible-check.test.js, standards.test.js for its shape)
+    and every screen that differs is listed on the pull request. A screen that differs fails the
+    check unless the pull request's description has a line `Visible change: <what people will
+    see>`. A pull request meant only to tidy code must list none. (checked by GitHub: the "Visible
+    change check" workflow) (guarded: visible-check.test.js, standards.test.js for its shape)
 
 ## 9. Docs
 

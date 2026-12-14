@@ -135,6 +135,7 @@ scripts/
   suite-time.mjs          the clock on GitHub's Tests run: over 6 minutes fails a pull request
   mutation-check.mjs      a new test can fail: plants small bugs in what a new test runs (npm run test:mutants; on GitHub as "Mutation check")
   mutation-reporter.mjs   tells the mutation check how each test failed (an assert, or a crash)
+  repeat-new-tests.mjs    runs each new test 3 more times, to find a flaky one before it lands (npm run test:repeat; on GitHub as "New tests run 3 times")
   visible-check.mjs       did anything you can see change? main's screens against this branch's (npm run test:visible; on GitHub as "Visible change check")
 waves/                    wave files waiting to be checked and added (TEMPLATE.json shows the format)
 tests/
@@ -208,8 +209,12 @@ npm run test:coverage  # every test, then how much of src the tests ran (scripts
 npm run test:mutants  # a new test can fail: plants small bugs in what this branch's new tests run (new files, and
                       # tests with a name main doesn't have), and checks each file catches one (GitHub runs it on
                       # pull requests that touch tests/)
+npm run test:repeat   # runs this branch's new tests 3 more times; one red run fails (GitHub runs it on pull
+                      # requests that touch tests/). GitHub also runs all of Tests on main every 6 hours.
 npm run test:visible  # did anything you can see change? opens ~40 screens with main's code and this branch's,
-                      # under fake time, and lists the ones that differ (GitHub runs it on pull requests that change src/)
+                      # under fake time, and lists the ones that differ (GitHub runs it on pull requests that change src/).
+                      # On GitHub it fails when a screen differs, unless the pull request's description has
+                      # a line "Visible change: <what people will see>".
 npm run lint     # the code checker (eslint.config.js). In src no function may pass 120 lines or 30 paths;
                  # the ones still over are listed in eslint-suppressions.json, which can only shrink
                  # (fixed one? npx eslint . --prune-suppressions). A comment can't switch a rule off.

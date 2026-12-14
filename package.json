@@ -16,6 +16,7 @@
     "knip": "knip",
     "check:functions": "node scripts/check-functions.mjs",
     "test:mutants": "node scripts/mutation-check.mjs",
+    "test:repeat": "node scripts/repeat-new-tests.mjs",
     "test:visible": "node scripts/visible-check.mjs",
     "v2:shared": "node scripts/sync-shared.mjs",
     "lab": "node scripts/for-you-lab.mjs",

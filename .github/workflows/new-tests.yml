@@ -1,0 +1,36 @@
+# STANDARDS Tests 11: main stays green, so a flaky test should be found before it lands. On a pull
+# request that adds or changes a test file, scripts/repeat-new-tests.mjs runs each new test 3 more
+# times (the Tests workflow already ran it once). One red run of the three fails this check.
+# (Titus's yes, Dec 14 2026: "Yes to both", with the 6-hourly runs of Tests on main.)
+#
+# It runs beside Tests, not inside it, so it doesn't count toward Tests' 6 minutes.
+#
+# If you do this: merge a pull request while this is red
+# Then this happens: a test that fails now and then goes in, and main goes red on a later run.
+name: New tests run 3 times
+
+on:
+  pull_request:
+    paths: ["tests/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  again:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # the whole history, to see which tests the pull request added
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run each new test 3 more times
+        env:
+          BASE: ${{ github.base_ref }}
+        run: npm run test:repeat -- --base "origin/$BASE"
