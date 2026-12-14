@@ -55,6 +55,7 @@ export function privacyView(ui, web = false) {
     <h3>Who sees what</h3>
     <ul class="plain">
       ${web ? `<li>Friends (people you've both added) see your taste page (what you write there too), your badges, your ratings, what you've watched and your diary (the days you watched and rewatched). People you're linked to by a request or a friend link see your name and photo.</li>
+      <li>Only you see your settings (exclude lists, age-rating limit and filters), your taste starter, your Not interested list, whose friend requests you ignored and which recommendations you dismissed. Friends never get them. The database keeps them apart, not just the page.</li>
       <li>People can find you by searching your name on the Friends tab only if you turn on "Let people find me by name" in Settings. It's off unless you do, and the search shows only your name and photo.</li>
       <li>Someone you block sees nothing of you, not even your name, can't find you or send you a request, and isn't told.</li>
       <li>Your reviews show to all your friends, whether or not they've watched that movie. People who aren't your friends never see your movies, ratings or reviews, whatever your settings. The database itself enforces this, not just the page.</li>

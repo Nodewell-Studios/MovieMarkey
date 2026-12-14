@@ -771,3 +771,55 @@ test("a pop-up device must be a real push service address", async () => {
   for (const ok of ["https://web.push.apple.com/abc", "https://updates.push.services.mozilla.com/wpush/v2/abc", "https://wns2-by3p.notify.windows.com/w/?token=abc"]) await as(db, TITUS, add, [ok, TITUS]);
   for (const bad of ["https://attacker.example/hook", "https://fcm.googleapis.com.evil.example/x", "https://evil.example/fcm.googleapis.com/"]) await fails(as(db, TITUS, add, [bad, TITUS]));
 });
+
+test("private settings: only you read them; friends get your taste without them (NOD-485, 0027)", async () => {
+  const db = await setup();
+  await as(db, TITUS, "insert into friendships (requester, addressee) values ($1, $2)", [TITUS, SAM]);
+  await as(db, SAM, "update friendships set status = 'accepted' where requester = $1 and addressee = $2", [TITUS, SAM]);
+  // An old page that still sends everything in one record: the private parts never land there.
+  const all = {
+    entries: { "heat-1995": { s: "watched", r: 5 } },
+    ignored: [STRANGER], hidden: { "nope-2022": 1 }, starter: { love: ["Drama"], skip: [], era: "any" }, ai: { used: 2 }, picks: null, seen: { r1: "dismissed" },
+    settings: { exclude: { people: ["Someone"], genres: [], movies: [] }, maxRating: "PG-13", hideUnrated: true, excludeInSearch: true, profileVisibility: "friends", findable: false, bellOff: ["recs"] },
+  };
+  await as(db, TITUS, "update people set doc = $2 where id = $1", [TITUS, all]);
+  const kept = (await db.query("select doc from people where id = $1", [TITUS])).rows[0].doc;
+  for (const k of ["ignored", "hidden", "starter", "ai", "picks", "seen"]) assert.equal(k in kept, false, k);
+  assert.deepEqual(kept.settings, { profileVisibility: "friends", findable: false, bellOff: ["recs"] });
+  assert.equal(kept.entries["heat-1995"].r, 5);
+
+  // Titus saves his private half where only he can read it.
+  const priv = { ignored: [STRANGER], hidden: { "nope-2022": 1 }, settings: { maxRating: "PG-13", exclude: { people: ["Someone"], genres: [], movies: [] } } };
+  await as(db, TITUS, "insert into private_prefs (owner_id, doc) values ($1, $2)", [TITUS, priv]);
+  assert.deepEqual((await as(db, TITUS, "select doc from private_prefs")).rows.map((r) => r.doc), [priv]);
+  // His friend gets his taste, and 0 rows of private settings; so does a stranger.
+  const samSees = (await as(db, SAM, "select doc from people where id = $1", [TITUS])).rows[0].doc;
+  assert.equal(samSees.entries["heat-1995"].r, 5);
+  assert.equal("ignored" in samSees || "hidden" in samSees || "maxRating" in samSees.settings, false);
+  assert.equal((await as(db, SAM, "select * from private_prefs")).rows.length, 0);
+  assert.equal((await as(db, STRANGER, "select * from private_prefs")).rows.length, 0);
+  await fails(as(db, null, "select * from private_prefs", [], "anon"));
+  // Nobody writes, changes or deletes someone else's.
+  await fails(as(db, SAM, "insert into private_prefs (owner_id, doc) values ($1, '{}')", [TITUS]));
+  await as(db, SAM, "update private_prefs set doc = '{}' where owner_id = $1", [TITUS]);
+  await as(db, SAM, "delete from private_prefs where owner_id = $1", [TITUS]);
+  assert.deepEqual((await db.query("select doc from private_prefs where owner_id = $1", [TITUS])).rows[0].doc, priv);
+  await fails(as(db, TITUS, "update private_prefs set owner_id = $2 where owner_id = $1", [TITUS, SAM]));
+  await fails(as(db, TITUS, "update private_prefs set doc = '[1]' where owner_id = $1", [TITUS])); // must be an object
+  // You delete your own, and deleting the person takes it too.
+  await as(db, TITUS, "delete from private_prefs where owner_id = $1", [TITUS]);
+  assert.equal((await db.query("select count(*)::int as n from private_prefs")).rows[0].n, 0);
+  await as(db, SAM, "insert into private_prefs (owner_id, doc) values ($1, '{\"hidden\": {}}')", [SAM]);
+  await db.query("delete from auth.users where id = $1", [SAM]);
+  assert.equal((await db.query("select count(*)::int as n from private_prefs")).rows[0].n, 0);
+});
+
+test("private settings: the move takes what's in people records now and leaves the rest (0027)", async () => {
+  const db = await setup();
+  const { rows } = await db.query(`select private.pick_private($1) as p, private.strip_private($1) as s`, [{
+    entries: { "heat-1995": { s: "watched", r: 5 } }, hidden: { x: 1 }, settings: { maxRating: "R", bellOff: [] }, profile: { line: "hi" },
+  }]);
+  assert.deepEqual(rows[0].p, { hidden: { x: 1 }, settings: { maxRating: "R" } });
+  assert.deepEqual(rows[0].s, { entries: { "heat-1995": { s: "watched", r: 5 } }, settings: { bellOff: [] }, profile: { line: "hi" } });
+  assert.deepEqual((await db.query(`select private.pick_private('{"entries": {}}') as p`)).rows[0].p, {});
+});
