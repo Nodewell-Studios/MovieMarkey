@@ -220,9 +220,9 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 11. **main stays green.** The last 30 runs of the Tests workflow on main all passed. (checked by
     GitHub: the "Main stays green" workflow reads the last 30 runs and is red until all passed)
     (guarded: standards.test.js for its shape)
-12. **A new test can fail.** Every test file a pull request adds or changes must catch at least
-    one of the small bugs planted, one at a time, in the code it runs (3 bugs, then 3 more if none
-    is caught). A crash or a time-out doesn't count as catching one. (checked by GitHub: the
+12. **A new test can fail.** Every test file a pull request adds, and the new tests in a file it
+    changes (a test whose name main doesn't have), must catch at least one of the small bugs
+    planted, one at a time, in the code they run (3 bugs, then 3 more if none is caught). A crash or a time-out doesn't count as catching one. (checked by GitHub: the
     "Mutation check" workflow on pull requests that touch tests/) (guarded: mutation-check.test.js,
     standards.test.js for its shape)
 13. **Nothing changes on screen by accident.** On every pull request that changes the website's

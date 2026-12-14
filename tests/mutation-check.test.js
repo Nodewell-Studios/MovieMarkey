@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { bugsByLine, plant, parses, inOrder, namedAlike, changedLines, caughtBy, outcome, fileVerdict, runVerdict, RULES } from "../scripts/mutation-check.mjs";
+import { bugsByLine, plant, parses, inOrder, namedAlike, changedLines, caughtBy, outcome, fileVerdict, runVerdict, testNames, newTests, namePatterns, RULES } from "../scripts/mutation-check.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const shown = (bugs = []) => bugs.map((b) => `${b.from} -> ${b.to}`);
@@ -35,7 +35,7 @@ test("a planted bug that breaks the code is thrown away before anything runs", (
   assert.equal(parses("export const f = (a) => a +;"), false);
 });
 
-test("the lines a branch changed come first, then the files named after the test, then its imports", () => {
+test("lines only the new tests run come first, then the lines a branch changed, then the files named after the test, then its imports", () => {
   const bug = (file, line, start) => ({ file, line, start, to: "x" });
   const bugs = [bug("src/ui/app.js", 3, 30), bug("src/logic/recap.js", 9, 90), bug("src/ui/views/recap.js", 1, 10), bug("src/logic/taste.js", 5, 50), bug("src/ui/app.js", 7, 70)];
   const changed = new Map([["src/ui/app.js", new Set([7])]]);
@@ -45,6 +45,8 @@ test("the lines a branch changed come first, then the files named after the test
   assert.equal(order[3], "src/logic/taste.js:5", "then a file the test imports");
   assert.equal(order[4], "src/ui/app.js:3", "the rest last");
   assert.deepEqual(inOrder([...bugs].reverse(), "tests/recap.test.js", changed, new Set(["src/logic/taste.js"])).map((b) => `${b.file}:${b.line}`), order, "the same bugs come in the same order every time");
+  const own = new Map([["src/logic/taste.js", new Set([5])]]);
+  assert.equal(inOrder(bugs, "tests/recap.test.js", changed, new Set(), own)[0].file, "src/logic/taste.js", "a line only the new tests run goes before everything");
 });
 
 test("a file is named after a test when a word of one is the other", () => {
@@ -95,6 +97,37 @@ test("a file fails when it catches none of its bugs; one failed file fails the r
   assert.equal(bad.ok, false);
   assert.deepEqual(bad.problems, ["tests/c.test.js caught none of its 6 bugs"]);
   assert.match(runVerdict([{ test: "tests/d.test.js", verdict: "broken", outcomes: [] }]).problems[0], /fails before any bug is planted/);
+});
+
+test("in a changed file only tests main has neither by name nor by code are new: a tidy-up's edits aren't", () => {
+  const main = 'import test from "node:test";\ntest("keeps", () => { a(); });\ntest("old name", () => { b(); });\nfor (const x of [1]) test(`loop ${x}`, () => {});';
+  const branch = 'import test from "node:test";\ntest("keeps", () => { a(2); });\ntest(`new name`, () => {   b();  });\ntest("can\'t (yet) [1]", () => { c(); });\nfor (const x of [1, 2]) test(`loop ${x}`, () => {});';
+  assert.deepEqual(testNames(main), ["keeps", "old name"], "a name built in a loop isn't counted");
+  assert.deepEqual(newTests(main, branch), ["can't (yet) [1]"], "an added test is new; an edited one, or one renamed (spacing aside), isn't");
+  assert.deepEqual(newTests(main, main.replace('"old name", () => { b(); }', '"new name", () => { x(); }')), ["new name"], "a new name and new code: new");
+  assert.deepEqual(testNames("not ( javascript"), []);
+});
+
+test("only the new tests run: their names become exact patterns", () => {
+  const dir = mkdtempSync(join(tmpdir(), "mm-names-"));
+  try {
+    writeFileSync(join(dir, "sample.test.mjs"), [
+      'import test from "node:test";',
+      'test("can\'t (yet) [1]", () => {});',
+      'test("can\'t (yet) [1] too", () => {});',
+      'test("other", () => {});',
+    ].join("\n"));
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    const names = (patterns) => spawnSync(process.execPath, ["--test", `--test-reporter=${join(ROOT, "scripts/mutation-reporter.mjs")}`, ...patterns, "sample.test.mjs"], { cwd: dir, encoding: "utf8", env })
+      .stdout.split("\n").filter(Boolean).map((l) => JSON.parse(l).name);
+    assert.deepEqual(names(namePatterns(["can't (yet) [1]"])), ["can't (yet) [1]"]);
+    assert.deepEqual(names(namePatterns(null)), ["can't (yet) [1]", "can't (yet) [1] too", "other"], "null: every test");
+    assert.ok(!names(namePatterns([])).some((n) => /yet|other/.test(n)), "[]: no test runs, the file only loads");
+    assert.deepEqual(names(namePatterns(["can't (yet) [1]"], "skip")), ["can't (yet) [1] too", "other"], "skip: every test but these");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("the reporter tells an assert that caught a bug from a crash", () => {
