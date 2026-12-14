@@ -717,6 +717,10 @@ test("limits that last: counted in a table, keyed by a hash, only the server can
   const plain = createHash("sha256").update("movies:titus").digest("hex");
   assert.ok(!rows.some((r) => r.key === plain), "keys are salted");
   await fails(as(db, TITUS, "select * from private.rate_salt"));
+  // Old rows go on the next count, not "some day".
+  await db.query("update fn_rate set started = now() - interval '2 hours'");
+  await turn("movies:sam");
+  assert.equal((await db.query("select count(*)::int as n from fn_rate where started < now() - interval '1 hour'")).rows[0].n, 0, "old counts are erased");
   // A window that ended starts again at 1.
   await db.query("update fn_rate set started = now() - interval '10 minutes'");
   assert.equal(await turn("movies:titus"), true);

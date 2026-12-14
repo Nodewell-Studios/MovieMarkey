@@ -8,7 +8,7 @@
 -- What it keeps: a scrambled key (SHA-256 of today's secret salt plus something like
 -- "movies:<account id>" or "tv-start:<internet address>", so the id or address itself is
 -- never saved), when the current window started, and how many asks came in it. A row is
--- erased within a day of its window starting. Nothing about which movies or what was asked.
+-- erased an hour after its window started (the next time anyone is counted). Nothing about which movies or what was asked.
 --
 -- Why a salt: there are only about 4 billion internet addresses, so a plain SHA-256 of one
 -- can be turned back by trying them all. With a random salt nobody outside the database
@@ -63,11 +63,10 @@ begin
       n = case when r.started < fresh then 1 else r.n + 1 end,
       started = case when r.started < fresh then now() else r.started end
     returning r.n into used;
-  -- Tidy now and then (about 1 ask in 50), so this stays a tiny table.
-  if random() < 0.02 then
-    delete from public.fn_rate where started < now() - interval '1 day';
-    delete from private.rate_salt where day < today - 1;
-  end if;
+  -- Tidy on every ask (the started index makes it cheap): no window is longer than an hour,
+  -- so a row older than that is no use to anyone and goes.
+  delete from public.fn_rate where started < now() - interval '1 hour';
+  delete from private.rate_salt where day < today - 1;
   return used <= cap;
 end;
 $$;

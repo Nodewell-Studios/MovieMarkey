@@ -41,7 +41,7 @@ export const DAILY_BUDGET = { triggers: 150, add: 1000 };
 // the function counts on its own. lastingLimiter counts in the database instead
 // (public.take_turn, supabase/migrations/0031_lasting_limits.sql), so a restart or a second
 // copy doesn't hand out a fresh allowance. The database keeps only a scrambled (hashed) key
-// and a count, and forgets it within a day.
+// and a count, and forgets it about an hour later.
 //
 //   rpc      (name, args) => admin.rpc(name, args), the server's Supabase client
 //   kind     a short name, so each limit has its own count ("movies", "tv-start")
