@@ -44,10 +44,20 @@ const noFunction = (error) => Boolean(error) && (error.code === "PGRST202" || er
 export const QUIET_TABLES = ["friendships", "reviews", "reactions", "movie_night_invites", "list_movies", "challenges", "challenge_members"];
 export const QUIET_EVERY_MS = 60_000;
 export const FULL_EVERY_MS = 10 * 60_000; // everyone's records, read again at most this often unless links change
+export const ECHO_MS = 5_000; // a live update of your record this soon after you saved is your own save coming back
+export const QUIET_GAP_MS = 15_000; // tab switches closer together than this don't re-read again
 const quietReads = new Set();
 let quietTimer = null;
+let quietAt = 0;
 function rereadQuiet() {
   if (globalThis.document?.visibilityState === "hidden") return; // nobody's looking: skip
+  // Flicking between tabs fires focus and visibilitychange over and over. One re-read per
+  // 15 seconds is plenty; the 60-second tick still runs on time.
+  //
+  // If you do this: drop the gap
+  // Then this happens: every flick re-downloads friends, reviews and lists (cold review M4).
+  if (Date.now() - quietAt < QUIET_GAP_MS) return;
+  quietAt = Date.now();
   for (const refresh of quietReads) refresh();
 }
 function startQuiet() {
@@ -208,6 +218,7 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
   // false once patch_me turned out to be missing (migration 0029 not applied yet).
   let patchOn = true;
   let prefsSent = null;
+  let lastSaved = 0; // when this device last saved your record: its live update is just our own echo
   let prefsLast = null;
   async function readPrefs() {
     const { data, error } = await supabase.from("private_prefs").select("doc").eq("owner_id", meId).maybeSingle();
@@ -354,8 +365,26 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
       };
       refreshPeople = () => { clearTimeout(timer); timer = setTimeout(readAll, 150); };
       readAll();
-      supabase.channel("people:people").on("postgres_changes", { event: "*", schema: "public", table: "people" },
-        (change) => soon(change?.new?.id ?? change?.old?.id)).subscribe();
+      // A live update already carries the changed record (as the database rules allow this
+      // person to see it). Use it as it is instead of downloading the same row again (cold
+      // review H3: that was ~480 KB per friend per tap for a 5,000-movie library).
+      // Only when it can't be used (too big for a live update, so Supabase sends it without
+      // the record; or a deleted row) is that one row read again.
+      // Your own record: what it carries is the public part; your private half (0027) only
+      // needs reading again when the change came from another device.
+      const onPerson = (change) => {
+        const row = change?.new;
+        const id = row?.id ?? change?.old?.id;
+        if (typeof id !== "string") return;
+        const usable = change?.eventType !== "DELETE" && !(change?.errors?.length) && row?.doc && typeof row.doc === "object";
+        if (!usable || !lastFull) { soon(id); return; }
+        if (id === meId && Date.now() - lastSaved > ECHO_MS) { soon(id); return; } // another device: its private half may have changed too
+        keep(row);
+        clearTimeout(drawTimer);
+        drawTimer = setTimeout(deliver, 50); // several updates at once draw once
+      };
+      let drawTimer = null;
+      supabase.channel("people:people").on("postgres_changes", { event: "*", schema: "public", table: "people" }, onPerson).subscribe();
       quietReads.add(check);
       startQuiet();
     },
@@ -432,6 +461,7 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
       if (prefsTable === null) await readPrefs(); // learn whether private_prefs is there yet
       // Your record goes to people (friends read it); the private half to private_prefs
       // (only you can read it). Before 0027 there's no private_prefs, so it all goes to people.
+      lastSaved = Date.now();
       const { pub, priv } = prefsTable === false ? { pub: rest, priv: null } : splitPrivate(rest);
       const privChanged = Boolean(priv && prefsTable) && JSON.stringify(priv) !== prefsSent;
       let sent = false;
@@ -450,6 +480,7 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
         const { error } = await supabase.from("people").update({ doc: pub, updated_at: new Date().toISOString() }).eq("id", id);
         fail(error);
       }
+      lastSaved = Date.now();
       if (privChanged) {
         const json = JSON.stringify(priv);
         const r = await supabase.from("private_prefs").upsert({ owner_id: id, doc: priv, updated_at: new Date().toISOString() });
@@ -590,9 +621,30 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
       fail((await supabase.from("list_movies").delete().eq("list_id", listId).eq("movie_id", movieId)).error);
       refreshLists();
     },
-    async saveMovie(movie) {
-      const { error } = await supabase.from("movies").upsert({ id: movie.id, doc: movie, added_by: meId }, { onConflict: "id", ignoreDuplicates: true });
-      fail(error);
+    // Nobody signed in can write to the shared movie list (migration 0035): a movie is
+    // added by the movies server function, and only one it finds on TMDB (addFromTmdb).
+    //
+    // If you do this: insert into movies from the page again
+    // Then this happens: "permission denied", and the movie isn't added.
+    async saveMovie() {
+      throw { code: "unavailable", message: "Find the movie on TMDB to add it." };
+    },
+    // "Find it on TMDB": up to 10 matches, [{ tmdbId, title, year, posterPath }].
+    async findMovies(query) {
+      const { data, error } = await supabase.functions.invoke("movies", { body: { search: String(query).slice(0, 100) } });
+      if (error) throw { code: "unavailable" };
+      return Array.isArray(data?.results) ? data.results : [];
+    },
+    // Adds one TMDB movie to everyone's list (the server checks it and saves it).
+    // Returns { movie, posterPath, tmdbId }.
+    async addFromTmdb(tmdbId) {
+      const { data, error } = await supabase.functions.invoke("movies", { body: { tmdbId } });
+      if (error) {
+        let message = "";
+        try { message = (await error.context?.json?.())?.error ?? ""; } catch { /* no answer body */ }
+        throw { code: "unavailable", message: typeof message === "string" ? message.slice(0, 120) : "" };
+      }
+      return data;
     },
 
     async getDetails(movieId) {
@@ -859,11 +911,21 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
       return out;
     },
 
-    // Posters: a shared table everyone reads, filled in by the movies server function.
+    // Posters: a shared table filled in by the movies server function.
     // Both return { posters: { movieId: path or null }, tmdbIds: { movieId: TMDB number } }.
-    async getPosters() {
-      const { data, error } = await allRowsAtOnce(() => supabase.from("posters").select("movie_id, path, tmdb_id"), "movie_id");
-      if (error) return { posters: {}, tmdbIds: {} };
+    // Only the movies asked for (the ones people added): the built-in movies' posters come
+    // inside the movie file (NOD-501).
+    //
+    // If you do this: read the whole posters table again
+    // Then this happens: every open downloads ~1 MB from Supabase (cold review H2).
+    async getPosters(ids = []) {
+      const want = ids.filter((id) => typeof id === "string").slice(0, 2000);
+      const data = [];
+      for (let i = 0; i < want.length; i += 150) { // keeps each address well under URL limits
+        const r = await supabase.from("posters").select("movie_id, path, tmdb_id").in("movie_id", want.slice(i, i + 150));
+        if (r.error) return { posters: {}, tmdbIds: {} };
+        data.push(...(r.data || []));
+      }
       return {
         posters: Object.fromEntries((data || []).map((r) => [r.movie_id, r.path ?? null])),
         tmdbIds: Object.fromEntries((data || []).filter((r) => r.tmdb_id).map((r) => [r.movie_id, r.tmdb_id])),

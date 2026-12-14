@@ -1,5 +1,5 @@
 // Fetches TMDB's average score and vote count for every built-in movie and writes them to
-// src/data/scores.js. Run by the GitHub Action .github/workflows/tmdb-scores.yml, which has
+// src/data/scores.js, and its poster to src/data/posters.js (NOD-501). Run by the GitHub Action .github/workflows/tmdb-scores.yml, which has
 // the TMDB key as a GitHub secret (TMDB_TOKEN). The key never goes in the repo.
 //
 //   node scripts/tmdb-scores.mjs          only movies that have no score yet (after a new wave)
@@ -12,9 +12,11 @@
 // Then this happens: it stops straight away and changes nothing.
 import { CATALOG } from "../src/data/movies.js";
 import { SCORES } from "../src/data/scores.js";
+import { POSTERS } from "../src/data/posters.js";
 import { candidates, sameDirector } from "../src/v2/tmdb.js";
 import { packScore } from "../src/logic/quality.js";
 import { writeScores } from "./scores-file.mjs";
+import { writePosters, posterEntry } from "./posters-file.mjs";
 
 const TOKEN = process.env.TMDB_TOKEN;
 if (!TOKEN) {
@@ -48,18 +50,20 @@ async function scoreOf(m) {
     if (!pick) pick = raw;
     if (!m.director || sameDirector(director, m.director)) { pick = raw; break; }
   }
-  return pick ? packScore(pick.vote_average, pick.vote_count) : null;
+  // The poster comes from the same TMDB answer (no extra requests), for the movie file.
+  return pick ? { score: packScore(pick.vote_average, pick.vote_count), poster: posterEntry(pick.poster_path, pick.id) } : null;
 }
 
 const out = { ...SCORES };
-const todo = CATALOG.filter((m) => ALL || !(m.id in SCORES));
-console.log(`${ALL ? "Refreshing every movie" : "Only movies with no score yet"}: ${todo.length} of ${CATALOG.length} to fetch.`);
+const posters = { ...POSTERS };
+const todo = CATALOG.filter((m) => ALL || !(m.id in SCORES) || !(m.id in POSTERS));
+console.log(`${ALL ? "Refreshing every movie" : "Only movies with no score or poster yet"}: ${todo.length} of ${CATALOG.length} to fetch.`);
 let done = 0, missed = 0, failed = 0;
 for (let i = 0; i < todo.length; i += AT_ONCE) {
   await Promise.all(todo.slice(i, i + AT_ONCE).map(async (m) => {
     try {
       const s = await scoreOf(m);
-      if (s) { out[m.id] = s; done += 1; } else missed += 1;
+      if (s) { if (s.score && (ALL || !(m.id in SCORES))) out[m.id] = s.score; // a movie fetched only for its poster keeps its score posters[m.id] = s.poster; done += 1; } else { posters[m.id] = posterEntry(null, 0); missed += 1; }
     } catch (e) {
       failed += 1;
       if (failed <= 5) console.log(`${m.id}: ${e.message}`);
@@ -69,5 +73,7 @@ for (let i = 0; i < todo.length; i += AT_ONCE) {
 }
 
 const saved = await writeScores(CATALOG, out);
+const savedPosters = await writePosters(CATALOG, posters);
+console.log(`${savedPosters} movies in src/data/posters.js.`);
 console.log(`Scored ${done}, not found ${missed}, failed ${failed}. ${saved} movies in src/data/scores.js.`);
 if (failed > todo.length / 10) process.exit(1); // something is wrong (bad key?): don't publish a half list

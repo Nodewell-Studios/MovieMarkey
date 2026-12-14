@@ -17,6 +17,15 @@ test("the packed movie file unpacks to exactly the same movies", () => {
   for (let i = 0; i < CATALOG.length; i++) assert.deepEqual(back[i], CATALOG[i], CATALOG[i].id);
 });
 
+test("posters ride along in the movie file and come back out (NOD-501)", () => {
+  const two = CATALOG.slice(0, 3);
+  const posters = { [two[0].id]: ["/abc.jpg", 949], [two[1].id]: [null, 12] }; // the third has none yet
+  const into = { posters: {}, tmdbIds: {} };
+  const back = unpackCatalog(JSON.parse(JSON.stringify(packCatalog(two, posters))), into);
+  for (let i = 0; i < two.length; i++) assert.deepEqual(back[i], two[i]); // the movies themselves don't change
+  assert.deepEqual(into, { posters: { [two[0].id]: "/abc.jpg", [two[1].id]: null }, tmdbIds: { [two[0].id]: 949, [two[1].id]: 12 } });
+});
+
 test("the website's page is small: no movies or code baked in", async () => {
   const html = await read("dist/v2/index.html");
   assert.ok(gzKB(html) <= 100, `page is ${gzKB(html)} KB gzipped, budget 100 KB`);

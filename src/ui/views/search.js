@@ -320,7 +320,14 @@ function chips(f) {
 
 function addBlock(ctx, q, foundCount) {
   const a = ctx.ui.add;
-  if (a.loading) return `<div class="addbox"><p class="pulse">Markey is looking up “${esc(q)}”…</p></div>`;
+  const tmdb = ctx.state.mode === "shared"; // v2: the shared movie list only takes movies from TMDB (0035)
+  if (a.loading) return `<div class="addbox"><p class="pulse">${tmdb ? "Looking on TMDB for" : "Markey is looking up"} “${esc(q)}”…</p></div>`;
+  if (tmdb && a.found?.length) return foundBlock(ctx, a.found);
+  if (tmdb) {
+    return `<div class="addbox"><p class="sub">${foundCount ? "Not the one you meant?" : "Not in the list yet?"} Add “${esc(q)}”:</p>
+    <div class="btns"><button class="btn" data-action="add-find">Find it on TMDB</button></div>
+    ${a.error ? `<p class="sub err">${esc(a.error)}</p>` : ""}</div>`;
+  }
   if (a.preview) {
     const m = a.preview;
     const dupe = ctx.byId.has(m.id) || findDuplicate(m, ctx.allMovies);
@@ -360,4 +367,17 @@ function addBlock(ctx, q, foundCount) {
     <div class="btns"><button class="btn" data-action="add-manual">Type the details</button>
     ${ctx.ui.aiReady ? `<button class="btn" data-action="add-lookup">Markey looks it up</button>` : ""}</div>
     ${a.error ? `<p class="sub err">${esc(a.error)}</p>` : ""}</div>`;
+}
+
+// "Find it on TMDB" results: tap Add and the server adds that movie for everyone.
+function foundBlock(ctx, found) {
+  const tmdbImg = (p) => (typeof p === "string" && /^\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp)$/.test(p) ? `https://image.tmdb.org/t/p/w92${p}` : "");
+  return `<div class="addbox"><p class="sub">Found on TMDB. Which one?</p>
+    <ul class="tmdb-found">${found.map((r) => {
+      const img = tmdbImg(r.posterPath);
+      return `<li>${img ? `<img src="${img}" alt="" loading="lazy" decoding="async" width="46" height="69">` : `<span class="tmdb-found-blank" aria-hidden="true"></span>`}
+        <span class="tmdb-found-t">${esc(r.title)} <span class="yr">${esc(r.year || "")}</span></span>
+        <button class="btn sm" data-action="add-tmdb" data-tmdb="${r.tmdbId}" aria-label="Add ${esc(r.title)}${r.year ? ` (${r.year})` : ""}">Add</button></li>`;
+    }).join("")}</ul>
+    <div class="btns"><button class="btn sm" data-action="add-cancel">Cancel</button></div></div>`;
 }

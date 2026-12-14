@@ -1,6 +1,9 @@
 // The website's movie file (assets/movies.<fingerprint>.json), packed small.
 // build.mjs packs the built-in catalog; data/movies-v2.js unpacks it in the browser.
-// One row per movie: [title, year, "Genre|Genre", director, runtime, "Cast|Cast", rating, score x 10, votes]
+// One row per movie: [title, year, "Genre|Genre", director, runtime, "Cast|Cast", rating, score x 10, votes,
+//                    poster path or 0, TMDB number]   (the last two only when src/data/posters.js has the movie)
+// The posters ride along here (NOD-501) so opening the app doesn't download the posters
+// table from Supabase (~1 MB every open). This file is cached until the movies change.
 // The id isn't sent: it is always makeMovieId(title, year). tests/speed.test.js checks
 // that unpacking gives back exactly the same movies.
 //
@@ -9,18 +12,29 @@
 // tests/speed.test.js fails first, so you'll know.
 import { makeMovieId } from "../logic/catalog.js";
 
-export function packCatalog(list) {
-  return list.map((m) => [m.title, m.year, m.genres.join("|"), m.director, m.runtime, m.cast.join("|"), m.rating,
-    m.tmdbScore ? Math.round(m.tmdbScore * 10) : 0, m.tmdbVotes || 0]);
+// posters: { movieId: [path or null, TMDB number or 0] } (src/data/posters.js).
+export function packCatalog(list, posters = {}) {
+  return list.map((m) => {
+    const row = [m.title, m.year, m.genres.join("|"), m.director, m.runtime, m.cast.join("|"), m.rating,
+      m.tmdbScore ? Math.round(m.tmdbScore * 10) : 0, m.tmdbVotes || 0];
+    const p = Object.hasOwn(posters, m.id) ? posters[m.id] : null;
+    if (Array.isArray(p)) row.push(p[0] || 0, p[1] || 0);
+    return row;
+  });
 }
 
-export function unpackCatalog(rows) {
+// into (optional): { posters: {}, tmdbIds: {} }, filled with the posters that came along.
+export function unpackCatalog(rows, into = null) {
   const out = new Array(rows.length);
   for (let i = 0; i < rows.length; i++) {
-    const [title, year, genres, director, runtime, cast, rating, score, votes] = rows[i];
+    const [title, year, genres, director, runtime, cast, rating, score, votes, path, tmdbId] = rows[i];
     const m = { id: makeMovieId(title, year), title, year, genres: genres ? genres.split("|") : [], director, runtime,
       cast: cast ? cast.split("|") : [], rating, source: "catalog" };
     if (score) { m.tmdbScore = score / 10; m.tmdbVotes = votes; }
+    if (into && path !== undefined) {
+      into.posters[m.id] = typeof path === "string" ? path : null; // 0: TMDB has none
+      if (Number.isInteger(tmdbId) && tmdbId > 0) into.tmdbIds[m.id] = tmdbId;
+    }
     out[i] = m;
   }
   return out;

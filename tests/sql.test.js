@@ -687,12 +687,6 @@ test("limits: a record with 5,000 movies saves, and a far bigger one is still re
 
 test("limits: one person can't add rows without end, and it never stops anyone else", async () => {
   const db = await setup();
-  await db.query("insert into movies (id, doc, added_by) select 'm-' || g, '{}', $1 from generate_series(1, 500) g", [TITUS]);
-  await fails(as(db, TITUS, "insert into movies (id, doc, added_by) values ('one-too-many-2000', '{}', $1)", [TITUS]));
-  await as(db, SAM, "insert into movies (id, doc, added_by) values ('sams-2000', '{}', $1)", [SAM]);
-  await db.query("insert into movies (id, doc) values ('from-the-server-2000', '{}')"); // no owner: the server function's saves aren't counted
-  // At the limit you can still save over a movie you already added (an upsert), just not add a new one.
-  await as(db, TITUS, "insert into movies (id, doc, added_by) values ('m-1', '{}', $1) on conflict (id) do nothing", [TITUS]);
   await db.query("insert into movie_nights (host_id, movie_id, starts_at) select $1, 'heat-1995', now() + interval '1 day' from generate_series(1, 200)", [TITUS]);
   await fails(as(db, TITUS, "insert into movie_nights (host_id, movie_id, starts_at) values ($1, 'heat-1995', now() + interval '1 day')", [TITUS]));
 });
@@ -916,4 +910,33 @@ test("patch_me: diary rewatches go movie by movie too", async () => {
   assert.deepEqual((await docOf(db, TITUS)).diary, { "heat-1995": again });
   await patch(db, TITUS, { diary: { "heat-1995": null } });
   assert.deepEqual((await docOf(db, TITUS)).diary, {});
+});
+
+// ---- 0034 / 0035: the movie list is locked, every save is checked (NOD-501) ----------
+test("0035: nobody signed in can add to the shared movie list; the server function still can", async () => {
+  const db = await setup();
+  await fails(as(db, TITUS, "insert into movies (id, doc, added_by) values ('fake-2000', '{}', $1)", [TITUS]));
+  await fails(as(db, SAM, "insert into movies (id, doc) values ('fake-2001', '{}')"));
+  await fails(as(db, TITUS, "insert into movies (id, doc, added_by) values ('heat-1995', '{}', $1) on conflict (id) do nothing", [TITUS]));
+  await db.query("insert into movies (id, doc) values ('from-the-server-2000', $1)", [{ title: "From the server" }]); // the movies function
+  const { rows } = await as(db, SAM, "select id from movies");
+  assert.deepEqual(rows.map((r) => r.id), ["from-the-server-2000"]);
+});
+
+test("0034: a direct save of your record is checked like patch_me", async () => {
+  const db = await setup();
+  const direct = (doc) => as(db, TITUS, "update people set doc = $2 where id = $1", [TITUS, doc]);
+  await fails(direct({ entries: { "heat-1995": { s: "watched", r: 5 }, "x-2000": { s: "loved", r: null, at: 1 } } }));
+  await fails(direct({ entries: { "x-2000": {} } }));
+  await fails(direct({ entries: { "<script>": { s: "want", r: null, at: 1 } } }));
+  await fails(direct({ entries: "lots" }));
+  assert.deepEqual(Object.keys((await docOf(db, TITUS)).entries), ["heat-1995"]);
+  await direct({ entries: { "heat-1995": { s: "watched", r: 5 }, "x-2000": { s: "want", r: null, at: 1 } } });
+  assert.deepEqual(Object.keys((await docOf(db, TITUS)).entries).sort(), ["heat-1995", "x-2000"]);
+  await direct({}); // "delete all my data" still works
+  // An odd entry saved before this check doesn't block later saves that leave it alone.
+  await db.exec("alter table people disable trigger entries_check");
+  await db.query("update people set doc = $2 where id = $1", [SAM, { entries: { "old-2000": { s: "loved" } } }]);
+  await db.exec("alter table people enable trigger entries_check");
+  await as(db, SAM, "select public.patch_me($1)", [{ entries: { "y-2000": { s: "want", r: null, at: 2 } } }]);
 });

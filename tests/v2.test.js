@@ -236,7 +236,7 @@ test("posters: looked up once, only after the shared list loads, and never twice
   await store.start();
   store.askPosters([{ id: "up-2009", title: "Up", year: 2009 }]);      // before the list loads: waits
   assert.equal(sb.writes.filter((w) => w.fn).length, 0);
-  await store.loadPosters();
+  await store.loadPosters({ posters: { "heat-1995": "/heat.jpg" }, tmdbIds: { "heat-1995": 949 } }); // from the movie file (NOD-501)
   await wait(50);
   assert.equal(store.state.posters.get("heat-1995"), "/heat.jpg");
   assert.equal(store.state.tmdbIds.get("heat-1995"), 949);
@@ -299,21 +299,26 @@ test("overviews end at a full sentence, never mid-word", () => {
   assert.equal(shortOverview("Short one."), "Short one.");
 });
 
-test("posters: a list past 1,000 rows comes back whole (the web API sends 1,000 at most)", async () => {
+test("posters: only the movies people added are read from Supabase, 150 to a request (NOD-501)", async () => {
   const many = Array.from({ length: 2345 }, (_, i) => ({ movie_id: `movie-${i}`, path: `/p${i}.jpg`, tmdb_id: i + 1 }));
   const adapter = await createSupabaseAdapter(fakeSupabase({ people: [{ id: "u_me", doc: {} }], posters: many }));
-  const { posters, tmdbIds } = await adapter.getPosters();
-  assert.equal(Object.keys(posters).length, 2345);
-  assert.equal(posters["movie-2344"], "/p2344.jpg");
+  const ids = Array.from({ length: 400 }, (_, i) => `movie-${i * 5}`);
+  const { posters, tmdbIds } = await adapter.getPosters(ids);
+  assert.equal(Object.keys(posters).length, 400);
+  assert.equal(posters["movie-1995"], "/p1995.jpg");
   assert.equal(tmdbIds["movie-1500"], 1501);
+  assert.equal(posters["movie-1"], undefined);
 });
 
-test("posters: more than one batch of pages at once still comes back whole, in order (iPhone 8 Plus speed work)", async () => {
-  const many = Array.from({ length: 7345 }, (_, i) => ({ movie_id: `movie-${String(i).padStart(5, "0")}`, path: `/p${i}.jpg`, tmdb_id: i + 1 }));
-  const adapter = await createSupabaseAdapter(fakeSupabase({ people: [{ id: "u_me", doc: {} }], posters: many }));
-  const { posters } = await adapter.getPosters();
-  assert.equal(Object.keys(posters).length, 7345);
-  assert.equal(posters["movie-07344"], "/p7344.jpg");
+test("posters: opening the app never downloads the whole posters table (cold review H2)", async () => {
+  const many = Array.from({ length: 7345 }, (_, i) => ({ movie_id: `movie-${i}`, path: `/p${i}.jpg`, tmdb_id: i + 1 }));
+  let reads = 0;
+  const sb = fakeSupabase({ people: [{ id: "u_me", doc: {} }], posters: many });
+  const from = sb.from;
+  sb.from = (t) => { if (t === "posters") reads += 1; return from(t); };
+  const adapter = await createSupabaseAdapter(sb);
+  assert.deepEqual(await adapter.getPosters([]), { posters: {}, tmdbIds: {} });
+  assert.equal(reads, 0);
 });
 
 test("trailers: the main official English trailer wins, anything else is skipped", () => {
