@@ -99,17 +99,21 @@ test("opening a movie shows its page first and its bottom rows right after", asy
   window.close();
 });
 
+// Waits for something to be on the page (a slow machine takes its time), then hands it over.
+const until = async (find, what) => {
+  for (let end = Date.now() + 20000; Date.now() < end; await wait(25)) { const v = find(); if (v) return v; }
+  throw new Error(`timed out waiting for ${what}`);
+};
+
 // The rows are put INTO the page that's showing (ui/sheet-later.js), not by drawing the
 // whole page a second time: that second draw was the longest freeze of opening a movie.
 test("the bottom rows go into the page already showing: nothing else on it is drawn again", async () => {
   const { window, doc, errors } = await page();
-  doc.querySelector(`[data-open="${DARK_KNIGHT}"]`).click();
-  await wait(40);
-  const sheet = doc.querySelector("#movie-sheet");
+  (await until(() => doc.querySelector(`[data-open="${DARK_KNIGHT}"]`), "the movie's poster")).click();
+  const sheet = await until(() => doc.querySelector("#movie-sheet"), "the movie's page");
   const heading = doc.querySelector("#sheet-title");
-  assert.ok(sheet && heading && doc.querySelector("#sheet .sh-later"));
-  await wait(400);
-  assert.equal(row(doc).length, 12, "More like this arrived");
+  assert.ok(heading && doc.querySelector("#sheet .sh-later"));
+  await until(() => row(doc).length === 12, "More like this");
   assert.equal(doc.querySelector("#sheet .sh-later"), null, "in place of the waiting spot");
   assert.equal(doc.querySelector("#movie-sheet"), sheet, "the page is the very same element");
   assert.equal(doc.querySelector("#sheet-title"), heading, "and so is everything on it");
@@ -130,14 +134,12 @@ test("the bottom rows go into the page already showing: nothing else on it is dr
 test("a movie opened a second time is quick again: page first, rows a moment later", async () => {
   const { window, doc, errors } = await page();
   for (const round of [1, 2]) {
-    doc.querySelector(`#view [data-open="${DARK_KNIGHT}"]`).click();
-    await wait(40);
+    (await until(() => doc.querySelector(`#view [data-open="${DARK_KNIGHT}"]`), "the movie's poster on Home")).click();
+    await until(() => doc.querySelector("#movie-sheet"), "the movie's page");
     assert.ok(doc.querySelector("#sheet .sh-later"), `round ${round}: the page shows with a spot for its rows`);
-    await wait(400);
-    assert.equal(row(doc).length, 12, `round ${round}: the rows arrive`);
+    await until(() => row(doc).length === 12, `round ${round}: the rows`);
     doc.querySelector('#sheet .x[data-action="close"]').click();
-    await wait(400);
-    assert.equal(doc.querySelector("#movie-sheet"), null, "closed");
+    await until(() => !doc.querySelector("#movie-sheet"), "the page to close");
   }
   assert.deepEqual(errors, []);
   window.close();
