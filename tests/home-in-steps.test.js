@@ -6,7 +6,8 @@ import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { JSDOM as RealJSDOM, VirtualConsole } from "jsdom";
-import { match, PER_FRAME } from "../src/ui/parts.js";
+import { match, createParts, sameDrawing, PER_FRAME } from "../src/ui/parts.js";
+import { RULES } from "../src/ui/tab-parts.js";
 import { firstFew } from "../src/logic/catalog.js";
 import { commas } from "../src/logic/commas.js";
 import { packCatalog, unpackCatalog, catalogText, catalogLines, rowsOnLines } from "../src/data/pack.js";
@@ -86,7 +87,8 @@ test("match: marks other code put on the page (row arrows, page dashes) aren't c
   rail.removeAttribute("data-start"); // the row was scrolled sideways (ui/rails.js)
   rail.setAttribute("data-end", "");
   old.querySelector(".pages").innerHTML = "<i></i><i class=\"on\"></i>";
-  const rules = { loose: new Set(["data-start", "data-end"]), own: ".shelf-h > .pages" };
+  old.querySelector(".pages").dataset.at = "2:1";
+  const rules = RULES;
   assert.equal(match(old, el(html([card(1), card(2, true)])), { spent: 0, most: Infinity }, rules), true);
   assert.equal(old.querySelector(".rail"), rail);
   assert.equal(old.querySelector(".row"), row, "the scrolled row is still the same element");
@@ -99,6 +101,81 @@ test("match: marks other code put on the page (row arrows, page dashes) aren't c
   rail2.setAttribute("data-end", "");
   match(strict, el(html([card(1), card(2, true)])));
   assert.notEqual(strict.querySelector(".rail"), rail2);
+});
+
+test("the billboard's filling dot (a style ui/billboard.js writes on it) doesn't make it rebuild", () => {
+  const html = (on) => `<section class="billboard"><article class="bb-slide${on === 0 ? " on" : ""}"><h1>A</h1><button aria-pressed="false">Mark it</button></article><article class="bb-slide${on === 1 ? " on" : ""}"><h1>B</h1></article></section>`;
+  const old = el(html(0));
+  const first = old.querySelector(".bb-slide");
+  old.style.setProperty("--p", "0.4");
+  const fresh = el(html(0).replace('aria-pressed="false"', 'aria-pressed="true"'));
+  assert.equal(RULES.loose(old, "style"), true);
+  assert.equal(RULES.loose(first, "style"), false, "a style anywhere else still counts");
+  assert.equal(match(old, fresh, { spent: 0, most: Infinity }, RULES), true);
+  assert.equal(old.querySelector(".bb-slide"), first, "the slide is the same element");
+  assert.equal(old.style.getPropertyValue("--p"), "0.4", "the dot keeps filling from where it was");
+  assert.equal(old.querySelector("button").getAttribute("aria-pressed"), "true");
+});
+
+// ---- ui/parts.js createParts(): parts in their places, a few per frame ---------------------
+// A pretend browser around the pretend page: frames run when the test says so.
+function partsRig() {
+  const view = doc.createElement("div");
+  doc.body.append(view);
+  const frames = [];
+  const saved = { window: globalThis.window, document: globalThis.document, raf: globalThis.requestAnimationFrame, caf: globalThis.cancelAnimationFrame };
+  globalThis.window = { IntersectionObserver: class {} }; // "this browser can do things in steps"
+  globalThis.document = doc;
+  globalThis.requestAnimationFrame = (f) => frames.push(f);
+  globalThis.cancelAnimationFrame = (n) => { frames[n - 1] = null; };
+  const log = [];
+  const parts = createParts({ view, dress: (h) => h, same: sameDrawing, keeping: (v, olds, change) => change(), wrote: () => log.push("wrote"), failed: () => log.push("failed"), rules: RULES });
+  const frame = () => { const f = frames.find(Boolean); if (!f) return false; frames[frames.indexOf(f)] = null; f(); return true; };
+  const done = () => { Object.assign(globalThis, { window: saved.window, document: saved.document, requestAnimationFrame: saved.raf, cancelAnimationFrame: saved.caf }); view.remove(); };
+  return { view, parts, frame, log, done };
+}
+const shelfPart = (key, n) => ({ key, html: `<section class="shelf" id="${key}"><h2>${key}</h2><div class="row" id="${key}-row">${Array.from({ length: n }, (_, i) => card(`${key}${i}`)).join("")}</div></section>` });
+
+test("parts: a long Home goes on the page over several frames, top first, and ends complete", () => {
+  const rig = partsRig();
+  try {
+    const list = [shelfPart("a", 30), shelfPart("b", 30), shelfPart("c", 30)];
+    const whole = list.map((p) => p.html).join("");
+    assert.equal(rig.parts.draw(list.map((p) => ({ ...p }))), true);
+    const first = rig.view.querySelectorAll("*").length;
+    assert.ok(first > 0 && first <= PER_FRAME + 30, `the first frame put in ${first} pieces, about ${PER_FRAME}`);
+    assert.ok(rig.view.querySelector("#a .card"), "starting at the top");
+    assert.equal(rig.view.querySelector("#c"), null, "the bottom isn't there yet");
+    let frames = 0;
+    while (rig.frame()) frames += 1;
+    assert.ok(frames >= 2, `it took ${frames} more frames`);
+    assert.equal(rig.view.innerHTML, whole, "and ends as the whole of Home");
+    assert.equal(rig.parts.busy, false);
+    assert.equal(rig.log.includes("failed"), false);
+  } finally { rig.done(); }
+});
+
+test("parts: a hidden heading other code put first doesn't make the parts shuffle, and a redraw swaps only what changed", () => {
+  const rig = partsRig();
+  try {
+    const list = () => [shelfPart("a", 2), shelfPart("b", 2), shelfPart("c", 2)];
+    rig.parts.draw(list());
+    while (rig.frame());
+    rig.view.insertAdjacentHTML("afterbegin", `<h1 class="sr" data-tab-name>Home</h1>`);
+    const [a, b, c] = ["a", "b", "c"].map((k) => rig.view.querySelector(`#${k}`));
+    // A new part at the very top, and one changed poster in "b".
+    const next = [shelfPart("top", 1), ...list()];
+    next[2] = { key: "b", html: next[2].html.replace("Movie b1", "Movie b1 (seen)") };
+    rig.parts.draw(next);
+    while (rig.frame());
+    assert.deepEqual([...rig.view.children].map((x) => x.id || x.tagName), ["top", "H1", "a", "b", "c"]);
+    assert.equal(rig.view.querySelector("#a"), a);
+    assert.equal(rig.view.querySelector("#b"), b, "the changed part is the same element");
+    assert.equal(rig.view.querySelector("#c"), c);
+    assert.match(b.textContent, /Movie b1 \(seen\)/);
+    // A part that is two elements can't be drawn by itself: draw() says so (the app then draws the plain way).
+    assert.equal(rig.parts.draw([{ key: "x", html: "<p>one</p><p>two</p>" }]), false);
+  } finally { rig.done(); }
 });
 
 // ---- small helpers ------------------------------------------------------------------------
@@ -127,6 +204,7 @@ test("the movie file: one row per line, and reading it a stretch at a time gives
   for (let at = 0; at < lines.length; at += 150) back.push(...unpackCatalog(rowsOnLines(lines, at, at + 150)));
   assert.deepEqual(back, unpackCatalog(rows));
   assert.equal(catalogLines(JSON.stringify(rows)), null, "a file on one long line is read whole instead");
+  assert.equal(catalogLines(`${text.replaceAll("\n", "\r\n")}\r\n`).length, rows.length, "other line endings, or one extra at the end, still read in stretches");
 });
 
 test("people pages: the list built a slice at a time is the list built in one go", () => {

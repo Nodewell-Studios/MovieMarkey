@@ -50,7 +50,7 @@ export function unpackCatalog(rows, into = null) {
 export const catalogText = (rows) => `[\n${rows.map((row) => JSON.stringify(row)).join(",\n")}\n]`;
 // The text split into lines, or null when it isn't in the one-row-per-line shape.
 export function catalogLines(text) {
-  const lines = text.split("\n");
+  const lines = text.trim().split(/\r?\n/); // an extra line break at the end, or Windows ones, still count
   return lines.length > 2 && lines[0] === "[" && lines[lines.length - 1] === "]" ? lines.slice(1, -1) : null;
 }
 // The rows on lines from..to (to not included) of catalogLines().

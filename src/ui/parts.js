@@ -32,20 +32,21 @@ export const PER_FRAME = 150;
 const WHOLE = 60;
 
 // Some marks are put on the page by other code after a draw: the row arrows' data-start and
-// data-end, and the little page dashes beside a row's title (ui/rails.js). `rules` names them,
-// so they don't count as a change:
-//   loose  attribute names that may differ between the page and a new drawing
+// data-end and the little page dashes beside a row's title (ui/rails.js), and the billboard's
+// filling dot (ui/billboard.js writes style="--p:..." on it twice a second). `rules` names
+// them, so they don't count as a change:
+//   loose  (el, attributeName) => true when that attribute may differ between the page and a new drawing
 //   own    a selector for pieces whose insides belong to other code: left as they are
 //
 // If you do this: count those marks as changes
-// Then this happens: a row you've scrolled sideways is rebuilt whole on every Mark it.
-const NO_RULES = { loose: new Set(), own: "" };
+// Then this happens: a row you've scrolled sideways is rebuilt whole on every Mark it, and
+// the billboard (all five picks) is rebuilt from nothing on nearly every redraw.
+const NO_RULES = { loose: () => false, own: "" };
 function sameAttributes(a, b, loose = NO_RULES.loose) {
-  const mine = [...a.attributes].filter((x) => !loose.has(x.name));
-  const theirs = [...b.attributes].filter((x) => !loose.has(x.name));
+  const mine = [...a.attributes].filter((x) => !loose(a, x.name));
+  const theirs = [...b.attributes].filter((x) => !loose(a, x.name));
   return mine.length === theirs.length && mine.every((x) => b.getAttribute(x.name) === x.value);
 }
-
 const sizeOf = (el) => 1 + el.querySelectorAll("*").length;
 const goesWhole = (size, room) => size <= WHOLE || room.most === Infinity;
 // Has this frame room to start on the new piece `fresh`? (Text costs nothing. The first piece
@@ -136,7 +137,8 @@ export function createParts({ view, dress, same, keeping, wrote, failed, rules =
     frame = 0;
     if (!want) return true;
     if (new Set(want.map((p) => p.key)).size !== want.length) return false;
-    if (!alive()) { view.textContent = ""; now = []; }
+    const wipe = !alive(); // the view holds something else (another tab was drawn): start from empty
+    if (wipe) now = [];
     const old = new Map(now.map((p) => [p.key, p]));
     const keys = new Set(want.map((p) => p.key));
     const gone = now.filter((p) => !keys.has(p.key));
@@ -152,7 +154,12 @@ export function createParts({ view, dress, same, keeping, wrote, failed, rules =
     const next = [];
     let waiting = false;
     let broke = false;
+    // Our own elements in the view. Anything else in there (the hidden page heading that
+    // ui/tab-parts.js adds) is stepped over when checking a part is in its place.
+    const ours = new Set(now.map((p) => p.el));
+    const nextOfOurs = (el) => { let n = el.nextElementSibling; while (n && !ours.has(n)) n = n.nextElementSibling; return n; };
     const apply = () => {
+      if (wipe) view.textContent = "";
       for (const p of gone) p.el.remove();
       let prev = null;
       for (const { part, was, work } of jobs) {
@@ -180,14 +187,15 @@ export function createParts({ view, dress, same, keeping, wrote, failed, rules =
           }
         }
         // In its place? A part that's new, or that moved, goes right after the one above it.
-        if (prev ? prev.nextElementSibling !== on.el : on.el.parentNode !== view) {
+        if (prev ? nextOfOurs(prev) !== on.el : on.el.parentNode !== view) {
           if (prev) prev.after(on.el); else view.prepend(on.el);
         }
+        ours.add(on.el);
         prev = on.el;
         next.push(on);
       }
     };
-    const touched = [...gone, ...jobs.filter((j) => j.work && j.was).map((j) => j.was)].map((p) => p.el);
+    const touched = wipe ? [view] : [...gone, ...jobs.filter((j) => j.work && j.was).map((j) => j.was)].map((p) => p.el);
     if (touched.length || jobs.some((j) => j.work)) keeping(view, touched, apply); else apply();
     if (broke) return false; // the caller draws the whole tab the plain way, over whatever got changed
     now = next;
@@ -196,11 +204,16 @@ export function createParts({ view, dress, same, keeping, wrote, failed, rules =
     return true;
   }
 
+  // A step that can't be done, or that trips over something, answers false: the caller then
+  // draws the whole tab the plain way, over whatever this step had changed.
+  function tryStep() {
+    try { return step(); } catch (e) { console.error(e); return false; }
+  }
   function later() {
-    if (step() !== false) { wrote(); return; }
+    if (tryStep() !== false) { wrote(); return; }
     stop();
     now = [];
-    failed(new Error("a part of this tab isn't one element: drawing the tab the plain way"));
+    failed(new Error("a part of this tab couldn't be drawn by itself: drawing the tab the plain way"));
   }
 
   function stop() {
@@ -215,7 +228,7 @@ export function createParts({ view, dress, same, keeping, wrote, failed, rules =
     draw(list) {
       if (frame) cancelAnimationFrame(frame);
       want = list;
-      if (step() !== false) return true;
+      if (tryStep() !== false) return true;
       stop();
       now = [];
       return false;

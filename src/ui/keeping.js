@@ -34,7 +34,7 @@ export function keeping(container, olds, change) {
   const scrolls = olds.flatMap((o) => [...o.querySelectorAll(SCROLLERS)]).filter((el) => el.scrollLeft || el.scrollTop).map((el) => [el, el.id, el.scrollLeft, el.scrollTop]);
   change();
   for (const [was, id, left, top] of scrolls) {
-    if (was.isConnected) continue; // the row itself stayed on the page (ui/parts.js), scroll and all
+    if (was.isConnected && was.scrollLeft === left && was.scrollTop === top) continue; // the row itself stayed on the page (ui/parts.js), scroll and all
     const el = id ? document.getElementById(id) : container.querySelector(".sheet");
     if (el) { el.scrollLeft = left; el.scrollTop = top; }
   }

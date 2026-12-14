@@ -235,7 +235,7 @@ function render() {
 // Think first, then draw (ui/in-steps.js).
 const thinkArgs = { store, ui, profiles };
 const drawsTabs = () => !ui.signIn && catalogReady && !(store.state.mode === "loading" && !store.state.note); // draw() shows the sign-in or loading screen otherwise
-const shouldThink = () => canWait() && drawsTabs() && (postersWaiting() || thinkNeeded(thinkArgs));
+const shouldThink = () => { try { return canWait() && drawsTabs() && (postersWaiting() || thinkNeeded(thinkArgs)); } catch (e) { console.error(e); return false; } }; // a slip here must never stop the redraws
 const think = (then) => (shouldThink()
   ? thinkFirst({ steps: [takeBuiltInPosters, ...thinkSteps(thinkArgs), () => tabParts.ahead()], rev: () => store.state.rev, go: drawsTabs, then })
   : then());

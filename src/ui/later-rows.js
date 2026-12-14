@@ -84,7 +84,11 @@ function flush() {
 export function watchLaterRows(view) {
   near?.disconnect();
   near = null;
-  queue = [];
+  // Rows already in line stay in line: Home goes on the page over several frames (ui/parts.js)
+  // and this runs after each one. Emptying the line every time would keep a row near the
+  // screen grey until the last frame.
+  queue = queue.filter((el) => el.isConnected && el.hasAttribute("data-later"));
+  if (queue.length) pump();
   const rows = view.querySelectorAll(".row[data-later]");
   if (!rows.length || !canWait()) return;
   near = new IntersectionObserver((hits) => {
