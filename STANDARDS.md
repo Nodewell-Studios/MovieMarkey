@@ -14,7 +14,10 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
   guard it doesn't have.
 - **(audit)** means a person or the monthly cold review checks it, because no free automatic
   check can yet. Each one is a candidate for a new test.
-- Speed numbers use the phone setup: Playwright phone (375 x 812), 4x slower CPU, "Fast 4G".
+- **A rule a cold review found broken stays broken until its fix ships**, with a test wherever a
+  free test can check it. The review's Linear issue lists them (the Dec 14 review is NOD-522).
+- Speed numbers use the phone setup: Playwright phone (375 x 812), 4x slower CPU, "Fast 4G", a
+  cold visit each time, and the middle value of 5 runs.
   "100 people" means 100 active accounts with 50 friends' worth of data between them.
 
 ## How the ratchet works (tests/standards.test.js)
@@ -37,6 +40,10 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 5. **Every sentence about privacy is true, word for word**: Settings, the tutorial, "What we store",
    Copy my data, site/privacy.html and docs/security.md. A claim in docs/security.md about who a
    database function answers for has a SQL test proving it. (guarded: privacy-panel.test.js) (audit)
+6. **Every stored key has a sentence.** Each key the app can save (in your record, in your private
+   settings, or as a table column) is named in site/privacy.html and in "What we store". A new key
+   ships in the same pull request as its sentence, and a sentence about something the site no
+   longer offers is removed. (audit)
 
 ## 2. Security
 
@@ -46,12 +53,15 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 3. **Every SECURITY DEFINER function is listed in `docs/security.md`** with who may call it and why.
    The Supabase security advisor shows nothing that isn't on that list. (audit)
 4. **The Content Security Policy lists only what the page really uses**: no host that nothing
-   loads any more (for example Google Fonts after the fonts moved in-house). The site can't be put
-   in another site's frame. (guarded: security-hardening.test.js) (audit for leftover hosts)
+   loads any more (for example Google Fonts after the fonts moved in-house). **No published page
+   can be put in another site's frame**: every HTML file the build publishes carries the policy and
+   the frame check, the legal pages and the 404 page included.
+   (guarded in part: security-hardening.test.js) (audit for leftover hosts and the other pages)
 5. **Everything a person typed goes through `esc()`**; photos go through `safePhoto()`.
 6. **Size checks count real bytes**, never a header the sender wrote. (guarded: security-hardening.test.js)
 7. **Every guessable thing has a per-person slow-down that survives restarts**: sign-in codes,
-   TV link codes, friend codes, server functions. No one person can lock everyone else out.
+   TV link codes, friend codes, and every server function (`push` included). No one person can
+   lock everyone else out.
    (guarded in part: security-hardening.test.js)
 8. **Deleting an account needs a recent sign-in.** (guarded: security-hardening.test.js)
 9. **`npm audit` shows 0 high problems, GitHub Actions are pinned to exact commits, and no workflow
@@ -60,12 +70,22 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
     insert, update or delete rights on `movies` or `posters` (new movies go through the `movies`
     function, which checks TMDB), and your record changes only through `patch_me`.
     (guarded: standards.test.js)
+11. **What is live is what is in the repo.** A server function is deployed again in the same
+    sitting as the pull request that changes its code, and `docs/security.md` never calls a
+    protection live before it is. (audit: each function's deploy time against the last commit that
+    touched its files)
+12. **main is locked.** No direct pushes, the `test` check must pass before a merge, and GitHub's
+    secret scanning, push protection and Dependabot security updates are on. (audit)
 
 ## 3. Performance
 
-1. **The first download is 500 KB or less (gzipped).** (guarded: speed.test.js)
-2. **Home's first screen is drawn within 2.5 s**, never frozen for more than 200 ms while starting. (audit)
-3. **A tap answers within 200 ms** and nothing freezes for more than 100 ms after it. (audit)
+1. **The first download is 500 KB or less (gzipped)** for the sign-in page and the code
+   (guarded: speed.test.js), **and a signed-in first open downloads 600 KB or less before Home's
+   first screen is drawn**, the movie list included. (audit)
+2. **Home's first screen is drawn within 2.5 s**, never frozen for more than 200 ms while starting,
+   for an account with a full library as well as a new one. (audit)
+3. **A tap answers within 200 ms** and nothing freezes for more than 100 ms after it. "Answers"
+   means the first frame of the new screen is on the page, not only the button's pressed look. (audit)
 4. **A save sends only what changed, and a live update is used as it arrives.** The row it carries
    is never downloaded again, and your own change is never read back. (guarded: save-one-movie.test.js) (audit)
 5. **Two devices never wipe each other's changes.** (guarded: save-one-movie.test.js)
@@ -106,13 +126,17 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
    from one constant (if Markey says 3, the counter says "0 of 3"). A tip never shows on the same
    visit as the tutorial, and never covers a button. (guarded in part: onboarding.test.js) (audit)
 2. **The main button of every screen is on screen without scrolling** at 360 x 640, 375 x 667,
-   1024 x 768 and 1366 x 768, the sign-in page included. (audit)
+   1024 x 768 and 1366 x 768, the sign-in page included. **No button's words are wider than the
+   button** at 360, 375, 390 and 414 px wide. (audit)
 3. **Every tap target is at least 44 x 44 px on touch screens**, text links in footers included.
-   (guarded in part: tips.test.js) (audit for real layout)
+   It is measured in a real browser by where a finger lands, so a widened invisible area only
+   counts when nothing clips it. (guarded in part: tips.test.js) (audit for real layout)
 4. **No sideways scroll at 320 px wide.** (guarded: phone-width.test.js)
 5. **Same words everywhere:** failures end "Try again.", confirms say "Yes, <verb> it", forms close
    with "Cancel". Titus's own wording is kept.
 6. **Offline mode works on a real phone**: the service worker registers without errors. (audit)
+7. **The word filter never refuses a movie title or a cast or director name from the catalog**, in
+   a review, a list name or a display name, and its message names the word it refused. (audit)
 
 ## 6. Accessibility
 
@@ -125,8 +149,12 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 
 ## 7. Code
 
-1. **No file over 400 lines** (movie data in `src/data` doesn't count). (guarded: standards.test.js)
-2. **ESLint runs on every pull request with 0 warnings.** (checked by `npm run lint` on every pull request)
+1. **No file over 400 lines** (movie data in `src/data` doesn't count), **no line over 200
+   characters and no file over 30 KB**, so the line rule can't be met by joining lines.
+   (guarded: standards.test.js for the 400 lines) (audit for line length and file size)
+2. **ESLint runs on every pull request with 0 warnings**, the server functions in
+   `supabase/functions` included. (checked by `npm run lint` on every pull request) (audit for the
+   server functions)
 3. **A removed feature leaves nothing running**: no code, no styles, no 60-second checks, no
    live-update entries, and (after Titus's yes) no tables. (guarded: standards.test.js)
 4. **One build.** Nothing is built or tested that nobody uses (the old v1 page included). (guarded: standards.test.js)
@@ -139,10 +167,14 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 1. **Coverage is reported on every pull request**: 80% of lines or more in `src/logic`, `src/store`
    and `src/v2`. (reported: `npm run test:coverage` in test.yml)
 2. **Tests cover what jsdom can't see**: live updates, download sizes, and layout in a real browser.
+   At least one test file in the suite opens the built site in a real browser and checks tap sizes,
+   sideways scroll and the fold, and every server function has a test that runs it. (audit)
 3. **A test never locks in a bug.**
 4. **Test files are named after the feature they check**, never the session that wrote them.
 5. **The full suite finishes in under 6 minutes on GitHub and runs once per commit** (publishing
-   reuses the test result instead of running everything again). (audit)
+   reuses the test result instead of running everything again). A commit on a pull request starts
+   one run, not two, and no workflow runs the tests a second time to get past a flaky one. (audit)
+6. **No `todo` test without a Linear issue**, and none older than 14 days. (audit)
 
 ## 9. Docs
 
@@ -151,7 +183,8 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 2. **The repo can rebuild the live database.** Migrations are numbered with no gaps, the README's
    Database list names the newest one (guarded: standards.test.js), and every migration applied live
    has a file in the repo with the same body. Whoever applies a migration checks the live list
-   against the files in the same sitting. (audit)
+   against the files in the same sitting, and applies it under its exact file name so the live
+   list and the folder read the same. (audit)
 3. **Every privacy or security change updates `docs/security.md` in the same pull request.**
 4. **No exact counts that go stale** (the movie bot adds movies every month): say "about 10,000
    movies", not "9,789".
@@ -164,6 +197,7 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 4. Free to run only (GitHub Pages, Supabase free, TMDB free). AI stays off on the website.
 5. **A cold review runs once a month** (the moviemarkey-audit skill), and every finding becomes
    either a fix or a stricter rule here.
+6. **Merged branches are deleted**: GitHub's "Automatically delete head branches" setting stays on. (audit)
 
 ## Titus's exceptions (on purpose)
 
