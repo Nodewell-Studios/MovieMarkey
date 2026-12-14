@@ -57,10 +57,11 @@ const KNOWN_GAPS = {
   // Code 1: lines over 200 characters in src (most allowed, total). A file kept under 400 lines by
   // joining lines is no easier to read, so the count can only go down.
   longLines: { total: 401 },
-  // Code 8: functions still over the limits, per rule: complexity (more than 30 paths) and
-  // max-lines-per-function (more than 120 lines). These are the totals of eslint-suppressions.json,
-  // so adding a line there to hide a new long function fails here.
-  bigFunctions: { complexity: 21, "max-lines-per-function": 10 },
+  // Code 8: functions still over the limits, per rule: complexity (more than 30 paths). No function
+  // is over 120 lines any more (max-lines-per-function), so that rule isn't listed: one can't come
+  // back. These are the totals of eslint-suppressions.json, so adding a line there to hide a new
+  // tangled function fails here.
+  bigFunctions: { complexity: 18 },
   // Code 11: type errors and code checker problems in the server functions. The total of KNOWN in
   // scripts/check-functions.mjs, so adding a line there to hide a new problem fails here. Fixing
   // them changes the functions, so they go in one batch with a deploy (Titus's yes, Security 11).

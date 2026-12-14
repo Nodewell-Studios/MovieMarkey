@@ -77,7 +77,9 @@ src/
     first-moments.js      first Watched, rating, Mark, friend: what the badge toast adds (the next step)
     links.js              links to other sites (Where to watch)
   store/
-    store.js              your data and everyone's; saves your changes (your record, reviews, friends' data)
+    store.js              your data and everyone's; saves your changes (your record, friends' data)
+    marks.js              your marks, ratings and diary
+    reviews.js            reviews and movies sent to you, read live per person; your own review's save
     social.js             Find by name, Block, sending a movie, movie notes, reactions, movie nights
     list-saves.js         custom lists: make, rename, delete, add and take off movies
     movie-info.js         a movie's extras, read when asked: add from TMDB, details, where to watch, triggers
@@ -89,7 +91,9 @@ src/
     auth.js               signing in and out (Google, email + password, 2FA) through Supabase
     offline.js            offline mode: the copy of your movies kept on this device
     adapters/
-      supabase.js         reading and saving in the Supabase database: people, friend links, your record, reviews, Block
+      supabase.js         reading and saving in the Supabase database: friend links, reviews, Block, names
+      people-db.js        everyone's records, read once and then only the rows that change
+      my-record.js        your own record: the public half for friends, the private half only you read (0027, 0029)
       social-db.js        movies you sent, movie notes, reactions, Find by name
       nights-db.js        movie nights with their guest lists and chat
       lists-db.js         custom lists and their movies

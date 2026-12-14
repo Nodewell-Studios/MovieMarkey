@@ -1,11 +1,31 @@
-// What arrives live from the database after start-up, apart from people and reviews
-// (store/store.js): movie notes, added movies, lists, reactions, movie nights, and the
-// people you blocked. Each one only where the adapter can do it (the website's can).
+// Start-up and what arrives live from the database after it: connecting, everyone's records
+// (handed to the store's onPeople), then movie notes, added movies, lists, reactions, movie
+// nights, and the people you blocked. Each one only where the adapter can do it.
 import { validateRec, validateReply, validateMovie, validateNight } from "../logic/validate.js";
 import { validateList } from "../logic/lists.js";
 import { validateReaction } from "../logic/reactions.js";
 
-export function watchLive(core) {
+// Connects, then starts every live read. onPeople is the store's: it takes everyone's records.
+export async function connectAndWatch(core, onPeople) {
+  const { state, emit, adapter } = core;
+  const who = await adapter.connect();
+  state.meId = who.meId;
+  state.canWrite = who.canWrite;
+  if (who.note) state.note = who.note;
+  const slow = setTimeout(() => {
+    if (state.mode === "loading") { state.note = "Can't reach your saved movies yet. Still trying."; emit(); }
+  }, 10000);
+  // Certified Original: asked once. If it can't be reached, you simply don't have it yet.
+  adapter.originalNumber?.().then((n) => { if (n && n !== state.originalNo) { state.originalNo = n; emit(); } }, () => {});
+  adapter.watchPeople((rows, meta) => { if (meta.confirmed) clearTimeout(slow); onPeople(rows, meta); }, () => {
+    clearTimeout(slow);
+    state.note = "Saved movies couldn't load. Reload the page to try again.";
+    emit();
+  });
+  watchLive(core); // everything else that arrives live
+}
+
+function watchLive(core) {
   const { state, emit, adapter } = core;
   // Movie notes (v2 only): what I sent, and the replies under sent movies I'm on.
   if (adapter.watchReplies && adapter.watchMySent) {

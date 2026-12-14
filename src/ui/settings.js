@@ -35,14 +35,57 @@ const section = (id, title, note, body) => `<section class="set-sec" id="set-${i
     ${body}
   </section>`;
 
+// Settings → Your picks: the taste starter, the tutorial, Exclude and the age rating.
+function picksSection(ctx) {
+  const { ui } = ctx;
+  const s = ctx.settings;
+  const ex = s.exclude;
+  const movieName = (id) => ctx.byId.get(id) ? `${ctx.byId.get(id).title} (${ctx.byId.get(id).year || "?"})` : id;
+  return section("picks", "Your picks", "", `
+      ${row("Taste starter", ctx.state.me.starter ? `Loves: ${esc((ctx.state.me.starter.love || []).join(", ") || "none")}. Skips: ${esc((ctx.state.me.starter.skip || []).join(", ") || "none")}.` : "",
+        `<button class="btn sm" data-action="starter-open">${ctx.state.me.starter ? "Edit my taste starter" : "Start my taste starter"}</button>`)}
+      ${row("Markey's tutorial", "The one-minute practice run new accounts start with. Nothing in it is saved.",
+        `<button class="btn sm" data-action="tutorial-open">Replay the tutorial</button>`)}
+      ${row("Exclude", "", `
+        <input id="exclude-input" list="exclude-list" autocomplete="off" placeholder="Actor, director, genre or movie">
+        <datalist id="exclude-list"></datalist>
+        ${ui.excludeMiss ? `<p class="sub err">No actor, director, genre or movie called “${esc(ui.excludeMiss)}”. Pick one from the list.</p>` : ""}
+        ${ex.people.length + ex.genres.length + ex.movies.length ? `<div class="fchips">
+          ${ex.people.map((p) => `<button class="chip on" data-unexclude="people" data-v="${esc(p)}">${esc(p)} ✕</button>`).join("")}
+          ${ex.genres.map((g) => `<button class="chip on" data-unexclude="genres" data-v="${esc(g)}">${esc(g)} ✕</button>`).join("")}
+          ${ex.movies.map((id) => `<button class="chip on" data-unexclude="movies" data-v="${esc(id)}">${esc(movieName(id))} ✕</button>`).join("")}
+        </div>` : ""}`)}
+      ${row("Age rating", "",
+        `<div class="seg small" role="group" aria-label="Highest age rating">${AGES.map(([k, v]) => `<button data-maxrating="${k}" aria-pressed="${s.maxRating === k}">${v}</button>`).join("")}</div>`)}
+      <div class="set-rows">
+        ${s.maxRating !== "any" ? toggle("set-unrated", s.hideUnrated, "Also hide unrated movies") : ""}
+        ${toggle("set-insearch", s.excludeInSearch, "Hide excluded movies from Search too")}
+      </div>
+      <p class="meta set-foot">Age ratings are a guide, not a guarantee.</p>`);
+}
+
+// Settings → Your data: Copy and Download my data, What we store, recent searches, Letterboxd.
+function dataSection(ui) {
+  const recent = getRecent().length;
+  return section("data", "Your data", "", `
+      <div class="btns">
+        <button class="btn sm" data-action="export">Copy my data</button>
+        <button class="btn sm" data-action="export-file">Download my data</button>
+        <button class="btn sm" data-action="privacy">What we store</button>
+      </div>
+      ${ui.exportText ? `<textarea id="export-text" rows="6" readonly aria-label="Your data">${esc(ui.exportText)}</textarea>` : ""}
+      ${recent ? `<p class="meta">Your ${recent} recent search${recent === 1 ? " is" : "es are"} kept in this browser only. <button class="link" data-action="recent-clear">Forget ${recent === 1 ? "it" : "them"}</button></p>` : ""}
+      <div class="set-sub">
+        <h4>Import from Letterboxd</h4>
+        <div class="btns"><button class="btn sm" id="lb-open" data-lb="open">${ICONS.download}Import from Letterboxd</button></div>
+      </div>`);
+}
+
 export function settingsView(ctx) {
   const prefs = getPrefs();
   const s = ctx.settings;
-  const ex = s.exclude;
   const shared = ctx.state.mode === "shared";
   const ui = ctx.ui;
-  const movieName = (id) => ctx.byId.get(id) ? `${ctx.byId.get(id).title} (${ctx.byId.get(id).year || "?"})` : id;
-  const recent = getRecent().length;
   const shown = SECTIONS;
   const lit = shown.some(([id]) => id === ui.setSection) ? ui.setSection : shown[0][0];
 
@@ -95,27 +138,7 @@ export function settingsView(ctx) {
       </div>
       <button class="link" data-action="sound-test" ${prefs.muted ? "disabled" : ""}>Play a test sound</button>`)}
 
-    ${section("picks", "Your picks", "", `
-      ${row("Taste starter", ctx.state.me.starter ? `Loves: ${esc((ctx.state.me.starter.love || []).join(", ") || "none")}. Skips: ${esc((ctx.state.me.starter.skip || []).join(", ") || "none")}.` : "",
-        `<button class="btn sm" data-action="starter-open">${ctx.state.me.starter ? "Edit my taste starter" : "Start my taste starter"}</button>`)}
-      ${row("Markey's tutorial", "The one-minute practice run new accounts start with. Nothing in it is saved.",
-        `<button class="btn sm" data-action="tutorial-open">Replay the tutorial</button>`)}
-      ${row("Exclude", "", `
-        <input id="exclude-input" list="exclude-list" autocomplete="off" placeholder="Actor, director, genre or movie">
-        <datalist id="exclude-list"></datalist>
-        ${ui.excludeMiss ? `<p class="sub err">No actor, director, genre or movie called “${esc(ui.excludeMiss)}”. Pick one from the list.</p>` : ""}
-        ${ex.people.length + ex.genres.length + ex.movies.length ? `<div class="fchips">
-          ${ex.people.map((p) => `<button class="chip on" data-unexclude="people" data-v="${esc(p)}">${esc(p)} ✕</button>`).join("")}
-          ${ex.genres.map((g) => `<button class="chip on" data-unexclude="genres" data-v="${esc(g)}">${esc(g)} ✕</button>`).join("")}
-          ${ex.movies.map((id) => `<button class="chip on" data-unexclude="movies" data-v="${esc(id)}">${esc(movieName(id))} ✕</button>`).join("")}
-        </div>` : ""}`)}
-      ${row("Age rating", "",
-        `<div class="seg small" role="group" aria-label="Highest age rating">${AGES.map(([k, v]) => `<button data-maxrating="${k}" aria-pressed="${s.maxRating === k}">${v}</button>`).join("")}</div>`)}
-      <div class="set-rows">
-        ${s.maxRating !== "any" ? toggle("set-unrated", s.hideUnrated, "Also hide unrated movies") : ""}
-        ${toggle("set-insearch", s.excludeInSearch, "Hide excluded movies from Search too")}
-      </div>
-      <p class="meta set-foot">Age ratings are a guide, not a guarantee.</p>`)}
+    ${picksSection(ctx)}
 
     ${section("privacy", "Privacy", "", `
       ${row("Who can see your taste profile", "Friends see your taste and all your reviews. Strangers never see your movies or reviews; your public profile link is how to show them your taste.", `
@@ -135,18 +158,7 @@ export function settingsView(ctx) {
 
     ${section("tv", "Watch on your TV", "Roku", tvBlock(ui))}
 
-    ${section("data", "Your data", "", `
-      <div class="btns">
-        <button class="btn sm" data-action="export">Copy my data</button>
-        <button class="btn sm" data-action="export-file">Download my data</button>
-        <button class="btn sm" data-action="privacy">What we store</button>
-      </div>
-      ${ui.exportText ? `<textarea id="export-text" rows="6" readonly aria-label="Your data">${esc(ui.exportText)}</textarea>` : ""}
-      ${recent ? `<p class="meta">Your ${recent} recent search${recent === 1 ? " is" : "es are"} kept in this browser only. <button class="link" data-action="recent-clear">Forget ${recent === 1 ? "it" : "them"}</button></p>` : ""}
-      <div class="set-sub">
-        <h4>Import from Letterboxd</h4>
-        <div class="btns"><button class="btn sm" id="lb-open" data-lb="open">${ICONS.download}Import from Letterboxd</button></div>
-      </div>`)}
+    ${dataSection(ui)}
 
     ${section("account", "Account", "", `
       <div class="btns"><button class="btn sm" data-action="sign-out">Sign out</button></div>

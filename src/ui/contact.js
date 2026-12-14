@@ -12,7 +12,7 @@
 // If you do this: let signed-out visitors send
 // Then this happens: anyone, or a bot, can fill the free database. Nothing guards it but sign-in.
 import { esc, ICONS, markey } from "./dom.js";
-import { tabStops, nextStop } from "./panel-focus.js";
+import { tabStops, nextStop, redrawKeepingCaret } from "./panel-focus.js";
 import { play } from "./sound.js";
 import { CONTACT_KINDS, MAX_TEXT, MIN_MESSAGE } from "../logic/feedback.js";
 
@@ -69,14 +69,7 @@ export function bindContact({ store, ui, render }) {
       root.className = "fb";
       document.body.append(root);
     }
-    const had = document.activeElement?.id === "ct-text";
-    const caret = had ? document.activeElement.selectionStart : null;
-    root.innerHTML = contactView(c);
-    if (had) {
-      const t = root.querySelector("#ct-text");
-      t?.focus();
-      if (t && caret != null) t.setSelectionRange(caret, caret);
-    }
+    redrawKeepingCaret(root, contactView(c), "ct-text");
   };
 
   function open({ from = null } = {}) {
@@ -179,8 +172,14 @@ export function bindContact({ store, ui, render }) {
     if (ev.target.closest?.("#ct")) ev.stopImmediatePropagation(); // typing here isn't a page shortcut
   }, true);
 
-  // "#contact" (the FAQ links here): open the form once we know who's signed in, then
-  // swap the address back to Home so Back and Refresh don't open it again.
+  openFromAddress({ store, open });
+
+  return { open, close, isOpen: () => c.open };
+}
+
+// "#contact" (the FAQ links here): open the form once we know who's signed in, then
+// swap the address back to Home so Back and Refresh don't open it again.
+function openFromAddress({ store, open }) {
   const fromAddress = () => {
     if (location.hash !== "#contact") return false;
     if (!store.state.meId || !store.canContact?.()) return false;
@@ -191,6 +190,4 @@ export function bindContact({ store, ui, render }) {
   window.addEventListener("hashchange", fromAddress);
   const unsub = store.subscribe?.(() => { if (fromAddress() || location.hash !== "#contact") unsub?.(); });
   fromAddress();
-
-  return { open, close, isOpen: () => c.open };
 }
