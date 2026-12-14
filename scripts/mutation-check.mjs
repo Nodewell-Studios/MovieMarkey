@@ -1,7 +1,7 @@
 // A new test can fail (STANDARDS Tests 12). A test that passes whatever the code does proves
 // nothing, so this plants small bugs ("mutants") in the code the branch's new tests run, one at a
-// time, and checks they notice. A new test is a new test file, or a test whose name main doesn't
-// have (in a file the branch changed: only those tests run).
+// time, and checks they notice. A new test is a new test file, or, in a file the branch changed,
+// a test with a name and a check (an assert or a wait) that main doesn't have: only those run.
 //
 //   node scripts/mutation-check.mjs                      the new tests on this branch
 //   node scripts/mutation-check.mjs tests/x.test.js ...  these test files, all of them
@@ -16,8 +16,10 @@
 //    If the file fails here, the check fails: fix the test first.
 // 2. It lists every small change those lines allow: === and !== swapped, < and >= (and the rest)
 //    turned around, && and || swapped, + and - swapped, true and false swapped, a whole number
-//    raised by 1. Lines in src files the branch changed come first; the rest follow in a fixed
-//    shuffled order (by a hash), so the same branch gets the same bugs every time.
+//    raised by 1. First come the lines only the new tests run, then the functions the test calls
+//    by name, then lines the branch changed, then files named like the test, then the rest (see
+//    inOrder); a fixed shuffled order (by a hash) within each, so a branch gets the same bugs
+//    every time.
 // 3. One bug at a time, it changes the file in a copy of the repo, builds the page again if the
 //    test opens it, and runs the test file. "Caught" means a test failed on an assert, or on a
 //    wait for something that never happened. A crash, a time-out or a setup error proves
@@ -87,9 +89,8 @@ export function namedAlike(testFile, srcFile) {
   return base === name || name.split("-").includes(base) || base.split("-").includes(name);
 }
 
-// A test file's tests: { name, body } for every test("name", ...) at the top of the file whose
-// name is written out (a name built in a loop can't be told apart from main's). body is the
-// test's code with its spacing squeezed.
+// A test file's tests: { name, code } for every test("name", ...) at the top of the file whose
+// name is written out (a name built in a loop can't be told apart from main's).
 export function testsIn(text) {
   let tree;
   try { tree = acorn.parse(text, PARSE); } catch { return []; }
@@ -99,16 +100,69 @@ export function testsIn(text) {
     const [a, fn] = c.arguments;
     const name = a?.type === "Literal" && typeof a.value === "string" ? a.value
       : a?.type === "TemplateLiteral" && !a.expressions.length ? a.quasis[0].value.cooked : null;
-    return name === null ? [] : [{ name, body: fn ? text.slice(fn.start, fn.end).replace(/\s+/g, " ") : "" }];
+    return name === null ? [] : [{ name, code: fn ? text.slice(fn.start, fn.end) : "" }];
   });
 }
 export const testNames = (text) => testsIn(text).map((t) => t.name);
 
 // The names of the tests in `after` that are new: main (`before`) has no test of that name, and
-// none with that code either (a test only renamed isn't new).
+// the test checks something main's file doesn't (an assert or a wait that isn't there). A test
+// only renamed, or trimmed (a check taken out), isn't new.
+const squeeze = (line) => line.trim().replace(/\s+/g, " ");
+const CHECK = /\bassert\b|\b(until|shown|gone)\(/;
 export function newTests(before, after) {
-  const was = testsIn(before), names = new Set(was.map((t) => t.name)), bodies = new Set(was.map((t) => t.body));
-  return testsIn(after).filter((t) => !names.has(t.name) && !bodies.has(t.body)).map((t) => t.name);
+  const names = new Set(testNames(before)), lines = new Set(before.split("\n").map(squeeze));
+  return testsIn(after).filter((t) => !names.has(t.name) && t.code.split("\n").some((l) => CHECK.test(l) && !lines.has(squeeze(l))))
+    .map((t) => t.name);
+}
+
+// What a test calls: foo(), x.foo(), new Foo(). What it calls is what it's about.
+const NOT_THE_SUBJECT = new Set(["test", "assert", "equal", "deepEqual", "notEqual", "ok", "match", "doesNotMatch", "rejects",
+  "throws", "until", "shown", "gone", "pause", "fakeClock", "advance", "map", "filter", "find", "some", "every", "push", "slice",
+  "includes", "join", "split", "replace", "keys", "values", "entries", "from", "then", "get", "set", "has", "add", "delete",
+  "forEach", "reduce", "sort", "querySelector", "querySelectorAll", "getAttribute", "dispatchEvent", "click", "parse", "stringify"]);
+function walk(node, visit) {
+  if (!node || typeof node.type !== "string") return;
+  visit(node);
+  for (const v of Object.values(node)) {
+    if (Array.isArray(v)) for (const n of v) walk(n, visit);
+    else if (v && typeof v.type === "string") walk(v, visit);
+  }
+}
+export function calledNames(code) {
+  const out = new Set();
+  let tree;
+  try { tree = acorn.parse(`(${code})`, PARSE); } catch { try { tree = acorn.parse(code, PARSE); } catch { return out; } }
+  walk(tree, (n) => {
+    if (n.type !== "CallExpression" && n.type !== "NewExpression") return;
+    const c = n.callee, name = c.type === "Identifier" ? c.name : c.type === "MemberExpression" && !c.computed ? c.property.name : null;
+    if (name && !NOT_THE_SUBJECT.has(name)) out.add(name);
+  });
+  return out;
+}
+
+// The lines (0 = the first) of the functions in a file that have one of these names: function
+// foo() {}, const foo = () => {}, and foo() {} or foo: () => {} inside an object. A named function
+// inside one of them counts only if it's named too (a factory that holds every other function,
+// like createSupabaseAdapter, is just its own lines).
+export function linesOfFunctions(text, names) {
+  let tree;
+  try { tree = acorn.parse(text, PARSE); } catch { return new Set(); }
+  const isFn = (n) => n && /^(FunctionExpression|ArrowFunctionExpression)$/.test(n.type);
+  const named = []; // [name, function node]
+  walk(tree, (n) => {
+    if (n.type === "FunctionDeclaration" && n.id) named.push([n.id.name, n]);
+    else if (n.type === "VariableDeclarator" && n.id.type === "Identifier" && isFn(n.init)) named.push([n.id.name, n.init]);
+    else if ((n.type === "Property" || n.type === "MethodDefinition") && !n.computed && isFn(n.value)) named.push([n.key.name ?? n.key.value, n.value]);
+  });
+  const lines = (fn) => Array.from({ length: fn.loc.end.line - fn.loc.start.line + 1 }, (_, i) => fn.loc.start.line - 1 + i);
+  const out = new Set();
+  for (const [name, fn] of named) {
+    if (!names.has(name)) continue;
+    const inner = new Set(named.filter(([, g]) => g !== fn && g.start > fn.start && g.end < fn.end).flatMap(([, g]) => lines(g)));
+    for (const l of lines(fn)) if (!inner.has(l)) out.add(l);
+  }
+  return out;
 }
 
 // Node's --test-name-pattern for exactly these names: null runs every test, [] none (the file
@@ -132,14 +186,15 @@ export function changedLines(diff) {
   return out;
 }
 
-// The order bugs are tried in: lines only a changed file's new tests run (`own`), then lines the
-// branch changed, then src files named after the test's feature, then files the test imports
-// itself (what a unit test is about), then the rest; a fixed shuffle within each. A test that
-// opens the whole page runs thousands of lines it doesn't check (starting the app, drawing Home),
-// so those come last.
-export function inOrder(bugs, testFile, changed = new Map(), imported = new Set(), own = new Map()) {
+// The order bugs are tried in: lines only a changed file's new tests run (`own`), then the
+// functions the test calls by name (`called`), then lines the branch changed, then src files named
+// after the test's feature, then files the test imports itself (what a unit test is about), then
+// the rest; a fixed shuffle within each. A test that opens the whole page runs thousands of lines
+// it doesn't check (starting the app, drawing Home), so those come last.
+export function inOrder(bugs, testFile, changed = new Map(), imported = new Set(), own = new Map(), called = new Map()) {
   const key = (b) => createHash("sha256").update(`${testFile}|${b.file}|${b.start}|${b.to}`).digest("hex");
-  const tier = (b) => (own.get(b.file)?.has(b.line) ? 0 : changed.get(b.file)?.has(b.line) ? 1 : namedAlike(testFile, b.file) ? 2 : imported.has(b.file) ? 3 : 4);
+  const tier = (b) => (own.get(b.file)?.has(b.line) ? 0 : called.get(b.file)?.has(b.line) ? 1 : changed.get(b.file)?.has(b.line) ? 2
+    : namedAlike(testFile, b.file) ? 3 : imported.has(b.file) ? 4 : 5);
   return bugs.map((b) => ({ b, tier: tier(b), k: key(b) }))
     .sort((x, y) => x.tier - y.tier || (x.k < y.k ? -1 : x.k > y.k ? 1 : 0)).map((x) => x.b);
 }
@@ -251,17 +306,22 @@ function checkFile(work, { test, only }, changed, deadline) {
     const others = lineSets(v8Others, packed, files, work).ran;
     for (const [file, lines] of ran) own.set(file, new Set([...lines].filter((l) => !others.get(file)?.has(l))));
   }
-  const bugs = [];
+  // The functions the test (or its new tests) calls by name.
+  const testText = readFileSync(join(work, test), "utf8");
+  const codes = only ? testsIn(testText).filter((t) => only.includes(t.name)).map((t) => t.code) : [testText];
+  const names = new Set(codes.flatMap((c) => [...calledNames(c)]));
+  const bugs = [], called = new Map();
   for (const [file, lines] of ran) {
     if (!lines.size) continue;
-    const byLine = bugsByLine(readFileSync(join(work, file), "utf8"));
+    const text = readFileSync(join(work, file), "utf8"), byLine = bugsByLine(text);
+    called.set(file, linesOfFunctions(text, names));
     for (const line of lines) for (const b of byLine.get(line) || []) bugs.push({ ...b, file, line });
   }
   if (!bugs.length) return done("unchecked", { note: "runs no src code a bug can be planted in" });
 
   const outcomes = [], missed = [];
   let dropped = 0, want = RULES.first;
-  for (const bug of inOrder(bugs, test, changed, imported, own)) {
+  for (const bug of inOrder(bugs, test, changed, imported, own, called)) {
     if (outcomes.length >= want || Date.now() > deadline) break;
     const path = join(work, bug.file), text = readFileSync(path, "utf8"), changedText = plant(text, bug);
     if (!parses(changedText)) { dropped++; continue; }
