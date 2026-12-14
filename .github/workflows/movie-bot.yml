@@ -44,7 +44,9 @@ jobs:
             echo "No new movies."
             exit 0
           fi
-          npm test
+          # One retry: a few page tests that wait on timers (phone.test.js) sometimes fail on
+          # GitHub's slow machines. The pull request runs the whole suite again anyway.
+          npm test || npm test
       - name: Save them to the movie-bot-data branch
         env:
           GH_TOKEN: ${{ github.token }}
