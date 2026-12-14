@@ -473,7 +473,6 @@ bindPerson({ store, ui, render, toast, getCtx });
 bindSeries({ store, ui, render, toast, getCtx }); // before the hashchange line below: it reads which series the address names
 bindLists({ store, ui, render, toast }); // the same, for which list the address names (ui/lists.js)
 bindMarathon({ ui, render, toast, getCtx }); // the same, for the marathon planner
-bindGame({ store, ui, render, toast, getCtx });
 bindLetterboxd({ store, ui, render, toast, getCtx }); // Import from Letterboxd: its own full screen (ui/letterboxd.js)
 bindHoverPreview({ store, ui, getCtx }); // point at a poster on a computer: it grows into a preview card
 bindStats({ ui, render });

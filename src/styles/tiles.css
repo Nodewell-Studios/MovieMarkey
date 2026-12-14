@@ -29,10 +29,9 @@
 @media (max-width:759px){.ft-n5>.ft:last-child{grid-column:1/-1}}
 
 /* ---- Rich cards (Home "Play and plan", Taste "Your stuff") ----
-   Built with one edge, corners and wine tint,
-   a plain icon in a small dark box (like the banner's "?" box, no glow), the title in the display font.
+   Built with a wine tint and a plain icon in a small dark box (no glow), the title in the display font.
    A picture of one of YOUR movies sits behind, under the wine tint, so words stay readable.
-   No picture yet (or it fails to load)? The card is the banners' plain wine colour.
+   No picture yet (or it fails to load)? The card is plain wine colour.
 
    If you do this: take the tint layer (.ft-pic::after) away
    Then this happens: white words sit on bright posters and can't be read; the a11y contrast rule breaks. */
