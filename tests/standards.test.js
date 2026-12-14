@@ -66,6 +66,10 @@ const KNOWN_GAPS = {
   // max-lines-per-function (more than 120 lines). These are the totals of eslint-suppressions.json,
   // so adding a line there to hide a new long function fails here.
   bigFunctions: { complexity: 22, "max-lines-per-function": 11 },
+  // Code 11: type errors and code checker problems in the server functions. The total of KNOWN in
+  // scripts/check-functions.mjs, so adding a line there to hide a new problem fails here. Fixing
+  // them changes the functions, so they go in one batch with a deploy (Titus's yes, Security 11).
+  functionProblems: 43,
   // Code 1: files over 30 KB, with the most KB each may weigh until it's split.
   bigFiles: {
     "src/store/adapters/supabase.js": 49,
@@ -397,7 +401,7 @@ test("Code 10: no code for an older database or the old Claude version", () => {
   assert.match(read(".github/workflows/test.yml"), /\n {6}- run: npm run lint\n {6}- run: npm run knip\n/, "knip runs in the checks job");
   const knip = JSON.parse(read("knip.json")), shared = read("scripts/sync-shared.mjs").match(/const FILES = \[([^\]]+)\]/)[1].match(/"([^"]+)"/g).map((s) => s.slice(1, -1));
   for (const f of ["src/ui/app.js", "src/public/u.js", "src/tv/tv-home.js", ...shared]) assert.ok(knip.entry.includes(f), `knip.json names ${f} as an entry`);
-  assert.deepEqual(knip.ignoreDependencies, ["axe-core"], "only axe-core, which a test loads by its file path");
+  assert.deepEqual(knip.ignoreDependencies, ["axe-core", "deno"], "only axe-core, which a test loads by its file path, and deno, which scripts/check-functions.mjs runs by its path");
 
   const OLD = /\bstate\.platform\b|\bplatform: "(web|claude)"|mode === "local"|"(PGRST20\d|42P01|42883|42703)"|\b[Bb]efore (migration )?0\d{3} (is applied|isn't)/;
   const found = {};
@@ -406,6 +410,23 @@ test("Code 10: no code for an older database or the old Claude version", () => {
     if (n) found[f] = n;
   }
   ratchet("lines for an older database or the Claude version", found, KNOWN_GAPS.oldCode);
+});
+
+// The server functions are TypeScript on Deno, so ESLint and the Node tests can't read them:
+// npm run check:functions runs Deno's type check and code checker on them (Dec 14 2026, NOD-528).
+//
+// If you do this: add a problem to KNOWN in scripts/check-functions.mjs to make the check pass
+// Then this happens: this test fails, since KNOWN only ever shrinks. Fix the problem instead.
+test("Code 11: the server functions are type checked and code checked on every pull request", async () => {
+  const pkg = JSON.parse(read("package.json"));
+  assert.equal(pkg.scripts["check:functions"], "node scripts/check-functions.mjs");
+  assert.match(pkg.devDependencies.deno, /^\d+\.\d+\.\d+$/, "deno is pinned to one exact version");
+  assert.match(read(".github/workflows/test.yml"), /\n {6}- run: npm run knip\n {6}- run: npm run check:functions\n/, "the checks job runs it");
+  const { KNOWN, MADE, total } = await import("../scripts/check-functions.mjs");
+  assert.equal(total(KNOWN), KNOWN_GAPS.functionProblems,
+    total(KNOWN) < KNOWN_GAPS.functionProblems ? "fixed: lower KNOWN_GAPS.functionProblems" : "KNOWN only shrinks: fix the new problem instead");
+  // Only the files npm run v2:shared makes are skipped: hand-written function code never is.
+  assert.deepEqual(MADE, ["supabase/functions/_shared", "supabase/functions/tv/logic.js", "supabase/functions/catalog-fill/catalog.js"]);
 });
 
 test("Docs 2: migrations are numbered 0001, 0002 ... with no gaps, and the README names the newest", () => {

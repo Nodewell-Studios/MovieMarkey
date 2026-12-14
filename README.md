@@ -215,6 +215,9 @@ npm run lint     # the code checker (eslint.config.js). In src no function may p
                  # (fixed one? npx eslint . --prune-suppressions). A comment can't switch a rule off.
 npm run knip     # unused code (knip.json): any file, export or package nothing uses. Stopped exporting
                  # something? `npx knip --fix --fix-type exports` drops the word export for you.
+npm run check:functions  # the server functions (supabase/functions) through Deno's type check and code
+                         # checker. Problems already there are listed in KNOWN in scripts/check-functions.mjs,
+                         # which can only shrink; fixing one means deploying that function again.
 npm run build    # make the website in dist/v2/ (not saved in git: GitHub builds it fresh when it publishes and tests)
                  # running one test file by hand? run `npm run build` first, or `npm test` does it for you
 npm run movies:check -- waves/file.json   # check a wave of movies (changes nothing)

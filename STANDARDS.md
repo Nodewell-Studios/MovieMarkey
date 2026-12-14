@@ -158,8 +158,8 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
    characters and no file over 30 KB**, so the line rule can't be met by joining lines.
    (guarded: standards.test.js)
 2. **ESLint runs on every pull request with 0 warnings**, the server functions in
-   `supabase/functions` included. (checked by `npm run lint` on every pull request) (audit for the
-   server functions)
+   `supabase/functions` included. (checked by `npm run lint` on every pull request; the server
+   functions, which are TypeScript, by Deno's code checker in `npm run check:functions`, see 11)
 3. **A removed feature leaves nothing running**: no code, no styles, no 60-second checks, no
    live-update entries, and (after Titus's yes) no tables. (guarded: standards.test.js)
 4. **One build.** Nothing is built or tested that nobody uses (the old v1 page included). (guarded: standards.test.js)
@@ -182,7 +182,9 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
     exports and packages; standards.test.js "Code 10" finds code for an older database or the old
     Claude version)
 11. **The server functions are checked like the rest**: the code checker and a type check run on
-    `supabase/functions` on every pull request. (audit)
+    `supabase/functions` on every pull request. (guarded: `npm run check:functions` in test.yml; the
+    problems still there are listed in its KNOWN list, which standards.test.js "Code 11" lets only
+    shrink. Fixing them changes the functions, so they go in one batch with a deploy, Security 11)
 
 ## 8. Tests
 

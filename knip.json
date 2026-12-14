@@ -24,6 +24,7 @@
     "supabase/**"
   ],
   "ignoreDependencies": [
-    "axe-core"
+    "axe-core",
+    "deno"
   ]
 }
