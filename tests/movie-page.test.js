@@ -20,8 +20,11 @@ async function page(saved = null) {
     url: "https://moviemarkey.test/", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(window) { if (saved) window.localStorage.setItem("moviemarkey:v1", JSON.stringify(saved)); },
   });
-  await wait(200);
-  return { window: dom.window, doc: dom.window.document, errors };
+  // Home is drawn in steps (parts.js), so on a slow machine the card can land after 200 ms:
+  // wait for it instead of a fixed time (up to 15 s, the coverage run is slow).
+  const doc = dom.window.document;
+  for (let end = Date.now() + 15000; !doc.querySelector(`[data-open="${DARK_KNIGHT}"]`) && Date.now() < end;) await wait(25);
+  return { window: dom.window, doc, errors };
 }
 const watched = (r, review) => ({
   me: { joinedAt: 1, welcomed: true, entries: { [DARK_KNIGHT]: { s: "watched", r, at: Date.now() } } },
