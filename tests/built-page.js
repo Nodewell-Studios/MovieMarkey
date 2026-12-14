@@ -89,7 +89,6 @@ async function sharedFake(fake) {
       const snap = await db.doc(`details/${movieId}`).get();
       return snap.exists ? snap.data() : null;
     },
-    async deleteAllMine(id) { await db.doc(`people/${id}`).delete(); },
     names: (ids) => (ids.length ? user.profiles(ids) : Promise.resolve({})),
   };
 }
@@ -118,7 +117,6 @@ function localFake() {
     async sendRec() { throw { code: "invalid_argument" }; },
     async getDetails(movieId) { return read(`${KEY}:details:${movieId}`, null); },
     async names() { return {}; },
-    async deleteAllMine() { try { localStorage.removeItem(KEY); } catch { /* nothing saved */ } },
   };
 }
 

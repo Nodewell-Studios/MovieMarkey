@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { fromTmdbMovie, fromTmdbSearch, posterUrl, cleanPosterAsks, pickPoster, pickMatch, candidates, fillFromTmdb, tmdbPage, sameDirector, shortOverview, pickTrailer } from "../src/v2/tmdb.js";
 import { createSupabaseAdapter, friendLists, friendChanges } from "../src/store/adapters/supabase.js";
 import { createStore } from "../src/store/store.js";
+import { applyChanges } from "../src/store/changes.js";
 import { fakeClock, pause } from "./wait.js";
 
 test("tmdb: a details answer becomes a checked movie with cast and a safe poster path", () => {
@@ -30,10 +31,15 @@ test("tmdb: odd poster paths and junk answers are refused", () => {
   assert.deepEqual(fromTmdbSearch({ results: [{ id: "1", title: "x" }, { id: 2, title: "Dune", release_date: "2021-09-15" }] }), [{ tmdbId: 2, title: "Dune", year: 2021, posterPath: null }]);
 });
 
+// A save of your record: the whole of it (a brand-new one), or what patch_me made of it.
+const saved = (w) => w.table === "people" && (w.op === "update" || w.op === "patch");
+
 // A pretend Supabase client: enough of the query builder for the adapter.
-//   cards: true = migration 0022 is applied (profile_cards answers, and the profiles table
-//          only shows your own row); false = before it (no such function yet).
-function fakeSupabase(tables, { userId = "u_me", failUpdate = null, cards = false } = {}) {
+//   profile_cards answers from tables.profile_cards (or tables.profiles when a test has none).
+//   patch_me changes your own row like the real one (store/changes.js applyChanges), and is
+//   written down as { table: "people", op: "patch", payload: { doc: the row after } }.
+//   failUpdate: what saving your record answers (a refusal, say).
+function fakeSupabase(tables, { userId = "u_me", failUpdate = null } = {}) {
   const writes = [];
   const builder = (table) => {
     const q = { table, filters: [], op: "select", payload: null, range: null };
@@ -67,8 +73,13 @@ function fakeSupabase(tables, { userId = "u_me", failUpdate = null, cards = fals
     channel: () => ({ on() { return this; }, subscribe() { return this; } }),
     rpc: async (name, args) => {
       writes.push({ rpc: name, args });
-      if (name !== "profile_cards" || !cards) return { data: null, error: { code: "PGRST202", message: "no such function" } };
-      return { data: (tables.profile_cards || []).filter((r) => args.ids.includes(r.id)), error: null };
+      if (name === "profile_cards") return { data: (tables.profile_cards || tables.profiles || []).filter((r) => args.ids.includes(r.id)), error: null };
+      if (name !== "patch_me") return { data: null, error: { code: "PGRST202", message: "no such function" } };
+      if (failUpdate) return { data: null, error: failUpdate };
+      const row = (tables.people || []).find((r) => r.id === userId);
+      if (row) row.doc = applyChanges(row.doc, args.p);
+      writes.push({ table: "people", op: "patch", payload: { doc: row?.doc }, filters: [["id", userId]] });
+      return { data: null, error: null };
     },
   };
 }
@@ -89,7 +100,7 @@ test("supabase adapter: works with the v1 store unchanged", async (t) => {
   assert.equal((await store.getDetails("heat-1995")).overview, "Thieves and a cop.");
   store.setStatus("up-2009", "want");
   await clock.advance(700);
-  const save = sb.writes.find((w) => w.table === "people" && w.op === "update");
+  const save = sb.writes.find(saved);
   assert.equal(save.payload.doc.entries["up-2009"].s, "want");
   assert.deepEqual(save.filters, [["id", "u_me"]]);
 });
@@ -160,7 +171,7 @@ test("supabase adapter: adding a friend becomes a request; record and visibility
   await clock.advance(800);
   const req = sb.writes.find((w) => w.table === "friendships" && w.op === "insert");
   assert.deepEqual(req.payload, { requester: ME, addressee: SAM });
-  const rec = sb.writes.find((w) => w.table === "people" && w.op === "update");
+  const rec = sb.writes.find(saved);
   assert.equal(rec.payload.doc.friends, undefined); // the friends list lives in friendships only
   const vis = sb.writes.find((w) => w.table === "profiles" && w.op === "update");
   assert.equal(vis.payload.profile_visibility, "everyone");
@@ -172,7 +183,7 @@ test("supabase adapter: a brand-new person joins and saves", async (t) => {
   const store = createStore(async () => createSupabaseAdapter(sb));
   await store.start();
   await clock.advance(800);
-  const save = sb.writes.find((w) => w.table === "people" && w.op === "update");
+  const save = sb.writes.find(saved);
   assert.ok(save.payload.doc.joinedAt > 1);
 });
 
@@ -496,18 +507,16 @@ test("supabase adapter: Copy my data holds everything the privacy policy lists",
   assert.equal(partial.account.email, "me@example.com");
 });
 
-test("supabase adapter: names come from profile_cards, 200 ids at a time; the table is only the fallback", async () => {
+test("supabase adapter: names come from profile_cards, 200 ids at a time", async () => {
   const many = Array.from({ length: 450 }, (_, i) => `u_${i}`);
   const cards = many.map((id) => ({ id, display_name: `N ${id}`, avatar_url: null }));
   // After migration 0022: the table would show only me, so every name must come from the function.
-  const after = fakeSupabase({ profile_cards: cards, profiles: [{ id: "u_me", display_name: "Me", avatar_url: null }] }, { cards: true });
+  const after = fakeSupabase({ profile_cards: cards, profiles: [{ id: "u_me", display_name: "Me", avatar_url: null }] });
   const got = await createSupabaseAdapter(after).names(many);
   assert.equal(Object.keys(got).length, 450);
   assert.equal(got.u_449.name, "N u_449");
   assert.deepEqual(after.writes.filter((w) => w.rpc).map((w) => w.args.ids.length), [200, 200, 50]);
-  // Before it: the function isn't there yet, so the old table read still works.
-  const before = fakeSupabase({ profiles: cards });
-  assert.equal((await createSupabaseAdapter(before).names(["u_3"])).u_3.name, "N u_3");
+  assert.equal(after.writes.some((w) => w.table === "profiles"), false, "the profiles table itself is never read for names");
 });
 
 // ---- private settings (NOD-485, migration 0027) --------------------------
@@ -525,9 +534,9 @@ test("private settings: saved to private_prefs, not the record friends read, and
   assert.ok(store.state.me.hidden["up-2009"]);
   store.setStatus("heat-1995", "want");
   await clock.advance(700);
-  const save = sb.writes.find((w) => w.table === "people" && w.op === "update");
+  const save = sb.writes.find(saved);
   for (const k of ["hidden", "ignored", "starter", "ai", "picks", "seen"]) assert.equal(k in save.payload.doc, false, k);
-  assert.equal("maxRating" in save.payload.doc.settings, false);
+  assert.equal("maxRating" in (save.payload.doc.settings ?? {}), false);
   assert.equal(save.payload.doc.entries["heat-1995"].s, "want");
   // The private half is sent once (tidied up), then only when it changes.
   const sends = () => sb.writes.filter((w) => w.table === "private_prefs").length;
@@ -542,7 +551,7 @@ test("private settings: saved to private_prefs, not the record friends read, and
   assert.equal(priv.payload.owner_id, ME);
   assert.equal(priv.payload.doc.settings.maxRating, "R");
   assert.ok(priv.payload.doc.hidden["up-2009"]);
-  const last = sb.writes.filter((w) => w.table === "people" && w.op === "update").at(-1);
+  const last = sb.writes.filter(saved).at(-1);
   assert.equal("maxRating" in last.payload.doc.settings, false);
 });
 
@@ -554,26 +563,6 @@ test("private settings: the adapter splits and joins records the same way the da
   assert.deepEqual(priv, { ignored: ["x"], hidden: {}, seen: {}, settings: { maxRating: "R", exclude: {} } });
   assert.deepEqual(joinPrivate(pub, priv), doc);
   assert.deepEqual(joinPrivate(pub, null), pub);
-});
-
-test("private settings: before 0027 is applied, everything stays in the record like before", async (t) => {
-  const clock = fakeClock(t);
-  const sb = fakeSupabase({ people: [{ id: ME, doc: { joinedAt: 1, hidden: { "up-2009": 5 } } }] }, { userId: ME });
-  const from = sb.from;
-  sb.from = (t) => {
-    if (t !== "private_prefs") return from(t);
-    const err = { data: null, error: { code: "PGRST205", message: "no table" } };
-    const api = { select: () => api, eq: () => api, delete: () => api, upsert: () => api, maybeSingle: async () => err, then: (ok) => Promise.resolve(err).then(ok) };
-    return api;
-  };
-  const store = createStore(async () => createSupabaseAdapter(sb));
-  await store.start();
-  await clock.advance(250);
-  assert.ok(store.state.me.hidden["up-2009"]);
-  store.setStatus("heat-1995", "want");
-  await clock.advance(700);
-  const save = sb.writes.find((w) => w.table === "people" && w.op === "update");
-  assert.ok(save.payload.doc.hidden["up-2009"]);
 });
 
 test("Find it on TMDB: the server adds the movie; the page never writes to the movie list (NOD-501)", async (t) => {

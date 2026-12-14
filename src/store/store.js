@@ -97,9 +97,6 @@ export function createStore(chooseAdapter) {
   // Then this happens: the other device's new marks look like things you took off, and
   // the save deletes them.
   let serverMe = null;
-  // Goes up when your data is deleted, so a save that was already on its way doesn't put
-  // the old record back as "what the server has" when it finishes.
-  let wiped = 0;
   function scheduleSave() {
     dirty = true;
     clearTimeout(timer);
@@ -113,9 +110,8 @@ export function createStore(chooseAdapter) {
       const doc = JSON.parse(JSON.stringify(state.me));
       // null = the server's copy isn't known (a brand-new record): the whole record goes.
       const changes = serverMe ? changesBetween(serverMe, doc) : null;
-      const round = wiped;
       await retryOnce(() => adapter.saveMe(state.meId, doc, changes));
-      if (round === wiped) serverMe = doc;
+      serverMe = doc;
       adapter.clearPending?.(state.meId); // marks made offline are on the server now
       if (state.note.startsWith("A change didn't save")) state.note = "";
     } catch (e) {
@@ -364,8 +360,7 @@ export function createStore(chooseAdapter) {
 
     names: (ids) => (adapter ? adapter.names(ids) : Promise.resolve({})),
 
-    // Find by name and Block (NOD-465), website only.
-    // findPeople answers { ok, people, code }; code "not_ready" = migration 0018 isn't live yet.
+    // Find by name and Block (NOD-465). findPeople answers { ok, people, code }.
     canBlock: () => Boolean(adapter?.block) && state.mode === "shared",
     async findPeople(q) {
       const text = String(q || "").trim().slice(0, 60);
@@ -701,27 +696,6 @@ export function createStore(chooseAdapter) {
       if (!found) throw { code: "unavailable" };
       state.triggers.set(movieId, found);
       return found;
-    },
-
-    // Erases your record, reviews and sent recommendations. Friends' own records may
-    // still list you as a friend; that's their data, and it means nothing once you're gone.
-    async deleteMine() {
-      if (!canChange()) return false;
-      clearTimeout(timer);
-      dirty = false;
-      try {
-        await retryOnce(() => adapter.deleteAllMine(state.meId));
-      } catch (e) { problem(e); return false; }
-      adapter.forgetCopy?.();
-      state.me = emptyMe();
-      serverMe = state.me;
-      wiped += 1;
-      state.myReviews = {};
-      state.nights = [];
-      state.lists = state.lists.filter((l) => l.owner !== state.meId);
-      state.reactions = [];
-      emit();
-      return true;
     },
 
     // Everything saved about you, for "Copy my data" and the move to v2.

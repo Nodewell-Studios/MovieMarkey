@@ -27,7 +27,6 @@ function fakeAdapter({ me = null, people = [], kind = "shared", canWrite = true,
     async sendRec() {},
     async getDetails() { return null; },
     async names() { return {}; },
-    async deleteAllMine(id) { saved.push({ id, deleted: true }); },
     me, people,
   };
 }
@@ -136,17 +135,6 @@ test("export adds what the adapter holds about you, and still works if that fail
   const partial = await store.exportMine();
   assert.equal(partial.me.joinedAt, 1);
   assert.equal(partial.couldNotRead.length, 1);
-});
-
-test("delete my data erases everything of mine and stops pending saves", async (t) => {
-  const clock = fakeClock(t);
-  const { a, store } = await started();
-  a.push([{ id: "u_me", data: { joinedAt: 1, entries: { "up-2009": { s: "want", r: null, at: 1 } } } }]);
-  store.setStatus("heat-1995", "watched");
-  assert.equal(await store.deleteMine(), true);
-  await clock.advance(700);
-  assert.deepEqual(a.saved, [{ id: "u_me", deleted: true }]); // the pending save never ran
-  assert.deepEqual(Object.keys(store.state.me.entries), []);
 });
 
 test("watching or rating a marked movie remembers it came from your list", async (t) => {

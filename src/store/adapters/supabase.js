@@ -30,11 +30,6 @@ function fail(error) {
   throw { code: "unavailable", message: error.message };
 }
 
-// "That table doesn't exist" (a migration that isn't applied to this database yet).
-const noTable = (error) => Boolean(error) && (error.code === "42P01" || error.code === "PGRST205");
-// Same for a database function (patch_me before migration 0029).
-const noFunction = (error) => Boolean(error) && (error.code === "PGRST202" || error.code === "42883");
-
 // Tables that are NOT in live updates (migration 0028). Supabase sends a deleted row's
 // key to every listener without checking the database rules (the row is already gone),
 // and these tables' keys say who did what: who unfriended whom, whose review went, who
@@ -235,26 +230,22 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
   let refreshNights = () => {};
   let tidied = false; // my old movie nights are erased once per visit
   let refreshLists = () => {};
-  // Private settings (migration 0027, logic/private-prefs.js). prefsTable: null = not read
-  // yet, false = the table isn't there (before 0027: everything stays in your record, like
-  // before), true = it is. prefsSent: the private half as last read or saved, so a save
-  // that didn't change it doesn't send it again.
+  // Private settings (migration 0027, logic/private-prefs.js). prefsRead: the private half has
+  // been read once. prefsSent: the private half as last read or saved, so a save that didn't
+  // change it doesn't send it again.
   //
   // If you do this: save the private half before it has been read once
   // Then this happens: the empty defaults overwrite your real settings.
   // prefsLast: the private half from the last good read, used if a later read fails.
-  let prefsTable = null;
-  // false once patch_me turned out to be missing (migration 0029 not applied yet).
-  let patchOn = true;
+  let prefsRead = false;
   let prefsSent = null;
   let lastSaved = 0; // when this device last saved your record: its live update is just our own echo
   let prefsLast = null;
   async function readPrefs() {
     const { data, error } = await supabase.from("private_prefs").select("doc").eq("owner_id", meId).maybeSingle();
-    if (noTable(error)) { prefsTable = false; return { priv: null }; }
     // A failed read: carry on with the last good copy. With none, stop (see onError below).
     if (error) return prefsLast ? { priv: prefsLast } : { error };
-    prefsTable = true;
+    prefsRead = true;
     prefsLast = data?.doc && typeof data.doc === "object" ? data.doc : {};
     // Only the first read sets what's "already saved". A later read can overlap a save,
     // and then it would hide a change that still needs sending.
@@ -487,22 +478,21 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
     // whole record (a brand-new one). With changes, only those go, through patch_me (0029).
     async saveMe(id, doc, changes = null) {
       const { friends = [], ...rest } = doc;
-      if (prefsTable === null) await readPrefs(); // learn whether private_prefs is there yet
+      if (!prefsRead) await readPrefs(); // what's already saved, so the defaults don't overwrite it
       // Your record goes to people (friends read it); the private half to private_prefs
-      // (only you can read it). Before 0027 there's no private_prefs, so it all goes to people.
+      // (only you can read it).
       lastSaved = Date.now();
-      const { pub, priv } = prefsTable === false ? { pub: rest, priv: null } : splitPrivate(rest);
-      const privChanged = Boolean(priv && prefsTable) && JSON.stringify(priv) !== prefsSent;
+      const { pub, priv } = splitPrivate(rest);
+      const privChanged = prefsRead && JSON.stringify(priv) !== prefsSent;
       let sent = false;
-      if (changes && patchOn) {
+      if (changes) {
         const patch = publicPart(changes, pub);
         // Nothing public changed: skip it, unless the private half did (touching your row
         // is what tells your other devices to re-read it).
         if (!patch && !privChanged) sent = true;
         else {
-          const { error } = await supabase.rpc("patch_me", { p: patch || {} });
-          if (noFunction(error)) patchOn = false; // before 0029: the whole record, like before
-          else { fail(error); sent = true; }
+          fail((await supabase.rpc("patch_me", { p: patch || {} })).error);
+          sent = true;
         }
       }
       if (!sent) {
@@ -524,7 +514,6 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
         if (!r?.error) visibility = want;
       }
       // "Let people find me by name" (NOD-465) lives in profiles too: find_people reads it.
-      // Before migration 0018 the column doesn't exist; that error is ignored.
       const findMe = rest.settings?.findable === true;
       if (findMe !== findable) {
         const r = await supabase.from("profiles").update({ findable: findMe }).eq("id", id);
@@ -723,8 +712,7 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
       fail((await supabase.from("push_subs").upsert({ endpoint, person_id: id, p256dh, auth }, { onConflict: "endpoint", ignoreDuplicates: true })).error);
     },
     async forgetPushDevice(id, endpoint) {
-      const { error } = await supabase.from("push_subs").delete().eq("person_id", id).eq("endpoint", endpoint);
-      if (!noTable(error)) fail(error);
+      fail((await supabase.from("push_subs").delete().eq("person_id", id).eq("endpoint", endpoint)).error);
     },
 
     async sendFeedback(id, { stars, text }) {
@@ -738,39 +726,6 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
       const { error } = await supabase.from("feedback").insert({ person_id: id, kind, text, app_version: "web" });
       if (error && /feedback_limit/.test(error.message || "")) throw { code: "limit" };
       fail(error);
-    },
-
-    // Your sign-in account itself is deleted separately (Supabase auth), which also
-    // cascades to everything here.
-    async deleteAllMine(id) {
-      fail((await supabase.from("reviews").delete().eq("person_id", id)).error);
-      // Replies you wrote, then the movies you sent (which takes the replies under them too).
-      fail((await supabase.from("rec_replies").delete().eq("from_id", id)).error);
-      fail((await supabase.from("recs").delete().eq("from_id", id)).error);
-      // Movie nights: the ones I host go (with their guest lists and chats), I leave the
-      // ones I was invited to, and what I said in any of them is erased.
-      fail((await supabase.from("movie_night_comments").delete().eq("person_id", id)).error);
-      fail((await supabase.from("movie_night_invites").delete().eq("person_id", id)).error);
-      fail((await supabase.from("movie_nights").delete().eq("host_id", id)).error);
-      // My lists (their movies go with them).
-      fail((await supabase.from("lists").delete().eq("owner_id", id)).error);
-      // Reactions I left, and the ones friends left on my updates.
-      fail((await supabase.from("reactions").delete().eq("from_id", id)).error);
-      fail((await supabase.from("reactions").delete().eq("to_id", id)).error);
-      fail((await supabase.from("public_profiles").delete().eq("owner_id", id)).error); // the public link stops working
-      // Devices you turned phone pop-ups on for. Before 0019 is applied there are none.
-      { const { error } = await supabase.from("push_subs").delete().eq("person_id", id); if (!noTable(error)) fail(error); }
-      // Feedback you sent the team. Before 0016 is applied there's none to erase.
-      { const { error } = await supabase.from("feedback").delete().eq("person_id", id); if (!noTable(error)) fail(error); }
-      // People I blocked. Before 0018 is applied there's no list to erase.
-      { const { error } = await supabase.from("blocks").delete().eq("blocker", id); if (!noTable(error)) fail(error); }
-      // Private settings (0027). Before it's applied there's no table, and nothing in it.
-      { const { error } = await supabase.from("private_prefs").delete().eq("owner_id", id); if (!noTable(error)) fail(error); }
-      prefsSent = null;
-      prefsLast = null;
-      fail((await supabase.from("people").update({ doc: {} }).eq("id", id)).error);
-      for (const l of links) await supabase.from("friendships").delete().eq("requester", l.requester).eq("addressee", l.addressee);
-      links = [];
     },
 
     // "Copy my data": everything saved about you that isn't already in your record or
@@ -874,25 +829,18 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
         }),
         // Feedback and Contact us messages you sent the MovieMarkey team: the kind, stars (feedback only), what you wrote, and when.
         part("feedbackSent", async () => {
-          try {
-            return (await rows(() => supabase.from("feedback").select("*").eq("person_id", id), "id")) // * so it works before 0021 adds "kind"
-              .map((f) => ({ kind: f.kind || "feedback", stars: f.stars ?? null, text: f.text || "", at: f.created_at }));
-          } catch (e) {
-            if (noTable(e)) return []; // no feedback table here yet, so none is held
-            throw e;
-          }
+          return (await rows(() => supabase.from("feedback").select("id, kind, stars, text, created_at").eq("person_id", id), "id"))
+            .map((f) => ({ kind: f.kind || "feedback", stars: f.stars ?? null, text: f.text || "", at: f.created_at }));
         }),
         part("moviesAdded", async () =>
           (await rows(() => supabase.from("movies").select("id, doc").eq("added_by", id), "id")).map((r) => r.doc ?? { id: r.id })),
         part("blocked", async () => {
           const { data, error } = await supabase.from("blocks").select("blocked, at").eq("blocker", id);
-          if (noTable(error)) return [];
           if (error) throw error;
           return (data || []).map((b) => ({ person: b.blocked, at: b.at ?? null }));
         }),
         part("popUpDevices", async () => {
-          try { return (await rows(() => supabase.from("push_subs").select("endpoint, created_at").eq("person_id", id), "endpoint")); }
-          catch (e) { if (noTable(e)) return []; throw e; }
+          return rows(() => supabase.from("push_subs").select("endpoint, created_at").eq("person_id", id), "endpoint");
         }),
         part("markeyUsage", async () => rows(() => supabase.from("markey_usage").select("*").eq("user_id", id), "user_id")),
         // Only the tv server function can read the TV table, so it's asked. An older copy
@@ -937,7 +885,7 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
     },
 
     // Where to watch: the movies server function asks TMDB (US). Nothing is saved anywhere.
-    // An older server that doesn't know this ask answers with an error: treated as "none".
+    // A failed ask shows nothing (store.getWatch), and the next open asks again.
     async getWatch(movieId) {
       const { data, error } = await supabase.functions.invoke("movies", { body: { watch: movieId } });
       if (error) throw { code: "unavailable" };
@@ -972,7 +920,7 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
     // "Let people find me by name" on, never anyone blocked either way.
     async findPeople(q) {
       const { data, error } = await supabase.rpc("find_people", { q });
-      if (error) throw { code: noTable(error) || error.code === "PGRST202" ? "not_ready" : "unavailable" };
+      if (error) throw { code: "unavailable" };
       return (data || []).map((p) => ({ id: p.id, name: p.display_name || "", avatarUrl: p.avatar_url || "" }));
     },
 
@@ -981,7 +929,7 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
     // see you, find you or send you a request.
     async blockedList() {
       const { data, error } = await supabase.from("blocks").select("blocked, at").eq("blocker", meId);
-      if (error) throw { code: noTable(error) ? "not_ready" : "unavailable" };
+      if (error) throw { code: "unavailable" };
       return (data || []).map((b) => ({ id: b.blocked, at: Date.parse(b.at) || 0 }));
     },
     async block(id) {
@@ -1005,9 +953,7 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
       const rows = [];
       for (let i = 0; i < ids.length; i += 200) {
         const part = ids.slice(i, i + 200);
-        let { data, error } = await supabase.rpc("profile_cards", { ids: part });
-        // Before migration 0022 the function doesn't exist yet: read the table the old way.
-        if (error) ({ data, error } = await supabase.from("profiles").select("id, display_name, avatar_url").in("id", part));
+        const { data, error } = await supabase.rpc("profile_cards", { ids: part });
         if (error) return {};
         rows.push(...(data || []));
       }

@@ -73,7 +73,7 @@ test("What we store and the Privacy Policy both describe feedback", async () => 
 });
 
 // ---- the adapter ----
-function fakeDb({ insertError = null, rows = [], noTable = false } = {}) {
+function fakeDb({ insertError = null, rows = [] } = {}) {
   const calls = [];
   const from = (table) => {
     const q = { table, op: "select", filters: [] };
@@ -86,9 +86,8 @@ function fakeDb({ insertError = null, rows = [], noTable = false } = {}) {
       maybeSingle: async () => ({ data: null, error: null }),
       then: (ok, bad) => {
         calls.push(q);
-        const missing = noTable && table === "feedback" ? { code: "PGRST205", message: "no table" } : null;
-        const error = missing || (q.op === "insert" ? insertError : null);
-        return Promise.resolve({ data: table === "feedback" && q.op === "select" && !missing ? rows : [], error }).then(ok, bad);
+        const error = q.op === "insert" ? insertError : null;
+        return Promise.resolve({ data: table === "feedback" && q.op === "select" ? rows : [], error }).then(ok, bad);
       },
     };
     return api;
@@ -96,7 +95,7 @@ function fakeDb({ insertError = null, rows = [], noTable = false } = {}) {
   return { calls, from, auth: { getUser: async () => ({ data: { user: { id: "me", identities: [] } }, error: null }) }, functions: { invoke: async () => ({ data: { count: 0 }, error: null }) } };
 }
 
-test("adapter: sends as you, says when the daily limit is hit, and Copy / Delete my data include it", async () => {
+test("adapter: sends as you, says when the daily limit is hit, and Copy my data includes it", async () => {
   let db = fakeDb();
   await createSupabaseAdapter(db).sendFeedback("me", { stars: 5, text: "Love it" });
   assert.deepEqual(db.calls.find((c) => c.op === "insert").payload, { person_id: "me", stars: 5, text: "Love it", app_version: "web" });
@@ -105,12 +104,6 @@ test("adapter: sends as you, says when the daily limit is hit, and Copy / Delete
 
   const out = await createSupabaseAdapter(fakeDb({ rows: [{ id: 1, stars: 4, text: "More series", created_at: "2026-12-12T10:00:00Z" }] })).exportExtras("me");
   assert.deepEqual(out.feedbackSent, [{ kind: "feedback", stars: 4, text: "More series", at: "2026-12-12T10:00:00Z" }]);
-  assert.deepEqual((await createSupabaseAdapter(fakeDb({ noTable: true })).exportExtras("me")).feedbackSent, []); // before 0016 is applied
-
-  db = fakeDb();
-  await createSupabaseAdapter(db).deleteAllMine("me");
-  assert.ok(db.calls.some((c) => c.op === "delete" && c.table === "feedback" && c.filters[0][1] === "me"));
-  await createSupabaseAdapter(fakeDb({ noTable: true })).deleteAllMine("me"); // no table yet: still fine
 });
 
 // ---- the database ----

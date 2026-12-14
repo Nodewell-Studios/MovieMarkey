@@ -9,7 +9,7 @@
 import { supabase, tabStorage, auth } from "./auth.js";
 import { takeFriend } from "../v2/friend-link.js";
 import { createSupabaseAdapter } from "./adapters/supabase.js";
-import { readCopy, createOfflineAdapter, keepCopy, pendingFor, clearPending, forgetCopy } from "./offline.js";
+import { readCopy, createOfflineAdapter, keepCopy, pendingFor, clearPending } from "./offline.js";
 
 export async function chooseAdapter() {
   if (typeof window.mmTestDb === "function") return window.mmTestDb();
@@ -37,5 +37,5 @@ export async function chooseAdapter() {
   // Opened a friend link (?friend=<their id>)? Show that person so you can add them.
   const friend = takeFriend(url.toString(), tabStorage());
   const adapter = createSupabaseAdapter(supabase, { extraIds: friend ? [friend] : [] });
-  return Object.assign(adapter, { keepCopy, pendingFor, clearPending, forgetCopy });
+  return Object.assign(adapter, { keepCopy, pendingFor, clearPending });
 }

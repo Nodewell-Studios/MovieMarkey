@@ -189,7 +189,7 @@ function fakeDb({ taken = false, row = null } = {}) {
   return { calls, from, auth: { getUser: async () => ({ data: { user: { id: "me", identities: [] } }, error: null }) }, functions: { invoke: async () => ({ data: { count: 0 }, error: null }) } };
 }
 
-test("adapter: saves your own row, a taken handle says so, and Copy my data / Delete include it", async () => {
+test("adapter: saves your own row, a taken handle says so, and Copy my data includes it", async () => {
   const row = { handle: "titus", favs: [], genres: ["Crime"], badges: [], accent: "red", watched: 1 };
   let db = fakeDb();
   const a = createSupabaseAdapter(db);
@@ -209,8 +209,4 @@ test("adapter: saves your own row, a taken handle says so, and Copy my data / De
   assert.equal(out.publicProfile.on, true);
   assert.equal(out.publicProfile.link, "https://moviemarkey.com/u.html#titus");
   assert.equal((await createSupabaseAdapter(fakeDb()).exportExtras("me")).publicProfile.on, false);
-
-  db = fakeDb();
-  await createSupabaseAdapter(db).deleteAllMine("me");
-  assert.ok(db.calls.some((c) => c.op === "delete" && c.table === "public_profiles"), "Delete my data turns the link off");
 });
