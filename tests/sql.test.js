@@ -473,9 +473,10 @@ test("challenges: the tables are gone, and blocking someone still works without 
 
 test("rules on lists and movie nights call auth.uid() once per query, not once per row", async () => {
   const db = await setup();
-  const bad = (await db.query(`select tablename, policyname from pg_policies where schemaname = 'public'
-    and coalesce(qual, '') || coalesce(with_check, '') ~ 'auth\\.uid\\(\\)'
-    and coalesce(qual, '') || coalesce(with_check, '') !~* '\\( ?select auth\\.uid\\(\\)'`)).rows;
+  // Count the calls: every auth.uid() must sit inside "(select auth.uid())". One bare call anywhere fails.
+  const rows = (await db.query("select tablename, policyname, coalesce(qual, '') || ' ' || coalesce(with_check, '') as txt from pg_policies where schemaname = 'public'")).rows;
+  const bad = rows.filter((r) => (r.txt.match(/auth\.uid\(\)/gi) || []).length > (r.txt.match(/\( ?select auth\.uid\(\)/gi) || []).length)
+    .map((r) => `${r.tablename}: ${r.policyname}`);
   assert.deepEqual(bad, []);
 });
 

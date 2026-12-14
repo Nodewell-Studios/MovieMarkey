@@ -64,7 +64,7 @@ const swapForV2 = {
       path: new URL(`./src/store/${SWAPS[args.path]}`, import.meta.url).pathname,
     }));
     // AI is off on the website, so its code and prompts stay out of the page (src/ai/claude-off.js says no).
-    b.onResolve({ filter: /^\.\.\/ai\/claude\.js$/ }, () => ({ path: new URL("./src/ai/claude-off.js", import.meta.url).pathname }));
+    b.onResolve({ filter: /^\.\.\/ai\/claude\.js$/ }, () => ({ path: fileURLToPath(new URL("./src/ai/claude-off.js", import.meta.url)) }));
     // The website loads its movies from a file next to the page instead (src/data/movies-v2.js).
     b.onResolve({ filter: /movies\.js$/ }, (args) => (resolve(args.resolveDir, args.path) === MOVIES
       ? { path: new URL("./src/data/movies-v2.js", import.meta.url).pathname } : undefined));
