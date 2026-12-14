@@ -9,10 +9,10 @@ import { CATALOG } from "../src/data/movies.js";
 import { franchiseById } from "../src/logic/franchises.js";
 import { directorsOf, directorList, marathonMovies, planMarathon, clockText, defaultStart, planText, nightNote, GUESS_RUNTIME } from "../src/logic/marathon.js";
 import { marathonFromHash } from "../src/ui/marathon-events.js";
-import { testPage } from "./built-page.js";
+import { testPage, homeReady } from "./built-page.js";
+import { until, timeoutForFakes } from "./wait.js";
 
 const byId = new Map(CATALOG.map((m) => [m.id, m]));
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const at = (text) => new Date(text).getTime();
 const MATRIX = franchiseById("the-matrix");
 const fake = (id, runtime) => ({ id, title: id.toUpperCase(), year: 2000, runtime });
@@ -116,7 +116,7 @@ function fakeDb(entries) {
   const rows = { people: [{ id: "u_me", data: { joinedAt: 1, welcomed: true, friends: [], entries } }] };
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
   const doc = () => ({ set: async () => {}, delete: async () => {}, get: async () => ({ exists: false, data: () => undefined }) });
-  const collection = (path) => ({ where() { return this; }, onSnapshot(n) { setTimeout(() => n(snap(rows[path] || [])), 0); return () => {}; }, add: async () => ({}), doc });
+  const collection = (path) => ({ where() { return this; }, onSnapshot(n) { timeoutForFakes(() => n(snap(rows[path] || [])), 0); return () => {}; }, add: async () => ({}), doc });
   const user = { id: async () => "u_me", can: async () => true, profiles: async () => ({}) };
   const sample = Object.assign(async () => ({ text: "" }), { json: async () => ({}) });
   return { use: async (name) => ({ db: { collection, doc }, user, sample }[name] ?? null) };
@@ -130,11 +130,9 @@ async function page(entries, hash) {
   const dom = new JSDOM(html, { url: `https://moviemarkey.test/${hash}`, runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) { w.fakeDb = fakeDb(entries); } });
   const doc = dom.window.document;
-  for (let i = 0; i < 60 && !doc.querySelector(".mt-head, .shelf, .lbar"); i++) await wait(100);
-  await wait(150);
+  await homeReady(doc, ".mt-head, .sr-hero, .shelf, .lbar");
   return { window: dom.window, doc, errors };
 }
-const until = async (ok) => { for (let i = 0; i < 40 && !ok(); i++) await wait(50); return ok(); };
 const timed = (doc) => [...doc.querySelectorAll(".mt-row:not(.skipped)")];
 
 test("page: a series' marathon lists every movie with a time, and skipping or changing breaks redraws it", async () => {

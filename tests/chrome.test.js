@@ -7,10 +7,10 @@ import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { pageTitle } from "../src/ui/chrome.js";
 import { SPEED_TAGS } from "../src/share.js";
-import { testPage } from "./built-page.js";
+import { testPage, homeReady, tabReady } from "./built-page.js";
+import { pause, shown } from "./wait.js";
 
 const read = (p) => readFile(new URL(`../${p}`, import.meta.url), "utf8");
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test("the browser tab is named after the tab you're on", () => {
   assert.equal(pageTitle({ tab: "search" }), "Search · MovieMarkey");
@@ -38,11 +38,11 @@ test("real page: the title follows the tab, the offline strip follows the connec
   const dom = new JSDOM(await testPage(), { url: "https://example.test/#home", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc });
   const { window } = dom;
   const doc = window.document;
-  await wait(300);
+  await homeReady(doc);
   assert.equal(doc.title, "Home · MovieMarkey");
   assert.equal(doc.querySelector("#view .skel"), null, "the loading shapes are gone once the app draws");
   window.location.hash = "#library";
-  await wait(200);
+  await tabReady(doc, "library");
   assert.equal(doc.title, "Library · MovieMarkey");
 
   // Offline, then back.
@@ -57,7 +57,7 @@ test("real page: the title follows the tab, the offline strip follows the connec
   // Skip to content: the cursor lands in the page, and the tab doesn't change.
   doc.querySelector(".skip").click();
   assert.equal(doc.activeElement.id, "view");
-  await wait(100);
+  await pause(100);
   assert.equal(window.location.hash, "#library");
   assert.deepEqual(errors, []);
   window.close();
@@ -65,9 +65,9 @@ test("real page: the title follows the tab, the offline strip follows the connec
 
 test("Settings lists the keyboard shortcuts", async () => {
   const dom = new JSDOM(await testPage(), { url: "https://example.test/#home", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: new VirtualConsole() });
-  await wait(300);
+  await homeReady(dom.window.document);
   dom.window.document.querySelector(".gear").click();
-  await wait(200);
+  await shown(dom.window.document, ".side .keys kbd");
   const keys = [...dom.window.document.querySelectorAll(".side .keys kbd")].map((k) => k.textContent);
   assert.deepEqual(keys, ["/", "1", "5", ",", "M", "Esc"]);
   dom.window.close();
@@ -113,7 +113,7 @@ test("the top tabs start open, fold into a bubble with the little button, and th
   const { window } = dom;
   const doc = window.document;
   try {
-    await wait(300);
+    await homeReady(doc);
     const nav = doc.querySelector("nav.tabs");
     const fold = doc.querySelector("#tabs-toggle");
     assert.ok(fold, "the fold button exists");

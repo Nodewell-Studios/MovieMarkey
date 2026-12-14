@@ -28,7 +28,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { chromium } from "playwright";
 import { testPage, websitePage } from "../built-page.js";
-import { fakeWorld, tapKinds, squeezedButtons, mainButton, quiet } from "./in-page.js";
+import { fakeWorld, tapKinds, squeezedButtons, mainButton, settled } from "./in-page.js";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
@@ -97,7 +97,7 @@ async function visit({ width, height, touch = true, hash = "home", signedIn = tr
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto(signedIn ? `${origin}/#${hash}` : `${origin}/signed-out`);
   await page.waitForSelector(signedIn ? `#view[data-tab="${hash}"]` : ".btn.pri");
-  await page.evaluate(quiet);
+  await page.waitForFunction(settled);
   return { context, page, errors };
 }
 
@@ -168,7 +168,7 @@ test("Home and the movie page pass axe-core with real colours and sizes", async 
     ratchet("axe on Home", await axe(), KNOWN.axe.home || []);
     await page.evaluate(() => document.querySelector("#view [data-open]").click());
     await page.waitForSelector("#sheet .sheet");
-    await page.evaluate(quiet);
+    await page.waitForFunction(settled);
     ratchet("axe on the movie page", await axe(), KNOWN.axe.movie || []);
   } finally { await context.close(); }
 });

@@ -5,12 +5,12 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { buildInbox, cleanMemory, markRead, unreadCount, agoShort, lineWords, bellSections, INBOX_MAX } from "../src/logic/inbox.js";
-import { testPage } from "./built-page.js";
+import { testPage, homeReady, tabReady } from "./built-page.js";
+import { pause, until, timeoutForFakes } from "./wait.js";
 
 const DAY = 86400000;
 const HOUR = 3600000;
 const NOW = Date.UTC(2026, 11, 11, 12);
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // A small world: me, two friends (sam, kit), one person asking (ask), one I asked (out).
 function world(over = {}) {
@@ -229,7 +229,7 @@ function fakeDb() {
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
   const collection = (path) => ({
     where() { return this; },
-    onSnapshot(next) { setTimeout(() => next(snap(rows[path] || [])), 0); return () => {}; },
+    onSnapshot(next) { timeoutForFakes(() => next(snap(rows[path] || [])), 0); return () => {}; },
     add: async () => ({}),
     doc: (id) => doc(`${path}/${id}`),
   });
@@ -248,7 +248,7 @@ async function openPage({ url = "https://moviemarkey.test/#home" } = {}) {
     url, runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(window) { window.fakeDb = fakeDb(); },
   });
-  await wait(400);
+  await homeReady(dom.window.document);
   return { dom, window: dom.window, doc: dom.window.document, errors };
 }
 
@@ -260,7 +260,7 @@ test("real page: the bell counts what's new, opening it reads nothing, tapping a
     const badge = doc.querySelector("#bell-badge");
     // Friends' movies, reviews and sent movies arrive one after another: wait for all three
     // (a slow GitHub runner can take longer than the page's first half second).
-    for (let i = 0; i < 50 && badge.textContent !== "4"; i += 1) await wait(100);
+    await until(() => badge.textContent === "4", { what: "all four notifications" });
     assert.equal(wrap.hidden, false, "the bell shows once you're on the shared site");
     assert.equal(badge.hidden, false);
     assert.equal(badge.textContent, "4", "a request, a sent movie and two reviews (friends read all reviews)");
@@ -268,7 +268,7 @@ test("real page: the bell counts what's new, opening it reads nothing, tapping a
     assert.equal(doc.querySelector("#bell-panel").hidden, true);
 
     bell.click();
-    await wait(60);
+    await pause(60);
     const panel = doc.querySelector("#bell-panel");
     assert.equal(panel.hidden, false);
     assert.equal(bell.getAttribute("aria-expanded"), "true");
@@ -298,7 +298,7 @@ test("real page: the bell counts what's new, opening it reads nothing, tapping a
 
     // Mark all read: the number clears, and what was read is remembered on this device.
     panel.querySelector("[data-bell-all]").click();
-    await wait(60);
+    await pause(60);
     assert.equal(badge.hidden, true);
     assert.equal(panel.querySelectorAll(".bell-i.new").length, 0);
     assert.equal(panel.querySelector("[data-bell-all]"), null, "nothing left to mark");
@@ -314,19 +314,19 @@ test("real page: the bell counts what's new, opening it reads nothing, tapping a
 
     // Open again: nothing is new now, everything sits under when it happened.
     bell.click();
-    await wait(60);
+    await pause(60);
     assert.equal(panel.querySelectorAll(".bell-i.new").length, 0);
     assert.match(panel.querySelector(".bell-sec").textContent, /^(Today|This week)$/);
 
     // Ignore the request: its line leaves.
     panel.querySelector('[data-action="friend-ignore"]').click();
-    await wait(150);
+    await until(() => !panel.querySelector('[data-kind="request"]'), { what: "the request's line to leave" });
     assert.equal(panel.hidden, false, "answering doesn't close the list");
     assert.equal(panel.querySelector('[data-kind="request"]'), null);
 
     // A line that's about a movie opens that movie and puts the list away.
     panel.querySelector('[data-kind="sent"] .bell-main').click();
-    await wait(150);
+    await until(() => panel.hidden && doc.querySelector("#sheet .sheet"), { what: "the movie to open and the list to go away" });
     assert.equal(panel.hidden, true);
     assert.match(doc.querySelector("#sheet .sheet")?.textContent || "", /Up/);
     assert.deepEqual(errors, []);
@@ -338,20 +338,20 @@ test("real page: a tap outside closes the bell, and changing tab does too", asyn
   try {
     const panel = doc.querySelector("#bell-panel");
     doc.querySelector("#bell").click();
-    await wait(40);
+    await pause(40);
     assert.equal(panel.hidden, false);
     doc.querySelector("#view").click();
     assert.equal(panel.hidden, true);
     doc.querySelector("#bell").click();
-    await wait(40);
+    await pause(40);
     window.location.hash = "#library";
-    await wait(120);
+    await tabReady(doc, "library");
     assert.equal(panel.hidden, true);
     // The request's line goes to the Friends tab.
     doc.querySelector("#bell").click();
-    await wait(40);
+    await pause(40);
     panel.querySelector('[data-kind="request"] .bell-main').click();
-    await wait(150);
+    await until(() => window.location.hash === "#friends", { what: "the Friends tab" });
     assert.equal(window.location.hash, "#friends");
     // Only the line you tapped is read; the other three are still new.
     const kept = JSON.parse(window.localStorage.getItem("moviemarkey:bell:u_me"));

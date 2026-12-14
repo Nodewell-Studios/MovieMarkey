@@ -6,9 +6,9 @@ import { JSDOM, VirtualConsole } from "jsdom";
 import { findPeople } from "../src/logic/people-search.js";
 import { hasPerson } from "../src/logic/filter.js";
 import { CATALOG } from "../src/data/movies.js";
-import { testPage } from "./built-page.js";
+import { testPage, homeReady, redrawn } from "./built-page.js";
+import { pause, timeoutForFakes } from "./wait.js";
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test("a last name finds the director, with their movies newest first", () => {
   const [p] = findPeople(CATALOG, "Nolan");
@@ -60,7 +60,7 @@ function fakeDb() {
   const rows = { people: [{ id: "u_me", data: { joinedAt: 1, welcomed: true, friends: [], entries: {} } }] };
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
   const doc = () => ({ set: async () => {}, delete: async () => {}, get: async () => ({ exists: false, data: () => undefined }) });
-  const collection = (path) => ({ where() { return this; }, onSnapshot(n) { setTimeout(() => n(snap(rows[path] || [])), 0); return () => {}; }, add: async () => ({}), doc });
+  const collection = (path) => ({ where() { return this; }, onSnapshot(n) { timeoutForFakes(() => n(snap(rows[path] || [])), 0); return () => {}; }, add: async () => ({}), doc });
   const user = { id: async () => "u_me", can: async () => true, profiles: async () => ({ u_me: { id: "u_me", name: "Titus" } }) };
   const sample = Object.assign(async () => ({ text: "" }), { json: async () => ({}) });
   return { use: async (name) => ({ db: { collection, doc }, user, sample }[name] ?? null) };
@@ -73,10 +73,10 @@ async function page() {
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   const dom = new JSDOM(html, { url: "https://moviemarkey.test/#search", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) { w.fakeDb = fakeDb(); } });
-  await wait(500);
+  await homeReady(dom.window.document, "#q");
   return { window: dom.window, doc: dom.window.document, errors };
 }
-const type = async (window, el, text) => { el.focus(); el.value = text; el.dispatchEvent(new window.Event("input", { bubbles: true })); await wait(200); };
+const type = (window, el, text) => redrawn(window.document, () => { el.focus(); el.value = text; el.dispatchEvent(new window.Event("input", { bubbles: true })); });
 const rowTitles = (doc) => [...doc.querySelectorAll("#view .shelf h2")].map((h) => h.textContent.trim());
 
 test("Search page: 'Nolan' shows a Movies by Christopher Nolan row above the results, and See all turns it into a filter", async () => {
@@ -94,7 +94,7 @@ test("Search page: 'Nolan' shows a Movies by Christopher Nolan row above the res
   const all = doc.querySelector('#view [data-fperson="Keanu Reeves"]');
   assert.ok(all, "a long row has See all");
   all.click();
-  await wait(80);
+  await pause(80);
   assert.equal(doc.querySelector("#q").value, "", "See all clears the box…");
   assert.ok(doc.querySelector('#view [data-fremove="person"][data-v="Keanu Reeves"]'), "…and picks the person as a filter");
   assert.equal(doc.querySelector('#view [data-fperson]'), null, "no row for a person who is already the filter");

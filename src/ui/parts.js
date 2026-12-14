@@ -215,7 +215,15 @@ export function createParts({ view, dress, same, keeping, wrote, failed, rules =
     now = next;
     if (waiting) frame = requestAnimationFrame(later);
     else want = null;
+    busy(waiting);
     return true;
+  }
+
+  // aria-busy on the view while parts still wait for their frame: a screen reader holds its
+  // reading until the screen is whole, and a test knows when the drawing is finished.
+  function busy(on) {
+    if (on) view.setAttribute("aria-busy", "true");
+    else view.removeAttribute("aria-busy");
   }
 
   // A step that can't be done, or that trips over something, answers false: the caller then
@@ -234,6 +242,7 @@ export function createParts({ view, dress, same, keeping, wrote, failed, rules =
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
     want = null;
+    busy(false);
   }
 
   return {

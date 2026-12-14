@@ -12,6 +12,8 @@
 import js from "@eslint/js";
 import globals from "globals";
 
+const TIMER_MESSAGE = "Tests wait for a thing (tests/wait.js: until, shown, gone, pause up to 100 ms, fakeClock), never for a time.";
+
 export default [
   // Built files, downloaded packages and the server functions (Deno TypeScript) aren't ours to check here.
   { ignores: ["dist/**", "node_modules/**", "supabase/**", "roku/**", "public/**", "waves/**"] },
@@ -44,5 +46,23 @@ export default [
     // Tests, the build and the scripts run in Node (tests also use jsdom's browser names).
     files: ["tests/**/*.js", "scripts/**/*.mjs", "*.mjs", "*.js"],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
+  {
+    // STANDARDS Tests 9: a test waits for a thing, never for a time. Every wait comes from
+    // tests/wait.js (until, shown, gone, a short pause, fake time), so no other test file
+    // touches a timer.
+    //
+    // If you do this: `await new Promise((r) => setTimeout(r, 300))` in a test
+    // Then this happens: the checker fails with "Tests wait for a thing (tests/wait.js)".
+    // Wait for what the 300 ms was for: until(() => ...), shown(doc, sel), gone(doc, sel).
+    files: ["tests/**/*.js"],
+    ignores: ["tests/wait.js"],
+    rules: {
+      "no-restricted-globals": ["error", ...["setTimeout", "setInterval", "setImmediate"].map((name) => ({ name, message: TIMER_MESSAGE }))],
+      "no-restricted-syntax": ["error",
+        { selector: "CallExpression > MemberExpression.callee[property.name=/^(setTimeout|setInterval|setImmediate|waitForTimeout)$/]", message: TIMER_MESSAGE },
+      ],
+      "no-restricted-imports": ["error", { paths: ["timers", "node:timers", "timers/promises", "node:timers/promises"].map((name) => ({ name, message: TIMER_MESSAGE })) }],
+    },
   },
 ];

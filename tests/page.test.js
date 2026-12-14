@@ -8,7 +8,8 @@
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM as RealJSDOM, VirtualConsole } from "jsdom";
-import { testPage, homeReady } from "./built-page.js";
+import { testPage, homeReady, tabReady, sheetClosed, savedWhen } from "./built-page.js";
+import { pause, until, shown, timeoutForFakes } from "./wait.js";
 
 // Every page a test opens is closed when that test ends, pass or fail.
 // If you do this: let a failed test leave its page open
@@ -21,21 +22,12 @@ class JSDOM extends RealJSDOM {
 afterEach(() => { for (const w of openPages.splice(0)) w.close(); });
 
 const ATTACK = '"><img src=x onerror="window.__pwned=1"><script>window.__pwned=1</script>';
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // What the page has saved on this device, once `ready(saved)` is true.
 // The page saves half a second after a change (SAVE_DELAY in src/store/store.js). A fixed
 // wait of 700ms was only 200ms more than that, and on a busy test machine the save came
 // later, so the test read "nothing saved yet" and failed at random. This asks again every
 // 25ms instead, and gives up with a clear message after 10 seconds.
-async function savedWhen(window, ready, what) {
-  let saved = null;
-  for (const end = Date.now() + 10_000; Date.now() < end; await wait(25)) {
-    saved = JSON.parse(window.localStorage.getItem("moviemarkey:v1"));
-    try { if (saved && ready(saved)) return saved; } catch { /* that part isn't saved yet */ }
-  }
-  assert.fail(`the page never saved ${what}; it last saved ${JSON.stringify(saved?.me ?? null).slice(0, 300)}`);
-}
 
 function fakeDb() {
   const rows = {
@@ -66,7 +58,7 @@ function fakeDb() {
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
   const collection = (path) => ({
     where() { return this; },
-    onSnapshot(next) { setTimeout(() => next(snap(rows[path] || [])), 0); return () => {}; },
+    onSnapshot(next) { timeoutForFakes(() => next(snap(rows[path] || [])), 0); return () => {}; },
     add: async () => ({}),
     doc: (id) => doc(`${path}/${id}`),
   });
@@ -118,20 +110,20 @@ test("attack text from a friend never runs, and the privacy gate holds", async (
     const el = doc.querySelector(sel);
     assert.ok(el, `missing ${sel}`);
     el.click();
-    await wait(80);
+    await pause(80);
     checkClean(sel);
   };
-  await wait(300);
+  await homeReady(doc);
 
   // Visit every tab, open a friend, open movies, open the privacy panel.
   for (const tab of ["home", "search", "library", "friends", "taste"]) {
     window.location.hash = `#${tab}`;
-    await wait(80);
+    await pause(80);
     assert.ok(doc.querySelector("#view section"), `${tab} drew nothing`);
     checkClean(tab);
   }
   window.location.hash = "#friends";
-  await wait(80);
+  await pause(80);
   assert.ok(doc.querySelector('[data-action="friend-add"][data-id="u_stranger"]'), "the request should show with Accept");
   checkClean("friends list with a request");
   await click('[data-friend="u_evil"]');
@@ -158,7 +150,7 @@ test("attack text from a friend never runs, and the privacy gate holds", async (
   assert.ok(doc.querySelector(".side #exclude-input"), "settings should open");
   await click('.side [data-action="privacy"]');
   window.location.hash = "#home";
-  await wait(120);
+  await until(() => doc.querySelector(".inbox"), { what: "the inbox on Home" });
   checkClean("home with inbox");
   assert.ok(doc.querySelector(".inbox"), "the friend's recommendation should be in the inbox");
   assert.ok(checks >= 12);
@@ -180,13 +172,13 @@ test("on your own, marking and rating a movie saves it", async () => {
   assert.equal(doc.querySelector('[data-action="ask-markey"]'), null, "AI is off on the website: no AI buttons");
   doc.querySelector('[data-action="welcome-done"]').click();
   doc.querySelector('[data-open="the-dark-knight-2008"]').click();
-  await wait(50);
+  await pause(50);
   // Bug from Dec 2026: the page got the class "locked" while a movie was open, which is also
   // the 🔒 review line's style (display:flex), so the whole page turned into a sideways row.
   assert.ok(doc.body.classList.contains("no-scroll"), "the page should stop scrolling behind an open movie");
   assert.equal(window.getComputedStyle(doc.body).display, "block", "an open movie must not change the page's layout");
   doc.querySelector('[data-status="watched"]').click();
-  await wait(50);
+  await pause(50);
   doc.querySelector('[data-rate="4.5"]').click();
   const saved = await savedWhen(window, (s) => s.me.entries["the-dark-knight-2008"].r > 0, "the rating");
   assert.equal(saved.me.entries["the-dark-knight-2008"].r, 4.5);
@@ -203,13 +195,6 @@ test("settings: excluding an actor removes their movies from For You", async () 
   const { window } = dom;
   const doc = window.document;
   await homeReady(doc, '[data-action="welcome-done"]');
-  const shown = async (sel) => {
-    for (const end = Date.now() + 5000; Date.now() < end; await wait(10)) {
-      const el = doc.querySelector(sel);
-      if (el) return el;
-    }
-    assert.fail(`${sel} never showed up`);
-  };
   const rate = async (id, r) => {
     const open = () => doc.querySelector(`[data-open="${id}"]`)?.click() ?? (() => { const b = doc.createElement("button"); b.dataset.open = id; doc.body.append(b); b.click(); b.remove(); })();
     // Open the movie, and wait for its buttons to really be there. On a busy machine the
@@ -217,16 +202,14 @@ test("settings: excluding an actor removes their movies from For You", async () 
     let watched = null;
     for (let tries = 0; tries < 5 && !watched; tries++) {
       open();
-      for (const end = Date.now() + 1500; Date.now() < end && !watched; await wait(10)) watched = doc.querySelector('[data-status="watched"]');
+      watched = await until(() => doc.querySelector('[data-status="watched"]'), { timeout: 1500, what: `the page for ${id}` }).catch(() => null);
     }
     assert.ok(watched, `the page for ${id} never opened`);
     watched.click();
-    (await shown(`[data-rate="${r}"]`)).click();
-    await wait(30);
-    (await shown('[data-action="close"]')).click();
-    // Wait until the movie's page is really gone (it closes with a short animation).
-    for (const end = Date.now() + 3000; Date.now() < end && doc.querySelector('[data-action="close"]'); await wait(10));
-    await wait(220);
+    (await shown(doc, `[data-rate="${r}"]`)).click();
+    await pause(30);
+    (await shown(doc, '[data-action="close"]')).click();
+    await sheetClosed(doc); // it closes with a short animation
   };
   doc.querySelector('[data-action="welcome-done"]').click();
   for (const id of ["inception-2010", "the-dark-knight-2008", "the-prestige-2006"]) await rate(id, 5);
@@ -237,10 +220,10 @@ test("settings: excluding an actor removes their movies from For You", async () 
 
   doc.querySelector('[data-action="settings-open"]').click();
   // Wait for the box to really be there. A fixed 50ms was too short on a busy machine.
-  const input = await shown("#exclude-input");
+  const input = await shown(doc, "#exclude-input");
   input.value = "Christian Bale";
   input.dispatchEvent(new window.Event("change", { bubbles: true }));
-  await wait(50);
+  await pause(50);
   assert.ok(doc.querySelector('.side [data-unexclude="people"]'), "the actor chip should show");
   doc.querySelector('.side [data-maxrating="PG-13"]').click();
   const saved = await savedWhen(window, (s) => s.me.settings.maxRating === "PG-13", "the settings");
@@ -263,14 +246,13 @@ test("taste page: badges unlock with a toast, get equipped, and the page can be 
   const ATTACK = '<img src=x onerror="window.__pwned=1">';
   await homeReady(doc, '[data-action="welcome-done"]');
   $('[data-action="welcome-done"]').click();
-  await wait(50);
+  await pause(50);
 
   // Watching a first movie earns "Opening Night" (the very first check saved quietly).
   $('[data-open="the-dark-knight-2008"]').click();
-  await wait(50);
+  await pause(50);
   $('[data-status="watched"]').click();
-  await wait(120);
-  assert.match($("#toast").textContent, /Badge unlocked|badges unlocked/);
+  await until(() => /Badge unlocked|badges unlocked/.test($("#toast").textContent), { what: "the badge toast" });
   let saved = await savedWhen(window, (s) => s.me.badges["watched-1"], "the first achievement");
   assert.ok(saved.me.badges["watched-1"] > 0, "earned badge is saved");
   assert.ok(saved.me.badgesSince > 0);
@@ -278,10 +260,10 @@ test("taste page: badges unlock with a toast, get equipped, and the page can be 
   // Customize: line, about, a favourite, hide a section, accent.
   $('[data-action="close"]').click();
   window.location.hash = "#taste";
-  await wait(250);
+  await tabReady(doc, "taste");
   assert.match($(".bdgs .bdg-count").textContent, /^\d+$/, "the Badges button says how many are earned");
   $('[data-action="profile-edit"]').click();
-  await wait(50);
+  await pause(50);
   const line = $("#pe-tagline");
   line.value = ATTACK;
   line.dispatchEvent(new window.Event("input", { bubbles: true }));
@@ -290,11 +272,11 @@ test("taste page: badges unlock with a toast, get equipped, and the page can be 
   bio.dispatchEvent(new window.Event("input", { bubbles: true }));
   assert.equal($("#pe-bio-count").textContent, String(bio.value.length));
   $('[data-action="pe-fav-add"][data-id="the-dark-knight-2008"]').click();
-  await wait(50);
+  await pause(50);
   $('[data-action="pe-section"][data-id="genres"]').click();
-  await wait(50);
+  await pause(50);
   $('[data-action="pe-accent"][data-id="teal"]').click();
-  await wait(50);
+  await pause(50);
   $('[data-action="pe-save"]').click();
   saved = await savedWhen(window, (s) => s.me.profile.accent === "teal", "the customized taste page");
   assert.deepEqual(saved.me.profile.favs, ["the-dark-knight-2008"]);
@@ -313,16 +295,16 @@ test("taste page: badges unlock with a toast, get equipped, and the page can be 
   assert.ok($(".bdg-row .bdg-slot"), "an empty slot to equip into");
   assert.ok(!$(".ach-group"), "the full list isn't on the Taste page any more");
   $('.bdg-slot').click();
-  await wait(50);
+  await pause(50);
   assert.ok($("#sheet .bcase"), "the badge case opened");
   assert.ok($(".bwall"), "earned badges show as a wall of medals");
   $('[data-action="badge-equip"][data-id="watched-1"]').click();
   saved = await savedWhen(window, (s) => s.me.profile.showcase.length, "the equipped badge");
   assert.deepEqual(saved.me.profile.showcase, ["watched-1"]);
-  await wait(50);
+  await pause(50);
   assert.equal($('[data-action="badge-equip"][data-id="watched-1"]').getAttribute("aria-pressed"), "true");
   $('#sheet [data-action="close"].x').click();
-  await wait(300);
+  await until(() => doc.querySelectorAll(".bdg-row .bdg").length === 1, { what: "the equipped badge on the Taste page" });
   assert.equal(doc.querySelectorAll(".bdg-row .bdg").length, 1, "the equipped badge is on the Taste page");
   assert.ok($(".bdg-row .bdg").textContent.includes("Opening Night"));
   assert.deepEqual(errors, []);

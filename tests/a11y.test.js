@@ -21,10 +21,10 @@ import { JSDOM, VirtualConsole } from "jsdom";
 import { THEMES, DEFAULT_THEME } from "../src/logic/themes.js";
 import { ACCENT_COLOURS } from "../src/ui/views/profile.js";
 import { paletteFromPixels, bestOn } from "../src/logic/look.js";
-import { testPage } from "./built-page.js";
+import { testPage, tabReady, sheetClosed } from "./built-page.js";
+import { pause, until, shown } from "./wait.js";
 
 const read = (p) => readFile(new URL(`../${p}`, import.meta.url), "utf8");
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const pages = [];
 afterEach(() => { for (const w of pages.splice(0)) w.close(); });
 
@@ -159,7 +159,7 @@ async function openPage() {
   });
   pages.push(dom.window);
   const doc = dom.window.document;
-  for (const end = Date.now() + 10_000; Date.now() < end && !doc.querySelector("#view h1, #view h2"); await wait(25));
+  await shown(doc, "#view h1, #view h2");
   dom.window.eval(await axeSource());
   return { window: dom.window, doc };
 }
@@ -173,21 +173,22 @@ test("the built page: the accessibility checker finds nothing serious on any mai
   const found = [];
   for (const tab of ["home", "search", "library", "friends", "taste", "stats", "diary"]) {
     window.location.hash = tab;
-    await wait(250);
+    await tabReady(doc, tab);
     assert.ok(doc.querySelector("#view").children.length, `#${tab} drew nothing`);
     assert.ok(doc.querySelector('#view h1'), `#${tab} has no main heading`);
     found.push(...await serious(window, `#${tab}`));
   }
   window.location.hash = "library";
-  await wait(250);
+  await tabReady(doc, "library");
   doc.querySelector("#view .poster[data-open]").click();
-  await wait(400);
+  await shown(doc, "#sheet [role=dialog]");
+  await pause(50);
   assert.ok(doc.querySelector("#sheet [role=dialog]"), "the movie page opened");
   found.push(...await serious(window, "movie page"));
   doc.querySelector("#sheet [data-action=close]").click();
-  await wait(500);
+  await sheetClosed(doc);
   doc.querySelector(".gear").click();
-  await wait(300);
+  await shown(doc, "#settings-panel");
   assert.ok(doc.querySelector("#settings-panel"), "Settings opened");
   found.push(...await serious(window, "Settings"));
   assert.deepEqual(found, []);
@@ -197,27 +198,28 @@ test("the built page: the accessibility checker finds nothing serious on any mai
 test("a toast is also sent to the screen reader's box, and the keyboard's cursor survives a redraw", async () => {
   const { window, doc } = await openPage();
   window.location.hash = "library";
-  await wait(250);
+  await tabReady(doc, "library");
   doc.querySelector("#view .poster[data-open]").click();
-  await wait(400);
+  await shown(doc, "#sheet [role=dialog]");
+  await pause(50);
   // Un-watch and re-mark from the movie page: each shows a toast.
-  doc.querySelector('#sheet [data-status="want"]')?.click();
-  for (const end = Date.now() + 3000; Date.now() < end && !doc.querySelector("#say").textContent; await wait(20));
+  (await shown(doc, '#sheet [data-status="want"]')).click(); // a Mark button in the movie page's rows
+  await until(() => doc.querySelector("#say").textContent, { what: "the toast's words in the screen reader's box" });
   if (!doc.querySelector("#toast").hidden) assert.equal(doc.querySelector("#say").textContent, doc.querySelector("#toast").textContent, "the screen reader hears the same words the pill shows");
   doc.querySelector("#sheet [data-action=close]")?.click();
-  await wait(500);
+  await sheetClosed(doc);
 
   // Search > Filters: press a button with no id. The page redraws; the cursor must stay on it.
   window.location.hash = "search";
-  await wait(250);
+  await tabReady(doc, "search");
   doc.querySelector('[data-action="filters-toggle"]')?.click();
-  await wait(100);
+  await shown(doc, "#view .seg [data-fstatus]");
   const btn = doc.querySelector("#view .seg [data-fstatus]:not([aria-pressed=true])");
   assert.ok(btn, "Search has its Status buttons");
   const key = btn.dataset.fstatus;
   btn.focus();
   btn.click();
-  await wait(150);
+  await shown(doc, `#view .seg [data-fstatus="${key}"][aria-pressed=true]`); // the redraw is done
   const now = doc.activeElement;
   assert.equal(now?.dataset?.fstatus, key, "after the redraw the keyboard's cursor is on the same button, not thrown to the top of the page");
   assert.equal(now.getAttribute("aria-pressed"), "true");
@@ -243,13 +245,14 @@ test("headings never skip a level, and pop-out panels use an element that can be
   const found = [];
   for (const tab of ["home", "search", "library", "friends", "taste", "stats", "diary", "person/christopher-nolan"]) {
     window.location.hash = tab;
-    await wait(300);
+    await tabReady(doc, tab.split("/")[0]);
     found.push(...headingSkips(doc.querySelector("#view")).map((s) => `#${tab}: ${s}`));
   }
   window.location.hash = "library";
-  await wait(250);
+  await tabReady(doc, "library");
   doc.querySelector("#view .poster[data-open]").click();
-  await wait(400);
+  await shown(doc, "#sheet [role=dialog]");
+  await pause(50);
   const sheet = doc.querySelector("#movie-sheet");
   assert.equal(sheet.getAttribute("role"), "dialog");
   assert.notEqual(sheet.tagName, "ARTICLE", "an <article> isn't allowed to be a dialog (axe: aria-allowed-role)");

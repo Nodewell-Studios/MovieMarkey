@@ -5,9 +5,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { runtimeText } from "../src/ui/shelves.js";
-import { testPage } from "./built-page.js";
+import { testPage, homeReady } from "./built-page.js";
+import { pause } from "./wait.js";
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const RATED = { "inception-2010": 5, "the-dark-knight-2008": 5, "the-prestige-2006": 4.5, "heat-1995": 4.5, "alien-1979": 5, "the-matrix-1999": 5 };
 
 // The page saved on this device only, opened by someone with six ratings (so picks are ready).
@@ -25,8 +25,8 @@ async function page() {
       window.setInterval = (fn, ms) => { clocks.push({ fn, ms }); return 0; };
     },
   });
-  await wait(250);
   const doc = dom.window.document;
+  await homeReady(doc);
   const key = (el, k) => el.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
   return {
     window: dom.window, doc, errors, key,
@@ -87,7 +87,7 @@ test("rows: arrow keys step along the posters, and a row's movie title opens tha
   const seed = doc.querySelector(".shelf-h .seed");
   assert.ok(seed, "a Because you loved row links its movie");
   seed.click();
-  await wait(80);
+  await pause(80);
   assert.ok(doc.querySelector("#sheet .sheet"), "the movie opened");
   assert.ok(doc.querySelectorAll(".shelf-h .pages").length > 3, "every row has a spot for its page dashes");
   assert.deepEqual(errors, []);
@@ -99,12 +99,12 @@ test("Not interested can be undone from Home", async () => {
   assert.equal(doc.querySelector(".undo"), null);
   const id = doc.querySelector(".bb-slide.on").dataset.pick;
   doc.querySelector(".bb-slide.on [data-action='hide']").click();
-  await wait(80);
+  await pause(80);
   assert.ok(![...doc.querySelectorAll(".bb-slide")].some((s) => s.dataset.pick === id), "it left the picks");
   const undo = doc.querySelector(".undo [data-action='unhide']");
   assert.equal(undo?.dataset.id, id);
   undo.click();
-  await wait(80);
+  await pause(80);
   assert.equal(doc.querySelector(".undo"), null, "the offer goes away once used");
   assert.ok([...doc.querySelectorAll(".bb-slide")].some((s) => s.dataset.pick === id), "and the movie is back in the picks");
   assert.deepEqual(errors, []);

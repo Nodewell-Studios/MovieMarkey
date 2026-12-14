@@ -2,8 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createStore } from "../src/store/store.js";
+import { fakeClock } from "./wait.js";
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // A pretend database. Tests push rows in and read what got saved.
 function fakeAdapter({ me = null, people = [], kind = "shared", canWrite = true, failSaves = 0 } = {}) {
@@ -47,7 +47,8 @@ test("changes are refused while loading, so the saved copy can't overwrite them"
   assert.equal(store.setStatus("heat-1995", "watched"), false);
 });
 
-test("after loading, your saved record is used and a burst of taps becomes one save", async () => {
+test("after loading, your saved record is used and a burst of taps becomes one save", async (t) => {
+  const clock = fakeClock(t);
   const { a, store } = await started();
   a.push([{ id: "u_me", data: { joinedAt: 1, entries: { "up-2009": { s: "want", r: null, at: 1 } } } }]);
   assert.equal(store.state.mode, "shared");
@@ -55,16 +56,17 @@ test("after loading, your saved record is used and a burst of taps becomes one s
   store.setStatus("heat-1995", "watched");
   store.setRating("heat-1995", 4.5);
   store.setRating("heat-1995", 5);
-  await wait(700);
+  await clock.advance(700);
   assert.equal(a.saved.length, 1);
   assert.equal(a.saved[0].doc.entries["heat-1995"].r, 5);
   assert.equal(a.saved[0].doc.entries["up-2009"].s, "want");
 });
 
-test("a new person joins once so friends can see them", async () => {
+test("a new person joins once so friends can see them", async (t) => {
+  const clock = fakeClock(t);
   const { a } = await started();
   a.push([]);
-  await wait(700);
+  await clock.advance(700);
   assert.equal(a.saved.length, 1);
   assert.ok(a.saved[0].doc.joinedAt > 0);
 });
@@ -94,23 +96,25 @@ test("friends' junk records and unsafe movie ids are cleaned on the way in", asy
   assert.equal(store.state.added.has("__proto__"), false);
 });
 
-test("read-only viewers can't change anything", async () => {
+test("read-only viewers can't change anything", async (t) => {
+  const clock = fakeClock(t);
   const { a, store } = await started({ canWrite: false });
   a.push([]);
   assert.equal(store.setStatus("heat-1995", "want"), false);
-  await wait(700);
+  await clock.advance(700);
   assert.equal(a.saved.length, 0);
 });
 
-test("a failed save shows a note and retries with the next change", async () => {
+test("a failed save shows a note and retries with the next change", async (t) => {
+  const clock = fakeClock(t);
   const { a, store } = await started({ failSaves: 1 });
   a.push([{ id: "u_me", data: { joinedAt: 1 } }]);
   store.setStatus("heat-1995", "want");
-  await wait(700);
+  await clock.advance(700);
   assert.equal(a.saved.length, 0);
   assert.match(store.state.note, /didn't save/);
   store.setStatus("up-2009", "want");
-  await wait(700);
+  await clock.advance(700);
   assert.equal(a.saved.length, 1);
   assert.equal(a.saved[0].doc.entries["heat-1995"].s, "want"); // the first change wasn't lost
   assert.equal(store.state.note, "");
@@ -136,17 +140,19 @@ test("export adds what the adapter holds about you, and still works if that fail
   assert.equal(partial.couldNotRead.length, 1);
 });
 
-test("delete my data erases everything of mine and stops pending saves", async () => {
+test("delete my data erases everything of mine and stops pending saves", async (t) => {
+  const clock = fakeClock(t);
   const { a, store } = await started();
   a.push([{ id: "u_me", data: { joinedAt: 1, entries: { "up-2009": { s: "want", r: null, at: 1 } } } }]);
   store.setStatus("heat-1995", "watched");
   assert.equal(await store.deleteMine(), true);
-  await wait(700);
+  await clock.advance(700);
   assert.deepEqual(a.saved, [{ id: "u_me", deleted: true }]); // the pending save never ran
   assert.deepEqual(Object.keys(store.state.me.entries), []);
 });
 
-test("watching or rating a marked movie remembers it came from your list", async () => {
+test("watching or rating a marked movie remembers it came from your list", async (t) => {
+  const clock = fakeClock(t);
   const { a, store } = await started();
   a.push([{ id: "u_me", data: { joinedAt: 1, entries: { "heat-1995": { s: "want", r: null, at: 1 }, "up-2009": { s: "want", r: null, at: 1 } } } }]);
   store.setStatus("heat-1995", "watched");
@@ -157,7 +163,7 @@ test("watching or rating a marked movie remembers it came from your list", async
   assert.equal(store.state.me.entries["alien-1979"].l, undefined, "never marked: not from the list");
   store.setRating("heat-1995", 5);
   assert.equal(store.state.me.entries["heat-1995"].l, true, "rating it later keeps the flag");
-  await wait(700);
+  await clock.advance(700);
   assert.equal(a.saved.at(-1).doc.entries["heat-1995"].l, true);
 });
 
@@ -197,14 +203,15 @@ test("your own reviews are read even when the page is full of other people", asy
   assert.equal(asked.length, 30, "still at most 30 people watched");
 });
 
-test("marking a movie that's already Marked (or Watched) keeps its date, stars and all", async () => {
+test("marking a movie that's already Marked (or Watched) keeps its date, stars and all", async (t) => {
+  const clock = fakeClock(t);
   const { a, store } = await started();
   a.push([{ id: "u_me", data: { joinedAt: 1, entries: { "up-2009": { s: "want", r: null, at: 5 }, "heat-1995": { s: "watched", r: 4, at: 7 } } } }]);
   const before = store.state.me;
   assert.equal(store.setStatus("up-2009", "want"), true);
   assert.equal(store.setStatus("heat-1995", "watched"), true);
   assert.equal(store.state.me, before, "nothing changed, so nothing is saved");
-  await wait(700);
+  await clock.advance(700);
   assert.equal(a.saved.length, 0);
   // A real change still works.
   store.setStatus("up-2009", "watched");
@@ -212,7 +219,8 @@ test("marking a movie that's already Marked (or Watched) keeps its date, stars a
   assert.ok(store.state.me.entries["up-2009"].at > 5);
 });
 
-test("taking a movie off Watched deletes its review too, as the confirm box promises", async () => {
+test("taking a movie off Watched deletes its review too, as the confirm box promises", async (t) => {
+  const clock = fakeClock(t);
   const a = fakeAdapter();
   const reviewSaves = [];
   let reviewsCb = null;
@@ -224,11 +232,11 @@ test("taking a movie off Watched deletes its review too, as the confirm box prom
   reviewsCb([{ id: "heat-1995", data: { text: "Loved it", at: 2 } }, { id: "up-2009", data: { text: "Cried", at: 3 } }]);
   assert.equal(store.setStatus("heat-1995", null), true);
   assert.equal(store.state.myReviews["heat-1995"], undefined, "gone from the page at once");
-  await wait(20);
+  await clock.advance(20);
   assert.deepEqual(reviewSaves, [{ movieId: "heat-1995", review: null }], "and deleted from the database");
   // Watched -> Marked loses it as well; unmarking a Marked movie has no review to delete.
   store.setStatus("up-2009", "want");
   store.setStatus("jaws-1975", null);
-  await wait(20);
+  await clock.advance(20);
   assert.deepEqual(reviewSaves.map((r) => r.movieId), ["heat-1995", "up-2009"]);
 });

@@ -23,6 +23,7 @@
 // If you do this: open dist/v2/index.html in a test with runScripts and no testPage()
 // Then this happens: the page shows the sign-in screen (and never loads its code).
 import { readFile, readdir } from "node:fs/promises";
+import { pause, until, gone } from "./wait.js";
 
 const root = new URL("../", import.meta.url);
 
@@ -122,10 +123,53 @@ function localFake() {
   };
 }
 
-const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 // Waits (up to 15 s) for `sel` to be on the page, then one short beat more so the start-up
 // jobs that follow the first drawing (welcome notes, saved settings) have had their turn.
 export async function homeReady(doc, sel = "#view [data-open]") {
-  for (const end = Date.now() + 15000; !doc.querySelector(sel) && Date.now() < end;) await pause(20);
+  await until(() => doc.querySelector(sel), { timeout: 15000, what: `${sel} (the app to start)` });
   await pause(40);
+}
+
+// Waits until `tab` is the tab on the page and its drawing is finished: a tab drawn in parts
+// (ui/parts.js) is marked aria-busy while some parts still wait for their frame.
+export async function tabReady(doc, tab) {
+  const view = doc.querySelector("#view");
+  await until(() => view.dataset.tab === tab && !view.hasAttribute("aria-busy") && view.childElementCount > 0, { timeout: 15000, what: `#${tab} to be drawn` });
+}
+
+// Waits until the movie page (or a side panel) has closed: it slides out first (ui/events.js).
+export const sheetClosed = (doc) => gone(doc, "#sheet .sheet, #sheet .side");
+
+// Does `act` (a tap, a key, typing) and waits for the redraw it asks for to be all on the page:
+// the app says "mm-drawn" after every redraw (ui/app.js), and a tab drawn in parts is
+// aria-busy until its last part is in.
+//
+// If you do this: act, then wait a fixed 200 ms for the redraw
+// Then this happens: on a slow machine the redraw (a find box waits for you to stop typing)
+// hasn't happened yet, and the test reads the old screen.
+export async function redrawn(doc, act) {
+  let drew = false;
+  const heard = () => { drew = true; };
+  doc.addEventListener("mm-drawn", heard);
+  try {
+    await act();
+    await until(() => drew && !doc.querySelector("#view[aria-busy]"), { timeout: 15000, what: "the redraw" });
+  } finally {
+    doc.removeEventListener("mm-drawn", heard);
+  }
+}
+
+// What the page has saved on this device (no fakeDb: localStorage "moviemarkey:v1"), once
+// `ready(saved)` is true. The page saves half a second after a change, and on a busy test
+// machine later than that.
+export async function savedWhen(window, ready, what) {
+  const read = () => JSON.parse(window.localStorage.getItem("moviemarkey:v1"));
+  try {
+    return await until(() => {
+      const saved = read();
+      try { return saved && ready(saved) ? saved : null; } catch { return null; } // that part isn't saved yet
+    }, { what: `the page to save ${what}` });
+  } catch (e) {
+    throw new Error(`${e.message}; it last saved ${JSON.stringify(read()?.me ?? null).slice(0, 300)}`);
+  }
 }

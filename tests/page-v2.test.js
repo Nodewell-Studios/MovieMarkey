@@ -6,8 +6,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { websitePage } from "./built-page.js";
+import { shown } from "./wait.js";
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test("website: signed out shows the Google sign-in screen, with the legal links", async () => {
   const html = await websitePage();
@@ -27,8 +27,7 @@ test("website: signed out shows the Google sign-in screen, with the legal links"
     },
   });
   const doc = dom.window.document;
-  await wait(400);
-  const button = doc.querySelector("[data-action='sign-in']");
+  const button = await shown(doc, "[data-action='sign-in']");
   assert.ok(button, "sign-in button is shown");
   assert.match(button.textContent, /Continue with Google/);
   assert.ok(doc.body.classList.contains("signed-out"));

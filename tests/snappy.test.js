@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { JSDOM as RealJSDOM, VirtualConsole } from "jsdom";
 import { testPage, homeReady } from "./built-page.js";
+import { pause, until } from "./wait.js";
 
 // Every page a test opens is closed when that test ends, pass or fail (see page.test.js).
 const openPages = [];
@@ -13,7 +14,6 @@ class JSDOM extends RealJSDOM {
 }
 afterEach(() => { for (const w of openPages.splice(0)) w.close(); });
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const ID = "inception-2010";
 
 async function openPage() {
@@ -25,14 +25,8 @@ async function openPage() {
   const doc = dom.window.document;
   await homeReady(doc, '[data-action="welcome-done"]');
   doc.querySelector('[data-action="welcome-done"]')?.click();
-  await wait(50);
-  const shown = async (sel) => {
-    for (const end = Date.now() + 5000; Date.now() < end; await wait(10)) {
-      const el = doc.querySelector(sel);
-      if (el) return el;
-    }
-    assert.fail(`${sel} never showed up`);
-  };
+  await pause(50);
+  const shown = (sel) => until(() => doc.querySelector(sel), { what: `${sel} on the page` });
   // Opens a movie's page the way a tap on its poster does.
   const openMovie = async (id) => {
     const b = doc.createElement("button");
@@ -71,22 +65,23 @@ test("a star lights up at once too", async () => {
 test("the tab under a movie's page waits, then catches up when the page closes", async () => {
   const { doc, errors, openMovie } = await openPage();
   const mark = await openMovie(ID);
-  await wait(50);
+  await pause(50);
   // What Home shows, as HTML. (Not "is its first element a new one?": since NOD-516 a redraw
   // changes only the pieces that differ, so the first element usually stays the same one.)
   const home = () => doc.querySelector("#view").innerHTML;
   // Home must have finished its own redraws first (a busy test machine can still be at it).
-  for (let last = null, end = Date.now() + 5000; Date.now() < end && last !== home(); await wait(120)) last = home();
+  let last = null;
+  await until(() => { const now = home(); const still = now === last; last = now; return still; }, { what: "Home to finish its own redraws" });
   const before = home();
   assert.ok(mark, "the movie's page has a Mark it button");
   // Asked for again: the movie's page has drawn its lower rows by now, which made a new button.
   doc.querySelector('#sheet .status [data-status="want"]').click();
-  await wait(100);
+  await pause(100);
   assert.equal(home(), before, "Home under the movie's page shouldn't be redrawn for one tap");
   doc.querySelector('#sheet [data-action="close"]').click();
   // Asks again until Home has caught up (up to 5 seconds), instead of one fixed wait: GitHub's
   // 2-core test machine was sometimes slower than the wait, and the test failed at random.
-  for (const end = Date.now() + 5000; Date.now() < end && (doc.querySelector("#sheet .sheet") || home() === before); await wait(10));
+  await until(() => !doc.querySelector("#sheet .sheet") && home() !== before, { what: "Home to catch up" });
   assert.notEqual(home(), before, "Home should catch up once the movie's page is closed");
   assert.deepEqual(errors, []);
 });

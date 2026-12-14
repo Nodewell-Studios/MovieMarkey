@@ -10,6 +10,7 @@ import { createStore } from "../src/store/store.js";
 import { privacyView } from "../src/ui/privacy.js";
 import { pageTitle } from "../src/ui/chrome.js";
 import { testPage } from "./built-page.js";
+import { fakeClock, until, timeoutForFakes } from "./wait.js";
 
 const at = (day) => dayToMs(day);
 const movie = (id, title = id) => ({ id, title, year: 2000, genres: ["Drama"], director: "Someone" });
@@ -151,7 +152,8 @@ function fakeAdapter(kind = "shared") {
   };
 }
 
-test("store: diaryEdit saves with the rest of your record, rating and un-watching stay in step", async () => {
+test("store: diaryEdit saves with the rest of your record, rating and un-watching stay in step", async (t) => {
+  const clock = fakeClock(t);
   const a = fakeAdapter();
   const store = createStore(async () => a);
   await store.start();
@@ -164,7 +166,7 @@ test("store: diaryEdit saves with the rest of your record, rating and un-watchin
   store.setRating("heat-1995", 2.5); // from the movie page: the newest watch gets it
   assert.equal(store.state.me.diary["heat-1995"].again[0].r, 2.5);
   assert.equal(store.state.me.diary["heat-1995"].r1, 4, "the first watch keeps its stars");
-  await new Promise((r) => setTimeout(r, 650));
+  await clock.advance(650);
   const last = a.saved.at(-1);
   assert.equal(last.diary["heat-1995"].again.length, 1, "the diary is saved in your record");
   assert.equal(validateDiary(JSON.parse(JSON.stringify(last.diary)))["heat-1995"].again[0].r, 2.5);
@@ -204,15 +206,6 @@ test("the browser tab is named Diary, and Library stays lit", () => {
 
 // ---- the real page (the website build) ----------------------------------------------------------------
 const ATTACK = '"><img src=x onerror="window.__pwned=1"><script>window.__pwned=1</script>';
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-async function until(check, what) {
-  for (let i = 0; i < 150; i += 1) {
-    const v = check();
-    if (v) return v;
-    await wait(30);
-  }
-  throw new Error(`timed out waiting for ${what}`);
-}
 
 function fakeDb(entries, diary) {
   const rows = {
@@ -222,7 +215,7 @@ function fakeDb(entries, diary) {
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
   const collection = (path) => ({
     where() { return this; },
-    onSnapshot(next) { setTimeout(() => next(snap(rows[path] || [])), 0); return () => {}; },
+    onSnapshot(next) { timeoutForFakes(() => next(snap(rows[path] || [])), 0); return () => {}; },
     add: async () => ({}),
     doc: (id) => doc(`${path}/${id}`),
   });
@@ -257,7 +250,7 @@ test("the page: months, a rewatch logged and a day changed from the keyboard's b
   const diary = { "up-2009": { r1: 4, again: [{ id: "aaaa1111", d: thisMonth, r: 5 }] } };
   const { window, doc, errors } = await openPage("diary", entries, diary);
   try {
-    await until(() => doc.querySelector(".dy-month"), "the diary");
+    await until(() => doc.querySelector(".dy-month"), { what: "the diary" });
     assert.equal(window.__pwned, undefined);
     assert.equal(doc.querySelectorAll("img[onerror]").length, 0);
     assert.ok(doc.body.textContent.includes("<img src=x"), "the attack title shows as words");
@@ -271,32 +264,32 @@ test("the page: months, a rewatch logged and a day changed from the keyboard's b
     // Log a rewatch of Heat: stars, then Log rewatch.
     const againBtn = () => doc.querySelector('[data-dy="again"][data-dy-key="heat-1995:1"]');
     againBtn().click();
-    await until(() => doc.getElementById("dy-day"), "the rewatch form");
+    await until(() => doc.getElementById("dy-day"), { what: "the rewatch form" });
     assert.equal(againBtn().getAttribute("aria-expanded"), "true");
     assert.equal(doc.getElementById("dy-day").value, dayOf(Date.now()));
     doc.querySelector('[data-dy-r="3"]').click();
-    await until(() => doc.querySelector('[data-dy-r="3"][aria-pressed="true"]'), "3 stars picked");
+    await until(() => doc.querySelector('[data-dy-r="3"][aria-pressed="true"]'), { what: "3 stars picked" });
     doc.querySelector("[data-dy-form] [type=submit]").click();
-    await until(() => !doc.getElementById("dy-day") && doc.querySelectorAll(".dy-row").length === 5, "the new line");
+    await until(() => !doc.getElementById("dy-day") && doc.querySelectorAll(".dy-row").length === 5, { what: "the new line" });
     assert.equal(doc.querySelector('[data-dy-key="heat-1995:1"]').closest(".dy-row").querySelector(".dy-r .sr").textContent, "4.5 stars", "the first watch kept its stars");
 
     // A day in the future is refused, in words, and the form stays open.
     doc.querySelector('[data-dy="day"][data-dy-key="evil-1:1"]').click();
-    await until(() => doc.getElementById("dy-day"), "the day form");
+    await until(() => doc.getElementById("dy-day"), { what: "the day form" });
     doc.getElementById("dy-day").value = "2099-01-01";
     doc.querySelector("[data-dy-form] [type=submit]").click();
-    await until(() => /hasn't happened/.test(doc.getElementById("dy-err")?.textContent || ""), "the error");
+    await until(() => /hasn't happened/.test(doc.getElementById("dy-err")?.textContent || ""), { what: "the error" });
     // Esc closes it.
     doc.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    await until(() => !doc.getElementById("dy-day"), "the form to close");
+    await until(() => !doc.getElementById("dy-day"), { what: "the form to close" });
 
     // Find narrows it down; Clear brings everything back.
     const q = doc.getElementById("dy-q");
     q.value = "zzz-nothing";
     q.dispatchEvent(new window.Event("input", { bubbles: true }));
-    await until(() => doc.querySelector(".dy-empty"), "the empty find");
+    await until(() => doc.querySelector(".dy-empty"), { what: "the empty find" });
     doc.querySelector('[data-dy="clear"]').click();
-    await until(() => doc.querySelectorAll(".dy-row").length === 5, "everything again");
+    await until(() => doc.querySelectorAll(".dy-row").length === 5, { what: "everything again" });
     assert.deepEqual(errors, []);
   } finally { window.close(); }
 });
@@ -304,12 +297,12 @@ test("the page: months, a rewatch logged and a day changed from the keyboard's b
 test("the page: Library has the way in, and an empty diary gets Markey, not a blank page", async () => {
   const lib = await openPage("library", { "heat-1995": { s: "watched", r: 4, at: at("2024-06-01") } }, {});
   try {
-    await until(() => lib.doc.querySelector(".dy-link"), "the Diary button");
+    await until(() => lib.doc.querySelector(".dy-link"), { what: "the Diary button" });
     assert.equal(lib.doc.querySelector(".dy-link").getAttribute("href"), "#diary");
   } finally { lib.window.close(); }
   const empty = await openPage("diary", { "jaws-1975": { s: "want", r: null, at: 1 } }, {});
   try {
-    await until(() => empty.doc.querySelector(".dy-empty"), "the empty diary");
+    await until(() => empty.doc.querySelector(".dy-empty"), { what: "the empty diary" });
     assert.match(empty.doc.querySelector(".dy-empty").textContent, /fills itself/);
     assert.deepEqual(empty.errors, []);
   } finally { empty.window.close(); }

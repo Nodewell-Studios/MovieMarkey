@@ -4,10 +4,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { takeFriend, invitedBy } from "../src/v2/friend-link.js";
-import { testPage } from "./built-page.js";
+import { testPage, homeReady, redrawn } from "./built-page.js";
+import { pause, until, timeoutForFakes } from "./wait.js";
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const until = async (ok) => { for (let i = 0; i < 60 && !ok(); i++) await wait(50); return ok(); }; // poll: GitHub's machines are slow
 const NAMES = { u_me: "Titus", u_a: "Sam Rivera", u_b: "Jordan Lee", u_f: "Ava Chen" };
 
 function fakeDb() {
@@ -21,7 +20,7 @@ function fakeDb() {
   ] };
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
   const doc = () => ({ set: async () => {}, delete: async () => {}, get: async () => ({ exists: false, data: () => undefined }) });
-  const collection = (path) => ({ where() { return this; }, onSnapshot(n) { setTimeout(() => n(snap(rows[path] || [])), 0); return () => {}; }, add: async () => ({}), doc });
+  const collection = (path) => ({ where() { return this; }, onSnapshot(n) { timeoutForFakes(() => n(snap(rows[path] || [])), 0); return () => {}; }, add: async () => ({}), doc });
   const user = { id: async () => "u_me", can: async () => true,
     profiles: async (ids) => Object.fromEntries(ids.map((id) => [id, { id, name: NAMES[id] || `Person ${id.slice(3)}` }])) };
   const sample = Object.assign(async () => ({ text: "" }), { json: async () => ({}) });
@@ -35,16 +34,16 @@ async function page() {
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   const dom = new JSDOM(html, { url: "https://moviemarkey.test/#home", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) { w.fakeDb = fakeDb(); } });
-  await wait(400);
+  await homeReady(dom.window.document);
   return { window: dom.window, doc: dom.window.document, errors };
 }
-const type = async (window, el, text) => { el.focus(); el.value = text; el.dispatchEvent(new window.Event("input", { bubbles: true })); await wait(160); };
+const type = (window, el, text) => redrawn(window.document, () => { el.focus(); el.value = text; el.dispatchEvent(new window.Event("input", { bubbles: true })); });
 
 test("Search: an empty box shows Home-style rows, not every movie", async () => {
   const { window, doc, errors } = await page();
   window.location.hash = "#search";
   // Wait for Search to draw instead of guessing a time (slow test machines need longer).
-  for (let t = 0; t < 60 && !doc.querySelector('#view [data-action="filters-toggle"]'); t++) await wait(50);
+  for (let t = 0; t < 60 && !doc.querySelector('#view [data-action="filters-toggle"]'); t++) await pause(50);
   const posters = doc.querySelectorAll("#view .poster").length;
   assert.ok(posters > 20 && posters < 500, `an empty Search should draw a few rows, not the whole catalog (drew ${posters})`);
   assert.ok(doc.querySelector("#view .shelf .rail .row"), "browse rows use Home's shelves");
@@ -53,17 +52,17 @@ test("Search: an empty box shows Home-style rows, not every movie", async () => 
   // "More genres" adds rows.
   const rowsBefore = doc.querySelectorAll("#view .shelf").length;
   doc.querySelector('[data-action="browse-all"]').click();
-  await wait(60);
+  await pause(60);
   assert.ok(doc.querySelectorAll("#view .shelf").length > rowsBefore, "More genres shows more rows");
 
   // A genre chip switches to results for that genre.
   doc.querySelector('#view [data-action="filters-toggle"]').click();
-  for (let t = 0; t < 60 && !doc.querySelector("#view .fpanel [data-fgenre]"); t++) await wait(50);
+  for (let t = 0; t < 60 && !doc.querySelector("#view .fpanel [data-fgenre]"); t++) await pause(50);
   doc.querySelector("#view .fpanel [data-fgenre]").click();
-  await wait(60);
+  await pause(60);
   assert.ok(doc.querySelector("#view .grid.cards .card"), "tapping a genre shows result cards");
   doc.querySelector("#view .fpanel [data-fgenre].on").click(); // tap it again to turn it off
-  await wait(60);
+  await pause(60);
   assert.ok(doc.querySelector("#view .shelf"), "All goes back to browsing");
   assert.deepEqual(errors, []);
   window.close();
@@ -86,7 +85,7 @@ test("Search: typing shows a Top result spotlight, Home-style cards, and Show mo
   const first = doc.querySelectorAll("#view .grid.cards .card").length;
   assert.equal(first, 48, "first page of results");
   doc.querySelector('[data-action="search-more"]').click();
-  await wait(60);
+  await pause(60);
   assert.equal(doc.querySelectorAll("#view .grid.cards .card").length, 96, "Show more adds 48");
   // A new search starts back at one page.
   await type(window, doc.querySelector("#q"), "a");
@@ -103,7 +102,7 @@ test("Friends: Accept all, and a box to find people", async () => {
   assert.ok(all, "2+ requests get an Accept all button");
   assert.match(all.textContent, /2/);
   all.click();
-  await wait(100);
+  await pause(100);
   const view = doc.querySelector("#view").textContent;
   assert.ok(!doc.querySelector('[data-action="friend-accept-all"]'), "no requests left");
   assert.ok(view.includes("Sam Rivera") && view.includes("Jordan Lee"), "both are friends now");

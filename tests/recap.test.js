@@ -4,7 +4,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { yearRecap, recapYear, recapSeason, RECAP_MIN } from "../src/logic/recap.js";
-import { testPage } from "./built-page.js";
+import { testPage, homeReady } from "./built-page.js";
+import { pause, until, timeoutForFakes } from "./wait.js";
 
 const on = (y, month, day = 15) => new Date(y, month - 1, day).getTime();
 const w = (r, at) => ({ s: "watched", r, at });
@@ -94,7 +95,6 @@ test("ready at 10 movies", () => {
 
 // ---- the real page ---------------------------------------------------------
 const ATTACK = '"><img src=x onerror="window.__pwned=1"><script>window.__pwned=1</script>';
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const YEAR_IDS = ["heat-1995", "up-2009", "alien-1979", "the-dark-knight-2008", "parasite-2019", "se7en-1995", "zodiac-2007", "jaws-1975", "dune-2021", "drive-2011", "whiplash-2014"];
 
 // A pretend Claude database: me, and one friend whose name is attack text.
@@ -114,7 +114,7 @@ function fakeDb(myIds) {
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
   const collection = (path) => ({
     where() { return this; },
-    onSnapshot(next) { setTimeout(() => next(snap(rows[path] || [])), 0); return () => {}; },
+    onSnapshot(next) { timeoutForFakes(() => next(snap(rows[path] || [])), 0); return () => {}; },
     add: async () => ({}),
     doc: (id) => doc(`${path}/${id}`),
   });
@@ -135,7 +135,7 @@ async function openTaste(myIds) {
     url: "https://moviemarkey.test/#stats", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(window) { window.fakeDb = fakeDb(myIds); },
   });
-  await wait(400);
+  await homeReady(dom.window.document, "#view section");
   return { window: dom.window, doc: dom.window.document, errors };
 }
 
@@ -143,7 +143,7 @@ test("the page: 10+ movies shows every card with real numbers, and a friend's na
   const { window, doc, errors } = await openTaste(YEAR_IDS);
   // Friends' names load a moment after the page: wait for them instead of guessing a time
   // (a slow test machine can take longer than the 400ms openTaste waits).
-  for (let t = 0; t < 60 && !doc.querySelector("#recap .recap-vs")?.textContent.includes("__pwned"); t++) await wait(50);
+  await until(() => doc.querySelector("#recap .recap-vs")?.textContent.includes("__pwned"), { what: "the friends' names" });
   const card = doc.querySelector("#recap");
   assert.ok(card, "the recap card should be on the Stats page");
   assert.equal(card.querySelectorAll(".recap-card").length, 4);
@@ -167,9 +167,9 @@ test("the page: 10+ movies shows every card with real numbers, and a friend's na
 
   // A friend's page never shows your recap.
   window.location.hash = "#friends";
-  await wait(80);
+  await pause(80);
   doc.querySelector('[data-friend="u_pal"]').click();
-  await wait(80);
+  await pause(80);
   assert.ok(doc.querySelector(".fhead"), "the friend's page opened");
   assert.equal(doc.querySelector(".recap"), null);
   assert.deepEqual(errors, []);

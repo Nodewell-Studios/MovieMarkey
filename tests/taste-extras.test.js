@@ -6,10 +6,9 @@ import { JSDOM, VirtualConsole } from "jsdom";
 import { CATALOG } from "../src/data/movies.js";
 import { GENRES } from "../src/data/genres.js";
 import { nextMilestone, yearCompare, records, blindSpots } from "../src/logic/taste-extras.js";
-import { testPage } from "./built-page.js";
+import { testPage, homeReady, redrawn } from "./built-page.js";
+import { pause, until, timeoutForFakes } from "./wait.js";
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const until = async (ok) => { for (let i = 0; i < 60 && !ok(); i++) await wait(50); return ok(); }; // poll: GitHub's machines are slow
 
 test("taste extras: the next milestone", () => {
   assert.deepEqual(nextMilestone(0), { goal: 5, left: 5 });
@@ -59,7 +58,7 @@ function fakeDb(entries, hidden = {}) {
   const rows = { people: [{ id: "u_me", data: { joinedAt: 1, welcomed: true, friends: [], entries, hidden } }] };
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
   const doc = () => ({ set: async () => {}, delete: async () => {}, get: async () => ({ exists: false, data: () => undefined }) });
-  const collection = (path) => ({ where() { return this; }, onSnapshot(n) { setTimeout(() => n(snap(rows[path] || [])), 0); return () => {}; }, add: async () => ({}), doc });
+  const collection = (path) => ({ where() { return this; }, onSnapshot(n) { timeoutForFakes(() => n(snap(rows[path] || [])), 0); return () => {}; }, add: async () => ({}), doc });
   const user = { id: async () => "u_me", can: async () => true, profiles: async () => ({}) };
   const sample = Object.assign(async () => ({ text: "" }), { json: async () => ({}) });
   return { use: async (name) => ({ db: { collection, doc }, user, sample }[name] ?? null) };
@@ -71,7 +70,7 @@ async function page(hash, entries, hidden) {
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   const dom = new JSDOM(html, { url: `https://moviemarkey.test/${hash}`, runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) { w.fakeDb = fakeDb(entries, hidden); } });
-  await wait(500);
+  await homeReady(dom.window.document, "#view section");
   return { window: dom.window, doc: dom.window.document, errors };
 }
 const WATCHED = CATALOG.slice(0, 30);
@@ -122,11 +121,11 @@ test("Library: Give these some stars, Surprise me, and the caption follows the s
   const sel = doc.querySelector("#lib-sort");
   sel.value = "long";
   sel.dispatchEvent(new window.Event("change", { bubbles: true }));
-  await wait(100);
+  await pause(100);
   assert.match(doc.querySelector("#lib-panel .cap").textContent, /^\d+h/, "sorted by length, the caption shows the length");
   // A filter hides the ask, so it never sits above a list it doesn't belong to.
   doc.querySelector('[data-libf="loved"]').click();
-  await wait(100);
+  await pause(100);
   assert.equal(doc.querySelector(".ci"), null);
   assert.deepEqual(errors, []);
   window.close();
@@ -136,8 +135,7 @@ test("Library: an empty Marked list shows no errors and Marked has its own filte
   const e = entries();
   CATALOG.slice(200, 215).forEach((m, i) => { e[m.id] = { s: "want", at: Date.now() - i * 1000 }; });
   const { window, doc, errors } = await page("#library", e);
-  doc.querySelector('[data-lib="want"]').click();
-  await wait(150);
+  await redrawn(doc, () => doc.querySelector('[data-lib="want"]').click());
   const chips = [...doc.querySelectorAll(".lib-chips .chip")].map((c) => c.dataset.libf);
   assert.ok(chips.includes("fresh") && !chips.includes("loved"), "Marked offers its own filters, not Watched's");
   assert.deepEqual(errors, []);

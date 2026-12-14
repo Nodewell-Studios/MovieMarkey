@@ -11,10 +11,10 @@ import { sortFriends, bestMatch, lastActive, feedOfKind, sortTheirMovies, snippe
 import { pageTitle, toastTime, TAB_KEYS } from "../src/ui/chrome.js";
 import { nextStop } from "../src/ui/panel-focus.js";
 import { friendsView } from "../src/ui/views/friends.js";
-import { testPage } from "./built-page.js";
+import { testPage, homeReady, tabReady, sheetClosed } from "./built-page.js";
+import { pause, shown } from "./wait.js";
 
 const read = (p) => readFile(new URL(`../${p}`, import.meta.url), "utf8");
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const friend = (id, score, at) => ({ id, match: { score, shared: 3 }, entries: { x: { s: "watched", r: 4, at } }, taste: { watchedCount: 1, genres: [] } });
 
@@ -125,14 +125,14 @@ test("real page: number keys change tab, comma opens Settings, focus stays in it
     return ev;
   };
   try {
-    await wait(300);
+    await homeReady(doc);
     assert.deepEqual(Object.values(TAB_KEYS), ["home", "search", "library", "friends", "taste"]);
     press("3");
-    await wait(150);
+    await tabReady(doc, "library");
     assert.equal(window.location.hash, "#library");
     assert.equal(doc.title, "Library · MovieMarkey");
     press("4", { ctrlKey: true });
-    await wait(100);
+    await pause(100);
     assert.equal(window.location.hash, "#library", "Ctrl+4 belongs to the browser");
 
     // Back to top is on the page, hidden until you scroll.
@@ -141,12 +141,10 @@ test("real page: number keys change tab, comma opens Settings, focus stays in it
 
     // Comma opens Settings; the cursor moves into it.
     press(",");
-    await wait(200);
-    const side = doc.querySelector("#sheet .side");
-    assert.ok(side, "Settings opened");
+    const side = await shown(doc, "#sheet .side");
     assert.ok(side.contains(doc.activeElement), "the cursor is inside Settings");
     press("1");
-    await wait(100);
+    await pause(100);
     assert.equal(window.location.hash, "#library", "number keys do nothing while a panel is open");
     // New in Settings.
     assert.ok(side.querySelector("[data-action='export-file']"), "Download my data");
@@ -161,8 +159,7 @@ test("real page: number keys change tab, comma opens Settings, focus stays in it
 
     // Esc closes it and the cursor goes back to the gear.
     press("Escape");
-    await wait(400);
-    assert.equal(doc.querySelector("#sheet .side"), null);
+    await sheetClosed(doc);
     assert.equal(doc.activeElement, doc.querySelector(".gear"));
     assert.deepEqual(errors, []);
   } finally { window.close(); }

@@ -8,6 +8,7 @@ import { JSDOM, VirtualConsole } from "jsdom";
 import { THEMES, DEFAULT_THEME, cleanTheme, themeById, nextTheme } from "../src/logic/themes.js";
 import { privacyView } from "../src/ui/privacy.js";
 import { websitePage, testPage } from "./built-page.js";
+import { until } from "./wait.js";
 
 const read = (p) => readFile(new URL(`../${p}`, import.meta.url), "utf8");
 const others = THEMES.filter((t) => t.id !== DEFAULT_THEME);
@@ -16,11 +17,6 @@ const others = THEMES.filter((t) => t.id !== DEFAULT_THEME);
 // keeps the whole test run alive).
 const pages = [];
 afterEach(() => { for (const w of pages.splice(0)) w.close(); });
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-async function until(check, what) {
-  for (const end = Date.now() + 10_000; Date.now() < end; await wait(25)) if (check()) return;
-  assert.fail(`never happened: ${what}`);
-}
 
 // One theme's block in themes.css, as { "--bg": "#0b0b0b", ... }.
 function blockOf(css, id) {
@@ -115,10 +111,10 @@ test("picking a look in Settings changes the page, remembers it, and the classic
   const root = doc.documentElement;
   const saved = () => JSON.parse(window.localStorage.getItem("moviemarkey:device") || "{}").theme;
 
-  await until(() => doc.querySelector(".gear") && !doc.querySelector("#view .skel"), "the app drew");
+  await until(() => doc.querySelector(".gear") && !doc.querySelector("#view .skel"), { what: "the app drew" });
   assert.equal(root.hasAttribute("data-skin"), false, "a bad saved theme is ignored");
   doc.querySelector(".gear").click();
-  await until(() => doc.querySelector(".side .themes"), "Settings opened with the picker");
+  await until(() => doc.querySelector(".side .themes"), { what: "Settings opened with the picker" });
 
   const cards = [...doc.querySelectorAll(".side [data-theme-pick]")];
   assert.deepEqual(cards.map((c) => c.dataset.themePick), THEMES.map((t) => t.id));
@@ -146,7 +142,7 @@ test("picking a look in Settings changes the page, remembers it, and the classic
   // Still on after Settings is drawn again.
   card("emerald").click();
   doc.querySelector("#set-motion").click();
-  await until(() => card("emerald")?.getAttribute("aria-checked") === "true", "the picker still shows the look after a redraw");
+  await until(() => card("emerald")?.getAttribute("aria-checked") === "true", { what: "the picker still shows the look after a redraw" });
   assert.equal(root.getAttribute("data-skin"), "emerald");
   assert.deepEqual(errors, []);
 });
@@ -158,5 +154,5 @@ test("the website tints the phone's status bar to match the look", async () => {
   });
   pages.push(dom.window);
   const meta = dom.window.document.querySelector('meta[name="theme-color"]');
-  await until(() => meta.getAttribute("content") === themeById("midnight").bar, "the status bar colour followed the theme");
+  await until(() => meta.getAttribute("content") === themeById("midnight").bar, { what: "the status bar colour followed the theme" });
 });

@@ -30,7 +30,7 @@ export function fakeWorld() {
   const doc = () => ({ set: async () => {}, delete: async () => {}, get: async () => ({ exists: false, data: () => undefined }) });
   const collection = (path) => ({
     where() { return this; },
-    onSnapshot(next) { setTimeout(() => next(snap(rows[path] || [])), 0); return () => {}; },
+    onSnapshot(next) { queueMicrotask(() => next(snap(rows[path] || []))); return () => {}; },
     add: async () => ({}),
     doc: (id) => doc(`${path}/${id}`),
   });
@@ -39,18 +39,16 @@ export function fakeWorld() {
   window.fakeDb = { use: async (name) => ({ db: { collection, doc }, user }[name] ?? null) };
 }
 
-// Resolves once the page has stopped adding and removing things for 300 ms (8 s at most), and
-// its fonts are in. A screen is drawn in steps, so "the tab is there" isn't "the tab is done".
-export function quiet() {
-  return new Promise((done) => {
-    let timer = null;
-    const watcher = new MutationObserver(() => again());
-    const stop = () => { watcher.disconnect(); done(); };
-    function again() { clearTimeout(timer); timer = setTimeout(stop, 300); }
-    watcher.observe(document.body, { childList: true, subtree: true });
-    setTimeout(stop, 8000);
-    (document.fonts?.ready || Promise.resolve()).then(again);
-  });
+// True once the screen is whole (page.waitForFunction asks until it is). A screen is drawn in
+// steps, so "the tab is there" isn't "the tab is done": no part may still be waiting for its
+// frame (#view is aria-busy until the last one, ui/parts.js), the movie page's bottom rows
+// must be in (no .sh-later spot left, ui/sheet-later.js), and the fonts loaded.
+//
+// If you do this: wait until the page has been still for a fixed 300 ms
+// Then this happens: on a slow machine one frame takes longer than that, and the checks
+// measure a screen that's still being put up.
+export function settled() {
+  return !document.querySelector("#view[aria-busy], #sheet .sh-later") && document.fonts?.status !== "loading";
 }
 
 // The kinds of control ("tag.class") on this screen that a 44 px finger can miss. For each

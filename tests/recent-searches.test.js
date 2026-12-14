@@ -7,10 +7,10 @@ import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { addRecent, cleanRecent, MAX_RECENT } from "../src/logic/recent.js";
 import { privacyView } from "../src/ui/privacy.js";
-import { testPage } from "./built-page.js";
+import { testPage, homeReady, redrawn } from "./built-page.js";
+import { until, gone, timeoutForFakes } from "./wait.js";
 
 const KEY = "moviemarkey:recent-searches";
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---- the list ---------------------------------------------------------------------------
 test("recent searches: newest first, and only the last 5 are kept", () => {
@@ -56,7 +56,7 @@ function fakeDb(writes) {
     delete: async () => { writes.push("delete"); },
     get: async () => ({ exists: false, data: () => undefined }),
   });
-  const collection = (path) => ({ where() { return this; }, onSnapshot(n) { setTimeout(() => n(snap(rows[path] || [])), 0); return () => {}; },
+  const collection = (path) => ({ where() { return this; }, onSnapshot(n) { timeoutForFakes(() => n(snap(rows[path] || [])), 0); return () => {}; },
     add: async (...a) => { writes.push(JSON.stringify(a)); return {}; }, doc });
   const user = { id: async () => "u_me", can: async () => true, profiles: async (ids) => Object.fromEntries(ids.map((id) => [id, { id, name: "Titus" }])) };
   const sample = Object.assign(async () => ({ text: "" }), { json: async () => ({}) });
@@ -71,14 +71,13 @@ async function page({ saved } = {}) {
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   const dom = new JSDOM(html, { url: "https://moviemarkey.test/#search", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) { w.fakeDb = fakeDb(writes); if (saved !== undefined) w.localStorage.setItem(KEY, saved); } });
-  await wait(450);
   const { window } = dom;
   const doc = window.document;
-  const type = async (text, pause = 160) => {
+  await homeReady(doc, "#q");
+  const type = (text) => redrawn(doc, () => {
     const el = doc.querySelector("#q");
     el.focus(); el.value = text; el.dispatchEvent(new window.Event("input", { bubbles: true }));
-    await wait(pause);
-  };
+  });
   const enter = () => doc.querySelector("#q").dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
   const chips = () => [...doc.querySelectorAll("#view .recent [data-recent]")].map((b) => b.textContent);
   const stored = () => window.localStorage.getItem(KEY);
@@ -102,7 +101,7 @@ test("Search: a search you ran shows under the empty box, and tapping it runs it
   assert.deepEqual(p.chips(), ["Heat", "Alien"], "newest first");
 
   p.doc.querySelector('#view [data-recent="Alien"]').click();
-  await wait(120);
+  await until(() => /alien/i.test(p.doc.querySelector("#view .hero.compact .hero-t")?.textContent || ""), { what: "Alien's results" });
   assert.equal(p.doc.querySelector("#q").value, "Alien", "the box is filled in");
   assert.match(p.doc.querySelector("#view .hero.compact .hero-t").textContent, /alien/i, "and its results show");
   await p.type("");
@@ -117,8 +116,11 @@ test("Search: resting on what you typed counts as a search, and one run of typin
   const p = await page();
   await p.type("zz");                 // typed and wiped straight away: not a search
   await p.type("");
-  await p.type("incep", 1700);        // paused mid-word...
-  await p.type("inception", 1700);    // ...then finished it
+  const kept = () => JSON.parse(p.stored() || "[]");
+  await p.type("incep");              // paused mid-word (1.5 s, ui/recent-searches.js)...
+  await until(() => kept()[0] === "incep", { what: "the pause to count as a search" });
+  await p.type("inception");          // ...then finished it
+  await until(() => kept()[0] === "inception", { what: "the finished word to replace it" });
   await p.type("");
   assert.deepEqual(p.chips(), ["inception"], "no half-typed leftovers, and nothing for the quick wipe");
   assert.deepEqual(p.errors, []);
@@ -129,7 +131,7 @@ test("Search: opening a movie from your results saves the search", async () => {
   const p = await page();
   await p.type("Alien");
   p.doc.querySelector("#view .hero.compact [data-open], #view .grid.cards [data-open]").click();
-  await wait(120);
+  await until(() => p.stored(), { what: "the search to be kept" });
   assert.deepEqual(JSON.parse(p.stored()), ["Alien"]);
   assert.deepEqual(p.errors, []);
   p.window.close();
@@ -139,7 +141,7 @@ test("Search: Clear forgets every recent search, here and in the browser's stora
   const p = await page({ saved: JSON.stringify(["heat", "alien", "up 2009"]) });
   assert.deepEqual(p.chips(), ["heat", "alien", "up 2009"], "searches from last time are back after a reload");
   p.doc.querySelector("#view [data-recent-clear]").click();
-  await wait(120);
+  await gone(p.doc, "#view .recent");
   assert.equal(p.doc.querySelector("#view .recent"), null);
   assert.equal(p.stored(), null);
   assert.deepEqual(p.errors, []);

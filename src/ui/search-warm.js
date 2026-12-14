@@ -32,6 +32,9 @@ export function createSearchWarmer({ ui, getCtx, ready }) {
       while (left && !canWait()) left = more();
       if (left) { setTimeout(turn, 0); return; }
       warming = null;
+      // "mm-search-warm": Search's rows are ready ahead of the tap (the tests and the speed
+      // tools wait for this instead of guessing how long the quiet spell and slices take).
+      document.dispatchEvent(new CustomEvent("mm-search-warm"));
       if (!textReady) { textReady = true; setTimeout(() => texts(c.movies), 0); }
     };
     turn();

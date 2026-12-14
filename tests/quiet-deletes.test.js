@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { createSupabaseAdapter, QUIET_TABLES, QUIET_EVERY_MS, QUIET_GAP_MS } from "../src/store/adapters/supabase.js";
+import { fakeClock } from "./wait.js";
 
 const SUPABASE_STUB = `
   create schema auth;
@@ -52,7 +53,8 @@ test("the migration is safe to run twice", async () => {
   assert.deepEqual(rows.map((r) => r.tablename), STILL_LIVE, "a second run changes nothing");
 });
 
-test("the page re-reads quiet tables on focus and every 60 s, with no live listener", async () => {
+test("the page re-reads quiet tables on focus and every 60 s, with no live listener", async (t) => {
+  const clock = fakeClock(t);
   assert.equal(QUIET_EVERY_MS, 60_000);
   const handlers = {};
   globalThis.document = { visibilityState: "visible", addEventListener: (e, f) => { handlers[e] = f; } };
@@ -66,24 +68,24 @@ test("the page re-reads quiet tables on focus and every 60 s, with no live liste
       channel: (name) => { channels.push(name); return { on() { return this; }, subscribe() { return this; } }; },
     };
     createSupabaseAdapter(sb).watchReviews("00000000-0000-0000-0000-00000000000b", () => {});
-    await new Promise((r) => setTimeout(r, 200)); // reviews are gathered for 150 ms (batch-reads.js)
+    await clock.advance(200); // reviews are gathered for 150 ms (batch-reads.js)
     assert.equal(reads, 1, "read once now");
     assert.deepEqual(channels, [], "no live listener on reviews");
 
     handlers.focus();
-    await new Promise((r) => setTimeout(r, 200));
+    await clock.advance(200);
     assert.equal(reads, 2, "read again when the tab gets focus");
 
     // NOD-501 (cold review M4): flicking back and forth within 15 s doesn't read again.
     assert.equal(QUIET_GAP_MS, 15_000);
     handlers.visibilitychange();
     handlers.focus();
-    await new Promise((r) => setTimeout(r, 200));
+    await clock.advance(200);
     assert.equal(reads, 2, "no second read within 15 s");
 
     globalThis.document.visibilityState = "hidden";
     handlers.visibilitychange();
-    await new Promise((r) => setTimeout(r, 200));
+    await clock.advance(200);
     assert.equal(reads, 2, "a hidden tab doesn't read");
   } finally {
     delete globalThis.document;

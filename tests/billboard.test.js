@@ -10,22 +10,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { billboardSpot, BILLBOARD_PICKS } from "../src/ui/billboard.js";
-import { testPage, homeReady } from "./built-page.js";
+import { testPage, homeReady, savedWhen } from "./built-page.js";
+import { pause } from "./wait.js";
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// What the page has saved on this device, once `ready(saved)` is true. The page saves half
-// a second after a change, and on a busy test machine later than that, so a fixed wait
-// fails at random. This asks again every 25ms and gives up after 10 seconds.
-// (Same helper as tests/page.test.js.)
-async function savedWhen(window, ready, what) {
-  let saved = null;
-  for (const end = Date.now() + 10_000; Date.now() < end; await wait(25)) {
-    saved = JSON.parse(window.localStorage.getItem("moviemarkey:v1"));
-    try { if (saved && ready(saved)) return saved; } catch { /* that part isn't saved yet */ }
-  }
-  assert.fail(`the page never saved ${what}; it last saved ${JSON.stringify(saved?.me ?? null).slice(0, 300)}`);
-}
 const RATED = { "inception-2010": 5, "the-dark-knight-2008": 5, "the-prestige-2006": 4.5, "heat-1995": 4.5, "alien-1979": 5, "the-matrix-1999": 5 };
 
 // The page with no database (saved on this device only), opened by someone who has
@@ -123,7 +111,7 @@ test("billboard: moves after 8 quiet seconds, wraps around, and waits when it sh
 
   // A movie open on top: the billboard waits behind it.
   doc.querySelector(".bb-slide.on .hero-t-go").click();
-  await wait(50);
+  await pause(50);
   assert.ok(doc.querySelector("#sheet .sheet"), "the title opens the movie");
   pass(20);
   assert.equal(showing(), 1, "waits while a movie is open");

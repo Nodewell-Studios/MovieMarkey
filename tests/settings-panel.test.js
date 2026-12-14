@@ -7,15 +7,11 @@ import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { privacyView } from "../src/ui/privacy.js";
 import { testPage } from "./built-page.js";
+import { pause, until } from "./wait.js";
 
 const read = (p) => readFile(new URL(`../${p}`, import.meta.url), "utf8");
 const pages = [];
 afterEach(() => { for (const w of pages.splice(0)) w.close(); });
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-async function until(check, what) {
-  for (const end = Date.now() + 10_000; Date.now() < end; await wait(25)) if (check()) return;
-  assert.fail(`never happened: ${what}`);
-}
 
 async function open(saved, hash = "") {
   const errors = [];
@@ -27,14 +23,14 @@ async function open(saved, hash = "") {
   });
   pages.push(dom.window);
   const doc = dom.window.document;
-  await until(() => doc.querySelector(".gear") && !doc.querySelector("#view .skel"), "the app drew");
+  await until(() => doc.querySelector(".gear") && !doc.querySelector("#view .skel"), { what: "the app drew" });
   return { window: dom.window, doc, errors, saved: () => JSON.parse(dom.window.localStorage.getItem("moviemarkey:device") || "{}") };
 }
 
 test("Settings is in sections, with a list that jumps to each one", async () => {
   const { doc, errors } = await open(null, "#home");
   doc.querySelector(".gear").click();
-  await until(() => doc.querySelector("#settings-panel"), "Settings opened");
+  await until(() => doc.querySelector("#settings-panel"), { what: "Settings opened" });
   const ids = [...doc.querySelectorAll("#settings-panel .set-sec")].map((s) => s.id);
   assert.deepEqual(ids, ["set-look", "set-browse", "set-sound", "set-picks", "set-privacy", "set-alerts", "set-tv", "set-data", "set-account"]);
   const nav = [...doc.querySelectorAll("[data-set-jump]")];
@@ -52,7 +48,7 @@ test("Settings is in sections, with a list that jumps to each one", async () => 
 test("the new device settings are saved, and a tampered save falls back to the defaults", async () => {
   const { doc, saved } = await open({ startTab: "<script>", hoverPreview: "yes", shortcuts: 0, sorts: { watched: 5, want: "rating" } }, "#home");
   doc.querySelector(".gear").click();
-  await until(() => doc.querySelector("#settings-panel"), "Settings opened");
+  await until(() => doc.querySelector("#settings-panel"), { what: "Settings opened" });
   assert.equal(doc.querySelector('[data-starttab="home"]').getAttribute("aria-pressed"), "true");
   assert.equal(doc.querySelector("#set-hover").checked, true);
   assert.equal(doc.querySelector("#set-keys").checked, true);
@@ -66,7 +62,7 @@ test("the new device settings are saved, and a tampered save falls back to the d
     assert.equal(saved()[key], false, key);
   }
   assert.deepEqual(saved().sorts, {}, "turning remember off forgets the order");
-  await until(() => doc.querySelector(".keys-help.off"), "the shortcut list hides when shortcuts are off (Settings redraws on the next frame)");
+  await until(() => doc.querySelector(".keys-help.off"), { what: "the shortcut list hides when shortcuts are off (Settings redraws on the next frame)" });
 });
 
 test("Open MovieMarkey on: a link with no #tab opens the picked tab, a link with one is obeyed", async () => {
@@ -81,12 +77,12 @@ test("keyboard shortcuts off: 1 to 5 and / do nothing, Esc still closes", async 
   const press = (key) => doc.body.dispatchEvent(new window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
   press("3");
   press("/");
-  await wait(50);
+  await pause(50);
   assert.equal(window.location.hash, "#home");
   doc.querySelector(".gear").click();
-  await until(() => doc.querySelector("#settings-panel"), "Settings opened");
+  await until(() => doc.querySelector("#settings-panel"), { what: "Settings opened" });
   press("Escape");
-  await until(() => !doc.querySelector("#settings-panel"), "Esc closed Settings");
+  await until(() => !doc.querySelector("#settings-panel"), { what: "Esc closed Settings" });
 });
 
 test("What we store and the Privacy Policy name the new device settings", async () => {
@@ -101,7 +97,7 @@ test("What we store and the Privacy Policy name the new device settings", async 
 test("the Exclude box suggests as you type, 40 at most, instead of drawing every movie up front", async () => {
   const { doc } = await open(null, "#home");
   doc.querySelector(".gear").click();
-  await until(() => doc.querySelector("#exclude-input"), "Settings opened");
+  await until(() => doc.querySelector("#exclude-input"), { what: "Settings opened" });
   assert.equal(doc.querySelectorAll("#exclude-list option").length, 0, "nothing drawn until you type");
   const box = doc.querySelector("#exclude-input");
   box.value = "the";

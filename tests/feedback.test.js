@@ -10,6 +10,7 @@ import { usage, shouldAsk, afterAsk, countAsk, cleanAskState, validFeedback, MIN
 import { feedbackView } from "../src/ui/feedback.js";
 import { privacyView } from "../src/ui/privacy.js";
 import { createSupabaseAdapter } from "../src/store/adapters/supabase.js";
+import { pause } from "./wait.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 11, 12, 15);
@@ -222,7 +223,7 @@ test("on the page: asks by itself once the page is still, not over a panel, and 
   document.querySelector("[data-fb-star='4']").click();
   document.querySelector("#fb-text").value = "A movie quiz with friends";
   document.querySelector("[data-fb='send']").click();
-  await new Promise((r) => setImmediate(r));
+  await pause(0); // the send's promise settles
   assert.deepEqual(sent, [{ stars: 4, text: "A movie quiz with friends" }]);
   assert.ok(document.querySelector("#fb").textContent.includes("Thank you!"));
   assert.equal(JSON.parse(localStorage.getItem(ASK_KEY)).never, true, "sent: it won't ask again");

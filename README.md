@@ -141,6 +141,7 @@ scripts/
   suite-time.mjs          the clock on GitHub's Tests run: over 6 minutes fails a pull request
 waves/                    wave files waiting to be checked and added (TEMPLATE.json shows the format)
 tests/
+  wait.js                 the only waits a test may use (STANDARDS Tests 9): until, shown, gone, pause, fakeClock
   logic.test.js           taste, privacy gate, recommendations, limits
   empty-states.test.js    one look for empty spots, and the first-moment toasts
   tonight.test.js         "Pick for tonight": the math, and the button in the real page
@@ -218,4 +219,8 @@ npm run movies:bot   -- --look            # the movie bot: list new TMDB movies 
 name), published to https://moviemarkey.com by `.github/workflows/pages.yml`.
 Tests that click through the real page use `testPage()` in `tests/built-page.js`: the same
 page, with a pretend database and the movies handed in, because tests can't sign in to Supabase.
+`built-page.js` also has the waits for the page (`homeReady`, `tabReady`, `redrawn`,
+`sheetClosed`, `savedWhen`). Every other wait comes from `tests/wait.js`: `until` (wait for
+something to be true), `shown`/`gone`, a `pause` of 100 ms at most, and `fakeClock` (fake time
+for the store's own timers). The code checker refuses a timer anywhere else in `tests/`.
 The history of the move off Claude is in `docs/v2-migration.md`.

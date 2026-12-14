@@ -6,8 +6,8 @@ import assert from "node:assert/strict";
 import { createStore } from "../src/store/store.js";
 import { createSupabaseAdapter, publicPart } from "../src/store/adapters/supabase.js";
 import { changesBetween, applyChanges } from "../src/store/changes.js";
+import { fakeClock } from "./wait.js";
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const seen = (r, at) => ({ s: "watched", r, at });
 const want = (at) => ({ s: "want", r: null, at });
 
@@ -67,10 +67,12 @@ function fakeDb(people, { patchMe = true, carry = false } = {}) {
   return { db, log, client };
 }
 
-async function device(fake, userId = "u_me", offline = null) {
+// The store's timers run on fake time (wait.js): clock.advance(700) passes a save's 500 ms
+// at once, and the same way on every machine.
+async function device(clock, fake, userId = "u_me", offline = null) {
   const store = createStore(async () => createSupabaseAdapter(fake.client(userId, { offline })));
   await store.start();
-  await wait(250);
+  await clock.advance(250);
   return store;
 }
 
@@ -92,14 +94,15 @@ test("a private field (like Not interested) never goes in the people patch", () 
 
 // 4,999 movies, so the tap fills the Library to its 5,000 cap (movie 5,001 is refused:
 // tests/silent-limits.test.js).
-test("one tap in a 5,000-movie library sends under 2 KB", async () => {
+test("one tap in a 5,000-movie library sends under 2 KB", async (t) => {
+  const clock = fakeClock(t);
   const entries = {};
   for (let i = 0; i < 4999; i += 1) entries[`movie-${i}-2000`] = seen(4, i);
   const fake = fakeDb([{ id: "u_me", doc: { joinedAt: 1, entries } }]);
-  const store = await device(fake);
+  const store = await device(clock, fake);
   assert.equal(Object.keys(store.state.me.entries).length, 4999);
   store.setStatus("up-2009", "want");
-  await wait(700);
+  await clock.advance(700);
   const saves = fake.log.filter((w) => w.rpc === "patch_me" || (w.table === "people" && w.op === "update"));
   assert.equal(saves.length, 1);
   assert.equal(saves[0].rpc, "patch_me");
@@ -107,19 +110,20 @@ test("one tap in a 5,000-movie library sends under 2 KB", async () => {
   assert.deepEqual(Object.keys(saves[0].args.p.entries), ["up-2009"]);
 });
 
-test("two devices: a mark made on one survives the other one's save (the cold review's repro)", async () => {
+test("two devices: a mark made on one survives the other one's save (the cold review's repro)", async (t) => {
+  const clock = fakeClock(t);
   const fake = fakeDb([{ id: "u_me", doc: { joinedAt: 1, entries: { "heat-1995": seen(5, 1) } } }]);
-  const laptop = await device(fake);
+  const laptop = await device(clock, fake);
   const phoneLine = { deaf: false };
-  const phone = await device(fake, "u_me", phoneLine);
+  const phone = await device(clock, fake, "u_me", phoneLine);
   phoneLine.deaf = true; // the phone stops hearing anything, so its copy stays old
   laptop.setStatus("a-2001", "watched"); // movie A, on the laptop
-  await wait(700);
+  await clock.advance(700);
   assert.ok(fake.db.people[0].doc.entries["a-2001"]);
   // The phone marks B without having heard about A, then reconnects and saves.
   assert.equal(phone.state.me.entries["a-2001"], undefined);
   phone.setStatus("b-2002", "want");
-  await wait(700);
+  await clock.advance(700);
   const saved = fake.db.people[0].doc.entries;
   assert.ok(saved["a-2001"], "A is still saved");
   assert.ok(saved["b-2002"], "B is saved");
@@ -127,22 +131,23 @@ test("two devices: a mark made on one survives the other one's save (the cold re
   // Back online, it hears again: both devices show both.
   phoneLine.deaf = false;
   await fake.client("u_me").from("people").update({ doc: fake.db.people[0].doc }).eq("id", "u_me");
-  await wait(300);
+  await clock.advance(300);
   for (const d of [laptop, phone]) assert.ok(d.state.me.entries["a-2001"] && d.state.me.entries["b-2002"]);
 });
 
-test("a live update re-reads only the row it names, not everyone's", async () => {
+test("a live update re-reads only the row it names, not everyone's", async (t) => {
+  const clock = fakeClock(t);
   const fake = fakeDb([
     { id: "u_me", doc: { joinedAt: 1 } },
     { id: "u_f", doc: { joinedAt: 2, entries: {} } },
     { id: "u_g", doc: { joinedAt: 3, entries: {} } },
   ]);
-  const store = await device(fake);
+  const store = await device(clock, fake);
   const before = fake.log.length;
   // The friend marks a movie on their own device.
   fake.db.people[1].doc = { joinedAt: 2, entries: { "heat-1995": seen(4, 9) } };
   await fake.client("u_f").from("people").update({ doc: fake.db.people[1].doc }).eq("id", "u_f");
-  await wait(300);
+  await clock.advance(300);
   const reads = fake.log.slice(before).filter((w) => w.table === "people" && w.op === "select");
   assert.equal(reads.length, 1);
   assert.deepEqual(reads[0].filters, [["id", ["u_f"]]]);
@@ -150,20 +155,22 @@ test("a live update re-reads only the row it names, not everyone's", async () =>
   assert.ok(store.state.people.get("u_g").doc.joinedAt, "everyone else is still there");
 });
 
-test("before migration 0029 is applied, the whole record is saved like before", async () => {
+test("before migration 0029 is applied, the whole record is saved like before", async (t) => {
+  const clock = fakeClock(t);
   const fake = fakeDb([{ id: "u_me", doc: { joinedAt: 1, entries: { "heat-1995": seen(5, 1) } } }], { patchMe: false });
-  const store = await device(fake);
+  const store = await device(clock, fake);
   store.setStatus("up-2009", "want");
-  await wait(700);
+  await clock.advance(700);
   const save = fake.log.find((w) => w.table === "people" && w.op === "update");
   assert.ok(save.payload.doc.entries["heat-1995"] && save.payload.doc.entries["up-2009"]);
   store.setStatus("nope-2022", "want");
-  await wait(700);
+  await clock.advance(700);
   assert.equal(fake.log.filter((w) => w.table === "people" && w.op === "update").length, 2);
   assert.equal(fake.log.filter((w) => w.rpc === "patch_me").length, 1, "asked for patch_me once, then stopped");
 });
 
-test("a save still on its way when you delete your data doesn't bring the old record back", async () => {
+test("a save still on its way when you delete your data doesn't bring the old record back", async (t) => {
+  const clock = fakeClock(t);
   const sent = [];
   let release = null;
   const adapter = {
@@ -178,42 +185,44 @@ test("a save still on its way when you delete your data doesn't bring the old re
   const store = createStore(async () => adapter);
   await store.start();
   store.setStatus("up-2009", "want");
-  await wait(600); // the save is on its way and hasn't finished
+  await clock.advance(600); // the save is on its way and hasn't finished
   assert.equal(await store.deleteMine(), true);
   release();
-  await wait(10);
+  await clock.advance(10);
   store.setStatus("nope-2022", "want");
-  await wait(600);
+  await clock.advance(600);
   // Worked out against the empty record: heat-1995 and up-2009 aren't "taken off" again,
   // because after the delete the server has nothing.
   assert.deepEqual(Object.keys(sent[1].entries), ["nope-2022"]);
 });
 
 // ---- NOD-501 (cold review H3): a live update that carries the record downloads nothing ----
-test("a live update that carries the record is used as it is: nothing is downloaded again", async () => {
+test("a live update that carries the record is used as it is: nothing is downloaded again", async (t) => {
+  const clock = fakeClock(t);
   const fake = fakeDb([
     { id: "u_me", doc: { joinedAt: 1 } },
     { id: "u_f", doc: { joinedAt: 2, entries: {} } },
   ], { carry: true });
-  const store = await device(fake);
+  const store = await device(clock, fake);
   const before = fake.log.length;
   fake.db.people[1].doc = { joinedAt: 2, entries: { "heat-1995": seen(4, 9) } };
   await fake.client("u_f").from("people").update({ doc: fake.db.people[1].doc }).eq("id", "u_f");
   // Your own save coming back to you is not read again either (your private half included).
   store.setStatus("up-2009", "want");
-  await wait(700);
+  await clock.advance(700);
   const reads = fake.log.slice(before).filter((w) => w.op === "select" && (w.table === "people" || w.table === "private_prefs"));
   assert.deepEqual(reads, []);
   assert.ok(store.state.me.entries["up-2009"]);
 });
 
-test("a live update too big to carry its record (or a delete) still reads that one row", async () => {
+test("a live update too big to carry its record (or a delete) still reads that one row", async (t) => {
+  const clock = fakeClock(t);
   const fake = fakeDb([{ id: "u_me", doc: { joinedAt: 1 } }, { id: "u_f", doc: { joinedAt: 2, entries: {} } }]);
-  await device(fake);
+  await device(clock, fake);
   const before = fake.log.length;
   fake.db.people[1].doc = { joinedAt: 2, entries: { "heat-1995": seen(4, 9) } };
   await fake.client("u_f").from("people").update({ doc: fake.db.people[1].doc }).eq("id", "u_f"); // no record in it
-  await wait(300);
+  await clock.advance(300);
   const reads = fake.log.slice(before).filter((w) => w.table === "people" && w.op === "select");
   assert.equal(reads.length, 1);
   assert.deepEqual(reads[0].filters, [["id", ["u_f"]]]);
