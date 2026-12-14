@@ -49,9 +49,6 @@ import { seriesView } from "./views/series.js";
 import { bindSeries } from "./series-events.js";
 import { marathonView } from "./views/marathon.js"; // the marathon planner (#marathon), opened from the Series pages
 import { bindMarathon } from "./marathon-events.js";
-import { bindSwipe } from "./swipe-events.js";
-import { gameView } from "./views/game.js"; // "Guess the movie", the daily game (#game)
-import { bindGame } from "./game-events.js";
 import { bindLetterboxd } from "./letterboxd.js";
 import { bindContact } from "./contact.js"; // "Contact us" form (NOD-468)
 import { bindFeedback } from "./feedback.js"; // "How's MovieMarkey treating you?" (NOD-458)
@@ -74,8 +71,8 @@ import { withInfo, bindInfo } from "./info.js"; // ⓘ icons instead of grey sub
 import { glassSelects, bindGlassSelect } from "./glass-select.js"; // glass dropdowns instead of the browser's own list
 import { bindTips } from "./tips.js"; // starter tips: one per main tab, the first time you open it
 
-// series, game, person, stats, marathon and share aren't in the tab bar: they open from links on other screens.
-const VIEWS = { home: homeView, search: searchView, library: libraryView, friends: friendsView, taste: meView, series: seriesView, game: gameView, person: personView, marathon: marathonView };
+// series, person, stats, marathon and share aren't in the tab bar: they open from links on other screens.
+const VIEWS = { home: homeView, search: searchView, library: libraryView, friends: friendsView, taste: meView, series: seriesView, person: personView, marathon: marathonView };
 VIEWS.stats = statsView; // #stats: opened from the Taste tab, so Taste stays lit in the tab bar (NAV_TAB)
 // Pages that light up another tab in the tab bar: Stats lives under Taste, Series and Marathon under Library.
 const NAV_TAB = { stats: "taste", series: "library", marathon: "library" };
@@ -90,10 +87,10 @@ NAV_TAB.diary = "library";
 //
 // If you do this: delete a page without adding it here
 // Then this happens: someone's saved link to it quietly drops them on Home, with no clue why.
-const RETIRED = { tiers: "taste", challenges: "friends", bracket: "library" };
+const RETIRED = { tiers: "taste", challenges: "friends", bracket: "library", swipe: "home", game: "home" };
 
 // The tier list maker (removed Dec 2026) kept its lists in this browser. Forget them.
-try { localStorage.removeItem("moviemarkey:tiers"); } catch { /* storage is blocked: nothing was kept */ }
+try { localStorage.removeItem("moviemarkey:tiers"); localStorage.removeItem("moviemarkey:daily-game"); } catch { /* storage is blocked: nothing was kept */ }
 
 const store = createStore(chooseAdapter);
 
@@ -539,8 +536,6 @@ bindPerson({ store, ui, render, toast, getCtx });
 bindSeries({ store, ui, render, toast, getCtx }); // before the hashchange line below: it reads which series the address names
 bindLists({ store, ui, render, toast }); // the same, for which list the address names (ui/lists.js)
 bindMarathon({ ui, render, toast, getCtx }); // the same, for the marathon planner
-bindSwipe({ store, ui, render, toast, getCtx }); // swipe mode, at #swipe (ui/swipe-events.js)
-bindGame({ store, ui, render, toast, getCtx });
 bindLetterboxd({ store, ui, render, toast, getCtx }); // Import from Letterboxd: its own full screen (ui/letterboxd.js)
 bindHoverPreview({ store, ui, getCtx }); // point at a poster on a computer: it grows into a preview card
 bindStats({ ui, render });

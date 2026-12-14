@@ -17,8 +17,6 @@ Track movies, rate and review them, build a taste profile, share with friends, a
 - **Themes**: five looks in Settings (Marquee, Midnight, Noir, Neon, Emerald City), each with one small light effect on the header
 - **Offline mode**: the installed app opens with no internet and syncs your changes when it's back
 - **Notification bell** in the header, **keyboard shortcuts**, hover preview on posters, **Roku TV app** (`roku/`)
-- **Swipe mode**: one poster at a time. Right to Mark it, left for Not interested, up if you've seen it (then the stars), down to skip. Arrow keys on a computer.
-- **Guess the movie**: one mystery movie a day, the same for everyone. Six guesses, a new clue after every miss, a streak kept in your browser (no AI)
 - **Import from Letterboxd**: drop in your Letterboxd export and bring over what you've watched, your ratings, reviews and watchlist. The file never leaves your device.
 - **For you**: recommendations from your ratings and friends with similar taste (no AI)
 - **Ask Markey**: AI picks. **Off on the website**; the code and its limits (`src/logic/limits.js`) stay for later
@@ -36,8 +34,6 @@ src/
     sheet.css             the movie page only (where to watch, links, review box)
     person.css            an actor's or director's page only
     series.css            the franchise tracker only (Series page, series strip, Home row caption)
-    swipe.css             swipe mode only (the card stack, stamps, round-up) and its banner on Home
-    game.css              "Guess the movie", the daily game (every class starts with gm)
     letterboxd.css        the Import from Letterboxd screen only
     settings.css          the Settings panel only: section list, section cards, phone chips
     themes.css            the looks you can pick in Settings: each theme's colours, and the picker's cards
@@ -67,8 +63,6 @@ src/
     nights.js             movie nights: which ones to show, the checks before saving, how the time reads
     inbox.js              the notification bell: one list of what friends did that involves you, and what counts as new
     person.js             actor and director pages: who is in the catalog, "7 of 12 seen", your average for them, who they work with
-    swipe.js              swipe mode: which movies are in a round, when a drag counts, the round-up (math only)
-    daily-game.js         "Guess the movie": which movie each day gets (date math), the six clues, what a guess shares, streaks, the share text
     tonight.js            "Pick for tonight": one movie from your Marked list that fits your time (math only)
     franchises.js         the franchise tracker's math: progress through each series, up next, Home's "Finish the series" row
     letterboxd.js         Import from Letterboxd: reads the export's .csv files, matches films to the catalog, plans what changes
@@ -106,9 +100,6 @@ src/
     push.js               phone pop-ups on this device: the Turn on / Turn off switch at the bottom of the bell
     series.js             franchise tracker pieces on other screens: Home's row, the strip on a movie's page, Library's button
     series-events.js      the Series page's clicks, its find box, and reading #series/<id> from the address
-    swipe-events.js       swipe mode (#swipe): opening it, drags, arrow keys, saving, Undo. It draws itself, outside app.js
-    game-events.js        "Guess the movie": typing, picking, guessing, sharing, the midnight clock
-    game-save.js          "Guess the movie": your guesses and streak, kept in this browser only
     starter.js            the optional taste starter
     privacy.js            the "What we store" panel, with Copy my data
     person-events.js      the taps on an actor's or director's page (filters, sort, Mark the rest, Share)
@@ -122,8 +113,6 @@ src/
                           home.js: the billboard at the top (your top 5 picks, one at a time), then rows of posters
                           recap.js: the "Your year at the movies" card at the top of the Stats page
                           series.js: the Series page (#series) and one series (#series/the-matrix); opens from Library
-                          swipe.js: swipe mode's screen (not a tab: it covers the page), and its banner on Home
-                          game.js: "Guess the movie" (#game, not a tab), and its card on Home
                           home.js: the big pick at the top (the hero), then rows of posters
   v2/                     v2 only, not in the v1 page: server-side Markey, TMDB, v1 import, push-server.js (who gets a phone pop-up), two-step.js (the 2FA check every server function makes), rate.js (slow-down and daily budget for outside lookups)
 supabase/                 v2 only: the database (migrations/) and server functions (functions/)
@@ -136,8 +125,6 @@ waves/                    wave files waiting to be checked and added (TEMPLATE.j
 tests/
   logic.test.js           taste, privacy gate, recommendations, limits
   polish.test.js          one look for empty spots, and the first-moment toasts
-  swipe.test.js           swipe mode: the deck, the drag math, and the real page driven by the keyboard
-  daily-game.test.js      "Guess the movie": the date math and rules, a whole game played in the real page, the privacy wording
   tonight.test.js         "Pick for tonight": the math, and the button in the real page
   letterboxd.test.js      Import from Letterboxd: the file reader, matching, the plan, the zip opener, and the real page
   rows.test.js            Home's "Because you loved" and genre rows, and how "More like this" picks

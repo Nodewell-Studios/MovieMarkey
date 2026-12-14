@@ -6,7 +6,7 @@ import { isTyping } from "./shortcuts.js";
 import { panelOpen } from "./closing.js";
 import { bindPanelFocus } from "./panel-focus.js";
 
-const TAB_NAMES = { home: "Home", search: "Search", library: "Library", friends: "Friends", taste: "Taste", series: "Series", game: "Guess the movie", stats: "Stats", share: "Share card", marathon: "Plan a marathon", diary: "Diary" };
+const TAB_NAMES = { home: "Home", search: "Search", library: "Library", friends: "Friends", taste: "Taste", series: "Series", stats: "Stats", share: "Share card", marathon: "Plan a marathon", diary: "Diary" };
 
 // What the browser tab says: "Search · MovieMarkey". With several tabs open, or in your
 // history, you can tell which MovieMarkey page is which.

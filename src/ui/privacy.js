@@ -44,7 +44,6 @@ export function privacyView(ui, web = false) {
       <li>Which notifications in the bell you've already seen, and who you've sent a friend request to (so the bell can tell you when they accept). ${web ? "Signing out forgets it." : "It stays in this browser."}</li>
       ${web ? "<li>A copy of your own movies, ratings, reviews and settings, and posters you've seen, so the app opens with no internet. Marks made offline wait here until you're back online. Signing out forgets it.</li>" : ""}
       ${web ? "<li>Whether we've asked you for feedback, and if you said Not now or Don't ask again, so we don't keep asking.</li>" : ""}
-      <li>Guess the movie, the daily game: your guesses from the last 30 days, your streak and how many games you've won. They stay in this browser and are never sent to us.</li>
     </ul>
     <h3>Never saved</h3>
     <ul class="plain">
