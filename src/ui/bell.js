@@ -59,11 +59,11 @@ function lineView(ctx, item) {
 
   const thumb = m ? poster(m, { size: "xs" }) : item.who ? avatar(ctx.profileOf(item.who)) : `<span class="av initial" aria-hidden="true">${ICONS.calendar}</span>`;
   const acts = item.kind === "request"
-    ? `<button class="btn xs pri" data-action="friend-add" data-id="${esc(item.who)}">Accept</button><button class="btn xs" data-action="friend-ignore" data-id="${esc(item.who)}">Ignore</button>`
+    ? `<button class="btn xs see-through" data-action="friend-add" data-id="${esc(item.who)}">Accept</button><button class="btn xs" data-action="friend-ignore" data-id="${esc(item.who)}">Ignore</button>`
     : item.kind === "invite"
-      ? `<button class="btn xs pri" data-night-act="reply" data-reply="going" data-night="${esc(item.nightId)}">Going</button><button class="btn xs" data-night-act="reply" data-reply="no" data-night="${esc(item.nightId)}">Can't make it</button>`
+      ? `<button class="btn xs see-through" data-night-act="reply" data-reply="going" data-night="${esc(item.nightId)}">Going</button><button class="btn xs" data-night-act="reply" data-reply="no" data-night="${esc(item.nightId)}">Can't make it</button>`
       : item.kind === "sent" && item.canMark
-        ? `<button class="btn xs pri" data-action="inbox-add" data-rec="${esc(item.recId)}" data-id="${esc(item.movieId)}">Mark it</button>`
+        ? `<button class="btn xs see-through" data-action="inbox-add" data-rec="${esc(item.recId)}" data-id="${esc(item.movieId)}">Mark it</button>`
         : "";
   return `<li class="bell-i${isNew ? " new" : ""}" data-kind="${esc(item.kind)}" data-key="${key}">
     <span class="bell-th">${thumb}</span>

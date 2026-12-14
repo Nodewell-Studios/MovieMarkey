@@ -19,6 +19,8 @@ import { makeMovieId } from "../src/logic/catalog.js";
 import { packScore } from "../src/logic/quality.js";
 import { floorFor, waveEntry, sameFilmByDirector, MAX_PER_RUN, MAX_CATALOG } from "../src/logic/tmdb-wave.js";
 import { writeScores } from "./scores-file.mjs";
+import { POSTERS } from "../src/data/posters.js";
+import { writePosters, posterEntry } from "./posters-file.mjs";
 
 const TOKEN = process.env.TMDB_TOKEN;
 if (!TOKEN) {
@@ -73,7 +75,7 @@ console.log(`${leads.length} movies on TMDB look new to MovieMarkey (room for ${
 const entries = [];
 for (let i = 0; i < leads.length; i += AT_ONCE) {
   const got = await Promise.all(leads.slice(i, i + AT_ONCE).map(async (id) => {
-    try { return waveEntry(await tmdb(`/movie/${id}`, { language: "en-US", append_to_response: "credits,release_dates" }), today); }
+    try { return waveEntry(await tmdb(`/movie/${id}`, { language: "en-US", append_to_response: "credits,release_dates,keywords" }), today); }
     catch (e) { console.log(`TMDB movie ${id}: ${e.message}`); return null; }
   }));
   for (const e of got) if (e && !sameFilmByDirector(e, CATALOG)) entries.push(e);
@@ -112,3 +114,7 @@ for (const m of chosen) {
 }
 const n = await writeScores([...CATALOG, ...chosen], scores);
 console.log(`Saved scores: ${n} movies in src/data/scores.js.`);
+// 6. Their posters, packed into the website's movie file (NOD-501).
+const posters = { ...POSTERS };
+for (const m of chosen) posters[m.id] = posterEntry(byId.get(m.id).posterPath, byId.get(m.id).tmdbId);
+await writePosters([...CATALOG, ...chosen], posters);

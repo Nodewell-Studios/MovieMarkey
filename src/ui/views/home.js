@@ -295,7 +295,7 @@ function inboxSection(ctx) {
           <h3>${esc(m.title)} <span class="yr">${esc(m.year || "")}</span></h3>
           ${r.note ? `<p class="note">“${esc(r.note)}”</p>` : ""}
           <div class="btns">
-            <button class="btn sm pri" data-action="inbox-add" data-rec="${esc(r.id)}" data-id="${esc(m.id)}">Mark it</button>
+            <button class="btn sm see-through" data-action="inbox-add" data-rec="${esc(r.id)}" data-id="${esc(m.id)}">Mark it</button>
             <button class="btn sm" data-action="inbox-dismiss" data-rec="${esc(r.id)}">Dismiss</button>
           </div>
           ${thread(ctx, r.id, ctx.repliesFor?.(r.id) || [])}
@@ -323,7 +323,7 @@ function askMarkey(ctx) {
           <p class="note">${esc(p.why)}</p>
           ${s === "want" ? `<span class="chip on">Marked</span>`
             : s === "watched" ? `<span class="chip on">Watched</span>`
-            : `<button class="btn sm pri" data-action="pick-add" data-id="${esc(m.id)}">Mark it</button>`}
+            : `<button class="btn sm see-through" data-action="pick-add" data-id="${esc(m.id)}">Mark it</button>`}
         </div>
       </article>`;
     }).join("")}</div>`;

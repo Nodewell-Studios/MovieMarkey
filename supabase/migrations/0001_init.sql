@@ -1,5 +1,6 @@
 -- MovieMarkey v2 database (Supabase / Postgres). NOT used by v1.
--- Run with the Supabase CLI: supabase db push   (see docs/v2-setup.md)
+-- Goes live through the Supabase connector, one file at a time. Never run `supabase db push`
+-- against the live database: its own list of what ran uses other names (README, "Database").
 --
 -- The rule everywhere: you can only change your own rows (Row Level Security).
 -- Unlike v1, privacy here is enforced by the database, not just the page:

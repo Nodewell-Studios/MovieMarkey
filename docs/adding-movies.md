@@ -82,8 +82,9 @@ On the 1st of every month the GitHub Action **Movie bot** runs it. It:
 2. Keeps only well-known ones: **300+ votes** for this year and last year (new films are still
    collecting votes), **500+ votes** for anything older. The catalog's least-known movies have
    about 400, so this keeps the same bar.
-3. Throws out movies we have (title check, plus same director and first word for long official
-   titles), adult and NC-17 movies, shorts under 40 minutes, and anything not out yet.
+3. Throws out movies we have (title check, plus same director and year for other titles, like
+   "Twelve Monkeys" for "12 Monkeys"), adult, NC-17, explicit and extreme movies (TMDB keywords
+   plus a short skip list in `src/logic/tmdb-wave.js`), shorts under 40 minutes, and anything not out yet.
 4. Adds up to **300**, best known first, as a normal wave (with their TMDB scores), then runs every test.
 5. Saves it to the branch `movie-bot-data`. The run's summary has a link to open a pull request.
    Merge it and the movies are on the site.

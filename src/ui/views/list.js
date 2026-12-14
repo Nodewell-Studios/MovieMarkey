@@ -2,7 +2,7 @@
 //   yours      rename it, delete it, find movies to add, take movies off
 //   a friend's look only, with "you've seen 3 of 12" and a Seen badge on each one you have
 // The taps are in ui/lists.js (data-list-act). Posters open the movie as everywhere else.
-import { esc, poster, markeySays, ICONS, avatar, emptyState, oopsPage } from "../dom.js";
+import { esc, poster, ICONS, avatar, emptyState, oopsPage } from "../dom.js";
 import { runtimeText } from "../shelves.js";
 import { collage, listsOn } from "../lists.js";
 import { listSummary, movieCount, NAME_MAX, MAX_MOVIES } from "../../logic/lists.js";
@@ -92,7 +92,7 @@ function finder(ctx, list) {
       ${poster(m, { size: "xs" })}
       <span class="lst-found-t"><b>${esc(m.title)}</b> <span class="meta">${esc(m.year || "")}${m.director ? ` · ${esc(m.director)}` : ""}</span></span>
       ${on.has(m.id) ? `<button class="btn sm" data-list-act="remove" data-list="${id}" data-movie="${esc(m.id)}" aria-pressed="true" aria-label="${esc(m.title)} is on this list. Take it off">${ICONS.check}<span>On the list</span></button>`
-        : `<button class="btn sm pri" data-list-act="add" data-list="${id}" data-movie="${esc(m.id)}" aria-label="Add ${esc(m.title)}">${ICONS.plus}<span>Add</span></button>`}
+        : `<button class="btn sm see-through" data-list-act="add" data-list="${id}" data-movie="${esc(m.id)}" aria-label="Add ${esc(m.title)}">${ICONS.plus}<span>Add</span></button>`}
     </li>`).join("")}</ul>
   </form>`;
 }

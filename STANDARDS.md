@@ -31,7 +31,11 @@ Phone test setup for every speed number: Playwright phone (375 x 812), 4x slower
 ## 2. Security
 
 1. **No secrets or passwords in the repo.**
-2. **Row Level Security is on for every table** and every rule writes `(select auth.uid())`. (guarded: sql tests)
+2. **Row Level Security is on for every table** and every rule writes `(select auth.uid())`.
+   (RLS on every table: guarded by the sql tests. `(select auth.uid())`: guarded for every
+   migration from 0033 on by tests/migration-rules.test.js. Files 0001-0032 aren't checked; 0033
+   rewrote the list and movie night rules, and any older rule the live warnings still list waits
+   for the next rewrite.)
 3. **Every SECURITY DEFINER function is listed in `docs/security.md`** with who may call it and why.
    The Supabase security advisor shows nothing that isn't on that list.
 4. **The site sends a Content Security Policy** (meta tag with the script's hash) and **can't be
@@ -66,10 +70,10 @@ Phone test setup for every speed number: Playwright phone (375 x 812), 4x slower
 2. **A small set of sizes:** at most 6 corner radii, 8 font sizes, 6 layers (z-index) and 4
    screen-width breakpoints, all as variables. No text under 12 px.
 3. **One red button per screen.** Red means "the main thing to do here"; everything else uses the
-   quieter glass or outline style.
+   quieter glass or outline style (`.btn.see-through`). (guarded: tests/one-red.test.js)
 4. **No neon.** A coloured glow is only allowed inside the Neon look's own theme block.
 5. **One glass style:** pop-outs join `glass.css`, dropdowns use `ui/glass-select.js`, tiles match
-   the Swipe and Guess banners. No gradient tiles, no lonely tiles, no gaps in a row.
+   each other (`tiles.css`). No gradient tiles, no lonely tiles, no gaps in a row.
 6. **No grey helper text under headings** (ⓘ instead). (guarded) **Empty spots use `emptyState()`,
    broken pages `oopsPage()`.** (guarded)
 7. **No fixed `style="..."` in templates**; inline style only for values that change.
@@ -102,7 +106,7 @@ Phone test setup for every speed number: Playwright phone (375 x 812), 4x slower
 ## 7. Code
 
 1. **No file over 400 lines** (movie data in `src/data` doesn't count).
-2. **A code checker (ESLint) runs on every pull request with 0 warnings.**
+2. **A code checker (ESLint) runs on every pull request with 0 warnings.** (guarded: `npm run lint`)
 3. **No dead code or dead tables.** A removed feature (challenges, Markey AI while it's off) takes
    its code, styles, tests, live-update entries and, after Titus's yes, its tables with it.
 4. **No silent limits.** When a cap is hit (5,000 movies, 30 friends loaded, a size limit), the
@@ -113,7 +117,7 @@ Phone test setup for every speed number: Playwright phone (375 x 812), 4x slower
 ## 8. Tests
 
 1. **Every file in `src/logic`, `src/store` and `src/v2` has tests, and line coverage there is
-   80% or more**, reported on every pull request.
+   80% or more**, reported on every pull request. (reported: `npm run test:coverage` in test.yml)
 2. **Tests cover the things jsdom can't see:** live updates, page size, and tap-target sizes in a
    real browser layout.
 3. **A test never locks in a bug** (a test that passes because a hole is open is a bug in the test).

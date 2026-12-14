@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
-import { createSupabaseAdapter, QUIET_TABLES, QUIET_EVERY_MS } from "../src/store/adapters/supabase.js";
+import { createSupabaseAdapter, QUIET_TABLES, QUIET_EVERY_MS, QUIET_GAP_MS } from "../src/store/adapters/supabase.js";
 
 const SUPABASE_STUB = `
   create schema auth;
@@ -60,19 +60,26 @@ test("the page re-reads quiet tables on focus and every 60 s, with no live liste
   try {
     const channels = [];
     let reads = 0;
-    const api = { select: () => api, eq: () => api, then: (ok) => { reads++; return Promise.resolve({ data: [], error: null }).then(ok); } };
+    const api = { select: () => api, eq: () => api, in: () => api, order: () => api, range: () => api, then: (ok) => { reads++; return Promise.resolve({ data: [], error: null }).then(ok); } };
     const sb = {
       from: () => api,
       channel: (name) => { channels.push(name); return { on() { return this; }, subscribe() { return this; } }; },
     };
     createSupabaseAdapter(sb).watchReviews("00000000-0000-0000-0000-00000000000b", () => {});
-    await new Promise((r) => setTimeout(r, 20));
+    await new Promise((r) => setTimeout(r, 200)); // reviews are gathered for 150 ms (batch-reads.js)
     assert.equal(reads, 1, "read once now");
     assert.deepEqual(channels, [], "no live listener on reviews");
 
     handlers.focus();
     await new Promise((r) => setTimeout(r, 200));
     assert.equal(reads, 2, "read again when the tab gets focus");
+
+    // NOD-501 (cold review M4): flicking back and forth within 15 s doesn't read again.
+    assert.equal(QUIET_GAP_MS, 15_000);
+    handlers.visibilitychange();
+    handlers.focus();
+    await new Promise((r) => setTimeout(r, 200));
+    assert.equal(reads, 2, "no second read within 15 s");
 
     globalThis.document.visibilityState = "hidden";
     handlers.visibilitychange();

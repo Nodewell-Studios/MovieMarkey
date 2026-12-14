@@ -71,12 +71,13 @@ test("Back closes an open movie and stays on the same tab", async () => {
 
 test("Closing with ✕ uses up the spare place, so the next Back goes to the last tab", async () => {
   const { window, doc, errors } = await page();
+  const tabIs = (t) => doc.querySelector(`nav [data-tab="${t}"]`)?.getAttribute("aria-current") === "page";
   window.location.hash = "#search";
-  await wait(120);
+  await until(() => tabIs("search"));
   window.location.hash = "#library";
-  await wait(120);
+  await until(() => tabIs("library") && doc.querySelector("#view [data-open]"));
   doc.querySelector("#view [data-open]").click();
-  await wait(60);
+  await until(() => window.history.state?.mmPanel);
   assert.ok(window.history.state?.mmPanel, "the spare place is marked");
   doc.querySelector("#sheet .x").click();
   // Asks again until the movie has closed (up to 3 seconds), instead of one fixed half-second
@@ -87,12 +88,12 @@ test("Closing with ✕ uses up the spare place, so the next Back goes to the las
   assert.equal(window.location.hash, "#library");
 
   window.history.back();
-  await wait(300);
+  await until(() => window.location.hash === "#search");
   assert.equal(window.location.hash, "#search", "one Back goes to the tab before, not a dead press");
 
   // Settings closes with Back too.
   doc.querySelector('[data-action="settings-open"]').click();
-  await wait(60);
+  await until(() => doc.querySelector("#sheet .side"));
   assert.ok(doc.querySelector("#sheet .side"), "Settings is open");
   assert.ok(await until(() => window.history.state?.mmPanel), "Settings has its spare place too");
   window.history.back();

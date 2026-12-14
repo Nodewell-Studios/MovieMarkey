@@ -10,7 +10,7 @@
 .lst-chip svg{width:16px;height:16px;flex:none}
 .lst-chip:hover{border-color:var(--muted)}
 .lst-chip:active{transform:scale(.96)}
-.lst-chip.on{background:var(--red);border-color:var(--red);color:var(--white)}
+.lst-chip.on{background:var(--w-16);border-color:var(--glass-line);color:var(--white)}
 .lst-chip.add{border-style:dashed;color:var(--muted)}
 .lst-chip.add:hover{color:var(--ink)}
 

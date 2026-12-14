@@ -4,7 +4,7 @@
 //   #marathon/series/the-matrix   starts on that series (the Series page links here)
 // Nothing is saved: the plan lives on the page until you leave (logic/marathon.js says why).
 // The clicks are in ui/marathon-events.js.
-import { esc, poster, markeySays, ICONS, emptyState } from "../dom.js";
+import { esc, poster, ICONS, emptyState } from "../dom.js";
 import { runtimeText } from "../shelves.js";
 import { seriesData } from "../series.js";
 import { hasStoryOrder, franchiseById, lengthOf, ORDERS } from "../../logic/franchises.js";
