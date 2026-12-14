@@ -30,7 +30,9 @@ src/
   index.html              the page shell (header, tabs, empty slots the app fills)
   styles/
     base.css              colours, fonts, header, tab bar, page layout
-    components.css        posters, buttons, Markey's bubble, the movie sheet, taste charts
+    components.css        posters, buttons, the sign-in screen, Home's billboard and rows, Markey's bubble, quick start
+    screens.css           loaded right after: lists, Library, empty spots, Taste, the movie sheet, Search, Friends, Settings
+    screens-more.css      loaded after that: motion, Triggers, the Taste page, Customize, badges, Watch on your TV
     sheet.css             the movie page only (where to watch, links, review box)
     person.css            an actor's or director's page only
     series.css            the franchise tracker only (Series page, series strip, Home row caption)
@@ -92,6 +94,7 @@ src/
     keeping.js            what a redraw would lose and gets back: the keyboard's cursor, a row's sideways scroll
     search-warm.js        gets Search ready ahead of the tap, a slice at a time
     events.js             every tap and form
+    refused.js            what a toast says when a change is refused (still loading, read-only, or a full Library)
     shortcuts.js          keyboard shortcuts: / for search, M to Mark, and when they stay quiet
     chrome.js             what every tab shares: the browser tab's title, the offline strip, Reload buttons,
                           tap-the-tab-to-go-up, the header that slides away on phones, Skip to content
@@ -113,10 +116,11 @@ src/
     person-events.js      the taps on an actor's or director's page (filters, sort, Mark the rest, Share)
     person-link.js        a name that opens that person's page, used by Home and the billboard
     letterboxd.js         Import from Letterboxd: the full-screen steps (drop the file, check the preview, import, undo)
+    letterboxd-views.js   what each of those steps looks like (letterboxd.js handles the taps and saving)
     views/                one file per tab: home, search, library, friends (+ friend-profile), profile (Taste)
                           stats.js: the Stats page (#stats, opened from Taste): your watching as charts; its taps are ui/stats-events.js
                           share-card.js: the Share card page (#share, opened from Taste and Stats): a picture of your taste to save or send;
-                          painted by ui/share-card-draw.js, taps and saving in ui/share-card-events.js
+                          painted by ui/share-card-draw.js (its fonts, colours and canvas tools in ui/share-card-paint.js), taps and saving in ui/share-card-events.js
                           person.js: an actor's or director's page (#person/christopher-nolan), opened by tapping a name
                           recap.js: the "Your year at the movies" card at the top of the Stats page
                           series.js: the Series page (#series) and one series (#series/the-matrix); opens from Library

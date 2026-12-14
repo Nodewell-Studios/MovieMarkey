@@ -65,7 +65,7 @@ test("every main tab has at most one red button", async () => {
 
 test("a picked switch or chip is soft glass, never a red block", async () => {
   const css = {
-    "components.css": /\.seg button\[aria-selected=true\],\.seg button\[aria-pressed=true\]\{([^}]*)\}/,
+    "screens.css": /\.seg button\[aria-selected=true\],\.seg button\[aria-pressed=true\]\{([^}]*)\}/,
     "series.css": /\.lbar>\.sr-open\.sr-on-watched\{([^}]*)\}/,
     "settings.css": /\.set-nav button\[aria-current\]\{([^}]*)\}/,
     "lists.css": /\.lst-chip\.on\{([^}]*)\}/,
