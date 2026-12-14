@@ -3,7 +3,7 @@
    every look in Settings repaints it. */
 #view[data-tab=marathon]{max-width:1100px}
 .mt-head{padding-top:20px}
-.mt-head .eyebrow{font-size:13px}
+.mt-head .eyebrow{font-size:var(--fs-2)}
 .mt-head .eyebrow a{text-decoration:none;color:var(--muted)}
 .mt-head .eyebrow a:hover{color:var(--ink);text-decoration:underline}
 .mt-t{position:static!important;width:auto!important;height:auto!important;clip:auto!important}
@@ -11,7 +11,7 @@
 .mt-tools{display:grid;gap:14px;margin-top:18px}
 .mt-tools .seg{margin-top:0;justify-self:start}
 .mt-fields{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end}
-.mt-pick{flex:2 1 280px;display:grid;font-size:14px;font-weight:700;color:var(--muted)}
+.mt-pick{flex:2 1 280px;display:grid;font-size:var(--fs-3);font-weight:700;color:var(--muted)}
 .mt-pick.small{flex:1 1 200px}
 .mt-pick select,.mt-pick input{min-height:44px}
 .mt-breaks{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
@@ -19,30 +19,30 @@
 
 /* The summary card: the big "when does it end" answer. */
 .mt-plan{margin-top:clamp(20px,3vw,34px)}
-.mt-card{padding:clamp(18px,2.6vw,28px);border-radius:16px;border:1px solid var(--line);background:linear-gradient(120deg,var(--raised),var(--surface) 70%)}
+.mt-card{padding:clamp(18px,2.6vw,28px);border-radius:var(--r-xl);border:1px solid var(--line);background:linear-gradient(120deg,var(--raised),var(--surface) 70%)}
 .mt-name{margin:0;font:800 clamp(26px,2.6vw,38px)/1.05 var(--disp);text-wrap:balance}
-.mt-sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;margin:10px 0 0;font-size:16px;color:var(--muted)}
+.mt-sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;margin:10px 0 0;font-size:var(--fs-5);color:var(--muted)}
 .mt-sum b{color:var(--ink)}
 .mt-sum span b{color:var(--gold)}
-.mt-notes{margin:10px 0 0;padding-left:18px;font-size:14px;color:var(--muted)}
+.mt-notes{margin:10px 0 0;padding-left:18px;font-size:var(--fs-3);color:var(--muted)}
 .mt-card .btns{margin-top:16px}
 .mt-card .btn svg{width:17px;height:17px}
 
 /* The schedule: a time on the left, like a cinema's listings board. */
 .mt-rows{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
-.mt-row{display:grid;grid-template-columns:118px 58px minmax(0,1fr) auto;align-items:center;gap:14px;padding:10px 14px 10px 12px;border-radius:14px;background:var(--surface);transition:background .15s}
+.mt-row{display:grid;grid-template-columns:118px 58px minmax(0,1fr) auto;align-items:center;gap:14px;padding:10px 14px 10px 12px;border-radius:var(--r-lg);background:var(--surface);transition:background .15s}
 .mt-row:hover{background:var(--raised)}
-.mt-when{display:grid;gap:2px;font-size:13px;color:var(--muted)}
+.mt-when{display:grid;gap:2px;font-size:var(--fs-2);color:var(--muted)}
 .mt-when b{font:800 20px/1.1 var(--disp);color:var(--gold)}
-.mt-row .poster.sm{width:58px;padding:4px;border-radius:7px}
+.mt-row .poster.sm{width:58px;padding:4px;border-radius:var(--r-md)}
 .mt-row .poster .pb,.mt-row .poster .po{display:none}
 .mt-row-txt{display:grid;gap:2px;min-width:0}
-.mt-title{background:none;border:0;padding:0;text-align:left;font-size:17px;font-weight:700;line-height:1.25;cursor:pointer;color:var(--ink)}
+.mt-title{background:none;border:0;padding:0;text-align:left;font-size:var(--fs-6);font-weight:700;line-height:1.25;cursor:pointer;color:var(--ink)}
 .mt-title:hover{text-decoration:underline;text-underline-offset:3px}
 .mt-row.skipped{background:transparent;border:1px dashed var(--line)}
 .mt-row.skipped .poster{filter:grayscale(1) brightness(.6)}
 .mt-row.skipped .mt-title{color:var(--muted);text-decoration:line-through}
-.mt-break{display:flex;align-items:center;gap:12px;padding:0 0 0 14px;font-size:13px;color:var(--muted)}
+.mt-break{display:flex;align-items:center;gap:12px;padding:0 0 0 14px;font-size:var(--fs-2);color:var(--muted)}
 .mt-break::before,.mt-break::after{content:"";height:1px;background:var(--line)}
 .mt-break::before{width:100px}
 .mt-break::after{flex:1}
@@ -51,7 +51,7 @@
   .mt-row{grid-template-columns:86px 46px minmax(0,1fr);gap:10px;padding:10px}
   .mt-row .poster.sm{width:46px}
   .mt-row > .btn{grid-column:1/-1;justify-self:end}
-  .mt-when b{font-size:17px}
+  .mt-when b{font-size:var(--fs-6)}
   .mt-break::before{width:60px}
 }
 @media (prefers-reduced-motion:reduce){.mt-row{transition:none}}

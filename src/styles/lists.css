@@ -5,7 +5,7 @@
 /* ---- on a movie: tick the lists it's on ---- */
 .lst-blk-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .lst-chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}
-.lst-chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;max-width:100%;padding:6px 14px 6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;font-size:14px;cursor:pointer;transition:background .15s ease,border-color .15s ease,transform .12s ease}
+.lst-chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;max-width:100%;padding:6px 14px 6px 10px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;font-size:var(--fs-3);cursor:pointer;transition:background .15s ease,border-color .15s ease,transform .12s ease}
 .lst-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lst-chip svg{width:16px;height:16px;flex:none}
 .lst-chip:hover{border-color:var(--muted)}
@@ -16,7 +16,7 @@
 
 /* ---- the New list and rename boxes ---- */
 .lst-new,.lst-rename{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 4px}
-.lst-new input,.lst-rename input{flex:1 1 220px;min-width:0;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+.lst-new input,.lst-rename input{flex:1 1 220px;min-width:0;min-height:44px;padding:8px 14px;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
 .lst-rename input{font-size:clamp(20px,3vw,28px);font-weight:800}
 .lst-new input:focus,.lst-rename input:focus{border-color:var(--gold);outline:none}
 .lst-new input[aria-invalid=true],.lst-rename input[aria-invalid=true]{border-color:var(--red)}
@@ -26,42 +26,42 @@
 .lst-shelf{margin-top:22px}
 .lst-shelf .sec-h .btn svg{width:16px;height:16px}
 .lst-row{gap:14px}
-.lst-card{flex:none;width:clamp(150px,20vw,210px);display:flex;flex-direction:column;gap:2px;color:var(--ink);text-decoration:none;scroll-snap-align:start;border-radius:10px}
+.lst-card{flex:none;width:clamp(150px,20vw,210px);display:flex;flex-direction:column;gap:2px;color:var(--ink);text-decoration:none;scroll-snap-align:start;border-radius:var(--r-lg)}
 .lst-card .lst-cover{transition:transform .2s ease,box-shadow .2s ease}
 .lst-card:hover .lst-cover,.lst-card:focus-visible .lst-cover{transform:scale(1.04);box-shadow:0 10px 26px var(--k-60),0 0 0 2px var(--ink)}
-.lst-name{margin-top:8px;font-weight:800;font-size:16px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lst-name{margin-top:8px;font-weight:800;font-size:var(--fs-5);line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* The 2x2 of posters. One movie fills the whole square. */
-.lst-cover{display:grid;grid-template-columns:1fr 1fr;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--raised);box-shadow:0 4px 14px var(--k-40)}
+.lst-cover{display:grid;grid-template-columns:1fr 1fr;aspect-ratio:1;border-radius:var(--r-md);overflow:hidden;background:var(--raised);box-shadow:0 4px 14px var(--k-40)}
 .lst-cover.one{grid-template-columns:1fr}
 .lst-cover.big{width:clamp(160px,26vw,280px);flex:none}
 .lst-tile{position:relative;display:flex;align-items:flex-end;padding:6px;background:linear-gradient(150deg,var(--a,var(--raised)),var(--b,var(--surface)));overflow:hidden;min-width:0}
 .lst-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.lst-tile b{position:relative;font-size:11px;line-height:1.15;color:var(--white);text-shadow:0 1px 3px var(--k-67);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.lst-cover.one .lst-tile b{font-size:15px}
+.lst-tile b{position:relative;font-size:var(--fs-1);line-height:1.15;color:var(--white);text-shadow:0 1px 3px var(--k-67);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.lst-cover.one .lst-tile b{font-size:var(--fs-4)}
 .lst-tile.none{background:var(--surface);border:1px solid var(--raised)}
 
 /* ---- the page for one list ---- */
-.lst-hero{display:flex;align-items:flex-end;gap:clamp(18px,3vw,40px);margin:6px 0 22px;padding:clamp(16px,3vw,32px);border-radius:16px;background:linear-gradient(120deg,var(--raised),var(--surface) 60%,var(--bg))}
+.lst-hero{display:flex;align-items:flex-end;gap:clamp(18px,3vw,40px);margin:6px 0 22px;padding:clamp(16px,3vw,32px);border-radius:var(--r-xl);background:linear-gradient(120deg,var(--raised),var(--surface) 60%,var(--bg))}
 .lst-hero-b{min-width:0;flex:1}
 .lst-hero .eyebrow a{display:inline-flex;align-items:center;gap:8px;color:inherit;text-decoration:none}
 .lst-hero .eyebrow a:hover{text-decoration:underline}
-.lst-hero .eyebrow .av{width:26px;height:26px;font-size:12px}
+.lst-hero .eyebrow .av{width:26px;height:26px;font-size:var(--fs-1)}
 .lst-title{margin:0;font-size:clamp(28px,5vw,52px);font-weight:900;line-height:1.05;letter-spacing:-.01em;overflow-wrap:anywhere}
-.lst-facts{margin:10px 0 12px;font-size:15px}
+.lst-facts{margin:10px 0 12px;font-size:var(--fs-4)}
 .lst-facts b{color:var(--gold)}
 .lst-del{align-items:center}
 .lst-skel .lst-cover{background:var(--raised)}
 
-.lst-find{margin:0 0 18px;padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.lst-find{margin:0 0 18px;padding:14px 16px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--line)}
 .lst-find .h3{display:block;margin:0 0 8px}
-.lst-find-box{display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.lst-find-box{display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--bg)}
 .lst-find-box:focus-within{border-color:var(--gold)}
 .lst-find-box svg{width:18px;height:18px;flex:none;color:var(--muted)}
 .lst-find-box input{flex:1;min-width:0;min-height:46px;border:0;background:none;color:var(--ink);font:inherit;outline:none}
 .lst-found{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
 .lst-found:empty{display:none}
-.lst-found li{display:flex;align-items:center;gap:12px;padding:6px;border-radius:10px}
+.lst-found li{display:flex;align-items:center;gap:12px;padding:6px;border-radius:var(--r-lg)}
 .lst-found li:hover{background:var(--raised)}
 .lst-found .poster{flex:none}
 .lst-found-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -71,7 +71,7 @@
 .lst-grid{list-style:none;padding:0}
 .lst-grid .card{position:relative}
 /* Take it off: always there on a phone, on hover or keyboard focus on a computer. */
-.lst-x{position:absolute;top:6px;right:6px;z-index:2;display:grid;place-items:center;width:34px;height:34px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;opacity:.92;transition:opacity .15s ease,background .15s ease}
+.lst-x{position:absolute;top:6px;right:6px;z-index:2;display:grid;place-items:center;width:34px;height:34px;padding:0;border-radius:var(--r-round);border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;opacity:.92;transition:opacity .15s ease,background .15s ease}
 .lst-x svg{width:16px;height:16px}
 .lst-x:hover,.lst-x:focus-visible{background:var(--red);border-color:var(--red);color:var(--white);opacity:1}
 @media (hover:hover) and (pointer:fine){
@@ -79,7 +79,7 @@
   .lst-grid .card:hover .lst-x,.lst-grid .lst-x:focus-visible{opacity:1}
 }
 
-@media (max-width:599px){
+@media (max-width:759px){
   .lst-hero{flex-direction:column;align-items:flex-start}
   .lst-cover.big{width:min(62vw,220px)}
   .lst-card{width:42vw}
