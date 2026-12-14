@@ -187,7 +187,7 @@ function tvBlock(ui) {
     <button class="link" data-action="tv-unlink">Unlink all my TVs</button>`;
 }
 
-// v2: deleting removes your whole account, not just your movies. It asks you to sign in
+// Deleting removes your whole account (store/auth.js deleteAccount). It asks you to sign in
 // again first (NOD-487): ui.deleteAgain is "ask" (the server wants a fresh sign-in) or
 // "back" (you just signed in again for this).
 function deleteBlock(ui) {

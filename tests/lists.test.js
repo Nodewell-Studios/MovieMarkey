@@ -168,17 +168,14 @@ test("lists: a save that fails is put back on screen", async () => {
   assert.match(store.state.note, /didn't save/);
 });
 
-test("lists: Copy my data has my lists only, and Delete my data erases them", async () => {
-  const { sb, store } = await started({
+test("lists: Copy my data has my lists only", async () => {
+  const { store } = await started({
     lists: [{ id: "mine", owner_id: ME, name: "Comfort", created_at: at(1000) }, { id: "sams", owner_id: SAM, name: "Sam's secret list", created_at: at(2000) }],
     list_movies: [{ list_id: "mine", movie_id: "up-2009", added_at: at(4000) }, { list_id: "mine", movie_id: "heat-1995", added_at: at(3000) }, { list_id: "sams", movie_id: "nope-2022", added_at: at(5000) }],
   });
   const out = (await store.exportMine()).lists;
   assert.deepEqual(out, [{ id: "mine", name: "Comfort", madeAt: at(1000), movies: [{ movieId: "heat-1995", addedAt: at(3000) }, { movieId: "up-2009", addedAt: at(4000) }] }]);
   assert.equal(JSON.stringify(out).includes("Sam's secret list"), false);
-  assert.equal(await store.deleteMine(), true);
-  assert.deepEqual(sb.tables.lists.map((l) => l.id), ["sams"], "mine is gone, Sam's stays");
-  assert.deepEqual(sb.tables.list_movies.map((m) => m.list_id), ["sams"]);
 });
 
 // ---- what the page draws --------------------------------------------------------

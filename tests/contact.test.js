@@ -80,7 +80,7 @@ test("the FAQ page exists, answers the real questions, and links to Contact us",
   const html = await readFile(new URL("../site/faq.html", import.meta.url), "utf8");
   const doc = new JSDOM(html).window.document;
   assert.ok(doc.querySelectorAll("details").length >= 9);
-  for (const words of ["Is it free", "Let people find me by name", "No AI", "Add to Home Screen", "Install app", "Roku", "Delete my data", "Contact us"]) assert.ok(html.includes(words), words);
+  for (const words of ["Is it free", "Let people find me by name", "No AI", "Add to Home Screen", "Install app", "Roku", "Delete my account", "Contact us"]) assert.ok(html.includes(words), words);
   assert.ok(doc.querySelector('a[href="./#contact"]'));
   assert.match(await readFile(new URL("../site/sitemap.xml", import.meta.url), "utf8"), /faq\.html/);
 });

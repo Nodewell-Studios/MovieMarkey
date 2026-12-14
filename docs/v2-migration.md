@@ -39,7 +39,6 @@ piece of data that comes back, so an adapter only moves data and never needs its
 | `findMovies(query)` / `addFromTmdb(tmdbId)` | "Find it on TMDB": the movies server function adds a movie for everyone (nobody can type one in, migration 0035) |
 | `getDetails(movieId)` | Reads overview, cast and tags (the server writes them) |
 | `names(ids)` | Returns `{ id: { name, avatarUrl } }`. Names are never saved |
-| `deleteAllMine(myId)` | Erases my record, reviews and sent recommendations ("Delete my data") |
 
 Errors are thrown as `{ code }`: `"invalid_argument"` (not allowed), `"quota_exceeded"`,
 `"unavailable"` (try again). The store retries `"unavailable"` once.

@@ -207,10 +207,10 @@ test("nights: a night I hosted more than a day ago is erased when the page opens
   assert.deepEqual(sb.tables.movie_nights.map((n) => n.id).sort(), ["old-sams", "recent-mine"]);
 });
 
-test("nights: Copy my data and Delete my data both cover movie nights", async (t) => {
+test("nights: Copy my data covers movie nights, mine only", async (t) => {
   const clock = fakeClock(t);
   const at = new Date(tomorrow()).toISOString();
-  const { sb, store } = await started(clock, {
+  const { store } = await started(clock, {
     movie_nights: [{ id: "n-me", host_id: ME, movie_id: "heat-1995", starts_at: at, note: "My place", created_at: at }, { id: "n-sam", host_id: SAM, movie_id: "up-2009", starts_at: at, note: "Sam's secret note" }],
     movie_night_invites: [{ night_id: "n-me", person_id: SAM, reply: "going" }, { night_id: "n-sam", person_id: ME, reply: "no" }, { night_id: "n-sam", person_id: ANA, reply: "going" }],
     movie_night_comments: [{ id: "c1", night_id: "n-sam", person_id: ME, text: "Sorry, can't", created_at: at }, { id: "c2", night_id: "n-sam", person_id: SAM, text: "Sam said this", created_at: at }],
@@ -223,10 +223,6 @@ test("nights: Copy my data and Delete my data both cover movie nights", async (t
   const text = JSON.stringify(out);
   for (const theirs of ["Sam said this", "Sam's secret note"]) assert.ok(!text.includes(theirs), theirs);
 
-  assert.equal(await store.deleteMine(), true);
-  assert.deepEqual(sb.tables.movie_nights.map((n) => n.id), ["n-sam"], "my night is gone, Sam's stays");
-  assert.equal(sb.tables.movie_night_invites.some((i) => i.person_id === ME), false, "I've left Sam's night");
-  assert.deepEqual(sb.tables.movie_night_comments.map((c) => c.id), ["c2"], "my chat line is gone, Sam's stays");
 });
 
 // ---- what the page draws -----------------------------------------------------

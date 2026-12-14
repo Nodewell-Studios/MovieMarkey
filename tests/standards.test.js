@@ -33,8 +33,8 @@ function walk(dir, keep) {
 const KNOWN_GAPS = {
   // Code 1: files over 400 lines, with the most lines each may have until it's split.
   longFiles: {
-    "src/store/adapters/supabase.js": 1017,
-    "src/store/store.js": 855,
+    "src/store/adapters/supabase.js": 963,
+    "src/store/store.js": 829,
     "src/ui/events.js": 577,
     "src/ui/app.js": 547,
   },
@@ -50,6 +50,9 @@ const KNOWN_GAPS = {
   openWrites: ["people doc update"], // 2nd review H1 and M1
   // Code 3: lines per file that still name removed features (challenges).
   removedFeatureCode: {},
+  // Code 10: lines per file that still handle an older database or the old Claude version.
+  // src/v2/rate.js is shared with the server functions, so it changes with their next deploy.
+  oldCode: { "src/v2/rate.js": 2 },
   // Docs 2: README's Database list stops at this migration (2nd review M11). "" once it's current.
   readmeStopsAt: "",
   // Security 9: workflows whose checkout keeps GitHub's write key.
@@ -65,8 +68,8 @@ const KNOWN_GAPS = {
   bigFunctions: { complexity: 22, "max-lines-per-function": 11 },
   // Code 1: files over 30 KB, with the most KB each may weigh until it's split.
   bigFiles: {
-    "src/store/adapters/supabase.js": 54,
-    "src/store/store.js": 43,
+    "src/store/adapters/supabase.js": 50,
+    "src/store/store.js": 42,
     "src/styles/components.css": 32,
     "src/ui/app.js": 32
   },
@@ -377,6 +380,23 @@ test("Code 4: one build (the old v1 Claude page and its database are gone)", () 
   for (const f of readdirSync(join(ROOT, "tests")).filter((n) => n.endsWith(".js"))) {
     assert.doesNotMatch(read(`tests/${f}`), /dist\/index\.html/, `tests/${f} opens the old v1 page`);
   }
+});
+
+// The live database has every migration in supabase/migrations, and the site has one version, so
+// code for "this table isn't there yet" or "this is the Claude artifact" can never run (Dec 14
+// 2026, NOD-528).
+//
+// If you do this: catch "no such table" (PGRST205) to carry on without a new migration
+// Then this happens: this test fails. Apply the migration first (Titus's yes, through the
+// Supabase connector), then ship the code that needs it.
+test("Code 10: no code for an older database or the old Claude version", () => {
+  const OLD = /\bstate\.platform\b|\bplatform: "(web|claude)"|mode === "local"|"(PGRST20\d|42P01|42883|42703)"|\b[Bb]efore (migration )?0\d{3} (is applied|isn't)/;
+  const found = {};
+  for (const f of CODE) {
+    const n = read(f).split("\n").filter((l) => OLD.test(l)).length;
+    if (n) found[f] = n;
+  }
+  ratchet("lines for an older database or the Claude version", found, KNOWN_GAPS.oldCode);
 });
 
 test("Docs 2: migrations are numbered 0001, 0002 ... with no gaps, and the README names the newest", () => {

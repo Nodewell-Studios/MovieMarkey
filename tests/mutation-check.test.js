@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { bugsByLine, plant, parses, inOrder, namedAlike, changedLines, caughtBy, outcome, fileVerdict, runVerdict, testNames, newTests, namePatterns, RULES } from "../scripts/mutation-check.mjs";
+import { bugsByLine, plant, parses, inOrder, namedAlike, changedLines, caughtBy, outcome, fileVerdict, runVerdict, testNames, newTests, namePatterns, calledNames, linesOfFunctions, RULES } from "../scripts/mutation-check.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const shown = (bugs = []) => bugs.map((b) => `${b.from} -> ${b.to}`);
@@ -99,13 +99,46 @@ test("a file fails when it catches none of its bugs; one failed file fails the r
   assert.match(runVerdict([{ test: "tests/d.test.js", verdict: "broken", outcomes: [] }]).problems[0], /fails before any bug is planted/);
 });
 
-test("in a changed file only tests main has neither by name nor by code are new: a tidy-up's edits aren't", () => {
-  const main = 'import test from "node:test";\ntest("keeps", () => { a(); });\ntest("old name", () => { b(); });\nfor (const x of [1]) test(`loop ${x}`, () => {});';
-  const branch = 'import test from "node:test";\ntest("keeps", () => { a(2); });\ntest(`new name`, () => {   b();  });\ntest("can\'t (yet) [1]", () => { c(); });\nfor (const x of [1, 2]) test(`loop ${x}`, () => {});';
+test("in a changed file a test is new when its name and one of its checks are: a tidy-up's edits aren't", () => {
+  const main = [
+    'import test from "node:test";',
+    'test("keeps", () => {\n  assert.equal(a(), 1);\n});',
+    'test("old name", () => {\n  assert.equal(b(), 2);\n  assert.equal(gone(), 3);\n});',
+    "for (const x of [1]) test(`loop ${x}`, () => {});",
+  ].join("\n");
+  const branch = [
+    'import test from "node:test";',
+    'test("keeps", () => {\n  assert.equal(a(), 10);\n});', // the same name, a check changed: edited, not new
+    "test(`new name`, () => {\n    assert.equal(b(),   2);\n});", // renamed and trimmed: every check is on main
+    'test("can\'t (yet) [1]", () => {\n  assert.equal(c(), 4);\n});', // a new name and a new check
+    'test("no checks", () => { c(); });',
+    "for (const x of [1, 2]) test(`loop ${x}`, () => {});",
+  ].join("\n");
   assert.deepEqual(testNames(main), ["keeps", "old name"], "a name built in a loop isn't counted");
-  assert.deepEqual(newTests(main, branch), ["can't (yet) [1]"], "an added test is new; an edited one, or one renamed (spacing aside), isn't");
-  assert.deepEqual(newTests(main, main.replace('"old name", () => { b(); }', '"new name", () => { x(); }')), ["new name"], "a new name and new code: new");
+  assert.deepEqual(newTests(main, branch), ["can't (yet) [1]"]);
   assert.deepEqual(testNames("not ( javascript"), []);
+});
+
+test("bugs go first in the functions a test calls, not every function its factory holds", () => {
+  assert.deepEqual([...calledNames("async () => { const a = await make(db).names(ids); assert.equal(a.x, 1); [1].map(f); new Thing(); }")].sort(),
+    ["Thing", "make", "names"], "what it calls, minus the test's own tools and everyday array methods");
+  const src = [
+    "export function make(db) {", //            0
+    "  let ready = false;", //                  1
+    "  return {", //                            2
+    "    names(ids) {", //                      3
+    "      return ids.length > 0;", //          4
+    "    },", //                                5
+    "    other() { return 1 + 1; },", //        6
+    "  };", //                                  7
+    "}", //                                     8
+    "const helper = () => 2;", //               9
+  ].join("\n");
+  assert.deepEqual([...linesOfFunctions(src, new Set(["make", "names"]))].sort((a, b) => a - b), [0, 1, 2, 3, 4, 5, 7, 8],
+    "make's own lines and names(); other() and helper aren't called");
+  const bug = (line) => ({ file: "src/x.js", line, start: line, to: "x" });
+  const order = inOrder([bug(6), bug(4)], "tests/y.test.js", new Map([["src/x.js", new Set([6])]]), new Set(), new Map(), new Map([["src/x.js", new Set([4])]]));
+  assert.deepEqual(order.map((b) => b.line), [4, 6], "a called function before a changed line");
 });
 
 test("only the new tests run: their names become exact patterns", () => {
