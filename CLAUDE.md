@@ -1,6 +1,6 @@
 # MovieMarkey: rules for Claude
 
-Titus's movie website (https://moviemarkey.com, GitHub Pages) plus a Roku TV app. Start with README.md for the code map and docs/how-it-works.md.
+Titus's movie website (https://moviemarkey.com, GitHub Pages) plus a Roku TV app. Start with README.md for the code map and docs/how-it-works.md. The quality bar every change must meet is STANDARDS.md.
 
 ## Working with Titus
 - He is learning to code. Plain words; teach with "if you do X, Y happens".
