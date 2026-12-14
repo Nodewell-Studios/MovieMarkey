@@ -65,7 +65,7 @@ export function feedbackView(fb, { movies = 0 } = {}) {
     <textarea id="fb-text" rows="4" maxlength="${MAX_TEXT}" placeholder="A feature you wish existed, a bug that bugs you..." ${sending ? "disabled" : ""}>${esc(fb.text)}</textarea>
     <p class="fb-count meta" aria-live="polite">${left < 150 ? `${left} characters left` : ""}</p>
     ${fb.error ? `<p class="err" role="alert">${esc(fb.error)}</p>` : ""}
-    <p class="fb-fine meta">This goes to the MovieMarkey team, linked to your account. It shows in Copy my data, and Delete my data erases it.</p>
+    <p class="fb-fine meta">This goes to the MovieMarkey team, linked to your account. It shows in Copy my data, and Delete my account erases it.</p>
     <div class="fb-btns">
       <button class="btn pri" data-fb="send" ${fb.stars && !sending ? "" : "disabled"}>${sending ? "Sending..." : "Send"}</button>
       <button class="btn" data-fb="${fb.auto ? "later" : "close"}" ${sending ? "disabled" : ""}>Not now</button>

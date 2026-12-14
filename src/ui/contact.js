@@ -48,7 +48,7 @@ export function contactView(c) {
     <textarea id="ct-text" rows="5" maxlength="${MAX_TEXT}" placeholder="${c.kind === "bug" ? "What happened, and what did you expect? Which page were you on?" : "Write it here..."}" ${sending ? "disabled" : ""}>${esc(c.text)}</textarea>
     <p class="fb-count meta" aria-live="polite">${left < 150 ? `${left} characters left` : ""}</p>
     ${c.error ? `<p class="err" role="alert">${esc(c.error)}</p>` : ""}
-    <p class="fb-fine meta">This goes to the MovieMarkey team, linked to your account so we can follow up if needed. It shows in Copy my data, and Delete my data erases it.</p>
+    <p class="fb-fine meta">This goes to the MovieMarkey team, linked to your account so we can follow up if needed. It shows in Copy my data, and Delete my account erases it.</p>
     <div class="fb-btns">
       <button class="btn pri" data-contact="send" ${ready ? "" : "disabled"}>${sending ? "Sending..." : "Send"}</button>
       <button class="btn" data-contact="close" ${sending ? "disabled" : ""}>Cancel</button>

@@ -80,6 +80,14 @@ test("a file a test imports the plain way is counted from that run", () => {
   assert.deepEqual(row("src/d.js").missed, [5, 6], "notCalled()'s body is missed, called() is not");
 });
 
+test("a fresh copy a test imports with ?something counts for the file itself", () => {
+  writeFileSync(join(root, "fresh.mjs"), 'const { notCalled } = await import("./src/d.js?fresh");\nnotCalled();\n');
+  const run = spawnSync(process.execPath, ["fresh.mjs"], { cwd: root, env: { ...process.env, NODE_V8_COVERAGE: join(root, "v8-fresh") }, encoding: "utf8" });
+  assert.equal(run.status, 0, run.stderr);
+  const fresh = count(join(root, "v8-fresh"), null, Object.keys(FILES), root).rows.find((r) => r.file === "src/d.js");
+  assert.deepEqual(fresh.missed, [2, 3], "the copy ran notCalled() only, so called()'s body is the missed part");
+});
+
 test("a file no test loads counts as 0%", () => {
   assert.equal(row("src/e.js").run, 0);
   assert.ok(row("src/e.js").lines > 0);
