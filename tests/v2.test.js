@@ -538,3 +538,67 @@ test("supabase adapter: names come from profile_cards, 200 ids at a time; the ta
   const before = fakeSupabase({ profiles: cards });
   assert.equal((await createSupabaseAdapter(before).names(["u_3"])).u_3.name, "N u_3");
 });
+
+// ---- private settings (NOD-485, migration 0027) --------------------------
+test("private settings: saved to private_prefs, not the record friends read, and read back as one", async () => {
+  const sb = fakeSupabase({
+    people: [{ id: ME, doc: { joinedAt: 1, entries: {} } }, { id: SAM, doc: { joinedAt: 2, entries: {}, hidden: { leak: 1 } } }],
+    friendships: [{ requester: ME, addressee: SAM, status: "accepted" }, { requester: SAM, addressee: ME, status: "accepted" }],
+    private_prefs: [{ owner_id: ME, doc: { hidden: { "up-2009": 5 }, settings: { maxRating: "PG-13" } } }],
+  }, { userId: ME });
+  const store = createStore(async () => createSupabaseAdapter(sb));
+  await store.start();
+  await wait(250);
+  assert.equal(store.state.me.settings.maxRating, "PG-13");   // joined back into my own record
+  assert.ok(store.state.me.hidden["up-2009"]);
+  store.setStatus("heat-1995", "want");
+  await wait(700);
+  const save = sb.writes.find((w) => w.table === "people" && w.op === "update");
+  for (const k of ["hidden", "ignored", "starter", "ai", "picks", "seen"]) assert.equal(k in save.payload.doc, false, k);
+  assert.equal("maxRating" in save.payload.doc.settings, false);
+  assert.equal(save.payload.doc.entries["heat-1995"].s, "want");
+  // The private half is sent once (tidied up), then only when it changes.
+  const sends = () => sb.writes.filter((w) => w.table === "private_prefs").length;
+  const before = sends();
+  store.setStatus("up-2009", "want");
+  await wait(700);
+  assert.equal(sends(), before);
+  // Changing a private setting saves it to private_prefs, and the record still goes without it.
+  store.patchMe({ settings: { ...store.state.me.settings, maxRating: "R" } });
+  await wait(700);
+  const priv = sb.writes.filter((w) => w.table === "private_prefs" && w.op === "upsert").at(-1);
+  assert.equal(priv.payload.owner_id, ME);
+  assert.equal(priv.payload.doc.settings.maxRating, "R");
+  assert.ok(priv.payload.doc.hidden["up-2009"]);
+  const last = sb.writes.filter((w) => w.table === "people" && w.op === "update").at(-1);
+  assert.equal("maxRating" in last.payload.doc.settings, false);
+});
+
+test("private settings: the adapter splits and joins records the same way the database does", async () => {
+  const { splitPrivate, joinPrivate } = await import("../src/logic/private-prefs.js");
+  const doc = { entries: { a: 1 }, ignored: ["x"], hidden: {}, seen: {}, settings: { maxRating: "R", exclude: {}, profileVisibility: "friends", bellOff: [] } };
+  const { pub, priv } = splitPrivate(doc);
+  assert.deepEqual(pub, { entries: { a: 1 }, settings: { profileVisibility: "friends", bellOff: [] } });
+  assert.deepEqual(priv, { ignored: ["x"], hidden: {}, seen: {}, settings: { maxRating: "R", exclude: {} } });
+  assert.deepEqual(joinPrivate(pub, priv), doc);
+  assert.deepEqual(joinPrivate(pub, null), pub);
+});
+
+test("private settings: before 0027 is applied, everything stays in the record like before", async () => {
+  const sb = fakeSupabase({ people: [{ id: ME, doc: { joinedAt: 1, hidden: { "up-2009": 5 } } }] }, { userId: ME });
+  const from = sb.from;
+  sb.from = (t) => {
+    if (t !== "private_prefs") return from(t);
+    const err = { data: null, error: { code: "PGRST205", message: "no table" } };
+    const api = { select: () => api, eq: () => api, delete: () => api, upsert: () => api, maybeSingle: async () => err, then: (ok) => Promise.resolve(err).then(ok) };
+    return api;
+  };
+  const store = createStore(async () => createSupabaseAdapter(sb));
+  await store.start();
+  await wait(250);
+  assert.ok(store.state.me.hidden["up-2009"]);
+  store.setStatus("heat-1995", "want");
+  await wait(700);
+  const save = sb.writes.find((w) => w.table === "people" && w.op === "update");
+  assert.ok(save.payload.doc.hidden["up-2009"]);
+});
