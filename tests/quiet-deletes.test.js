@@ -34,16 +34,22 @@ async function published() {
   return { db, tables: rows.map((r) => r.tablename) };
 }
 
+const STILL_LIVE = ["lists", "movie_night_comments", "movie_nights", "movies", "people", "rec_replies", "recs"];
+
 test("tables whose key says who did what are not in live updates", async () => {
-  const { tables } = await published();
+  const { db, tables } = await published();
+  await db.close();
   for (const t of QUIET_TABLES) assert.ok(!tables.includes(t), `${t} must not be in supabase_realtime`);
   // Every table still live has a random id or public key, so a deletion gives nothing away.
-  assert.deepEqual(tables, ["lists", "movie_night_comments", "movie_nights", "movies", "people", "rec_replies", "recs"]);
+  assert.deepEqual(tables, STILL_LIVE);
 });
 
 test("the migration is safe to run twice", async () => {
   const { db } = await published();
   await db.exec(await readFile(new URL("../supabase/migrations/0028_quiet_deletes.sql", import.meta.url), "utf8"));
+  const { rows } = await db.query("select tablename from pg_publication_tables where pubname = 'supabase_realtime' order by 1");
+  await db.close();
+  assert.deepEqual(rows.map((r) => r.tablename), STILL_LIVE, "a second run changes nothing");
 });
 
 test("the page re-reads quiet tables on focus and every 60 s, with no live listener", async () => {
