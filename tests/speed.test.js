@@ -19,11 +19,16 @@ test("the packed movie file unpacks to exactly the same movies", () => {
 
 test("posters ride along in the movie file and come back out (NOD-501)", () => {
   const two = CATALOG.slice(0, 3);
-  const posters = { [two[0].id]: ["/abc.jpg", 949], [two[1].id]: [null, 12] }; // the third has none yet
+  const posters = { [two[0].id]: ["/abc.jpg", 949], [two[1].id]: [null, 12], [two[2].id]: ["/x_Y-1.png", 5] };
   const into = { posters: {}, tmdbIds: {} };
   const back = unpackCatalog(JSON.parse(JSON.stringify(packCatalog(two, posters))), into);
   for (let i = 0; i < two.length; i++) assert.deepEqual(back[i], two[i]); // the movies themselves don't change
-  assert.deepEqual(into, { posters: { [two[0].id]: "/abc.jpg", [two[1].id]: null }, tmdbIds: { [two[0].id]: 949, [two[1].id]: 12 } });
+  assert.deepEqual(into, { posters: { [two[0].id]: "/abc.jpg", [two[1].id]: null, [two[2].id]: "/x_Y-1.png" },
+    tmdbIds: { [two[0].id]: 949, [two[1].id]: 12, [two[2].id]: 5 } });
+  // A movie not in posters.js yet sends nothing extra, and is asked for when it's on screen.
+  const none = { posters: {}, tmdbIds: {} };
+  unpackCatalog(JSON.parse(JSON.stringify(packCatalog(two))), none);
+  assert.deepEqual(none, { posters: {}, tmdbIds: {} });
 });
 
 test("the website's page is small: no movies or code baked in", async () => {

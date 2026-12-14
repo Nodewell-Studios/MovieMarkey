@@ -18,7 +18,8 @@ export function packCatalog(list, posters = {}) {
     const row = [m.title, m.year, m.genres.join("|"), m.director, m.runtime, m.cast.join("|"), m.rating,
       m.tmdbScore ? Math.round(m.tmdbScore * 10) : 0, m.tmdbVotes || 0];
     const p = Object.hasOwn(posters, m.id) ? posters[m.id] : null;
-    if (Array.isArray(p)) row.push(p[0] || 0, p[1] || 0);
+    // "/abc.jpg" travels as "abc" (most are .jpg): ~50 KB less over 10,000 movies.
+    if (Array.isArray(p)) row.push(p[0] ? p[0].replace(/^\/(.+)\.jpg$/, "$1") : 0, p[1] || 0);
     return row;
   });
 }
@@ -32,7 +33,7 @@ export function unpackCatalog(rows, into = null) {
       cast: cast ? cast.split("|") : [], rating, source: "catalog" };
     if (score) { m.tmdbScore = score / 10; m.tmdbVotes = votes; }
     if (into && path !== undefined) {
-      into.posters[m.id] = typeof path === "string" ? path : null; // 0: TMDB has none
+      into.posters[m.id] = typeof path === "string" ? (path.startsWith("/") ? path : `/${path}.jpg`) : null; // 0: TMDB has none
       if (Number.isInteger(tmdbId) && tmdbId > 0) into.tmdbIds[m.id] = tmdbId;
     }
     out[i] = m;
