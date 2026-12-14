@@ -11,8 +11,7 @@ The movie waves in `src/data/waves/` are left out.
 
 ## src/ai/
 
-- `claude-off.js`: The website's stand-in for ai/claude.js.
-- `claude.js`: Sends requests to Claude.
+- `claude.js`: Markey's AI.
 - `prompts.js`: What we ask Claude, and how we check its answers.
 
 ## src/data/
@@ -96,19 +95,15 @@ The movie waves in `src/data/waves/` are left out.
 ## src/store/
 
 - `auth-email.js`: v2: email + password sign-in and 2FA (an authenticator-app code), through Supabase Auth.
-- `auth-v2.js`: v2: signing in with Google or email + password (store/auth-email.js), through Supabase.
-- `auth.js`: Signing in and out.
+- `auth.js`: Signing in with Google or email + password (store/auth-email.js), through Supabase.
 - `changes.js`: Saving only what changed (NOD-488, migration 0029).
-- `connect-v2.js`: v2: where data is saved on MovieMarkey's own website.
-- `connect.js`: Picks where data is saved: Claude's database if this page can use it, otherwise this browser only.
+- `connect.js`: Where data is saved: MovieMarkey's Supabase database.
 - `offline.js`: Offline mode (v2 website): a copy of your movies kept on this device, so the installed app still opens with no internet and shows your Library and Want to watch.
 - `store.js`: The store: holds your data and everyone else's, and saves your changes.
 
 ## src/store/adapters/
 
 - `batch-reads.js`: Shared readers for everyone's reviews and the movies sent to you (NOD-511).
-- `browser.js`: Adapter: this browser only (no sign-in, a preview, or the database is unreachable).
-- `claude-db.js`: Adapter: Claude's artifact database (v1, shared with friends).
 - `supabase.js`: Adapter: Supabase (v2, MovieMarkey's own website).
 
 ## src/styles/
