@@ -20,9 +20,16 @@ import { SORTS, filtersFor, sortFor, sortList, filterCounts, applyFilter, findIn
   genreCounts, byGenre, surprise, needStars, dateText, lengthText } from "../../logic/library.js";
 
 const FIND_FROM = 12; // the find box and filters show once a list has this many movies
-// The tab drawn last time, so the phone's Series button only slides when you switch tabs,
-// not on every redraw (typing in the find box, sorting).
+// The tab drawn last time and when it changed, so the phone's Series button only slides
+// when you switch tabs, not on every redraw (typing in the find box, sorting).
+//
+// If you do this: slide only in the very first drawing written after the switch
+// Then this happens: Library's HTML can be written twice for one switch (once ahead of the
+// draw, once more if something changed in between, ui/tab-parts.js), and the second writing
+// has no slide in it: the button jumps instead of gliding.
 let drawnTab = null;
+let switchedAt = 0;
+const SLIDE_FOR = 300; // ms: every drawing written this soon after a switch still slides
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 // What you're looking at: the list, its order, the filter and the find text.
@@ -70,7 +77,10 @@ function checkInView(ctx, asks, now, rate = false) {
   </section>`;
 }
 
-export function libraryView(ctx) {
+// Library as parts (ui/parts.js): the bar, tonight's pick, the find tools, the check-in and
+// the list, each one element. Their HTML is written in a step of its own, then put on the
+// page a few pieces per frame (NOD-517).
+export function libraryParts(ctx) {
   const { ui, state, taste } = ctx;
   const tab = ui.lib === "want" ? "want" : "watched";
   const now = Date.now();
@@ -122,9 +132,10 @@ export function libraryView(ctx) {
         <div class="grid cards lib-start">${starters.map((r) => card(ctx, r.movie, `<span>${esc(String(r.movie.year || ""))}</span>`, { quick: "mark" })).join("")}</div>` : ""}`;
   const hrs = narrowed ? hoursOf(list) : 0;
 
-  const slid = drawnTab !== null && drawnTab !== tab;
+  if (drawnTab !== null && drawnTab !== tab) switchedAt = now;
   drawnTab = tab;
-  return `<section class="lbar">
+  const slid = now - switchedAt < SLIDE_FOR;
+  const bar = `<section class="lbar">
     <h1 class="lib-t">Library</h1>
     <div class="seg" role="tablist" aria-label="Your lists">
       <button role="tab" id="lib-tab-watched" aria-controls="lib-panel" aria-selected="${tab === "watched"}" tabindex="${tab === "watched" ? 0 : -1}" data-lib="watched">Watched <b>${taste.watchedCount}</b></button>
@@ -138,9 +149,8 @@ export function libraryView(ctx) {
     ${tab === "watched" && all.length ? diaryLink() : ""}
     ${seriesButton(ctx, tab, slid)}
     ${tonightButton(ui)}
-  </section>
-  ${tonightView(ctx)}
-  ${tools ? `<div class="lib-tools">
+  </section>`;
+  const find = tools ? `<div class="lib-tools">
     <label class="search small lib-find" for="lib-q"><span class="sr">Find in your ${name} list</span>
       <input id="lib-q" type="search" autocomplete="off" enterkeyhint="search" placeholder="Find in ${name}: title, director or actor" value="${esc(ui.libQ || "")}"></label>
     ${genres.length > 1 ? `<label class="sr" for="lib-genre">Show one genre of your ${name} list</label>
@@ -149,9 +159,8 @@ export function libraryView(ctx) {
     ${lucky ? `<button class="btn sm lib-lucky" data-open="${esc(lucky.movie.id)}" title="Opens one of these ${list.length} movies by chance">Surprise me</button>` : ""}
     ${chips.length > 1 ? `<div class="chips lib-chips" role="group" aria-label="Filter your ${name} list">${chips.map(([k, f]) =>
       `<button class="chip${k === filter ? " on" : ""}" data-libf="${k}" aria-pressed="${k === filter}">${f.label}${k === "all" ? "" : ` <span class="lib-n">${counts[k]}</span>`}</button>`).join("")}</div>` : ""}
-  </div>` : ""}
-  ${checkInView(ctx, asks, now, tab === "watched")}
-  <section class="sec lib" id="lib-panel" role="tabpanel" aria-labelledby="lib-tab-${tab}">
+  </div>` : "";
+  const panel = `<section class="sec lib" id="lib-panel" role="tabpanel" aria-labelledby="lib-tab-${tab}">
     ${all.length ? `<p class="meta lib-count" role="status">${narrowed
       ? `${list.length} of ${plural(all.length, "movie")}${hrs ? ` · about ${plural(hrs, "hour")}` : ""}${list.length ? ` <button class="link lib-clear" data-lib-reset>Clear</button>` : ""}`
       : left > 0 ? `Showing ${page.length} of ${all.length} movies` : plural(all.length, "movie")}</p>` : ""}
@@ -159,4 +168,12 @@ export function libraryView(ctx) {
     ${left > 0 ? `<div class="btns center"><button class="btn" id="lib-more" data-action="lib-more">Show ${Math.min(PAGE, left)} more (${left} left)</button></div>` : ""}
     ${page.length > PAGE ? `<div class="btns center"><button class="btn ghost" data-lib-top>Back to top</button></div>` : ""}
   </section>`;
+  return [
+    { key: "bar", html: bar },
+    { key: "tonight", html: tonightView(ctx) },
+    { key: "find", html: find },
+    { key: "asks", html: checkInView(ctx, asks, now, tab === "watched") },
+    { key: "panel", html: panel },
+  ].filter((part) => part.html.trim());
 }
+export const libraryView = (ctx) => libraryParts(ctx).map((part) => part.html).join("\n");

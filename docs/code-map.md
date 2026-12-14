@@ -204,6 +204,7 @@ The movie waves in `src/data/waves/` are left out.
 - `share-card-paint.js`: The share card's paint box: its fonts and colours, small canvas tools, Markey and one poster.
 - `sheet-events.js`: The movie page's own small behaviours, kept apart from events.js: links a genre, the director or a cast name opens Search showing their movies remove asks once more before a...
 - `sheet-friends.js`: A movie's friends (the movie page, ui/sheet.js): the "Recommended by" line at the top, and the one Friends section further down.
+- `sheet-later.js`: The movie page's two bottom rows (More like this, More from this director) are put INTO the page that's already showing, a moment after it opens (NOD-517).
 - `sheet.js`: The movie sheet: opens over any tab when you tap a poster.
 - `shelves.js`: The streaming-site pieces Home and Search share: the big spotlight (hero), sideways rows of posters (shelves) and the poster cards in them.
 - `shortcuts.js`: Keyboard shortcuts, for people on a computer: / jump to the search box M Mark the open movie (press it again to unmark) Esc close what's open This file only decides WHICH...

@@ -46,6 +46,10 @@ test("your rating next to your friends', and when the credits roll", () => {
   assert.equal(endsAround(0), "");
   const noon = new Date(2026, 0, 1, 12, 2).getTime();
   assert.match(endsAround(152, noon), /2:35/, "12:02 plus 2h 32m, to the nearest five minutes");
+  // The clock writer is made once and kept (NOD-517): the words are what the browser's own
+  // toLocaleTimeString() gives.
+  const at = new Date(2026, 0, 1, 14, 35);
+  assert.equal(endsAround(152, noon), at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }));
 });
 
 test("a movie link opens that movie and tidies the address", async () => {

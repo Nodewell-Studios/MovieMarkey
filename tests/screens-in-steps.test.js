@@ -277,7 +277,7 @@ const DAY = 86400000;
 const RATED = { "inception-2010": 5, "the-dark-knight-2008": 5, "the-prestige-2006": 4.5, "heat-1995": 4.5, "alien-1979": 5, "the-matrix-1999": 5 };
 // observer: true = a browser that can do things in steps (a pretend IntersectionObserver that
 // calls everything "near" at once); false = everything in one go, as the other page tests run.
-async function page({ observer, hash = "search", fake = null }) {
+async function page({ observer, hash = "search", fake = null, me = null }) {
   const html = await testPage();
   const errors = [];
   let landed = false; // is the whole tab on the page?
@@ -288,7 +288,7 @@ async function page({ observer, hash = "search", fake = null }) {
     url: `https://moviemarkey.test/#${hash}`, runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(window) {
       const old = Date.now() - 500 * DAY;
-      const entries = Object.fromEntries(Object.entries(RATED).map(([id, r], i) => [id, { s: "watched", r, at: old + i }]));
+      const entries = me || Object.fromEntries(Object.entries(RATED).map(([id, r], i) => [id, { s: "watched", r, at: old + i }]));
       window.localStorage.setItem("moviemarkey:v1", JSON.stringify({ me: { joinedAt: 1, welcomed: true, friendTipDone: true, toured: true, entries } }));
       window.localStorage.setItem("moviemarkey:device", JSON.stringify({ tips: false }));
       if (fake) window.fakeDb = fake(entries);
@@ -394,7 +394,7 @@ test("Search's parts: each is one element with its own key, whatever is showing"
   window.close();
 });
 
-// ---- Series, Stats, Diary, Taste and a friend's page: in steps = in one go -------------------
+// ---- Library, Series, Stats, Diary, Taste and a friend's page: in steps = in one go ----------
 // A friend with a long watched list, for the friend's page.
 const FRIEND = ["jaws-1975", "up-2009", "heat-1995", "alien-1979", "the-matrix-1999", "inception-2010", "the-prestige-2006", "the-dark-knight-2008"];
 function withFriend(entries) {
@@ -418,6 +418,7 @@ function withFriend(entries) {
 }
 
 for (const [name, hash, has, fake] of [
+  ["Library", "library", "#lib-panel .card", null],
   ["Series", "series", "[href^='#series/']", null],
   ["One series", "series/the-dark-knight", "[data-open]", null],
   ["Stats", "stats", ".sec", null],
@@ -447,6 +448,32 @@ test("Diary in steps: after a tap, the cursor lands in the box that tap opened (
   await wait(300);
   await settle();
   assert.equal(d.activeElement?.id, "dy-day", "the cursor is in the day box");
+  assert.deepEqual(errors, []);
+  window.close();
+});
+
+test("Library in steps: switching to Marked slides the Series button, and typing in a find box keeps the box", async () => {
+  const many = Object.fromEntries(["jaws-1975", "up-2009", "heat-1995", "alien-1979", "the-matrix-1999", "inception-2010", "the-prestige-2006", "the-dark-knight-2008",
+    "batman-begins-2005", "the-godfather-1972", "pulp-fiction-1994", "fight-club-1999", "goodfellas-1990", "se7en-1995"].map((id, i) => [id, { s: "watched", r: 4, at: 1000 + i }]));
+  const { doc: d, window, settle, type, errors } = await page({ observer: true, hash: "library", me: many });
+  const bar = d.querySelector("#view > .lbar");
+  assert.ok(bar && d.querySelector("#lib-q"), "the bar and the find box are there");
+  const box = d.querySelector("#lib-q");
+  box.focus();
+  box.value = "dark";
+  box.dispatchEvent(new window.Event("input", { bubbles: true }));
+  await wait(300);
+  await settle();
+  assert.equal(d.querySelector("#lib-q"), box, "the box you type in is the same box");
+  assert.equal(box.value, "dark");
+  assert.ok([...d.querySelectorAll("#lib-panel .card .poster")].every((p) => /dark/i.test(p.getAttribute("aria-label") || p.dataset.open)), "only matches show");
+  assert.equal(d.querySelector("#view > .lbar"), bar, "the bar above wasn't drawn again");
+  d.querySelector('[data-lib="want"]').click();
+  await wait(120);
+  assert.ok(d.querySelector("#sr-open")?.classList.contains("sr-slide"), "switching tabs slides the Series button across");
+  await settle();
+  assert.equal(d.querySelector('[data-lib="want"]').getAttribute("aria-selected"), "true");
+  assert.equal(typeof type, "function");
   assert.deepEqual(errors, []);
   window.close();
 });

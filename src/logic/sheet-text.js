@@ -16,5 +16,14 @@ export function vsFriendsText(mine, avg, n) {
 export function endsAround(runtime, now = Date.now()) {
   if (!(runtime > 0)) return "";
   const five = 5 * 60000;
-  return new Date(Math.round((now + runtime * 60000) / five) * five).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  return clock().format(Math.round((now + runtime * 60000) / five) * five);
 }
+// The browser's clock writer ("11:40 PM", or "23:40" where that's how it's written), made
+// once and kept. Making it is the slow part: about 35 ms on an old iPhone the first time.
+//
+// If you do this: call toLocaleTimeString() each time instead (it used to)
+// Then this happens: the first movie you open pays for that inside its own draw.
+let made = null;
+const clock = () => (made ||= new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }));
+// Called once while the page is idle (ui/sheet-later.js), so no tap waits for it.
+export function warmClock() { try { clock(); } catch { /* no clock: endsAround says so when it's asked */ } }

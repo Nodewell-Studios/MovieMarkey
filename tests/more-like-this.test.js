@@ -98,3 +98,76 @@ test("opening a movie shows its page first and its bottom rows right after", asy
   assert.deepEqual(errors, []);
   window.close();
 });
+
+// The rows are put INTO the page that's showing (ui/sheet-later.js), not by drawing the
+// whole page a second time: that second draw was the longest freeze of opening a movie.
+test("the bottom rows go into the page already showing: nothing else on it is drawn again", async () => {
+  const { window, doc, errors } = await page();
+  doc.querySelector(`[data-open="${DARK_KNIGHT}"]`).click();
+  await wait(40);
+  const sheet = doc.querySelector("#movie-sheet");
+  const heading = doc.querySelector("#sheet-title");
+  assert.ok(sheet && heading && doc.querySelector("#sheet .sh-later"));
+  await wait(400);
+  assert.equal(row(doc).length, 12, "More like this arrived");
+  assert.equal(doc.querySelector("#sheet .sh-later"), null, "in place of the waiting spot");
+  assert.equal(doc.querySelector("#movie-sheet"), sheet, "the page is the very same element");
+  assert.equal(doc.querySelector("#sheet-title"), heading, "and so is everything on it");
+  assert.equal(doc.querySelector("#sheet #row-more").parentElement, doc.querySelector("#sheet .sh-later, #sheet #row-more").parentElement);
+  // The app knows what's on the page now: later redraws (the tab catching up) change nothing.
+  const more = doc.querySelector("#sheet #row-more");
+  await wait(1900);
+  assert.equal(doc.querySelector("#movie-sheet"), sheet, "a later redraw doesn't put the page back again");
+  assert.equal(doc.querySelector("#sheet #row-more"), more);
+  // A real change (Mark it) redraws the page, rows included, in one go.
+  doc.querySelector(`#sheet .sh-acts [data-status="want"], #sheet [data-action="mark"][data-id="${DARK_KNIGHT}"]`)?.click();
+  await wait(200);
+  assert.equal(row(doc).length, 12, "the rows are still there after a change to the page");
+  assert.deepEqual(errors, []);
+  window.close();
+});
+
+test("a movie opened a second time is quick again: page first, rows a moment later", async () => {
+  const { window, doc, errors } = await page();
+  for (const round of [1, 2]) {
+    doc.querySelector(`#view [data-open="${DARK_KNIGHT}"]`).click();
+    await wait(40);
+    assert.ok(doc.querySelector("#sheet .sh-later"), `round ${round}: the page shows with a spot for its rows`);
+    await wait(400);
+    assert.equal(row(doc).length, 12, `round ${round}: the rows arrive`);
+    doc.querySelector('#sheet .x[data-action="close"]').click();
+    await wait(400);
+    assert.equal(doc.querySelector("#movie-sheet"), null, "closed");
+  }
+  assert.deepEqual(errors, []);
+  window.close();
+});
+
+// Opening a movie is often the first tap of a visit. Two slow first-time jobs are kept out of it.
+test("the sound maker is switched on at the first touch, before the tap counts (and not at all when muted)", async () => {
+  const open = async (device) => {
+    const html = await testPage();
+    let made = 0;
+    const dom = new JSDOM(html, {
+      url: "https://moviemarkey.test/", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: new VirtualConsole(),
+      beforeParse(window) {
+        if (device) window.localStorage.setItem("moviemarkey:device", JSON.stringify(device));
+        window.AudioContext = class { constructor() { made += 1; this.state = "running"; } };
+      },
+    });
+    await wait(200);
+    const touch = () => dom.window.document.body.dispatchEvent(new dom.window.Event("pointerdown", { bubbles: true }));
+    return { window: dom.window, touch, made: () => made };
+  };
+  const on = await open(null);
+  assert.equal(on.made(), 0, "nothing before a touch");
+  on.touch();
+  assert.equal(on.made(), 1, "the first touch switches it on");
+  on.touch();
+  assert.equal(on.made(), 1, "once");
+  on.window.close();
+  const muted = await open({ muted: true });
+  muted.touch();
+  assert.equal(muted.made(), 0, "sounds off: never switched on");
+  muted.window.close();
+});

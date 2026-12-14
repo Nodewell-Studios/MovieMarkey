@@ -16,6 +16,16 @@ function audio() {
   return ctx;
 }
 
+// The sound maker is slow to switch on the first time (about 50 ms on an old iPhone). It's
+// switched on the moment a finger first touches the screen, just before that tap counts.
+//
+// If you do this: leave this out
+// Then this happens: the first tap of a visit (often: opening a movie) waits for it, in the
+// same step as the tap's own work.
+if (typeof document !== "undefined") {
+  document.addEventListener("pointerdown", () => { const p = getPrefs(); if (!p.muted && p.volume > 0) audio(); }, { once: true, capture: true, passive: true });
+}
+
 // One short tone. type: sine | triangle | square | sawtooth
 function tone(a, { freq, to = freq, start = 0, dur = 0.08, type = "sine", gain = 1 }) {
   const t = a.currentTime + start;
