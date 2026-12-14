@@ -25,6 +25,8 @@ Live site: https://moviemarkey.com
 
 ## Where everything lives
 
+Every code file, with one line on what it's for, is in [docs/code-map.md](docs/code-map.md) (made by `npm run code-map`, so it never goes stale). The map below is the guided tour.
+
 ```
 src/
   index.html              the page shell (header, tabs, empty slots the app fills)

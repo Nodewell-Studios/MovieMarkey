@@ -1,4 +1,4 @@
-// What a toast says when the store refuses a change (store.setStatus, setRating... return false).
+// What a toast says when the store refuses a change (setStatus or setRating returned false).
 //
 // If you do this: show one fixed message for every refusal (it used to say "read-only")
 // Then this happens: someone with a full Library taps Mark it, nothing saves, and the page

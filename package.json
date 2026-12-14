@@ -8,6 +8,7 @@
   },
   "scripts": {
     "build": "node build.mjs",
+    "code-map": "node scripts/code-map.mjs",
     "pretest": "node build.mjs",
     "test": "node --test --test-force-exit --test-timeout=120000 tests/*.test.js",
     "test:coverage": "node build.mjs && node --test --test-force-exit --test-timeout=300000 --experimental-test-coverage --test-coverage-lines=80 --test-coverage-include='src/logic/**' --test-coverage-include='src/store/**' --test-coverage-include='src/v2/**' tests/*.test.js",
