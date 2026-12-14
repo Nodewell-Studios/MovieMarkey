@@ -88,7 +88,8 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 2. **A small set of sizes.** At most 8 font sizes, 6 corner radii, 6 layers and 4 breakpoints, all as
    variables. **No text under 12 px anywhere**, including the smallest end of a `clamp()` and the
    titles on drawn posters. (guarded: standards.test.js)
-3. **One red button per screen.** Everything else uses the quieter glass or outline style. (audit)
+3. **One red button per screen.** Everything else uses the quieter see-through style
+   (`.btn.see-through`). (guarded: one-red.test.js)
 4. **No neon.** A coloured glow only lives inside the Neon look's own theme block.
 5. **One glass style:** pop-outs join `glass.css`, dropdowns use `ui/glass-select.js`, and Home's
    tiles all share one card style. No gradient tiles, no lonely tiles, no gaps in a row.

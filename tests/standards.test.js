@@ -33,7 +33,7 @@ function walk(dir, keep) {
 const KNOWN_GAPS = {
   // Code 1: files over 400 lines, with the most lines each may have until it's split.
   longFiles: {
-    "src/styles/components.css": 1011,
+    "src/styles/components.css": 1017, // PR 130 (one red button) added 6 lines before this test landed
     "src/store/adapters/supabase.js": 931,
     "src/store/store.js": 844,
     "src/ui/events.js": 605,

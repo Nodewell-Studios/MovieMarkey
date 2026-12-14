@@ -92,7 +92,7 @@ function finder(ctx, list) {
       ${poster(m, { size: "xs" })}
       <span class="lst-found-t"><b>${esc(m.title)}</b> <span class="meta">${esc(m.year || "")}${m.director ? ` · ${esc(m.director)}` : ""}</span></span>
       ${on.has(m.id) ? `<button class="btn sm" data-list-act="remove" data-list="${id}" data-movie="${esc(m.id)}" aria-pressed="true" aria-label="${esc(m.title)} is on this list. Take it off">${ICONS.check}<span>On the list</span></button>`
-        : `<button class="btn sm pri" data-list-act="add" data-list="${id}" data-movie="${esc(m.id)}" aria-label="Add ${esc(m.title)}">${ICONS.plus}<span>Add</span></button>`}
+        : `<button class="btn sm see-through" data-list-act="add" data-list="${id}" data-movie="${esc(m.id)}" aria-label="Add ${esc(m.title)}">${ICONS.plus}<span>Add</span></button>`}
     </li>`).join("")}</ul>
   </form>`;
 }
