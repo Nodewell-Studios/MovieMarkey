@@ -17,9 +17,9 @@
 //   4. planImport      what would change in your Library, WITHOUT changing it (the preview)
 // The page (ui/letterboxd.js) shows the plan, and only saves it when you say so.
 import { otherSpelling } from "./catalog.js";
-import { validRating, isSafeId } from "./validate.js";
+import { validRating, isSafeId, MAX_ENTRIES } from "./validate.js";
 
-export const MAX_ENTRIES = 5000;  // the most movies one person's record holds (logic/validate.js)
+export { MAX_ENTRIES }; // the most movies one person's record holds (logic/validate.js)
 const MAX_ROWS = 60000;           // rows read from one file: far past any real account
 const REVIEW_MAX = 4000;          // the longest review MovieMarkey keeps
 

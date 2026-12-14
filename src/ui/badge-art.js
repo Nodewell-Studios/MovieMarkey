@@ -59,7 +59,7 @@ export function badgeDefs() {
     return `<linearGradient id="bm-${t}" x1="0" y1="0" x2="1" y2="1">${stops}</linearGradient>
       <linearGradient id="bm-i-${t}" gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="22" y2="22"><stop offset="0" stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${d}"/></linearGradient>`;
   }).join("");
-  return `<svg id="${DEFS_ID}" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><defs>${grads}
+  return `<svg id="${DEFS_ID}" aria-hidden="true" focusable="false" class="sr"><defs>${grads}
     <radialGradient id="bm-enamel" cx=".5" cy=".38" r=".7"><stop offset="0" stop-color="#2c2a30"/><stop offset="1" stop-color="#08080a"/></radialGradient>
     <radialGradient id="bm-red" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="#ff4a57"/><stop offset=".55" stop-color="#e0313f"/><stop offset="1" stop-color="#7d0f1a"/></radialGradient>
     <linearGradient id="bm-shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient>

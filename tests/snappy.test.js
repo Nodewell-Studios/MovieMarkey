@@ -1,9 +1,10 @@
 // Snappy taps (NOD-477): marking a movie lights its button at once, and the tab hidden under
-// a movie's page isn't rebuilt on every tap. Loads the real built page (dist/index.html).
+// a movie's page isn't rebuilt on every tap. Loads the real built page (dist/v2/index.html).
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { JSDOM as RealJSDOM, VirtualConsole } from "jsdom";
+import { testPage } from "./built-page.js";
 
 // Every page a test opens is closed when that test ends, pass or fail (see page.test.js).
 const openPages = [];
@@ -16,7 +17,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const ID = "inception-2010";
 
 async function openPage() {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
@@ -92,7 +93,7 @@ test("the tab under a movie's page waits, then catches up when the page closes",
 
 test("press styles: instant, themed, and calm when motion is off", async () => {
   const css = await readFile(new URL("../src/styles/snappy.css", import.meta.url), "utf8");
-  const page = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const page = await testPage();
   assert.ok(page.includes(".btn.snap-on,.qbtn.snap-on"), "snappy.css must be in the built page");
   assert.match(css, /transition-duration:0s/, "pressing shows at once");
   assert.match(css, /prefers-reduced-motion:reduce/, "the device's reduce-motion setting is honoured");

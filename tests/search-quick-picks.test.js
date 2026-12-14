@@ -1,15 +1,15 @@
 // Search, round 2 (NOD-425): new quick picks (New releases, Under 90 minutes, Over 2½ hours),
 // the Longest sort, sequel numbers and "&" typed either way, the typed-a-genre shortcut,
 // ways out of a filter dead end, Surprise me, Browse by decade, and the new keys.
-// The logic is tested on its own, then the real built page (dist/index.html) is used the
+// The logic is tested on its own, then the real built page (dist/v2/index.html) is used the
 // way a person would.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { CATALOG } from "../src/data/movies.js";
 import { searchMovies, otherSpelling, GENRES } from "../src/logic/catalog.js";
 import { filterMovies, activeCount, isQuick, isLong, isFresh, typedFilter, waysOut, decadesIn, EMPTY_FILTERS, EXTRAS, SORTS } from "../src/logic/filter.js";
+import { testPage } from "./built-page.js";
 
 const f = (over) => ({ ...EMPTY_FILTERS, ...over });
 const fame = new Map(CATALOG.map((m, i) => [m.id, i]));
@@ -94,7 +94,7 @@ test("Ways out: says which single filter to take off, most movies first", () => 
 });
 
 // ---- the real page ----------------------------------------------------------------------
-function fakeClaude() {
+function fakeDb() {
   const rows = { people: [{ id: "u_me", data: { joinedAt: 1, welcomed: true, friends: [], entries: {} } }] };
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
   const doc = () => ({ set: async () => {}, delete: async () => {}, get: async () => ({ exists: false, data: () => undefined }) });
@@ -105,12 +105,12 @@ function fakeClaude() {
 }
 
 async function page({ recent } = {}) {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   const dom = new JSDOM(html, { url: "https://moviemarkey.test/#search", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
-    beforeParse(w) { w.claude = fakeClaude(); if (recent) w.localStorage.setItem("moviemarkey:recent-searches", JSON.stringify(recent)); } });
+    beforeParse(w) { w.fakeDb = fakeDb(); if (recent) w.localStorage.setItem("moviemarkey:recent-searches", JSON.stringify(recent)); } });
   const { window } = dom;
   const doc = window.document;
   await until(() => doc.querySelector("#q") && doc.querySelector("#view .results, #view .bydecade, #view section"));

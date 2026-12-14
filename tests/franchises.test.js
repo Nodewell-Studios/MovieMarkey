@@ -1,17 +1,17 @@
 // The franchise tracker (NOD-432):
 //   the data file    every series in src/data/franchises.js is checked against the catalog
 //   the math         logic/franchises.js: progress, up next, the Home row, story order
-//   the real page    dist/index.html: the Series page, one series, Mark the rest, the
+//   the real page    dist/v2/index.html: the Series page, one series, Mark the rest, the
 //                    "Finish the series" row on Home, the strip on a movie's page
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { CATALOG } from "../src/data/movies.js";
 import { FRANCHISES } from "../src/data/franchises.js";
 import { franchiseOf, franchiseById, orderOf, hasStoryOrder, seriesProgress, allSeries, seriesTotals, finishRow,
   seriesOfMovie, findSeries, friendProgress, lengthOf } from "../src/logic/franchises.js";
 import { seriesFromHash } from "../src/ui/series-events.js";
+import { testPage } from "./built-page.js";
 
 const byId = new Map(CATALOG.map((m) => [m.id, m]));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -192,7 +192,7 @@ test("friends, lengths and the address", () => {
 
 // ---- the real page ---------------------------------------------------------------------
 
-function fakeClaude(entries, saved) {
+function fakeDb(entries, saved) {
   const rows = { people: [{ id: "u_me", data: { joinedAt: 1, welcomed: true, friends: [], entries } }] };
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
   const doc = () => ({ set: async (d) => { saved.push(d); }, delete: async () => {}, get: async () => ({ exists: false, data: () => undefined }) });
@@ -203,13 +203,13 @@ function fakeClaude(entries, saved) {
 }
 
 async function page(entries, hash) {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const saved = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   const dom = new JSDOM(html, { url: `https://moviemarkey.test/${hash}`, runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
-    beforeParse(w) { w.claude = fakeClaude(entries, saved); } });
+    beforeParse(w) { w.fakeDb = fakeDb(entries, saved); } });
   const doc = dom.window.document;
   // Wait until the page has drawn something of ours (a busy machine can take a while).
   for (let i = 0; i < 60 && !doc.querySelector(".sr-head, .sr-hero, .shelf, .lbar"); i++) await wait(100);

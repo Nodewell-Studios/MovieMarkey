@@ -57,7 +57,13 @@ export function validateMovie(raw, id = raw?.id) {
 
 // One person's movie entries: { movieId: { s, r, at, l? } }. Bad entries are dropped.
 // l: true on a watched movie means it was on your list (marked) before you watched it.
-export function validateEntries(raw, limit = 5000) {
+// The most movies one Library holds. A record past this is cut when it's read back, so the
+// store refuses movie 5,001 and the page says why (STANDARDS 7.5: no silent limits).
+//
+// If you do this: raise it without checking the people.doc size cap (1 MB, migration 0023)
+// Then this happens: a big Library saves fine on this device, then fails on the server.
+export const MAX_ENTRIES = 5000;
+export function validateEntries(raw, limit = MAX_ENTRIES) {
   const out = Object.create(null);
   if (!raw || typeof raw !== "object") return out;
   let n = 0;

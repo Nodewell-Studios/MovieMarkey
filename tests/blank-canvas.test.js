@@ -1,11 +1,11 @@
 // "Blank canvas?": skip the quick start for good, after a confirm; Home must still work with no ratings.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
+import { testPage } from "./built-page.js";
 
 test("blank canvas: asks first, then skips the quick start for good and Home still shows picks", async () => {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });

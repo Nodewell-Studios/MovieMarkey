@@ -7,6 +7,13 @@
 // (supabase/migrations), with the same meaning.
 import { friendView } from "./privacy.js";
 
+// The most people (you included) whose records and reviews one page reads: each costs two live
+// subscriptions, and a page may hold 64. The Friends tab says so when you pass it.
+//
+// If you do this: raise it past 30
+// Then this happens: Supabase refuses the extra subscriptions and live updates stop for everyone.
+export const MAX_PEOPLE = 30;
+
 export function relationships(meId, me, people) {
   const mine = new Set(me.friends || []);
   const ignored = new Set(me.ignored || []);

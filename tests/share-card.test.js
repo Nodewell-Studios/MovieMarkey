@@ -4,11 +4,11 @@
 // The promise under test: a part you switch off is nowhere in the picture.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { buildShareCard, cardWords, defaultParts, cleanName, ownerWord, cardFileName, CARD_PARTS, CARD_SHAPES, NAME_MAX } from "../src/logic/share-card.js";
 import { drawShareCard } from "../src/ui/share-card-draw.js";
 import { pageTitle } from "../src/ui/chrome.js";
+import { testPage } from "./built-page.js";
 
 const on = (y, month, day = 15) => new Date(y, month - 1, day, 12).getTime();
 const w = (r, at) => ({ s: "watched", r, at });
@@ -183,7 +183,7 @@ async function until(check, what) {
 }
 const IDS = ["heat-1995", "up-2009", "alien-1979", "the-dark-knight-2008", "inception-2010", "interstellar-2014", "se7en-1995", "fight-club-1999"];
 
-function fakeClaude(myIds, { hide = [] } = {}) {
+function fakeDb(myIds, { hide = [] } = {}) {
   const year = new Date().getFullYear();
   const mine = Object.fromEntries(myIds.map((id, i) => [id, { s: "watched", r: 3 + (i % 5) / 2, at: new Date(i % 2 ? year : year - 1, 0, 5 + i, 12).getTime() }]));
   const rows = { people: [{ id: "u_me", data: { joinedAt: 1, welcomed: true, entries: mine, profile: { hide, favs: myIds.slice(0, 4) } } }], movies: [] };
@@ -200,14 +200,14 @@ function fakeClaude(myIds, { hide = [] } = {}) {
   return { use: async (name) => ({ db: { collection, doc }, user, sample }[name] ?? null) };
 }
 async function openPage(hash, myIds, opts) {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   vc.on("error", (...a) => errors.push(a.join(" ")));
   const dom = new JSDOM(html, {
     url: `https://moviemarkey.test/#${hash}`, runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
-    beforeParse(window) { window.claude = fakeClaude(myIds, opts); },
+    beforeParse(window) { window.fakeDb = fakeDb(myIds, opts); },
   });
   return { window: dom.window, doc: dom.window.document, errors };
 }

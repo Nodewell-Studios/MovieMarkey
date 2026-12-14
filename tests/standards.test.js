@@ -33,13 +33,10 @@ function walk(dir, keep) {
 const KNOWN_GAPS = {
   // Code 1: files over 400 lines, with the most lines each may have until it's split.
   longFiles: {
-    "src/styles/components.css": 1024, // PR 130 (one red button) added 6 lines before this test landed
     "src/store/adapters/supabase.js": 1023,
     "src/store/store.js": 874,
     "src/ui/events.js": 623,
     "src/ui/app.js": 561,
-    "src/ui/share-card-draw.js": 522,
-    "src/ui/letterboxd.js": 481,
   },
   // Visual 2: how many font sizes under 12 px each CSS file may still hold (clamp() minimums count).
   tinyText: {},
@@ -126,6 +123,18 @@ test("Code 3: removed features leave no code behind", () => {
     if (n) found[f] = n;
   }
   ratchet("lines naming removed features", found, KNOWN_GAPS.removedFeatureCode);
+});
+
+test("Code 4: one build (the old v1 Claude page and its database are gone)", () => {
+  const pkg = JSON.parse(read("package.json"));
+  assert.deepEqual(Object.keys(pkg.scripts).filter((k) => /^build/.test(k)), ["build"], "one build script");
+  assert.doesNotMatch(read("build.mjs"), /--v2|__V2__|fonts\.googleapis/, "build.mjs makes the website only");
+  for (const gone of ["src/store/adapters/claude-db.js", "src/store/adapters/browser.js", "src/store/connect-v2.js", "src/store/auth-v2.js", "src/ai/claude-off.js"]) {
+    assert.equal(existsSync(join(ROOT, gone)), false, `${gone} is back`);
+  }
+  for (const f of readdirSync(join(ROOT, "tests")).filter((n) => n.endsWith(".js"))) {
+    assert.doesNotMatch(read(`tests/${f}`), /dist\/index\.html/, `tests/${f} opens the old v1 page`);
+  }
 });
 
 test("Docs 2: migrations are numbered 0001, 0002 ... with no gaps, and the README names the newest", () => {

@@ -6,6 +6,7 @@ import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { recommend, diversify, baseline, wellKnown } from "../src/logic/recommend.js";
 import { CATALOG, QUICK_START_IDS, QUICK_RATINGS, QUICK_START_GOAL } from "../src/data/movies.js";
+import { testPage } from "./built-page.js";
 
 const byId = new Map(CATALOG.map((m) => [m.id, m]));
 const w = (r) => ({ s: "watched", r, at: 1 });
@@ -81,7 +82,7 @@ test("variety: one film series doesn't fill the row", () => {
 });
 
 test("the page: three one-tap ratings bring picks, and the quick start stays until you say so", async () => {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
@@ -129,7 +130,7 @@ test("the page: three one-tap ratings bring picks, and the quick start stays unt
 });
 
 test("quick start: three 44px buttons sit on the poster (always on touch screens); a rated poster wears a badge", async () => {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const vc = new VirtualConsole();
   vc.on("jsdomError", () => {});
   const { window } = new JSDOM(html, { url: "https://moviemarkey.test/", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc });

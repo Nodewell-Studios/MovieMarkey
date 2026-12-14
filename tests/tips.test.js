@@ -11,6 +11,7 @@ import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { readdir } from "node:fs/promises";
 import { tipFor, TIPS } from "../src/ui/tips.js";
+import { testPage } from "./built-page.js";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (ok) => { for (let i = 0; i < 60 && !ok(); i++) await wait(50); return ok(); };
@@ -34,7 +35,7 @@ test("tipFor: one tip per main tab, until you put it away", () => {
   assert.doesNotMatch(TIPS.home.text, /big title/, "a brand-new account has no big title yet");
 });
 
-function fakeClaude() {
+function fakeDb() {
   const rows = { people: [{ id: "u_me", data: me }] };
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
   const doc = () => ({ set: async () => {}, delete: async () => {}, get: async () => ({ exists: false, data: () => undefined }) });
@@ -45,13 +46,13 @@ function fakeClaude() {
 }
 
 test("the built page: Home's tip shows once, Got it saves it on this device, Settings brings tips back", async () => {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   // A new visit = a fresh page that keeps this device's saved prefs.
   const visit = (hash, device) => new JSDOM(html, { url: `https://moviemarkey.test/${hash}`, runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
-    beforeParse(w) { w.claude = fakeClaude(); if (device) w.localStorage.setItem("moviemarkey:device", device); } });
+    beforeParse(w) { w.fakeDb = fakeDb(); if (device) w.localStorage.setItem("moviemarkey:device", device); } });
   let { window } = visit("#home"); let doc = window.document;
   assert.ok(await until(() => doc.querySelector("#tip:not([hidden]) [data-tip-done=home]")), "Home's tip is showing");
   assert.match(doc.querySelector("#tip").textContent, /This is Home/);
@@ -97,7 +98,7 @@ test("the built page: Home's tip shows once, Got it saves it on this device, Set
   assert.equal(JSON.parse(window.localStorage.getItem("moviemarkey:device")).textSize, "large");
   doc.querySelector("[data-textpick=normal]").click();
   assert.equal(doc.documentElement.hasAttribute("data-textsize"), false, "Normal = page exactly as before");
-  doc.querySelector("#sheet .x")?.click();
+  doc.querySelector('#sheet [data-action="close"]')?.click();
 
   // Info icons: Home's grey row notes are folded into an ⓘ; tapping it shows the words
   window.location.hash = "#home";
@@ -115,7 +116,7 @@ test("the built page: Home's tip shows once, Got it saves it on this device, Set
 });
 
 test("CSS: on touch screens buttons, menus and text links are at least 44px to tap", async () => {
-  const css = await readFile(new URL("../src/styles/components.css", import.meta.url), "utf8");
+  const css = await readFile(new URL("../src/styles/screens-more.css", import.meta.url), "utf8");
   const blocks = css.split("@media (pointer:coarse){").slice(1).join("");
   assert.match(blocks, /\.btn,\.btn\.sm,\.btn\.xs[^{]*select,\.link[^{]*\{min-height:44px\}/);
   assert.match(blocks, /\.link::after[^{]*\{content:"";position:absolute;inset:-12px -6px\}/);

@@ -4,7 +4,6 @@
 // (The For You picks themselves are checked in tests/recommend-same.test.js.)
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { JSDOM as RealJSDOM, VirtualConsole } from "jsdom";
 import { match, createParts, sameDrawing, PER_FRAME } from "../src/ui/parts.js";
 import { RULES } from "../src/ui/tab-parts.js";
@@ -13,6 +12,7 @@ import { commas } from "../src/logic/commas.js";
 import { packCatalog, unpackCatalog, catalogText, catalogLines, rowsOnLines } from "../src/data/pack.js";
 import { peopleDirectory, warmPeople, peopleReady } from "../src/logic/person.js";
 import { CATALOG } from "../src/data/movies.js";
+import { testPage } from "./built-page.js";
 
 const openPages = [];
 class JSDOM extends RealJSDOM {
@@ -227,7 +227,7 @@ const RATED = { "inception-2010": 5, "the-dark-knight-2008": 5, "the-prestige-20
 // observer: true = a browser that can do things in steps (a pretend IntersectionObserver that
 // calls every row "near" at once); false = everything in one go, as the other page tests run.
 async function page({ observer }) {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
@@ -251,10 +251,11 @@ async function page({ observer }) {
   });
   const d = dom.window.document;
   const settle = async () => {
-    // Settled: nothing in Home has changed for a moment and no row is still waiting.
+    // Settled: Home is drawn (the movies arrive in their own file, a stretch at a time), nothing
+    // in it has changed for a moment and no row is still waiting.
     for (let last = "", same = 0, end = Date.now() + 15000; Date.now() < end && same < 3; await wait(150)) {
       const now = d.querySelector("#view")?.innerHTML || "";
-      same = now && now === last && !d.querySelector("#view .row[data-later]") ? same + 1 : 0;
+      same = now && now === last && d.querySelector("#row-recs .poster") && !d.querySelector("#view .row[data-later]") ? same + 1 : 0;
       last = now;
     }
   };

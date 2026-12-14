@@ -1,6 +1,7 @@
 // Every tap, form and keypress. Buttons say what they do with data-* attributes
 // (data-open, data-status, data-action, ...); this file reads them and acts.
 import { lightUp } from "./snappy.js";
+import { refused } from "./refused.js";
 import { watchPosters } from "./dom.js";
 import { loadLook } from "./look.js";
 import { onAwards } from "./awards.js";
@@ -32,8 +33,7 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
 
   // Store changes return false when they can't happen yet.
   const did = (ok, message) => {
-    if (ok === false) toast(store.state.mode === "loading" ? "Still loading, try again in a second" : "This page is read-only for you");
-    else if (message) toast(message);
+    if (ok === false) toast(refused(store.state)); else if (message) toast(message);
     return ok !== false;
   };
   // Opening a movie: the sheet grows out of the poster you tapped.

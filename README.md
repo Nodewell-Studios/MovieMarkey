@@ -30,7 +30,9 @@ src/
   index.html              the page shell (header, tabs, empty slots the app fills)
   styles/
     base.css              colours, fonts, header, tab bar, page layout
-    components.css        posters, buttons, Markey's bubble, the movie sheet, taste charts
+    components.css        posters, buttons, the sign-in screen, Home's billboard and rows, Markey's bubble, quick start
+    screens.css           loaded right after: lists, Library, empty spots, Taste, the movie sheet, Search, Friends, Settings
+    screens-more.css      loaded after that: motion, Triggers, the Taste page, Customize, badges, Watch on your TV
     sheet.css             the movie page only (where to watch, links, review box)
     person.css            an actor's or director's page only
     series.css            the franchise tracker only (Series page, series strip, Home row caption)
@@ -76,13 +78,14 @@ src/
   store/
     store.js              your data and everyone's; saves your changes
     changes.js            what changed since the last save, so a tap sends one movie (0029)
-    connect.js            picks where data is saved
+    connect.js            where data is saved: Supabase once you're signed in (tests hand in a pretend one)
+    auth.js               signing in and out (Google, email + password, 2FA) through Supabase
+    offline.js            offline mode: the copy of your movies kept on this device
     adapters/
-      claude-db.js        Claude's database (v1, shared with friends)
-      browser.js          this browser only
+      supabase.js         reading and saving in the Supabase database
   ai/
-    prompts.js            what we ask Claude, and how answers are checked
-    claude.js             sends the requests (the only file that talks to Claude)
+    prompts.js            what Markey's AI would be asked, and how answers are checked (used by v2/markey-server.js)
+    claude.js             Markey's AI on the page: off on the website, so it says no to everything
   ui/
     app.js                START HERE: screen state, drawing, routes
     derive.js             taste, friends, inbox and picks worked out for the screens, and the short steps they can be worked out in
@@ -93,6 +96,7 @@ src/
     keeping.js            what a redraw would lose and gets back: the keyboard's cursor, a row's sideways scroll
     search-warm.js        gets Search ready ahead of the tap, a slice at a time
     events.js             every tap and form
+    refused.js            what a toast says when a change is refused (still loading, read-only, or a full Library)
     shortcuts.js          keyboard shortcuts: / for search, M to Mark, and when they stay quiet
     chrome.js             what every tab shares: the browser tab's title, the offline strip, Reload buttons,
                           tap-the-tab-to-go-up, the header that slides away on phones, Skip to content
@@ -114,16 +118,17 @@ src/
     person-events.js      the taps on an actor's or director's page (filters, sort, Mark the rest, Share)
     person-link.js        a name that opens that person's page, used by Home and the billboard
     letterboxd.js         Import from Letterboxd: the full-screen steps (drop the file, check the preview, import, undo)
+    letterboxd-views.js   what each of those steps looks like (letterboxd.js handles the taps and saving)
     views/                one file per tab: home, search, library, friends (+ friend-profile), profile (Taste)
                           stats.js: the Stats page (#stats, opened from Taste): your watching as charts; its taps are ui/stats-events.js
                           share-card.js: the Share card page (#share, opened from Taste and Stats): a picture of your taste to save or send;
-                          painted by ui/share-card-draw.js, taps and saving in ui/share-card-events.js
+                          painted by ui/share-card-draw.js (its fonts, colours and canvas tools in ui/share-card-paint.js), taps and saving in ui/share-card-events.js
                           person.js: an actor's or director's page (#person/christopher-nolan), opened by tapping a name
                           recap.js: the "Your year at the movies" card at the top of the Stats page
                           series.js: the Series page (#series) and one series (#series/the-matrix); opens from Library
                           home.js: the billboard at the top (your top 5 picks, one at a time), then rows of posters
-  v2/                     v2 only, not in the v1 page: server-side Markey, TMDB, v1 import, push-server.js (who gets a phone pop-up), two-step.js (the 2FA check every server function makes), rate.js (slow-down and daily budget for outside lookups)
-supabase/                 v2 only: the database (migrations/) and server functions (functions/)
+  v2/                     the website's server-side pieces: server-side Markey, TMDB, v1 import, push-server.js (who gets a phone pop-up), two-step.js (the 2FA check every server function makes), rate.js (slow-down and daily budget for outside lookups)
+supabase/                 the database (migrations/) and server functions (functions/)
 scripts/
   add-wave.mjs            checks a wave file and adds it (npm run movies:check / movies:add)
   movie-bot.mjs           the movie bot: adds well-known TMDB movies we don't have yet, best known first (npm run movies:bot; runs monthly on GitHub as "Movie bot")
@@ -162,14 +167,14 @@ docs/
   v2-setup.md             the free accounts and commands only Titus can do, step by step
   adding-movies.md        how movies get added: waves and the Add form
 .github/                  tests run on every push; Dependabot watches for updates
-build.mjs                 joins src/ into one page: dist/index.html (v1); the website gets a small page plus
+build.mjs                 joins src/ into the website (the only build): a small page dist/v2/index.html plus
                           dist/v2/assets/app.<fingerprint>.js (code) and movies.<fingerprint>.json (the movies)
 site/fonts/               the website's own fonts (src/styles/fonts.css), not Google Fonts
 ```
 
 ## How it's built and published
 
-- `npm run build:v2` joins `src/` into the website. Speed (iPhone 8 Plus is the yardstick): the page itself stays small; the code and the ~10,000 movies are separate files named by fingerprints, which the service worker (`site/sw.js`) keeps on the phone until they change. `tests/speed.test.js` holds the size budgets. The built files (`dist/`) are NOT saved in git: GitHub builds them fresh every time.
+- `npm run build` joins `src/` into the website (there is one build; the old v1 Claude artifact page was removed in Dec 2026, NOD-519). Speed (iPhone 8 Plus is the yardstick): the page itself stays small; the code and the ~10,000 movies are separate files named by fingerprints, which the service worker (`site/sw.js`) keeps on the phone until they change. `tests/speed.test.js` holds the size budgets. The built files (`dist/`) are NOT saved in git: GitHub builds them fresh every time.
 - Branch -> pull request -> GitHub runs the full tests -> Titus merges -> `.github/workflows/pages.yml` runs the tests again and publishes to https://moviemarkey.com (GitHub Pages).
 - The publish only runs when `src/`, `site/`, `roku/`, the build files or `pages.yml` change. A README-only change publishes nothing, which is correct.
 - Server functions (`supabase/functions/`: `movies`, `tv`, `catalog-fill`, `catalog-import`, `markey`, `push`) and database changes are NOT deployed by GitHub. They go live through the Supabase connector, only with Titus's yes. After changing shared logic: `npm run v2:shared` first.
@@ -191,20 +196,17 @@ Supabase (free), TMDB (free, credit required), Wikidata (cast awards, free, no k
 ```
 npm install      # once, to get the build tool
 npm test         # build, then run every test. If one fails, the thing it names is broken.
-npm run build    # make dist/index.html (not saved in git: GitHub builds it fresh when it publishes and tests)
-                 # running one test file by hand? run `npm run build && npm run build:v2` first, or `npm test` does it for you
+npm run build    # make the website in dist/v2/ (not saved in git: GitHub builds it fresh when it publishes and tests)
+                 # running one test file by hand? run `npm run build` first, or `npm test` does it for you
 npm run movies:check -- waves/file.json   # check a wave of movies (changes nothing)
 npm run movies:add   -- waves/file.json   # add it to the catalog
 npm run movies:bot   -- --look            # the movie bot: list new TMDB movies it would add (needs TMDB_TOKEN)
 ```
 
-## The website (v2)
+## The website
 
-`npm run build:v2` builds MovieMarkey's own website (`dist/v2/index.html`), published to
-https://moviemarkey.com by `.github/workflows/pages.yml`.
-How it differs from v1: the end of `docs/v2-migration.md`.
-
-## Moving off Claude later (v2)
-
-Only two files depend on Claude: `src/store/adapters/claude-db.js` (saving) and
-`src/ai/claude.js` (AI). The full plan is in `docs/v2-migration.md`.
+`npm run build` builds MovieMarkey's website (`dist/v2/index.html`; the folder kept its old
+name), published to https://moviemarkey.com by `.github/workflows/pages.yml`.
+Tests that click through the real page use `testPage()` in `tests/built-page.js`: the same
+page, with a pretend database and the movies handed in, because tests can't sign in to Supabase.
+The history of the move off Claude is in `docs/v2-migration.md`.

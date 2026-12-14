@@ -29,12 +29,6 @@ test("the preview pitch is the sign-in screen's own line", async () => {
   assert.ok((await read("src/ui/signin.js", "utf8")).includes(SHARE.description));
 });
 
-test("the Claude artifact (v1) carries no share tags", async () => {
-  const html = await read("dist/index.html", "utf8");
-  assert.equal(html.includes("og:image"), false);
-  assert.equal(html.includes("<!--SHARE-->"), false);
-});
-
 test("the icon and preview pictures exist, at the sizes the tags promise", async () => {
   assert.match(await read("site/favicon.svg", "utf8"), /^<svg /);
   assert.deepEqual(pngSize(await read("site/favicon.png")), [48, 48]);

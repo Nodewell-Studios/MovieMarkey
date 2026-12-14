@@ -1,5 +1,5 @@
 // Adapter: Supabase (v2, MovieMarkey's own website).
-// Same functions as claude-db.js; tables are in supabase/migrations/.
+// The functions the store calls to read and save; tables are in supabase/migrations/.
 // `supabase` is a client from @supabase/supabase-js, passed in so tests can use a fake.
 //
 // Data handed to callbacks is RAW: store/store.js validates it, same as v1.

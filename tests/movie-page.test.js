@@ -1,18 +1,18 @@
-// The movie page's small things, tested in the real built page (dist/index.html) and as
+// The movie page's small things, tested in the real built page (dist/v2/index.html) and as
 // plain functions: where to watch, links into Search, the two-tap remove, the review box,
 // rating words, the tab's name.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { fromTmdbWatch, cleanWatch } from "../src/v2/tmdb.js";
 import { runtimeText } from "../src/ui/dom.js";
+import { testPage } from "./built-page.js";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const DARK_KNIGHT = "the-dark-knight-2008";
 
 async function page(saved = null) {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });

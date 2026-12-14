@@ -9,6 +9,7 @@ import { validateDiary, validatePerson, isDay } from "../src/logic/validate.js";
 import { createStore } from "../src/store/store.js";
 import { privacyView } from "../src/ui/privacy.js";
 import { pageTitle } from "../src/ui/chrome.js";
+import { testPage } from "./built-page.js";
 
 const at = (day) => dayToMs(day);
 const movie = (id, title = id) => ({ id, title, year: 2000, genres: ["Drama"], director: "Someone" });
@@ -201,7 +202,7 @@ test("the browser tab is named Diary, and Library stays lit", () => {
   assert.equal(pageTitle({ tab: "diary" }), "Diary · MovieMarkey");
 });
 
-// ---- the real page (v1 build) ----------------------------------------------------------------
+// ---- the real page (the website build) ----------------------------------------------------------------
 const ATTACK = '"><img src=x onerror="window.__pwned=1"><script>window.__pwned=1</script>';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(check, what) {
@@ -213,7 +214,7 @@ async function until(check, what) {
   throw new Error(`timed out waiting for ${what}`);
 }
 
-function fakeClaude(entries, diary) {
+function fakeDb(entries, diary) {
   const rows = {
     people: [{ id: "u_me", data: { joinedAt: 1, welcomed: true, entries, diary } }],
     movies: [{ id: "evil-1", data: { title: ATTACK, year: 2020, genres: ["Horror"], director: ATTACK, runtime: 90 } }],
@@ -232,14 +233,14 @@ function fakeClaude(entries, diary) {
 }
 
 async function openPage(hash, entries, diary) {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   vc.on("error", (...a) => errors.push(a.join(" ")));
   const dom = new JSDOM(html, {
     url: `https://moviemarkey.test/#${hash}`, runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
-    beforeParse(window) { window.claude = fakeClaude(entries, diary); if (!window.CSS) window.CSS = {}; window.CSS.escape ||= (s) => String(s).replace(/["\\]/g, "\\$&"); },
+    beforeParse(window) { window.fakeDb = fakeDb(entries, diary); if (!window.CSS) window.CSS = {}; window.CSS.escape ||= (s) => String(s).replace(/["\\]/g, "\\$&"); },
   });
   return { window: dom.window, doc: dom.window.document, errors };
 }

@@ -126,7 +126,7 @@ function moviesNote() {
 }
 // Asked for right away when someone is signed in (the page's head already started it);
 // a new visitor on the sign-in screen only downloads them after signing in (draw below).
-if (!__V2__ || window.mmMovies) getMovies();
+if (window.mmMovies) getMovies();
 
 // Everything about the screen that isn't saved data.
 const ui = {
@@ -213,7 +213,7 @@ const getCtx = () => buildCtx({ store, ui, profiles });
 const warmSearchSoon = createSearchWarmer({ ui, getCtx, ready: () => catalogReady && !ui.signIn });
 let queued = false;
 let postersAsked = false;
-if (__V2__) usePosters(store.state.posters); // v1 keeps its drawn posters
+usePosters(store.state.posters);
 let lastViewKey = null;
 let asks = 0; // how many times a redraw has been asked for
 function render() {
@@ -540,7 +540,7 @@ aiAvailable().then((ok) => { ui.aiReady = ok; render(); }).catch(() => {});
 // Offline mode (store/offline.js): opened from the copy on this device? When the internet
 // comes back, load the page again so it connects for real and sends the offline marks.
 window.addEventListener("online", () => { if (store.state.mode === "offline") setTimeout(() => location.reload(), 800); else store.retrySave(); });
-registerOffline(__V2__);
+registerOffline();
 store.start().then(() => {
   // Signed in again to delete your account (ui/settings-events.js "delete-sign-in", NOD-487):
   // open Settings at "Delete your account?" so the next tap finishes it.
