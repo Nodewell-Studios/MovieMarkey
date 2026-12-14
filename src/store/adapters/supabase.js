@@ -15,6 +15,8 @@
 // the friendships table is real.
 import { publicLink } from "../../logic/public-profile.js";
 import { splitPrivate, joinPrivate } from "../../logic/private-prefs.js";
+import { reviewBook, recInbox } from "./batch-reads.js";
+
 const toRows = (data, idKey, map) => (data || []).map((r) => ({ id: r[idKey], data: map(r) }));
 
 // Supabase errors -> the codes the store understands.
@@ -50,12 +52,37 @@ function rereadQuiet() {
   if (globalThis.document?.visibilityState === "hidden") return; // nobody's looking: skip
   for (const refresh of quietReads) refresh();
 }
+// A page left open with nobody touching it (a laptop on the desk, a phone left on the app)
+// stops the every-minute re-read after 5 minutes. The first tap, key or scroll afterwards
+// re-reads at once, so nothing looks stale to anyone actually using it (NOD-511).
+//
+// If you do this: keep ticking while nobody's there
+// Then this happens: one tab left open overnight makes ~700 reads and downloads every
+// friend's records again and again, eating the free plan's 5 GB a month for nobody.
+export const IDLE_MS = 5 * 60_000;
+let lastActive = Date.now();
+let dozing = false;
+export function quietTick(now = Date.now()) {
+  if (now - lastActive > IDLE_MS) { dozing = true; return; }
+  rereadQuiet();
+}
+export function quietActive(now = Date.now()) {
+  lastActive = now;
+  if (!dozing) return;
+  dozing = false;
+  rereadQuiet();
+}
 function startQuiet() {
   if (quietTimer) return;
-  quietTimer = setInterval(rereadQuiet, QUIET_EVERY_MS);
+  quietTimer = setInterval(quietTick, QUIET_EVERY_MS);
   quietTimer.unref?.(); // in tests (Node), don't keep the process alive
-  globalThis.document?.addEventListener?.("visibilitychange", rereadQuiet);
-  globalThis.addEventListener?.("focus", rereadQuiet);
+  const back = () => { lastActive = Date.now(); dozing = false; rereadQuiet(); }; // coming back to the tab
+  globalThis.document?.addEventListener?.("visibilitychange", back);
+  globalThis.addEventListener?.("focus", back);
+  const woke = () => quietActive();
+  for (const type of ["pointerdown", "keydown", "wheel", "touchstart"]) {
+    globalThis.addEventListener?.(type, woke, { passive: true, capture: true });
+  }
 }
 
 // Re-reads a query whenever one of its tables changes (realtime), and once now.
@@ -188,6 +215,8 @@ export function publicPart(changes, pub) {
 
 // `extraIds`: people to show even though we're not linked yet (someone's friend link).
 export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
+  let book = null; // everyone's reviews (batch-reads.js)
+  const inboxes = {}; // movies sent to you, by who they're to
   let meId = null;
   let links = [];
   let refreshPeople = () => {};
@@ -360,18 +389,19 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
       startQuiet();
     },
 
+    // One shared reader for everyone's reviews, and one for movies sent to you
+    // (batch-reads.js, NOD-511), instead of a reader per friend.
     watchReviews(personId, cb) {
-      live(supabase, `reviews:${personId}`, "reviews", `person_id=eq.${personId}`, async () => {
-        const { data, error } = await supabase.from("reviews").select("movie_id, text, at").eq("person_id", personId);
-        if (!error) cb(toRows(data, "movie_id", (r) => ({ text: r.text, at: r.at })));
-      });
+      if (!book) {
+        book = reviewBook({ supabase, allRows });
+        quietReads.add(book.check); // reviews aren't live (0028): checked on focus and every minute
+        startQuiet();
+      }
+      book.watch(personId, cb);
     },
 
     watchSentTo(personId, toId, cb) {
-      live(supabase, `recs:${personId}`, "recs", `to_id=eq.${toId}`, async () => {
-        const { data, error } = await supabase.from("recs").select("id, to_id, movie_id, note, at").eq("from_id", personId).eq("to_id", toId);
-        if (!error) cb(toRows(data, "id", (r) => ({ to: r.to_id, movieId: r.movie_id, note: r.note, at: r.at })));
-      });
+      (inboxes[toId] ??= recInbox({ supabase, allRows, live, toId })).watch(personId, cb);
     },
 
     // Movie notes: the movies I sent (so I can see replies to them), and every reply

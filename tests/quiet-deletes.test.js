@@ -60,13 +60,13 @@ test("the page re-reads quiet tables on focus and every 60 s, with no live liste
   try {
     const channels = [];
     let reads = 0;
-    const api = { select: () => api, eq: () => api, then: (ok) => { reads++; return Promise.resolve({ data: [], error: null }).then(ok); } };
+    const api = { select: () => api, eq: () => api, in: () => api, order: () => api, range: () => api, then: (ok) => { reads++; return Promise.resolve({ data: [], error: null }).then(ok); } };
     const sb = {
       from: () => api,
       channel: (name) => { channels.push(name); return { on() { return this; }, subscribe() { return this; } }; },
     };
     createSupabaseAdapter(sb).watchReviews("00000000-0000-0000-0000-00000000000b", () => {});
-    await new Promise((r) => setTimeout(r, 20));
+    await new Promise((r) => setTimeout(r, 200)); // reviews are gathered for 150 ms (batch-reads.js)
     assert.equal(reads, 1, "read once now");
     assert.deepEqual(channels, [], "no live listener on reviews");
 
