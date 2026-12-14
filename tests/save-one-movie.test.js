@@ -51,8 +51,8 @@ function fakeDb(people, { patchMe = true } = {}) {
       functions: { invoke: async () => ({ data: null, error: null }) },
       channel: () => ({ on(_kind, _opts, fn) { if (_opts?.table === "people") listeners.push((c) => { if (!offline?.deaf) fn(c); }); return this; }, subscribe() { return this; } }),
       rpc: async (name, args) => {
-        if (name !== "patch_me" || !patchMe) return { data: null, error: { code: "PGRST202", message: "no such function" } };
         log.push({ who: userId, rpc: name, args, size: JSON.stringify(args).length });
+        if (name !== "patch_me" || !patchMe) return { data: null, error: { code: "PGRST202", message: "no such function" } };
         const row = db.people.find((r) => r.id === userId);
         row.doc = applyChanges(row.doc, args.p);
         tell(userId);
@@ -153,5 +153,32 @@ test("before migration 0029 is applied, the whole record is saved like before", 
   assert.ok(save.payload.doc.entries["heat-1995"] && save.payload.doc.entries["up-2009"]);
   store.setStatus("nope-2022", "want");
   await wait(700);
-  assert.equal(fake.log.filter((w) => w.table === "people" && w.op === "update").length, 2, "doesn't keep asking for patch_me");
+  assert.equal(fake.log.filter((w) => w.table === "people" && w.op === "update").length, 2);
+  assert.equal(fake.log.filter((w) => w.rpc === "patch_me").length, 1, "asked for patch_me once, then stopped");
+});
+
+test("a save still on its way when you delete your data doesn't bring the old record back", async () => {
+  const sent = [];
+  let release = null;
+  const adapter = {
+    kind: "shared",
+    async connect() { return { meId: "u_me", canWrite: true }; },
+    watchPeople(cb) { cb([{ id: "u_me", data: { joinedAt: 1, entries: { "heat-1995": seen(5, 1) } } }], { confirmed: true }); },
+    watchReviews() {}, watchSentTo() {}, watchMovies() {},
+    async saveMe(_id, _doc, changes) { sent.push(changes); if (!release) await new Promise((r) => { release = r; }); },
+    async deleteAllMine() {},
+    async names() { return {}; },
+  };
+  const store = createStore(async () => adapter);
+  await store.start();
+  store.setStatus("up-2009", "want");
+  await wait(600); // the save is on its way and hasn't finished
+  assert.equal(await store.deleteMine(), true);
+  release();
+  await wait(10);
+  store.setStatus("nope-2022", "want");
+  await wait(600);
+  // Worked out against the empty record: heat-1995 and up-2009 aren't "taken off" again,
+  // because after the delete the server has nothing.
+  assert.deepEqual(Object.keys(sent[1].entries), ["nope-2022"]);
 });

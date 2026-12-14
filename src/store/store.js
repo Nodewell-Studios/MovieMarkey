@@ -98,6 +98,9 @@ export function createStore(chooseAdapter) {
   // Then this happens: the other device's new marks look like things you took off, and
   // the save deletes them.
   let serverMe = null;
+  // Goes up when your data is deleted, so a save that was already on its way doesn't put
+  // the old record back as "what the server has" when it finishes.
+  let wiped = 0;
   function scheduleSave() {
     dirty = true;
     clearTimeout(timer);
@@ -111,8 +114,9 @@ export function createStore(chooseAdapter) {
       const doc = JSON.parse(JSON.stringify(state.me));
       // null = the server's copy isn't known (a brand-new record): the whole record goes.
       const changes = serverMe ? changesBetween(serverMe, doc) : null;
+      const round = wiped;
       await retryOnce(() => adapter.saveMe(state.meId, doc, changes));
-      serverMe = doc;
+      if (round === wiped) serverMe = doc;
       adapter.clearPending?.(state.meId); // marks made offline are on the server now
       if (state.note.startsWith("A change didn't save")) state.note = "";
     } catch (e) {
@@ -702,6 +706,7 @@ export function createStore(chooseAdapter) {
       adapter.forgetCopy?.();
       state.me = emptyMe();
       serverMe = state.me;
+      wiped += 1;
       state.myReviews = {};
       state.nights = [];
       state.lists = state.lists.filter((l) => l.owner !== state.meId);
