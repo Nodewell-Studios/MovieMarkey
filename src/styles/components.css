@@ -411,9 +411,11 @@ body.signed-out .tabs,body.signed-out .gear{display:none}
    line (Search's Status, Settings' Privacy) instead of making the whole page wider than the screen. */
 .seg{display:inline-flex;flex-wrap:wrap;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:4px;gap:4px;margin-top:4px}
 .seg button{min-height:44px;padding:8px 16px;border:0;border-radius:var(--r-lg);background:none;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap}
-.seg button[aria-selected=true],.seg button[aria-pressed=true]{background:var(--red);color:var(--white)}
+/* The picked choice is a soft white glass fill with a thin white line, not a red block (NOD-492):
+   red is kept for the one main button on each screen, so a switch never competes with it. */
+.seg button[aria-selected=true],.seg button[aria-pressed=true]{background:var(--w-16);color:var(--white);box-shadow:inset 0 0 0 1px var(--glass-line)}
 .seg b{font-weight:400;opacity:.8;margin-left:4px}
-.seg button[aria-selected=true] b,.seg button[aria-pressed=true] b{opacity:1} /* a faded count on red was too faint to read */
+.seg button[aria-selected=true] b,.seg button[aria-pressed=true] b{opacity:1} /* a faded count on the picked choice was too faint to read */
 .seg.small button{min-height:40px;font-size:var(--fs-4)}
 /* Laid out like Home and Search: a title bar, then the same cards in a grid (.grid.cards).
    On phones the title hides (the tab bar already says Library) and the two lists share the width. */
@@ -1005,8 +1007,12 @@ button.bdg-pick:hover .bdg-medal,button.bdg-pick:focus-visible .bdg-medal{transf
 .hero-t-go{all:unset;cursor:pointer;display:inline;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;line-height:inherit}
 .hero-t-go:hover{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px;text-decoration-color:var(--w-35)}
 .hero-t-go:focus-visible{outline:3px solid var(--white);outline-offset:6px;border-radius:var(--r-md)}
-.btn.bb-seen{background:transparent;border:1px solid var(--glass-line,#ffffff59);color:var(--white);box-shadow:inset 0 1px 0 var(--glass-hi,#ffffff59);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.btn.bb-seen:hover,.btn.bb-seen:focus-visible{background:var(--w-12);border-color:var(--w-70)}
+/* The quieter button (NOD-492): clear glass with a thin white line. Red ".pri" is for the ONE main
+   thing to do on a screen; every other button that still needs to stand out uses ".see-through".
+   If you do this: give a second button on a screen "pri"
+   Then this happens: tests/one-red.test.js fails and names the screen. */
+.btn.bb-seen,.btn.see-through{background:transparent;border:1px solid var(--glass-line,#ffffff59);color:var(--white);box-shadow:inset 0 1px 0 var(--glass-hi,#ffffff59);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.btn.bb-seen:hover,.btn.bb-seen:focus-visible,.btn.see-through:hover,.btn.see-through:focus-visible{background:var(--w-12);border-color:var(--w-70)}
 .btn.bb-seen.on{border-color:var(--gold);color:var(--gold)}
 /* Billboard credits by type: the director is gold, the stars are bright; "Directed by" and "With" stay muted */
 .hero-by{font-size:var(--fs-4)}

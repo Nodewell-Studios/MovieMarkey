@@ -41,7 +41,7 @@ const noFunction = (error) => Boolean(error) && (error.code === "PGRST202" || er
 //
 // If you do this: put one of these tables back in live updates (supabase_realtime)
 // Then this happens: anyone signed in can watch other people's unfriends and deletions.
-export const QUIET_TABLES = ["friendships", "reviews", "reactions", "movie_night_invites", "list_movies", "challenges", "challenge_members"];
+export const QUIET_TABLES = ["friendships", "reviews", "reactions", "movie_night_invites", "list_movies"];
 export const QUIET_EVERY_MS = 60_000;
 export const FULL_EVERY_MS = 10 * 60_000; // everyone's records, read again at most this often unless links change
 export const ECHO_MS = 5_000; // a live update of your record this soon after you saved is your own save coming back
@@ -730,13 +730,6 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
       // Reactions I left, and the ones friends left on my updates.
       fail((await supabase.from("reactions").delete().eq("from_id", id)).error);
       fail((await supabase.from("reactions").delete().eq("to_id", id)).error);
-      // Challenges (removed from the site in Dec 2026; old ones stay until the tables are dropped):
-      // the ones I host go (with everyone's place in them), and I leave the rest.
-      // Where the challenges tables don't exist yet (before 0013 is applied) there's nothing to erase.
-      for (const [table, col] of [["challenge_members", "person_id"], ["challenges", "host_id"]]) {
-        const { error } = await supabase.from(table).delete().eq(col, id);
-        if (!noTable(error)) fail(error);
-      }
       fail((await supabase.from("public_profiles").delete().eq("owner_id", id)).error); // the public link stops working
       // Devices you turned phone pop-ups on for. Before 0019 is applied there are none.
       { const { error } = await supabase.from("push_subs").delete().eq("person_id", id); if (!noTable(error)) fail(error); }
@@ -845,29 +838,6 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
             id: listId, name: l.name, madeAt: l.at ? new Date(l.at).toISOString() : null,
             movies: l.movies.slice().sort((a, b) => a.at - b.at).map((m) => ({ movieId: m.id, addedAt: m.at ? new Date(m.at).toISOString() : null })),
           }));
-        }),
-        // Challenges I host (with who's in them), and my place in every challenge I'm in:
-        // my answer, my count and when I finished.
-        part("challenges", async () => {
-          let hosted, mine;
-          try {
-            [hosted, mine] = await Promise.all([
-              rows(() => supabase.from("challenges").select("id, name, kind, target, goal, starts_on, ends_on, created_at").eq("host_id", id), "id"),
-              rows(() => supabase.from("challenge_members").select("challenge_id, status, progress, finished_at").eq("person_id", id), "challenge_id"),
-            ]);
-          } catch (e) {
-            if (noTable(e)) return { hosting: [], myPlaces: [] }; // no challenges here yet, so none are held
-            throw e;
-          }
-          const ids = hosted.map((c) => c.id);
-          const people = ids.length ? await rows(() => supabase.from("challenge_members").select("challenge_id, person_id, status").in("challenge_id", ids), "challenge_id") : [];
-          return {
-            hosting: hosted.map((c) => ({
-              id: c.id, name: c.name || "", kind: c.kind, target: c.target || "", goal: c.goal, firstDay: c.starts_on, lastDay: c.ends_on, madeAt: c.created_at ?? null,
-              people: people.filter((p) => p.challenge_id === c.id && p.person_id !== id).map((p) => ({ person: p.person_id, status: p.status })),
-            })),
-            myPlaces: mine.map((m) => ({ challenge: m.challenge_id, status: m.status, count: m.progress, finishedAt: m.finished_at ?? null })),
-          };
         }),
         // The public profile link, if it's on: the handle and the copy strangers see.
         part("publicProfile", async () => {

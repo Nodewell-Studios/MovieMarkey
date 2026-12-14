@@ -33,8 +33,29 @@ export function usRating(releaseDates) {
   return RATINGS.includes(c) ? c : "NR";
 }
 
-// One /movie/{id}?append_to_response=credits,release_dates answer -> a wave entry, or null
-// when it isn't a fit: adult or NC-17, a short (under 40 minutes), not released yet, or
+// The catalog stays a place friends can browse without surprises, so, like the big TMDB
+// waves before it, the bot leaves out explicit and extreme films. Two checks:
+// TMDB keywords that mark them, and a short list of ones that slipped past the keywords
+// on the bot's first runs (title key + year).
+//
+// If you do this: take a movie off SKIP
+// Then this happens: the next monthly run adds it.
+const RISKY_KEYWORDS = ["erotic movie", "erotica", "erotic", "softcore", "sexploitation", "explicit sex",
+  "unsimulated sex", "torture porn", "pornography", "porn"];
+const SKIP = new Set([
+  "365 days 2020", "365 days this day 2022", "next 365 days 2022",
+  "nymphomaniac vol i 2013", "nymphomaniac vol ii 2013",
+  "human centipede 2 full sequence 2011", "human centipede 3 final sequence 2015",
+  "caligula 1979", "emmanuelle 1974", "in realm of senses 1976", "megan is missing 2011", "i stand alone 1999",
+]);
+export const isSkipped = (title, year) => SKIP.has(`${titleKey(title)} ${year}`);
+function risky(raw) {
+  const words = (raw?.keywords?.keywords ?? []).map((k) => String(k?.name ?? "").toLowerCase());
+  return words.some((w) => RISKY_KEYWORDS.includes(w));
+}
+
+// One /movie/{id}?append_to_response=credits,release_dates,keywords answer -> a wave entry, or null
+// when it isn't a fit: adult, NC-17, explicit (above), a short (under 40 minutes), not released yet, or
 // missing something the catalog needs (a genre we use, a director, a main actor).
 export function waveEntry(raw, today = new Date()) {
   if (!raw || raw.adult) return null;
@@ -52,20 +73,22 @@ export function waveEntry(raw, today = new Date()) {
   const runtime = Number.isInteger(raw.runtime) ? raw.runtime : 0;
   const rating = usRating(raw.release_dates);
   if (!genres.length || !directors.length || !cast.length || runtime < 40 || runtime > 600 || rating === "NC-17") return null;
+  if (risky(raw) || isSkipped(title, year)) return null;
   const director = (directors.length > 2 ? `${directors.slice(0, 2).join(", ")} & others` : directors.join(" & ")).slice(0, 80);
   return { title, year, genres, director, runtime, cast, rating, tmdbId: raw.id, score: raw.vote_average, votes: raw.vote_count ?? 0, posterPath: raw.poster_path ?? null };
 }
 
-// The title check (findDuplicate) misses a film whose official title is longer than ours:
-// "Borat: Cultural Learnings of America..." vs "Borat". Same director, a year apart at most,
-// and the same first word means it's the same film.
+// The title check (findDuplicate) misses a film we have under another title:
+// "Borat: Cultural Learnings of America..." vs "Borat", "Twelve Monkeys" vs "12 Monkeys",
+// "Like Stars on Earth" vs "Taare Zameen Par". It's the same film when the director is the same
+// and either the year is the same, or the year is one off and the first word matches.
 //
 // If you do this: also count "same director, same length" as the same film
 // Then this happens: The Dictator (2012) blocks any other 83-minute Larry Charles film from 2011-2013.
+// The cost of this rule: a director's second film in the same year is skipped. That's rare,
+// and skipping a movie is safer than adding one twice.
 export function sameFilmByDirector(entry, catalog) {
   const first = titleKey(entry.title).split(" ")[0];
-  if (!first) return null; // no letters to compare (a title in another alphabet): leave it to the title check
-  return catalog.find((m) => m.director === entry.director
-    && Math.abs((m.year ?? 0) - entry.year) <= 1
-    && titleKey(m.title).split(" ")[0] === first) || null;
+  return catalog.find((m) => m.director === entry.director && (m.year === entry.year
+    || (first && Math.abs((m.year ?? 0) - entry.year) <= 1 && titleKey(m.title).split(" ")[0] === first))) || null;
 }

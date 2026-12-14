@@ -126,7 +126,7 @@ function movieView(ctx, m) {
       <p class="meta keys">On a keyboard, press 1 to 5 to rate it.</p>
       <label for="review-${esc(id)}" class="h3">Your review</label>
       <textarea id="review-${esc(id)}" data-draft="${esc(id)}" data-saved="${esc(saved)}" rows="4" maxlength="4000" aria-keyshortcuts="Control+Enter Meta+Enter" placeholder="What did you think? Your friends can read this.">${esc(review)}</textarea>
-      <div class="btns"><button class="btn sm pri" id="rv-save" data-action="save-review" data-id="${esc(id)}" ${review === saved ? "disabled " : ""}title="Shortcut: Ctrl+Enter (⌘+Enter on a Mac)">${saved ? "Update review" : "Save review"}</button>
+      <div class="btns"><button class="btn sm see-through" id="rv-save" data-action="save-review" data-id="${esc(id)}" ${review === saved ? "disabled " : ""}title="Shortcut: Ctrl+Enter (⌘+Enter on a Mac)">${saved ? "Update review" : "Save review"}</button>
       <span class="meta" id="rv-state" aria-live="polite" data-when="${state.myReviews[id] ? `Saved ${esc(timeAgo(state.myReviews[id].at))}` : ""}">${review !== saved ? "Not saved yet" : state.myReviews[id] ? `Saved ${esc(timeAgo(state.myReviews[id].at))}` : ""}</span>
       <span class="meta rv-count${review.length >= 3600 ? " near" : ""}" id="rv-count">${review.length} / 4000</span></div>
     </div>` : ""}

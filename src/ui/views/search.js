@@ -67,7 +67,7 @@ function bar(ctx, q, n) {
         <input id="q" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="80" enterkeyhint="search" placeholder="${isPhone() ? "Search movies" : "Title, actor, director or genre"}" value="${esc(ui.q)}">
         ${ui.q ? `<button class="qclear" type="button" data-s="q-clear" aria-label="Clear search" title="Clear (Esc)">✕</button>` : ""}
       </label>
-      <button class="btn ${ui.filtersOpen ? "pri" : ""}" data-action="filters-toggle" aria-expanded="${ui.filtersOpen}"${n ? ` aria-label="Filters, ${n} on"` : ""}>
+      <button class="btn ${ui.filtersOpen ? "see-through" : ""}" data-action="filters-toggle" aria-expanded="${ui.filtersOpen}"${n ? ` aria-label="Filters, ${n} on"` : ""}>
         Filters${n ? ` <b class="fcount" aria-hidden="true">${n}</b>` : ""}</button>
     </div>
     ${q ? "" : recentRow()}

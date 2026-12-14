@@ -75,7 +75,7 @@ console.log(`${leads.length} movies on TMDB look new to MovieMarkey (room for ${
 const entries = [];
 for (let i = 0; i < leads.length; i += AT_ONCE) {
   const got = await Promise.all(leads.slice(i, i + AT_ONCE).map(async (id) => {
-    try { return waveEntry(await tmdb(`/movie/${id}`, { language: "en-US", append_to_response: "credits,release_dates" }), today); }
+    try { return waveEntry(await tmdb(`/movie/${id}`, { language: "en-US", append_to_response: "credits,release_dates,keywords" }), today); }
     catch (e) { console.log(`TMDB movie ${id}: ${e.message}`); return null; }
   }));
   for (const e of got) if (e && !sameFilmByDirector(e, CATALOG)) entries.push(e);
