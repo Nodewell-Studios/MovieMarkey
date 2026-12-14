@@ -212,7 +212,9 @@ function peopleRows(ctx, q) {
   return findPeople(ctx.movies, q).filter((p) => !picked.includes(p.name.toLowerCase())).map((p, i) => {
     const mine = p.movies.filter((m) => matches(m, f, ctx.state.me.entries, catalogFame()));
     if (!mine.length) return null;
-    return { key: `srow-p${i}`, html: shelf({
+    // The part is named after the person, not its place: as you type on, their row stays the
+    // same row, and a different person in first place is a new row (starting unscrolled).
+    return { key: `srow-p-${p.role}-${p.name}`, html: shelf({
       id: `srow-p${i}`,
       title: `Movies ${p.role === "director" ? "by" : "with"} ${hasPage(ctx.movies, p.name) ? `<a class="seed" href="${personHash(p.name)}" title="See ${esc(p.name)}'s page"><em>${esc(p.name)}</em></a>` : `<em>${esc(p.name)}</em>`}`,
       more: mine.length > PEOPLE_ROW ? `<button class="more link" data-fperson="${esc(p.name)}">See all ${num(mine.length)}</button>`

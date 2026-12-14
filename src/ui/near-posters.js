@@ -24,7 +24,7 @@ export function createPosterWatcher({ ask }) {
   let seen = null;
   let batch = [];
   let timer = null;
-  return function watchPosters() {
+  const watch = () => {
     if (!("IntersectionObserver" in window)) return;
     seen?.disconnect();
     seen = new IntersectionObserver((hits) => {
@@ -38,8 +38,15 @@ export function createPosterWatcher({ ask }) {
       clearTimeout(timer);
       timer = setTimeout(() => { const b = batch; batch = []; if (b.length) ask(b); }, 150);
     }, { rootMargin: "200px" }); // horizontal rows scroll too, and margin covers both ways
-    for (const el of document.querySelectorAll(".poster[data-open]:not(.ploaded):not([data-near])")) {
+    watch.more(document);
+  };
+  // Posters that went on the page after the draw (a row filled in as you scroll near it,
+  // ui/later-rows.js) join the ones already watched.
+  watch.more = (root) => {
+    if (!seen) return;
+    for (const el of root.querySelectorAll(".poster[data-open]:not(.ploaded):not([data-near])")) {
       if (el.classList.contains("img") || posterAsk(el.dataset.open)) seen.observe(el);
     }
   };
+  return watch;
 }

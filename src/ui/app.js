@@ -274,6 +274,7 @@ bindLaterRows({
     if (lastMain?.includes(wait)) lastMain = lastMain.replace(wait, () => full);
     tabParts.patch(wait, full);
     markRow(row);
+    watchPosters.more(row);
   },
 });
 
