@@ -13,16 +13,16 @@
 //
 // If you do this: draw every movie when the box is empty (it used to)
 // Then this happens: ~10,000 posters on screen, and the tab takes seconds to open.
-import { esc, poster, isPhone, emptyState } from "../dom.js";
-import { GENRES, didYouMean, makeMovieId, firstFew } from "../../logic/catalog.js";
+import { esc, isPhone, emptyState } from "../dom.js";
+import { GENRES, didYouMean, firstFew } from "../../logic/catalog.js";
 import { filterMovies, matches, peopleIndex, decadesIn, activeCount, runtimeText, typedFilter, waysOut, SORTS, EXTRAS, LENGTH_EXTRAS, EMPTY_FILTERS } from "../../logic/filter.js";
 import { catalogFame } from "../../data/catalog-index.js";
 import { findPeople } from "../../logic/people-search.js";
 import { hasPage, personHash } from "../../logic/person.js";
-import { findDuplicate } from "../../logic/movie-check.js";
 import { hero, shelf, card, fit } from "../shelves.js";
 import { recentRow } from "../recent-searches.js";
 import { findFeatures } from "../../logic/features.js";
+import { addBlock } from "./search-add.js"; // "Not in the list yet?" under the results
 import { featureHits } from "./tiles.js"; // typing "stats" or "diary" offers that feature (NOD-464)
 
 // Each movie's place in the catalog's order (0 = best known): what "Hidden gems" goes by,
@@ -41,14 +41,27 @@ const FIRST_ROWS = 6;        // genre rows shown before "More genres"
 // The search box's results key: when it changes, "Show more" starts over.
 export const resultsKey = (ui) => `${ui.q.trim()}|${JSON.stringify(ui.filters)}|${ui.searchSort}`;
 
-export function searchView(ctx) {
+// Search as parts (ui/parts.js): the bar, the filters panel, then one part per row or section,
+// top to bottom. Each part is exactly one element. The app puts them on the page a few per
+// frame, and on a redraw changes only the parts that are different.
+//
+// If you do this: hand the app the whole tab as one string again (searchView below)
+// Then this happens: tapping Search builds ~2,800 pieces in one go, which froze an old
+// iPhone for half a second before anything showed (NOD-517).
+export function searchParts(ctx) {
   const { ui } = ctx;
   const q = ui.q.trim();
   const n = activeCount(ui.filters);
   const list = q || n ? found(ctx, q, ui.filters) : null;
-  return `${bar(ctx, q, n)}
-    ${ui.filtersOpen ? panel(ctx, list ? list.length : ctx.movies.length) : ""}
-    ${list ? results(ctx, q, n, list) : browse(ctx)}`;
+  const parts = [{ key: "bar", html: bar(ctx, q, n) }];
+  if (ui.filtersOpen) parts.push({ key: "panel", html: panel(ctx, list ? list.length : ctx.movies.length) });
+  parts.push(...(list ? results(ctx, q, n, list) : browse(ctx)));
+  return parts.filter((part) => part.html);
+}
+
+// The whole of Search as one string (the tests, and the plain way of drawing, use this).
+export function searchView(ctx) {
+  return searchParts(ctx).map((part) => part.html).join("\n");
 }
 
 // The movies that fit the typed text and the filters, in the picked order.
@@ -151,34 +164,39 @@ function browseRows(ctx) {
   return out;
 }
 
+// Rows from this one down wait as grey stand-ins until you scroll near them (ui/later-rows.js),
+// like Home's lower rows. The search bar, Newest and the first genre row fill a phone's
+// first screen, so those are drawn in full.
+const LATER_FROM = 1;
+
 function browse(ctx) {
   const { newest, genres } = browseRows(ctx);
   const guessing = ctx.guessFor(newest[0]?.id) != null || genres.some((r) => ctx.guessFor(r.items[0]?.id) != null);
   const shown = ctx.ui.browseAll ? genres : genres.slice(0, FIRST_ROWS);
   const parts = [];
-  if (newest.length) parts.push(shelf({
+  if (newest.length) parts.push({ key: "srow-new", html: shelf({
     id: "srow-new", title: "Newest",
     more: `<button class="more link" data-s="see-newest">See all</button>`,
     cards: newest.map((m) => searchCard(ctx, m)),
-  }));
-  shown.forEach((r, i) => parts.push(shelf({
-    id: `srow-g${i}`,
+  }) });
+  shown.forEach((r, i) => parts.push({ key: `srow-g${i}`, html: shelf({
+    id: `srow-g${i}`, later: i >= LATER_FROM,
     title: guessing ? `${esc(r.genre)} <em>for you</em>` : esc(r.genre),
     more: `<button class="more link" data-fgenre="${esc(r.genre)}">See all ${num(r.total)}</button>`,
     cards: r.items.map((m) => searchCard(ctx, m)),
-  })));
+  }) }));
   if (shown.length < genres.length) {
-    parts.push(`<div class="btns center"><button class="btn" data-action="browse-all">More genres (${genres.length - shown.length})</button></div>`);
+    parts.push({ key: "browse-all", html: `<div class="btns center"><button class="btn" data-action="browse-all">More genres (${genres.length - shown.length})</button></div>` });
   }
   // Jump straight into a decade: one tap turns that decade's filter on.
   const decades = decadesIn(ctx.movies);
   if (decades.length > 1) {
-    parts.push(`<section class="sec bydecade" aria-labelledby="bydecade-h">
+    parts.push({ key: "bydecade", html: `<section class="sec bydecade" aria-labelledby="bydecade-h">
       <div class="sec-h"><h2 id="bydecade-h">Browse by decade</h2></div>
       <div class="fchips">${decades.map((d) => `<button class="chip" data-s="decade" data-v="${esc(d)}">${esc(d)}</button>`).join("")}</div>
-    </section>`);
+    </section>` });
   }
-  return parts.join("");
+  return parts;
 }
 
 // ---- typing or filtering: spotlight + grid ------------------------------------------
@@ -193,15 +211,17 @@ function peopleRows(ctx, q) {
   const picked = f.people.map((p) => p.toLowerCase());
   return findPeople(ctx.movies, q).filter((p) => !picked.includes(p.name.toLowerCase())).map((p, i) => {
     const mine = p.movies.filter((m) => matches(m, f, ctx.state.me.entries, catalogFame()));
-    if (!mine.length) return "";
-    return shelf({
+    if (!mine.length) return null;
+    // The part is named after the person, not its place: as you type on, their row stays the
+    // same row, and a different person in first place is a new row (starting unscrolled).
+    return { key: `srow-p-${p.role}-${p.name}`, html: shelf({
       id: `srow-p${i}`,
       title: `Movies ${p.role === "director" ? "by" : "with"} ${hasPage(ctx.movies, p.name) ? `<a class="seed" href="${personHash(p.name)}" title="See ${esc(p.name)}'s page"><em>${esc(p.name)}</em></a>` : `<em>${esc(p.name)}</em>`}`,
       more: mine.length > PEOPLE_ROW ? `<button class="more link" data-fperson="${esc(p.name)}">See all ${num(mine.length)}</button>`
         : hasPage(ctx.movies, p.name) ? `<a class="more link" href="${personHash(p.name)}">Their page</a>` : "",
       cards: mine.slice(0, PEOPLE_ROW).map((m) => searchCard(ctx, m)),
-    });
-  }).join("");
+    }) };
+  }).filter(Boolean);
 }
 
 // Nothing fits: say why, and offer the nearest way out.
@@ -245,9 +265,12 @@ function results(ctx, q, n, list) {
   // "Surprise me": one of these results, picked fresh each time the page is drawn.
   const lucky = list.length >= 5 ? list[Math.floor(Math.random() * list.length)] : null;
   const feats = q ? featureHits(findFeatures(q), { watched: ctx.taste.watchedCount, shared: ctx.state.mode === "shared", off: [ctx.state.listsOn ? "" : "lists"] }) : "";
-  return `${offer}${feats}${top ? hero(ctx, { movie: top, score: ctx.guessFor(top.id), eyebrow: "Top result", id: "search-top", compact: true }) : ""}
-  ${q ? peopleRows(ctx, q) : ""}
-  <section class="sec results">
+  return [
+    { key: "offer", html: offer },
+    { key: "feats", html: feats },
+    { key: "top", html: top ? hero(ctx, { movie: top, score: ctx.guessFor(top.id), eyebrow: "Top result", id: "search-top", compact: true }) : "" },
+    ...(q ? peopleRows(ctx, q) : []),
+    { key: "results", html: `<section class="sec results">
     ${top && !rest.length ? "" : `<div class="sec-h"><h2>${q ? `${top ? "More results" : "Results"} for <em>“${esc(q)}”</em>` : "Results"}</h2>
       <span class="count" role="status">${movieCount(list.length)}</span>
       ${seen ? `<span class="meta seen-n">${seen === list.length ? "you've watched them all" : `you've watched ${num(seen)}`}</span>` : ""}
@@ -257,7 +280,8 @@ function results(ctx, q, n, list) {
       : nothing(ctx, q, n)}
     ${rest.length > page.length ? `<p class="meta showing">Showing ${num(page.length)} of ${num(rest.length)}</p><div class="btns center"><button class="btn" data-action="search-more">Show more (${num(rest.length - page.length)} left)</button></div>` : ""}
     ${q ? addBlock(ctx, q, list.length) : ""}
-  </section>`;
+  </section>` },
+  ];
 }
 
 // Every actor and director as suggestions: thousands of names, so built once per movie list.
@@ -322,70 +346,4 @@ function chips(f) {
   if (!items.length) return "";
   return `<div class="fchips active">${items.map(([kind, v, label]) =>
     `<button class="chip on" ${kind === "extra" ? `data-s="extra"` : `data-fremove="${kind}"`} data-v="${esc(v)}" aria-label="Remove ${esc(label)}">${esc(label)} ✕</button>`).join("")}</div>`;
-}
-
-function addBlock(ctx, q, foundCount) {
-  const a = ctx.ui.add;
-  const tmdb = ctx.state.mode === "shared"; // v2: the shared movie list only takes movies from TMDB (0035)
-  if (a.loading) return `<div class="addbox"><p class="pulse">${tmdb ? "Looking on TMDB for" : "Markey is looking up"} “${esc(q)}”…</p></div>`;
-  if (tmdb && a.found?.length) return foundBlock(ctx, a.found);
-  if (tmdb) {
-    return `<div class="addbox"><p class="sub">${foundCount ? "Not the one you meant?" : "Not in the list yet?"} Add “${esc(q)}”:</p>
-    <div class="btns"><button class="btn" data-action="add-find">Find it on TMDB</button></div>
-    ${a.error ? `<p class="sub err">${esc(a.error)}</p>` : ""}</div>`;
-  }
-  if (a.preview) {
-    const m = a.preview;
-    const dupe = ctx.byId.has(m.id) || findDuplicate(m, ctx.allMovies);
-    return `<div class="addbox">
-      <p class="sub">${dupe ? "That movie is already here:" : "Found it. Add this movie?"}</p>
-      <div class="pick">${poster(m, { size: "sm" })}<div class="rec-b">
-        <h3>${esc(m.title)} <span class="yr">${esc(m.year || "")}</span></h3>
-        <p class="meta">${esc(m.director)}${m.runtime ? ` · ${m.runtime} min` : ""}</p>
-        <p class="meta">${esc(m.genres.join(", "))}</p>
-        <div class="btns">${dupe
-          ? `<button class="btn sm pri" data-open="${esc(m.id)}">Open it</button>`
-          : `<button class="btn sm pri" data-action="add-save">Add movie</button>`}
-          <button class="btn sm" data-action="add-cancel">Cancel</button></div>
-      </div></div>
-    </div>`;
-  }
-  if (a.manual) {
-    const dupe = a.dupe && ctx.byId.get(a.dupe);
-    const v = a.draft || {};
-    return `<form class="addbox form" data-form="add-manual">
-      <h3>Add a movie</h3>
-      <p class="meta">Title and at least 1 genre are needed. The rest helps filters and For You.</p>
-      ${dupe ? `<p class="sub err">That looks like ${esc(dupe.title)} (${esc(dupe.year || "")}), which is already here. <button class="link" type="button" data-open="${esc(dupe.id)}">Open it</button></p>` : ""}
-      ${a.errors?.length ? `<ul class="errs">${a.errors.map((e) => `<li>${esc(e)}</li>`).join("")}</ul>` : a.error ? `<p class="sub err">${esc(a.error)}</p>` : ""}
-      <label>Title<input id="add-title" required maxlength="120" value="${esc(v.title ?? q)}"></label>
-      <div class="two"><label>Year<input id="add-year" type="number" inputmode="numeric" min="1888" max="2100" value="${esc(v.year ?? "")}"></label>
-      <label>Runtime (minutes)<input id="add-runtime" type="number" inputmode="numeric" min="1" max="600" value="${esc(v.runtime ?? "")}"></label></div>
-      <p class="flabel">Genres (up to 3)</p>
-      <div class="fchips">${GENRES.map((g) => `<button type="button" class="chip ${a.genres.includes(g) ? "on" : ""}" data-addgenre="${g}" aria-pressed="${a.genres.includes(g)}">${g}</button>`).join("")}</div>
-      <label>Director<input id="add-director" maxlength="80" value="${esc(v.director ?? "")}"></label>
-      <p class="flabel">Main actors (up to 3)</p>
-      <div class="three">${[0, 1, 2].map((i) => `<input id="add-cast-${i}" maxlength="60" aria-label="Actor ${i + 1}" placeholder="Actor ${i + 1}" value="${esc(v.cast?.[i] ?? "")}">`).join("")}</div>
-      <div class="btns"><button class="btn pri" type="submit">Add movie</button><button class="btn" type="button" data-action="add-cancel">Cancel</button></div>
-    </form>`;
-  }
-  return `<div class="addbox"><p class="sub">${foundCount ? "Not the one you meant?" : "Not in the list yet?"} Add “${esc(q)}”:</p>
-    <div class="btns"><button class="btn" data-action="add-manual">Type the details</button>
-    ${ctx.ui.aiReady ? `<button class="btn" data-action="add-lookup">Markey looks it up</button>` : ""}</div>
-    ${a.error ? `<p class="sub err">${esc(a.error)}</p>` : ""}</div>`;
-}
-
-// "Find it on TMDB" results: tap Add and the server adds that movie for everyone.
-function foundBlock(ctx, found) {
-  const tmdbImg = (p) => (typeof p === "string" && /^\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp)$/.test(p) ? `https://image.tmdb.org/t/p/w92${p}` : "");
-  return `<div class="addbox"><p class="sub">Found on TMDB. Which one?</p>
-    <ul class="tmdb-found">${found.map((r) => {
-      const img = tmdbImg(r.posterPath);
-      const have = findDuplicate({ id: makeMovieId(r.title, r.year), title: r.title, year: r.year }, ctx.allMovies);
-      return `<li>${img ? `<img src="${img}" alt="" loading="lazy" decoding="async" width="46" height="69">` : `<span class="tmdb-found-blank" aria-hidden="true"></span>`}
-        <span class="tmdb-found-t">${esc(r.title)} <span class="yr">${esc(r.year || "")}</span></span>
-        ${have ? `<button class="btn sm" data-open="${esc(have.id)}">Open it</button>`
-          : `<button class="btn sm" data-action="add-tmdb" data-tmdb="${r.tmdbId}" aria-label="Add ${esc(r.title)}${r.year ? ` (${r.year})` : ""}">Add</button>`}</li>`;
-    }).join("")}</ul>
-    <div class="btns"><button class="btn sm" data-action="add-cancel">Cancel</button></div></div>`;
 }

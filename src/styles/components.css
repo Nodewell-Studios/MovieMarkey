@@ -41,7 +41,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0
 .poster img{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;background:transparent}
 .poster.img .pt,.poster.img .pm,.poster.img::after{display:none}
 /* Until a real poster arrives its spot shimmers soft grey; "ploaded" is added when the picture lands. */
-.poster.img:not(.ploaded){background:linear-gradient(100deg,var(--sk-grey) 40%,var(--sk-grey-hi) 50%,var(--sk-grey) 60%) 100% 0/300% 100%;animation:shimmer 1.4s linear infinite}
+.poster.img:not(.ploaded){background:linear-gradient(100deg,var(--sk-grey) 40%,var(--sk-grey-hi) 50%,var(--sk-grey) 60%) 100% 0/300% 100%}
 .poster.img:not(.ploaded)::before{display:none}
 @keyframes shimmer{to{background-position:0 0}}
 /* Pointing at a real poster shows its title and year along the bottom. */

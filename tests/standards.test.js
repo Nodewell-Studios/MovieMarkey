@@ -36,7 +36,7 @@ const KNOWN_GAPS = {
     "src/store/adapters/supabase.js": 1023,
     "src/store/store.js": 874,
     "src/ui/events.js": 623,
-    "src/ui/app.js": 583,
+    "src/ui/app.js": 561,
   },
   // Visual 2: how many font sizes under 12 px each CSS file may still hold (clamp() minimums count).
   tinyText: {},

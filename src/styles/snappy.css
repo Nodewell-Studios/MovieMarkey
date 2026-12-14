@@ -37,3 +37,12 @@
    down as each one fills in while you scroll. */
 .wait-card{pointer-events:none}
 .wait-poster{display:block;width:100%;aspect-ratio:2/3;border-radius:var(--r-lg);background:var(--w-06);box-shadow:inset 0 0 0 1px var(--w-08)}
+
+/* The shimmer only MOVES on posters near the screen (ui/near-posters.js marks them "data-near").
+   A poster off the side of a row, or far down the page, waits as still grey.
+
+   If you do this: put the animation back on every waiting poster (it used to be)
+   Then this happens: the phone re-styles and repaints every one of them 60 times a second, for
+   ever, because pictures you can't see are never fetched. On Search that took over half of an
+   old iPhone's power while nothing on screen moved (NOD-517). */
+.poster.img[data-near]:not(.ploaded){animation:shimmer 1.4s linear infinite}

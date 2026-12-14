@@ -251,11 +251,16 @@ async function page({ observer }) {
   });
   const d = dom.window.document;
   const settle = async () => {
-    // Settled: Home is drawn (the movies arrive in their own file, a stretch at a time), nothing
-    // in it has changed for a moment and no row is still waiting.
-    for (let last = "", same = 0, end = Date.now() + 15000; Date.now() < end && same < 3; await wait(150)) {
+    // Settled: Home's rows are there, nothing in Home has changed for a moment and no row is
+    // still waiting. It waits on the rows themselves, with a long stop for a slow machine.
+    //
+    // If you do this: give up after a fixed 15 s (it used to)
+    // Then this happens: on GitHub's slower machine with coverage on, Home can still be going
+    // on the page when the wait runs out, and the test fails for being slow, not for being wrong.
+    const rows = () => d.querySelector("#row-recs .poster") && d.querySelectorAll("#view > .shelf").length >= 6;
+    for (let last = "", same = 0, end = Date.now() + 90000; Date.now() < end && same < 3; await wait(150)) {
       const now = d.querySelector("#view")?.innerHTML || "";
-      same = now && now === last && d.querySelector("#row-recs .poster") && !d.querySelector("#view .row[data-later]") ? same + 1 : 0;
+      same = now && now === last && rows() && !d.querySelector("#view .row[data-later]") ? same + 1 : 0;
       last = now;
     }
   };

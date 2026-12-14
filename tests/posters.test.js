@@ -54,6 +54,16 @@ test("posters: a picture that fails to load falls back to the drawn poster with 
 
 test("posters: the shimmer has its styles, and they only apply while a picture is loading", async () => {
   const css = await readFile(new URL("../src/styles/components.css", import.meta.url), "utf8");
-  assert.match(css, /\.poster\.img:not\(\.ploaded\)\{[^}]*animation:shimmer/);
+  const snappy = await readFile(new URL("../src/styles/snappy.css", import.meta.url), "utf8");
+  assert.match(snappy, /\.poster\.img\[data-near\]:not\(\.ploaded\)\{[^}]*animation:shimmer/);
   assert.match(css, /@keyframes shimmer/);
+});
+
+// A moving shimmer re-styles its poster on every frame. Posters you can't see never get their
+// picture, so theirs would run for ever (NOD-517): only posters near the screen may move.
+test("posters: a waiting poster that isn't near the screen is still grey, not moving", async () => {
+  const css = await readFile(new URL("../src/styles/components.css", import.meta.url), "utf8");
+  const still = css.match(/\.poster\.img:not\(\.ploaded\)\{[^}]*\}/)[0];
+  assert.match(still, /background:linear-gradient/, "the grey stand-in is still there");
+  assert.doesNotMatch(still, /animation/, "and it doesn't move by itself");
 });
