@@ -46,7 +46,7 @@ jobs:
         run: node scripts/tmdb-scores.mjs ${{ inputs.all && '--all' || '' }}
       - name: Save them to the tmdb-scores-data branch
         env:
-          GH_TOKEN: ${{ github.token }} # handed to this one step only
+          GH_TOKEN: ${{ github.token }} # handed to this one step only, never written on a command line
         run: |
           if git diff --quiet -- src/data/scores.js; then
             echo "No new scores."
@@ -57,4 +57,6 @@ jobs:
           git checkout -B tmdb-scores-data
           git add src/data/scores.js
           git commit -m "TMDB scores for the catalog (from ${GITHUB_SHA::7})"
-          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" tmdb-scores-data
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git push --force origin tmdb-scores-data

@@ -15,7 +15,7 @@ on:
     workflows: [Tests]
     types: [completed]
     branches: [main]
-  workflow_dispatch: # the "Run workflow" button: publishes main as it is now
+  workflow_dispatch: # the "Run workflow" button (on main): publishes main as it is now
 
 permissions:
   contents: read
@@ -27,13 +27,35 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
-    # Only a green test run from a push to main in this repo (not a pull request from a copy of it).
+  # Is this still the newest commit on main? Two merges close together can finish their tests
+  # out of order; the older one then skips, so it can't put an older site over a newer one.
+  #
+  # If you do this: press "Run workflow" on a branch other than main
+  # Then this happens: nothing publishes. Only main goes live.
+  check:
+    # Only a green test run from a push to main in this repo (not a pull request from a copy of it),
+    # or the "Run workflow" button on main.
     if: >-
-      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' &&
        github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      newest: ${{ steps.newest.outputs.newest }}
+    steps:
+      - id: newest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTED: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          main=$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)
+          if [ "$main" = "$TESTED" ]; then echo "newest=true" >> "$GITHUB_OUTPUT"; else echo "main has moved on to $main; its own run publishes it."; echo "newest=false" >> "$GITHUB_OUTPUT"; fi
+
+  publish:
+    needs: check
+    if: needs.check.outputs.newest == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:

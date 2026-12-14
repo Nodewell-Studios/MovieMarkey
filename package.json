@@ -33,7 +33,7 @@
   },
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.8"
   },
   "private": true,
   "dependencies": {
