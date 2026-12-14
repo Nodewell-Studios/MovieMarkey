@@ -37,6 +37,14 @@ export function forgetBell() {
 }
 
 // ---- one line ---------------------------------------------------------------------
+// A line's own buttons: Accept or Ignore a request, Going or Can't make it, Mark it.
+function lineActs(item) {
+  if (item.kind === "request") return `<button class="btn xs see-through" data-action="friend-add" data-id="${esc(item.who)}">Accept</button><button class="btn xs" data-action="friend-ignore" data-id="${esc(item.who)}">Ignore</button>`;
+  if (item.kind === "invite") return `<button class="btn xs see-through" data-night-act="reply" data-reply="going" data-night="${esc(item.nightId)}">Going</button><button class="btn xs" data-night-act="reply" data-reply="no" data-night="${esc(item.nightId)}">Can't make it</button>`;
+  if (item.kind === "sent" && item.canMark) return `<button class="btn xs see-through" data-action="inbox-add" data-rec="${esc(item.recId)}" data-id="${esc(item.movieId)}">Mark it</button>`;
+  return "";
+}
+
 // Where a line takes you:
 //   a movie     (sent, watched, review, reaction, or a reply whose thread has left Home)
 //   Home        a reply whose thread is on Home, so you can answer it
@@ -58,13 +66,7 @@ function lineView(ctx, item) {
   const when = `<span class="bell-when">${item.who && m ? avatar(ctx.profileOf(item.who)) : ""}<span>${esc(agoShort(item.at))}${esc(more)}</span>${night}</span>`;
 
   const thumb = m ? poster(m, { size: "xs" }) : item.who ? avatar(ctx.profileOf(item.who)) : `<span class="av initial" aria-hidden="true">${ICONS.calendar}</span>`;
-  const acts = item.kind === "request"
-    ? `<button class="btn xs see-through" data-action="friend-add" data-id="${esc(item.who)}">Accept</button><button class="btn xs" data-action="friend-ignore" data-id="${esc(item.who)}">Ignore</button>`
-    : item.kind === "invite"
-      ? `<button class="btn xs see-through" data-night-act="reply" data-reply="going" data-night="${esc(item.nightId)}">Going</button><button class="btn xs" data-night-act="reply" data-reply="no" data-night="${esc(item.nightId)}">Can't make it</button>`
-      : item.kind === "sent" && item.canMark
-        ? `<button class="btn xs see-through" data-action="inbox-add" data-rec="${esc(item.recId)}" data-id="${esc(item.movieId)}">Mark it</button>`
-        : "";
+  const acts = lineActs(item);
   return `<li class="bell-i${isNew ? " new" : ""}" data-kind="${esc(item.kind)}" data-key="${key}">
     <span class="bell-th">${thumb}</span>
     <button class="bell-main" id="bell-go-${key.replace(/[^a-z0-9-]/gi, "-")}" data-bell-go="${key}"${opensMovie ? ` data-open="${esc(m.id)}"` : ""}>
@@ -104,6 +106,65 @@ function bellView(ctx, items, now = Date.now(), push = null) {
 }
 
 // ---- wiring ---------------------------------------------------------------------
+// What this device remembers reading. firstRun: nothing was remembered yet.
+function readMemory(meId) {
+  let raw = null;
+  try { raw = JSON.parse(localStorage.getItem(KEY(meId)) || "null"); } catch { /* blocked or broken: start fresh */ }
+  return { memory: cleanMemory(raw), firstRun: !raw };
+}
+
+// The red number on the bell, and what a screen reader hears for the button.
+function showCount(btn, badge, n) {
+  badge.hidden = !n;
+  badge.textContent = n > 9 ? "9+" : String(n);
+  // The browser tab's "(3)" uses this number too (ui/chrome.js listens for it).
+  if (badge.dataset.n !== String(n)) { badge.dataset.n = String(n); document.dispatchEvent(new CustomEvent("bell-count")); }
+  btn.setAttribute("aria-label", n ? `Notifications, ${n} new` : "Notifications");
+  btn.title = n ? `${n} new notification${n === 1 ? "" : "s"}` : "Notifications";
+}
+function ring(btn) {
+  btn.classList.remove("ring");
+  void btn.offsetWidth;
+  btn.classList.add("ring");
+}
+
+// The open list's new HTML, keeping the keyboard's place and how far down it was scrolled.
+function redrawPanel(panel, html) {
+  const focusId = panel.contains(document.activeElement) ? document.activeElement.id : null;
+  const hadFocus = panel.contains(document.activeElement) || document.activeElement === panel;
+  const top = document.querySelector("#bell-scroll")?.scrollTop || 0;
+  panel.innerHTML = html;
+  const scroll = document.querySelector("#bell-scroll");
+  if (scroll) scroll.scrollTop = top;
+  if (hadFocus) ((focusId && document.getElementById(focusId)) || panel).focus({ preventScroll: true });
+}
+
+// After the page has drawn, bring a spot into view and light it for a moment.
+const pointAt = (find) => setTimeout(() => {
+  const el = find();
+  if (!el) return;
+  el.scrollIntoView?.({ block: "center", behavior: motionOff() ? "auto" : "smooth" });
+  el.classList.add("bell-here");
+  setTimeout(() => el.classList.remove("bell-here"), 2200);
+}, 120);
+const goTab = (tab, render) => {
+  if (window.location.hash === `#${tab}`) render(); else window.location.hash = `#${tab}`;
+};
+
+// Tapping a line takes you to it: a friend request to Friends, a reply to Home, a night to its card.
+function goToLine(item, { ui, render }) {
+  if (item.kind === "request") { ui.friend = null; goTab("friends", render); }
+  else if (item.kind === "accepted") { Object.assign(ui, { friend: item.who, friendTab: "all", unfriend: null }); goTab("friends", render); }
+  else if (item.kind === "reply") {
+    goTab("home", render);
+    pointAt(() => document.getElementById(`reply-${String(item.recId).replace(/[^a-z0-9-]/gi, "-")}`)?.closest(".rec"));
+  } else if (item.nightId) {
+    ui.friend = null;
+    goTab("friends", render);
+    pointAt(() => document.querySelector(`.nights [data-night="${CSS.escape(item.nightId)}"]`)?.closest(".night") || document.getElementById("nights"));
+  }
+}
+
 export function bindBell({ store, ui, render, getCtx, toast: showToast }) {
   const $ = (s) => document.querySelector(s);
   const wrap = $("#bell-wrap");
@@ -124,10 +185,7 @@ export function bindBell({ store, ui, render, getCtx, toast: showToast }) {
 
   const load = (meId) => {
     memoryOf = meId;
-    let raw = null;
-    try { raw = JSON.parse(localStorage.getItem(KEY(meId)) || "null"); } catch { /* blocked or broken: start fresh */ }
-    firstRun = !raw;
-    memory = cleanMemory(raw);
+    ({ memory, firstRun } = readMemory(meId));
   };
   const save = () => {
     try { localStorage.setItem(KEY(memoryOf), JSON.stringify(memory)); } catch { /* not saved: still right until the page closes */ }
@@ -152,32 +210,14 @@ export function bindBell({ store, ui, render, getCtx, toast: showToast }) {
     if (built.changed) save();
 
     const n = unreadCount(items);
-    badge.hidden = !n;
-    badge.textContent = n > 9 ? "9+" : String(n);
-    // The browser tab's "(3)" uses this number too (ui/chrome.js listens for it).
-    if (badge.dataset.n !== String(n)) { badge.dataset.n = String(n); document.dispatchEvent(new CustomEvent("bell-count")); }
-    btn.setAttribute("aria-label", n ? `Notifications, ${n} new` : "Notifications");
-    btn.title = n ? `${n} new notification${n === 1 ? "" : "s"}` : "Notifications";
+    showCount(btn, badge, n);
     // Something new arrived while you were looking at the page: the bell gives a small ring.
-    if (lastCount !== null && n > lastCount && Date.now() - born > 5000 && !motionOff()) {
-      btn.classList.remove("ring");
-      void btn.offsetWidth;
-      btn.classList.add("ring");
-    }
+    if (lastCount !== null && n > lastCount && Date.now() - born > 5000 && !motionOff()) ring(btn);
     lastCount = n;
 
     if (open) {
       const html = bellView(ctx, items, Date.now(), push);
-      if (html !== lastHtml) {
-        const focusId = panel.contains(document.activeElement) ? document.activeElement.id : null;
-        const hadFocus = panel.contains(document.activeElement) || document.activeElement === panel;
-        const top = $("#bell-scroll")?.scrollTop || 0;
-        panel.innerHTML = html;
-        lastHtml = html;
-        const scroll = $("#bell-scroll");
-        if (scroll) scroll.scrollTop = top;
-        if (hadFocus) ((focusId && document.getElementById(focusId)) || panel).focus({ preventScroll: true });
-      }
+      if (html !== lastHtml) { redrawPanel(panel, html); lastHtml = html; }
     }
   }
 
@@ -203,18 +243,6 @@ export function bindBell({ store, ui, render, getCtx, toast: showToast }) {
     if (refocus) btn.focus({ preventScroll: true });
   }
 
-  // After the page has drawn, bring a spot into view and light it for a moment.
-  const pointAt = (find) => setTimeout(() => {
-    const el = find();
-    if (!el) return;
-    el.scrollIntoView?.({ block: "center", behavior: motionOff() ? "auto" : "smooth" });
-    el.classList.add("bell-here");
-    setTimeout(() => el.classList.remove("bell-here"), 2200);
-  }, 120);
-  const goTab = (tab) => {
-    if (window.location.hash === `#${tab}`) render(); else window.location.hash = `#${tab}`;
-  };
-
   // Marks lines as read on this device and redraws the number.
   function read(keys) {
     const fresh = keys.filter((k) => items.some((i) => i.key === k && i.unread));
@@ -222,19 +250,6 @@ export function bindBell({ store, ui, render, getCtx, toast: showToast }) {
     memory = markRead(memory, fresh);
     save();
     later(); // after the click has finished, so the site's own button handlers still see the button
-  }
-
-  function go(item) {
-    if (item.kind === "request") { ui.friend = null; goTab("friends"); }
-    else if (item.kind === "accepted") { Object.assign(ui, { friend: item.who, friendTab: "all", unfriend: null }); goTab("friends"); }
-    else if (item.kind === "reply") {
-      goTab("home");
-      pointAt(() => document.getElementById(`reply-${String(item.recId).replace(/[^a-z0-9-]/gi, "-")}`)?.closest(".rec"));
-    } else if (item.nightId) {
-      ui.friend = null;
-      goTab("friends");
-      pointAt(() => document.querySelector(`.nights [data-night="${CSS.escape(item.nightId)}"]`)?.closest(".night") || document.getElementById("nights"));
-    }
   }
 
   document.addEventListener("click", (ev) => {
@@ -267,7 +282,7 @@ export function bindBell({ store, ui, render, getCtx, toast: showToast }) {
     if (line) {
       const item = items.find((i) => i.key === line.dataset.bellGo);
       close(false);
-      if (item) go(item);
+      if (item) goToLine(item, { ui, render });
     }
   });
 
@@ -283,19 +298,25 @@ export function bindBell({ store, ui, render, getCtx, toast: showToast }) {
   });
   window.addEventListener("hashchange", () => close(false));
 
-  // The page redraws after every change of saved data and whenever a friend's name
-  // arrives. Each redraw replaces what's inside #view, so watching that is enough to keep
-  // the bell's number right, without app.js having to know the bell exists.
+  const later = afterEveryRedraw(refresh);
+  return { refresh, isOpen: () => open };
+}
+
+// The page redraws after every change of saved data and whenever a friend's name
+// arrives. Each redraw replaces what's inside #view, so watching that is enough to keep
+// the bell's number right, without app.js having to know the bell exists.
+// Answers the function to call for one more run (once per moment, however often it's asked).
+function afterEveryRedraw(refresh) {
   let queued = false;
   const later = () => {
     if (queued) return;
     queued = true;
     Promise.resolve().then(() => { queued = false; try { refresh(); } catch (e) { console.error(e); } });
   };
-  const view = $("#view");
+  const view = document.querySelector("#view");
   try { if (view) new MutationObserver(later).observe(view, { childList: true }); } catch { /* very old browser: no bell number */ }
   // A redraw that changed nothing on screen leaves #view alone (app.js), so app.js also says
   // "mm-drawn" after every redraw.
   document.addEventListener("mm-drawn", later);
-  return { refresh, isOpen: () => open };
+  return later;
 }

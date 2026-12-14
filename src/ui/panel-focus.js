@@ -15,6 +15,18 @@ export function tabStops(panel) {
   return [...panel.querySelectorAll(FOCUSABLE)].filter((el) => !el.closest("[hidden]"));
 }
 
+// Puts a card's new HTML in, keeping the cursor where it was in the text box with id `boxId`
+// (the feedback and Contact us cards redraw while you type).
+export function redrawKeepingCaret(root, html, boxId) {
+  const had = document.activeElement?.id === boxId;
+  const caret = had ? document.activeElement.selectionStart : null;
+  root.innerHTML = html;
+  if (!had) return;
+  const t = root.querySelector(`#${boxId}`);
+  t?.focus();
+  if (t && caret != null) t.setSelectionRange(caret, caret);
+}
+
 // Where Tab should go next, or null to let the browser do its usual thing.
 export function nextStop(stops, at, back) {
   if (!stops.length) return null;

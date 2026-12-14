@@ -94,10 +94,12 @@ The movie waves in `src/data/waves/` are left out.
 - `changes.js`: Saving only what changed (NOD-488, migration 0029).
 - `connect.js`: Where data is saved: MovieMarkey's Supabase database.
 - `list-saves.js`: Custom lists (v2): make, rename, delete, and put a movie on or off one of yours.
-- `live.js`: What arrives live from the database after start-up, apart from people and reviews (store/store.js): movie notes, added movies, lists, reactions, movie nights, and the people...
+- `live.js`: Start-up and what arrives live from the database after it: connecting, everyone's records (handed to the store's onPeople), then movie notes, added movies, lists, reactions,...
+- `marks.js`: Your marks, ratings and diary: the changes to your own record.
 - `movie-info.js`: A movie's extra facts, each read when asked: adding one from TMDB, its details, where to watch it, and trigger warnings.
 - `offline.js`: Offline mode (v2 website): a copy of your movies kept on this device, so the installed app still opens with no internet and shows your Library and Want to watch.
 - `posters.js`: Real movie posters (v2), shared by everyone.
+- `reviews.js`: Reviews and what friends sent you: each person's are read live, two subscriptions each, for at most MAX_PEOPLE people.
 - `social.js`: You and your friends: Find by name and Block, sending a movie, movie notes, reactions and movie nights.
 - `store.js`: The store: holds your data and everyone else's, and saves your changes.
 
@@ -110,7 +112,9 @@ The movie waves in `src/data/waves/` are left out.
 - `friend-links.js`: Friend links: the friendships table is the real list (the database decides who sees what from it).
 - `lists-db.js`: Custom lists in the database (migration 0011): reading them with their movies, and the adapter's list saves.
 - `movies-db.js`: A movie's extras through the movies server function and shared tables: Find it on TMDB, adding one, details, posters, where to watch and trigger warnings.
+- `my-record.js`: Your own record in the database: the public half in people (friends read it) and the private half in private_prefs (migration 0027, only you can read it).
 - `nights-db.js`: Movie nights in the database (migration 0009): the nights I host or am invited to, with their guest lists and chat, and the adapter's night saves.
+- `people-db.js`: Everyone's records in the database: yours, your friends' and anyone linked to you by a request or a friend link, with each person's 'friends' rebuilt from the friendships table.
 - `quiet-reads.js`: Re-reading without live updates: the tables kept out of them (0028) are re-read when the tab comes back and every 60 seconds, paused once nobody has touched the page for 5 minutes.
 - `social-db.js`: You and your friends in the database: movies you sent, movie notes, reactions, and Find by name.
 - `supabase.js`: Adapter: Supabase (v2, MovieMarkey's own website).

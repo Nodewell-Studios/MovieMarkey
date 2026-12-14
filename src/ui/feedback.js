@@ -19,7 +19,7 @@
 // annoying kind of "rate us" box. busy() below must stay strict.
 import { esc, ICONS, markey } from "./dom.js";
 import { panelOpen } from "./closing.js";
-import { tabStops, nextStop } from "./panel-focus.js";
+import { tabStops, nextStop, redrawKeepingCaret } from "./panel-focus.js";
 import { play } from "./sound.js";
 import { shouldAsk, afterAsk, countAsk, cleanAskState, usage, MAX_TEXT, STAR_WORDS } from "../logic/feedback.js";
 
@@ -78,8 +78,6 @@ export function bindFeedback({ store, ui, render }) {
   let fb = fresh();
   let root = null;
   let cameFrom = null;
-  let asked = false; // asked by itself already on this visit
-  let timer = null;
 
   const draw = () => {
     if (!fb.open) return;
@@ -89,14 +87,7 @@ export function bindFeedback({ store, ui, render }) {
       root.className = "fb";
       document.body.append(root);
     }
-    const hadFocus = document.activeElement?.id === "fb-text";
-    const caret = hadFocus ? document.activeElement.selectionStart : null;
-    root.innerHTML = feedbackView(fb, { movies: usage(store.state.me?.entries).movies });
-    if (hadFocus) {
-      const t = root.querySelector("#fb-text");
-      t?.focus();
-      if (t && caret != null) t.setSelectionRange(caret, caret);
-    }
+    redrawKeepingCaret(root, feedbackView(fb, { movies: usage(store.state.me?.entries).movies }), "fb-text");
   };
 
   function open({ auto = false, from = null } = {}) {
@@ -206,11 +197,20 @@ export function bindFeedback({ store, ui, render }) {
     if (ev.target.closest?.("#fb")) ev.stopImmediatePropagation(); // typing here isn't a page shortcut
   }, true);
 
-  // ---- asking by itself ----
+  askWhenStill({ store, ui, isOpen: () => fb.open, open });
+
+  return { open, close, isOpen: () => fb.open };
+}
+
+// Asking by itself: once someone has really used the site (logic/feedback.js shouldAsk), the
+// card opens on its own, but only after the page has been still for a while.
+function askWhenStill({ store, ui, isOpen, open }) {
+  let asked = false; // asked by itself already on this visit
+  let timer = null;
   // Something else has the person's attention: a panel, an overlay (Letterboxd,
   // the tour...), the sign-in screen, the quick start, or a box they're typing in.
   const busy = () => {
-    if (fb.open || ui.signIn || ui.quick || panelOpen(ui)) return true;
+    if (isOpen() || ui.signIn || ui.quick || panelOpen(ui)) return true;
     if (document.visibilityState === "hidden") return true;
     if (document.body.classList.contains("no-scroll") || document.body.classList.contains("lb-on")) return true;
     if (document.querySelector("[data-tour], .tour, .onboard")) return true;
@@ -230,6 +230,4 @@ export function bindFeedback({ store, ui, render }) {
   const later = () => { if (asked) return; clearTimeout(timer); timer = setTimeout(check, IDLE_MS); };
   store.subscribe(later);
   for (const t of ["click", "keydown", "scroll", "touchstart"]) window.addEventListener(t, later, { passive: true, capture: true });
-
-  return { open, close, isOpen: () => fb.open };
 }

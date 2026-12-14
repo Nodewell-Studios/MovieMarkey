@@ -96,6 +96,64 @@ function previewBody(ctx, m) {
 }
 
 // ---- the moving parts -------------------------------------------------------
+// Only where there's a real mouse and room for the card. Asked each time, so plugging
+// in a mouse or dragging the window wider just works.
+const canHover = () => {
+  try { return window.matchMedia("(hover:hover) and (pointer:fine)").matches && window.innerWidth >= 760; } catch { return false; }
+};
+// The poster cards that get a preview: the ones in a tab's rows and grids. Posters inside
+// an open movie ("More like this") are left alone: the movie's page is already on top.
+const cardOf = (target) => {
+  const el = target instanceof Element ? target.closest(".card") : null;
+  if (!el || !el.closest("#view") || !target.closest(".poster, .qa")) return null;
+  return el.querySelector(":scope > .poster[data-open]") ? el : null;
+};
+const idOf = (cardEl) => cardEl.querySelector(":scope > .poster[data-open]").dataset.open;
+
+// The card itself, sized from the poster it grows out of.
+function makeCard(ctx, m, poster) {
+  const el = document.createElement("div");
+  el.className = "hp";
+  el.setAttribute("role", "group");
+  el.setAttribute("aria-label", `Preview of ${m.title}`);
+  el.dataset.id = m.id;
+  el.style.setProperty("--a", genreColour(m.genres[0]));
+  el.style.setProperty("--b", genreColour(m.genres[1] || m.genres[0]));
+  el.style.width = `${previewWidth(poster.width)}px`;
+  el.innerHTML = `<div class="hp-media">${previewMedia(ctx, m)}</div><div class="hp-body">${previewBody(ctx, m)}</div>`;
+  return el;
+}
+
+// Put the card over its poster. The layer scrolls with the page, so the screen spot
+// from placePreview is turned into a spot on the page.
+function place(el, poster) {
+  const header = document.querySelector("header.top")?.getBoundingClientRect().bottom || 0;
+  const spot = placePreview({
+    poster,
+    minTop: header + 8,
+    card: { width: el.offsetWidth, height: el.offsetHeight },
+    view: { width: document.documentElement.clientWidth || window.innerWidth, height: window.innerHeight },
+  });
+  el.style.left = `${spot.left + window.scrollX}px`;
+  el.style.top = `${spot.top + window.scrollY}px`;
+  el.style.transformOrigin = `${spot.originX}px ${spot.originY}px`;
+  el.style.setProperty("--hp-s", String(spot.scale));
+}
+
+// The card's Play trailer and Stop buttons.
+function playOrStop(showing, t, m, getCtx) {
+  const media = showing.el.querySelector(".hp-media");
+  if (t.dataset.hp === "trailer" && youtubeId(t.dataset.v)) {
+    showing.playing = true;
+    showing.el.classList.add("playing");
+    media.innerHTML = trailerMedia(m, t.dataset.v);
+  } else if (t.dataset.hp === "stop") {
+    showing.playing = false;
+    showing.el.classList.remove("playing");
+    media.innerHTML = previewMedia(getCtx(), m);
+  }
+}
+
 
 //   store   saved data (to hear when a Mark or a rating lands, and to fetch the trailer)
 //   ui      the screen's state (to know when a movie or Settings is open on top)
@@ -107,20 +165,7 @@ export function bindHoverPreview({ store, ui, getCtx }) {
   let mouse = { x: 0, y: 0 };
   let layer = null;
 
-  // Only where there's a real mouse and room for the card. Asked each time, so plugging
-  // in a mouse or dragging the window wider just works.
-  const canHover = () => {
-    try { return window.matchMedia("(hover:hover) and (pointer:fine)").matches && window.innerWidth >= 760; } catch { return false; }
-  };
   const allowed = () => canHover() && getPrefs().hoverPreview && !panelOpen(ui) && !ui.signIn; // can be turned off in Settings
-  // The poster cards that get a preview: the ones in a tab's rows and grids. Posters inside
-  // an open movie ("More like this") are left alone: the movie's page is already on top.
-  const cardOf = (target) => {
-    const el = target instanceof Element ? target.closest(".card") : null;
-    if (!el || !el.closest("#view") || !target.closest(".poster, .qa")) return null;
-    return el.querySelector(":scope > .poster[data-open]") ? el : null;
-  };
-  const idOf = (cardEl) => cardEl.querySelector(":scope > .poster[data-open]").dataset.open;
 
   function getLayer() {
     if (!layer) {
@@ -165,15 +210,7 @@ export function bindHoverPreview({ store, ui, getCtx }) {
     if (!m) return;
     close(true);
     const poster = cardEl.querySelector(":scope > .poster").getBoundingClientRect();
-    const el = document.createElement("div");
-    el.className = "hp";
-    el.setAttribute("role", "group");
-    el.setAttribute("aria-label", `Preview of ${m.title}`);
-    el.dataset.id = id;
-    el.style.setProperty("--a", genreColour(m.genres[0]));
-    el.style.setProperty("--b", genreColour(m.genres[1] || m.genres[0]));
-    el.style.width = `${previewWidth(poster.width)}px`;
-    el.innerHTML = `<div class="hp-media">${previewMedia(ctx, m)}</div><div class="hp-body">${previewBody(ctx, m)}</div>`;
+    const el = makeCard(ctx, m, poster);
     getLayer().appendChild(el);
     showing = { id, el, playing: false, leaveTimer: null };
     place(el, poster);
@@ -187,22 +224,6 @@ export function bindHoverPreview({ store, ui, getCtx }) {
     if (!store.state.details.has(id)) {
       store.getDetails(id).then((d) => { if (d && showing?.id === id) refresh(); }).catch(() => {});
     }
-  }
-
-  // Put the card over its poster. The layer scrolls with the page, so the screen spot
-  // from placePreview is turned into a spot on the page.
-  function place(el, poster) {
-    const header = document.querySelector("header.top")?.getBoundingClientRect().bottom || 0;
-    const spot = placePreview({
-      poster,
-      minTop: header + 8,
-      card: { width: el.offsetWidth, height: el.offsetHeight },
-      view: { width: document.documentElement.clientWidth || window.innerWidth, height: window.innerHeight },
-    });
-    el.style.left = `${spot.left + window.scrollX}px`;
-    el.style.top = `${spot.top + window.scrollY}px`;
-    el.style.transformOrigin = `${spot.originX}px ${spot.originY}px`;
-    el.style.setProperty("--hp-s", String(spot.scale));
   }
 
   // Saved data changed (a Mark, a rating, the trailer arriving): redraw the card's words
@@ -230,18 +251,8 @@ export function bindHoverPreview({ store, ui, getCtx }) {
     // Then this happens: the button you pressed is gone before events.js measures it, and
     // the movie's page grows out of the screen's top-left corner instead of out of the card.
     if (t.dataset.open !== undefined) { setTimeout(() => close(true), 0); return; }
-    const media = showing.el.querySelector(".hp-media");
     const m = getCtx().byId.get(showing.id);
-    if (!m) return;
-    if (t.dataset.hp === "trailer" && youtubeId(t.dataset.v)) {
-      showing.playing = true;
-      showing.el.classList.add("playing");
-      media.innerHTML = trailerMedia(m, t.dataset.v);
-    } else if (t.dataset.hp === "stop") {
-      showing.playing = false;
-      showing.el.classList.remove("playing");
-      media.innerHTML = previewMedia(getCtx(), m);
-    }
+    if (m) playOrStop(showing, t, m, getCtx);
   }
 
   // The mouse left the card: close after a moment, unless it comes back. A playing
@@ -289,9 +300,19 @@ export function bindHoverPreview({ store, ui, getCtx }) {
     if (to instanceof Element && cardOf(to) && idOf(cardOf(to)) === pending.id) return;
     disarm();
   });
+  putAwayWhen({ disarm, close, shown: () => showing, waiting: () => pending });
+  store.subscribe(() => { if (showing) requestAnimationFrame(refresh); });
+
+  return { close: () => close(true), isOpen: () => Boolean(showing) };
+}
+
+// What puts the card away (or stops one about to open): a press anywhere else, a row sliding,
+// the window changing, a new page, the keyboard, or a panel opening on top.
+function putAwayWhen({ disarm, close, shown, waiting }) {
   // A click anywhere else closes the card; a press on a poster means "open it", not "preview it".
   document.addEventListener("pointerdown", (ev) => {
     disarm();
+    const showing = shown();
     if (showing && !(ev.target instanceof Element && showing.el.contains(ev.target))) close(true);
   }, true);
   // A row sliding sideways moves the posters out from under the card.
@@ -302,15 +323,12 @@ export function bindHoverPreview({ store, ui, getCtx }) {
   window.addEventListener("hashchange", () => { disarm(); close(true); });
   window.addEventListener("blur", () => disarm());
   document.addEventListener("keydown", (ev) => {
-    if (ev.key === "Escape" && showing) close();
-    else if (pending) disarm(); // typing or tabbing: the keyboard is driving now
+    if (ev.key === "Escape" && shown()) close();
+    else if (waiting()) disarm(); // typing or tabbing: the keyboard is driving now
   });
   // A movie, Settings or any other panel opening on top (by a click, a key or a link).
   const sheet = document.getElementById("sheet");
   if (sheet && typeof MutationObserver === "function") {
     new MutationObserver(() => { if (sheet.firstElementChild) { disarm(); close(true); } }).observe(sheet, { childList: true });
   }
-  store.subscribe(() => { if (showing) requestAnimationFrame(refresh); });
-
-  return { close: () => close(true), isOpen: () => Boolean(showing) };
 }
