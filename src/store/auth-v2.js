@@ -46,8 +46,6 @@ export const auth = {
     await supabase.auth.signOut();
     location.reload();
   },
-  // Deletes your sign-in account on the server. The database then deletes everything
-  // that belongs to it (every table points at your account with "on delete cascade").
   // The TV app (Roku): link a TV by its code, count linked TVs, unlink them all.
   // action: "claim" (with code), "devices" or "unlink". See supabase/functions/tv.
   async tv(action, extra = {}) {
@@ -60,6 +58,8 @@ export const auth = {
     }
     return data;
   },
+  // Deletes your sign-in account on the server. The database then deletes everything
+  // that belongs to it (every table points at your account with "on delete cascade").
   async deleteAccount() {
     const { error } = await supabase.functions.invoke("movies", { body: { deleteAccount: true } });
     if (error) throw error;

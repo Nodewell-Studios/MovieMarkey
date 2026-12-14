@@ -13,7 +13,7 @@
 //
 // The movie list isn't packed in here (it's 2 MB): the function reads catalog.json from the
 // website once and keeps it. The picking logic is src/tv/tv-home.js, bundled into logic.js
-// by `npm run v2:tv`. Don't edit logic.js by hand.
+// by `npm run v2:shared`. Don't edit logic.js by hand.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { SUPABASE_URL, publishableKey, secretKey } from "../_lib/keys.ts";
 import { SITE, withSite } from "../_lib/site.ts";
