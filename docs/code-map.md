@@ -48,7 +48,7 @@ The movie waves in `src/data/waves/` are left out.
 - `lists.js`: Custom lists (NOD-393): the thinking behind them.
 - `look.js`: A movie card that looks like its movie: colours sampled from the poster, and a title style picked from the genre.
 - `marathon.js`: The marathon planner's math (NOD-431): pick a series, a director or your Marked list, and get a schedule: when each movie starts, the breaks between them, and when it ends.
-- `movie-check.js`: The checker every new movie passes before it joins MovieMarkey, whether it comes from a wave file (scripts/add-wave.mjs) or the "Add a movie" form on the site.
+- `movie-check.js`: The checker every movie in a wave file passes before it joins MovieMarkey (scripts/add-wave.mjs).
 - `nights.js`: Movie nights: the thinking behind the planner.
 - `notes.js`: Movie notes: the small back-and-forth under a movie a friend sent you.
 - `people-search.js`: People in Search: type a name ("Nolan", "Keanu Reeves") and get a row of that person's movies, without opening the Filters panel.
