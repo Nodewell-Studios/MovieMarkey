@@ -81,7 +81,7 @@ export function bindTips({ ui }) {
   });
 
   return function syncTips(ctx) {
-    if (ctx?.state?.me && needsTutorial(ctx.state.me)) tutorialVisit = true;
+    if (document.querySelector("#tut:not([hidden])")) tutorialVisit = true; // only once the tutorial has really opened
     const t = tipFor({
       tab: ui.tab,
       prefs: getPrefs(),
