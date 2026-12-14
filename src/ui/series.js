@@ -5,11 +5,11 @@
 // The Series page itself is ui/views/series.js; the math is logic/franchises.js.
 import { esc, ICONS } from "./dom.js";
 import { shelf, card } from "./shelves.js";
-import { CATALOG } from "../data/movies.js";
+import { catalogFame } from "../data/catalog-index.js";
 import { allSeries, finishRow, seriesOfMovie, franchiseOf } from "../logic/franchises.js";
 
 // A movie's place in the catalog, 0 = best known: unstarted series are listed famous first.
-const fame = new Map(CATALOG.map((m, i) => [m.id, i]));
+
 
 // Every series with your progress. Worked out once per change of saved data (ctx is
 // rebuilt only then), not on every draw.
@@ -17,7 +17,7 @@ const cache = new WeakMap();
 export function seriesData(ctx) {
   let data = cache.get(ctx);
   if (!data) {
-    data = allSeries({ entries: ctx.state.me.entries, byId: ctx.byId, fame, skip: ctx.isExcluded });
+    data = allSeries({ entries: ctx.state.me.entries, byId: ctx.byId, fame: catalogFame(), skip: ctx.isExcluded });
     cache.set(ctx, data);
   }
   return data;

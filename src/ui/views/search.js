@@ -16,7 +16,7 @@
 import { esc, poster, isPhone, emptyState } from "../dom.js";
 import { GENRES, didYouMean } from "../../logic/catalog.js";
 import { filterMovies, matches, peopleIndex, decadesIn, activeCount, runtimeText, typedFilter, waysOut, SORTS, EXTRAS, LENGTH_EXTRAS, EMPTY_FILTERS } from "../../logic/filter.js";
-import { CATALOG } from "../../data/movies.js";
+import { catalogFame } from "../../data/catalog-index.js";
 import { findPeople } from "../../logic/people-search.js";
 import { hasPage, personHash } from "../../logic/person.js";
 import { findDuplicate } from "../../logic/movie-check.js";
@@ -27,7 +27,7 @@ import { featureHits } from "./tiles.js"; // typing "stats" or "diary" offers th
 
 // Each movie's place in the catalog's order (0 = best known): what "Hidden gems" goes by,
 // the same map Home's row uses (ui/derive.js).
-const fame = new Map(CATALOG.map((m, i) => [m.id, i]));
+
 // 9789 -> "9,789"
 const num = (n) => n.toLocaleString("en-US");
 const movieCount = (n) => `${num(n)} movie${n === 1 ? "" : "s"}`;
@@ -53,7 +53,7 @@ export function searchView(ctx) {
 
 // The movies that fit the typed text and the filters, in the picked order.
 const found = (ctx, q, filters) => filterMovies(ctx.movies, {
-  q, filters, fame, entries: ctx.state.me.entries, guessFor: ctx.guessFor,
+  q, filters, fame: catalogFame(), entries: ctx.state.me.entries, guessFor: ctx.guessFor,
   sort: q && ctx.ui.searchSort === "newest" ? "relevance" : ctx.ui.searchSort,
 });
 
@@ -183,7 +183,7 @@ function peopleRows(ctx, q) {
   const f = ctx.ui.filters;
   const picked = f.people.map((p) => p.toLowerCase());
   return findPeople(ctx.movies, q).filter((p) => !picked.includes(p.name.toLowerCase())).map((p, i) => {
-    const mine = p.movies.filter((m) => matches(m, f, ctx.state.me.entries, fame));
+    const mine = p.movies.filter((m) => matches(m, f, ctx.state.me.entries, catalogFame()));
     if (!mine.length) return "";
     return shelf({
       id: `srow-p${i}`,
@@ -207,7 +207,7 @@ function nothing(ctx, q, n) {
     : open ? `That's with your filters, but ${movieCount(open)} ${open === 1 ? "does" : "do"} without them.`
     : "That's with or without your filters.";
   // Several filters on and nothing fits: name the ones in the way, each one tap to take off.
-  const out = n > 1 && !open ? waysOut(ctx.movies, { q, filters: ctx.ui.filters, entries: ctx.state.me.entries, fame }) : [];
+  const out = n > 1 && !open ? waysOut(ctx.movies, { q, filters: ctx.ui.filters, entries: ctx.state.me.entries, fame: catalogFame() }) : [];
   return `${emptyState({ cls: "empty", title, text: why, actions: `${open ? `<button class="btn sm pri" data-action="filters-clear">Search without filters</button>` : ""}${q && !n ? `<button class="btn sm pri" data-s="q-clear">Clear search</button>` : ""}` })}
     ${out.length ? `<div class="wayout" role="group" aria-label="Filters you could take off"><span class="meta">Take one off:</span>
       ${out.map((w) => `<button class="btn sm" ${w.kind === "extra" ? `data-s="extra"` : `data-fremove="${w.kind}"`} data-v="${esc(w.value)}">Without ${esc(w.label)}: ${movieCount(w.n)}</button>`).join("")}</div>` : ""}

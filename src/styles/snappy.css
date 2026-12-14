@@ -19,11 +19,11 @@
 @media (prefers-reduced-motion:reduce){:is(.person,.hit,.gear,.bell,.x,.info-i):active{scale:none}}
 .btn.snap-on,.qbtn.snap-on,.hp-btn.snap-on,.rbtn.snap-on{background:var(--red);border-color:var(--red);color:var(--white)}
 
-/* Home's rows further down the page aren't laid out or painted until you scroll near them.
+/* Home's (and Search's) rows further down the page aren't laid out or painted until you scroll near them.
    contain-intrinsic-size is a stand-in height (about one row) so the scrollbar stays right,
    and "auto" makes the browser remember each row's real height once it has seen it.
 
    If you do this: put this on a row whose pop-up or glow is drawn outside its own box
    Then this happens: that part is cut off at the row's edge. The hover preview is safe: it
    lives in its own layer on <body> (ui/hover-preview.js). */
-#view[data-tab=home] > .shelf{content-visibility:auto;contain-intrinsic-size:auto 256px}
+#view[data-tab=home] > .shelf,#view[data-tab=search] > .shelf{content-visibility:auto;contain-intrinsic-size:auto 256px}

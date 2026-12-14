@@ -21,14 +21,14 @@ import { isShort, isGem } from "../logic/filter.js";
 import { hasPage } from "../logic/person.js";
 import { decadeOf } from "../logic/catalog.js";
 import { vsFriendsText, endsAround } from "../logic/sheet-text.js";
-import { CATALOG } from "../data/movies.js";
+import { catalogFame } from "../data/catalog-index.js";
 import { seriesStrip } from "./series.js";
 import { wantAwards } from "./awards.js";
 import { castRow } from "./cast-awards.js";
 
 // Each catalog movie's place in the fame order: what "hidden gem" is measured with,
 // the same way Home and Search do it.
-const fame = new Map(CATALOG.map((m, i) => [m.id, i]));
+
 
 // "today", "3 days ago", or "on Mar 3, 2026" for anything older than a month.
 const whenText = (ms) => { const t = timeAgo(ms); return /^\d|^today|^yesterday/.test(t) ? t : `on ${t}`; };
@@ -96,7 +96,7 @@ function movieView(ctx, m) {
         <div class="tags">
           ${m.genres.map((g) => `<button class="tag" data-sheet="genre" data-v="${esc(g)}" title="See ${esc(g)} movies in Search" style="--c:${genreColour(g)}">${esc(g)}</button>`).join("")}
           ${isShort(m) ? `<button class="tag extra" data-sheet="extra" data-v="short" title="See movies under 2 hours in Search">Under 2 hours</button>` : ""}
-          ${isGem(m, fame) ? `<button class="tag extra" data-sheet="extra" data-v="gems" title="See hidden gems in Search">Hidden gem</button>` : ""}
+          ${isGem(m, catalogFame()) ? `<button class="tag extra" data-sheet="extra" data-v="gems" title="See hidden gems in Search">Hidden gem</button>` : ""}
           ${(details?.tags || []).map((t) => `<span class="tag mood">${esc(t)}</span>`).join("")}
         </div>
         ${tmdbLink(ctx, id)}

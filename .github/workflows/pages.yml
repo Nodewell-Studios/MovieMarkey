@@ -46,6 +46,8 @@ jobs:
           cp site/favicon.svg site/favicon.png site/apple-touch-icon.png site/og.png public/   # tab icon and link preview picture
           cp site/manifest.webmanifest site/icon-192.png site/icon-512.png site/icon-maskable-192.png site/icon-maskable-512.png public/   # "Add to Home Screen": the app's name, colours and icons
           cp dist/v2/sw.js public/                  # offline mode: opens the installed app with no internet
+          cp -r dist/v2/assets public/assets        # the site's code and movie list, named by fingerprints (build.mjs)
+          cp -r site/fonts public/fonts             # the site's own fonts (src/styles/fonts.css)
           cp dist/v2/u.html public/                 # public profile links (NOD-443): u.html#<handle>
           cp dist/v2/catalog.json public/           # read by the tv server function (Roku app)
           cp -r dist/v2/roku public/roku            # the Roku app's zip (Settings > Watch on your TV)

@@ -155,7 +155,7 @@ test("the published service worker is stamped with this build's page", async () 
 });
 
 // Runs site/sw.js with a pretend browser: caches, fetch and the worker's events.
-async function worker({ online = true } = {}) {
+async function worker({ online = true, assets = [], delay = 0, patience = 3000 } = {}) {
   const store = new Map(); // cache name -> Map(key -> response)
   const keyOf = (r) => (typeof r === "string" ? new URL(r, "https://moviemarkey.com/").href : r.url);
   const caches = {
@@ -165,6 +165,7 @@ async function worker({ online = true } = {}) {
       return {
         async put(r, res) { c.set(keyOf(r), res); },
         async match(r) { return c.get(keyOf(r)); },
+        async add(r) { c.set(keyOf(r), { ok: true, body: `start ${r}`, clone() { return this; } }); },
         async addAll(list) { for (const r of list) c.set(keyOf(r), { ok: true, body: `start ${r}`, clone() { return this; } }); },
         async keys() { return [...c.keys()].map((url) => ({ url })); },
         async delete(r) { return c.delete(keyOf(r)); },
@@ -180,17 +181,19 @@ async function worker({ online = true } = {}) {
     addEventListener: (t, fn) => { handlers[t] = fn; },
     skipWaiting: async () => {},
     clients: { claim: async () => {} },
+    registration: { scope: "https://moviemarkey.com/" },
   };
   const fetch = async (req) => {
     fetched.push(req.url);
     if (!online) throw new TypeError("Failed to fetch");
+    if (delay) await new Promise((r) => setTimeout(r, delay));
     return { ok: true, type: "basic", body: `net ${req.url}`, clone() { return this; } };
   };
-  const src = (await readFile("site/sw.js", "utf8")).replace("__VERSION__", "v2");
-  vm.runInNewContext(src, { self, caches, fetch, URL, Promise });
+  const src = (await readFile("site/sw.js", "utf8")).replace("__VERSION__", "v2").replace("__ASSETS__", JSON.stringify(assets)).replace("PATIENCE = 3000", `PATIENCE = ${patience}`);
+  vm.runInNewContext(src, { self, caches, fetch, URL, Promise, setTimeout });
   const send = async (url, mode = "no-cors") => {
     let answer = null;
-    handlers.fetch({ request: { url, method: "GET", mode }, respondWith: (p) => { answer = p; } });
+    handlers.fetch({ request: { url, method: "GET", mode }, respondWith: (p) => { answer = p; }, waitUntil: () => {} });
     return answer ? await answer : "untouched";
   };
   return { store, handlers, send, fetched, setOnline: (v) => { online = v; } };
@@ -230,4 +233,41 @@ test("service worker: a new version throws the old page copy away, keeps posters
   await done;
   assert.equal(w.store.has("mm-page-old"), false);
   assert.equal(w.store.has("mm-posters"), true);
+});
+
+// Speed (iPhone 8 Plus work): the code and movie files are named by fingerprints, so they're
+// used straight from the phone, and an old version's files are thrown away.
+test("service worker: the code and movie files come from the phone once kept", async () => {
+  const w = await worker({ assets: ["assets/app.aaa.js", "assets/movies.bbb.json"] });
+  let done;
+  w.handlers.install({ waitUntil: (p) => { done = p; } });
+  await done;
+  assert.ok(w.store.get("mm-assets").has("https://moviemarkey.com/assets/app.aaa.js"), "the code is kept when the worker installs");
+  assert.equal(w.store.get("mm-assets").has("https://moviemarkey.com/assets/movies.bbb.json"), false, "the movies wait until someone signs in and uses them");
+  await w.send("https://moviemarkey.com/assets/movies.bbb.json", "cors");
+  await wait(5);
+  const before = w.fetched.length;
+  const res = await w.send("https://moviemarkey.com/assets/movies.bbb.json", "cors");
+  assert.match(res.body, /^net /);
+  assert.equal(w.fetched.length, before, "a kept movie file isn't downloaded again");
+  w.store.get("mm-assets").set("https://moviemarkey.com/assets/app.old.js", { ok: true });
+  w.handlers.activate({ waitUntil: (p) => { done = p; } });
+  await done;
+  assert.equal(w.store.get("mm-assets").has("https://moviemarkey.com/assets/app.old.js"), false, "an old version's code is thrown away");
+  assert.ok(w.store.get("mm-assets").has("https://moviemarkey.com/assets/app.aaa.js"));
+});
+
+test("service worker: a slow network shows the saved page instead of a white screen", async () => {
+  const w = await worker({ delay: 200, patience: 20 });
+  w.store.set("mm-page-v2", new Map([["https://moviemarkey.com/", { ok: true, body: "saved page", clone() { return this; } }]]));
+  const a = await w.send("https://moviemarkey.com/#home", "navigate");
+  assert.equal(a.body, "saved page", "waited 20 ms, then used the saved page");
+  await wait(250);
+  assert.match(w.store.get("mm-page-v2").get("https://moviemarkey.com/").body, /^net /, "the slow answer still updates the copy for next time");
+});
+
+test("service worker: with no saved page it waits for the network, however slow", async () => {
+  const w = await worker({ delay: 60, patience: 20 });
+  const a = await w.send("https://moviemarkey.com/#home", "navigate");
+  assert.match(a.body, /^net /);
 });

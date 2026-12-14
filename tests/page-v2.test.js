@@ -5,11 +5,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
+import { websitePage } from "./built-page.js";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test("website: signed out shows the Google sign-in screen, with the legal links", async () => {
-  const html = await readFile(new URL("../dist/v2/index.html", import.meta.url), "utf8");
+  const html = await websitePage();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => errors.push(String(e.message || e)));
@@ -40,7 +41,7 @@ test("website: signed out shows the Google sign-in screen, with the legal links"
 
 test("website: v1's page carries no Supabase code, v2's carries no Claude database code", async () => {
   const v1 = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
-  const v2 = await readFile(new URL("../dist/v2/index.html", import.meta.url), "utf8");
+  const v2 = await websitePage();
   assert.equal(v1.includes("supabase.co"), false);
   assert.ok(v2.includes("bzrdmpwpobqgackirbao.supabase.co"));
   assert.equal(/sb_secret_[A-Za-z0-9_-]{10,}/.test(v2), false, "no secret key in the page");
