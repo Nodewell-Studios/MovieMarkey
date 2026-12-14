@@ -94,7 +94,7 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 5. **One glass style:** pop-outs join `glass.css`, dropdowns use `ui/glass-select.js`, and Home's
    tiles all share one card style. No gradient tiles, no lonely tiles, no gaps in a row.
 6. **No grey helper text under headings** (ⓘ instead) (guarded: tips.test.js). **Empty spots use
-   `emptyState()`, broken pages `oopsPage()`** (guarded: polish.test.js).
+   `emptyState()`, broken pages `oopsPage()`** (guarded: empty-states.test.js).
 7. **No fixed `style="..."` in templates**; inline style only for values that change.
 8. **One home per CSS class.** Only the layer files (themes, glass, snappy, easy-use) add to another
    file's class.
@@ -125,7 +125,7 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 ## 7. Code
 
 1. **No file over 400 lines** (movie data in `src/data` doesn't count). (guarded: standards.test.js)
-2. **ESLint runs on every pull request with 0 warnings.** (guarded: `npm run lint`)
+2. **ESLint runs on every pull request with 0 warnings.** (checked by `npm run lint` on every pull request)
 3. **A removed feature leaves nothing running**: no code, no styles, no 60-second checks, no
    live-update entries, and (after Titus's yes) no tables. (guarded: standards.test.js)
 4. **One build.** Nothing is built or tested that nobody uses (the old v1 page included).
