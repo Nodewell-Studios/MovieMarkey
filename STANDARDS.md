@@ -32,9 +32,10 @@ Phone test setup for every speed number: Playwright phone (375 x 812), 4x slower
 
 1. **No secrets or passwords in the repo.**
 2. **Row Level Security is on for every table** and every rule writes `(select auth.uid())`.
-   (RLS on every table: guarded by the sql tests. `(select auth.uid())`: guarded for every new
-   migration from 0033 on by tests/migration-rules.test.js; 24 older live rules still re-check on
-   every row and wait for one rewrite migration.)
+   (RLS on every table: guarded by the sql tests. `(select auth.uid())`: guarded for every
+   migration from 0033 on by tests/migration-rules.test.js. Files 0001-0032 aren't checked; 0033
+   rewrote the list and movie night rules, and any older rule the live warnings still list waits
+   for the next rewrite.)
 3. **Every SECURITY DEFINER function is listed in `docs/security.md`** with who may call it and why.
    The Supabase security advisor shows nothing that isn't on that list.
 4. **The site sends a Content Security Policy** (meta tag with the script's hash) and **can't be

@@ -5,8 +5,8 @@
 // If you do this: write `using (owner = auth.uid())` in a new migration (0033 or later)
 // Then this happens: this test fails and names the file. Write `using (owner = (select auth.uid()))`.
 //
-// Files 0001-0032 are left alone: 24 older live rules still use the slow form and wait for
-// one rewrite migration (see STANDARDS.md Security 2).
+// Files 0001-0032 are left alone: they hold the old slow form, and 0033 (or a later file)
+// rewrites those rules with "alter policy" (see STANDARDS.md Security 2).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
