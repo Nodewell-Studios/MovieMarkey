@@ -19,6 +19,8 @@ const toRows = (data, idKey, map) => (data || []).map((r) => ({ id: r[idKey], da
 // Supabase errors -> the codes the store understands.
 function fail(error) {
   if (!error) return;
+  // A word from the block list (migration 0032, NOD-497): "try other words", not "sign out".
+  if (error.code === "MM001") throw { code: "words", message: error.message };
   if (error.code === "42501" || error.code === "23514" || error.code === "23503" || /row-level security/i.test(error.message || "")) {
     throw { code: "invalid_argument", message: error.message };
   }

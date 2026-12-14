@@ -6,6 +6,7 @@ import { loadLook } from "./look.js";
 import { onAwards } from "./awards.js";
 import { auth } from "../store/auth.js";
 import { checkMovie, findDuplicate } from "../logic/movie-check.js";
+import { wordProblem } from "../logic/words.js";
 import { isCatalogMovie } from "./derive.js";
 import { EMPTY_FILTERS, peopleIndex } from "../logic/filter.js";
 import { bindSheetEvents } from "./sheet-events.js";
@@ -104,6 +105,8 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
     "dismiss-note": () => store.clearNote(),
     "save-review": async (d) => {
       const text = ui.drafts[d.id] ?? document.getElementById(`review-${d.id}`)?.value ?? "";
+      const bad = wordProblem(text); // the block list (NOD-497): the draft stays so it can be changed
+      if (bad) { toast(bad); return; }
       if (await store.setReview(d.id, text)) { delete ui.drafts[d.id]; toast("Review saved"); }
       else did(false);
     },
@@ -138,6 +141,8 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
     "add-save": async () => {
       const m = ui.add.preview;
       if (m && findDuplicate(m, getCtx().allMovies)) { toast("That movie is already here"); return; }
+      const bad = m && wordProblem([m.title, m.director, ...(m.cast || [])].join(" "));
+      if (bad) { toast(bad); return; }
       if (m && did(await store.addMovie(m))) { ui.add = RESET_ADD(); open(m.id); }
     },
     "welcome-done": () => did(store.patchMe({ welcomed: true })),
@@ -179,6 +184,8 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
     "pe-save": () => {
       const p = ui.profileEdit;
       if (!p) return;
+      const bad = wordProblem(p.tagline, true) || wordProblem(p.bio); // the tagline is a title, so it's stricter
+      if (bad) { toast(bad); return; }
       const profile = { ...store.state.me.profile, tagline: p.tagline, bio: p.bio, favs: p.favs, hide: p.hide, accent: p.accent };
       if (did(store.patchMe({ profile }), "Your taste page is updated")) { ui.profileEdit = null; render(); }
     },
@@ -484,6 +491,8 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
       const box = form.querySelector("input");
       const words = (box?.value || "").trim();
       if (!words || form.dataset.busy) return;
+      const bad = wordProblem(words);
+      if (bad) { toast(bad); return; }
       form.dataset.busy = "1";
       const ok = await store.sendReply(rec, words);
       delete form.dataset.busy;
@@ -497,6 +506,8 @@ export function bindEvents({ store, ui, render, toast, markey, getCtx }) {
       if (!getCtx().rel.friends.includes(to)) { toast("You can only send to friends"); return; }
       if (ui.recTo?.sending) return;
       const note = $("#send-note")?.value || "";
+      const badNote = wordProblem(note);
+      if (badNote) { toast(badNote); return; }
       ui.recTo = { id, to, sending: true };
       render();
       const ok = await store.sendRec(to, id, note);

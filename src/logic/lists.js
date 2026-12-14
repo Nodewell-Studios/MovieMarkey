@@ -7,6 +7,7 @@
 //
 // Reusing this somewhere else (a public profile, say)? listsOf() and listSummary() are
 // all a page needs to show someone's lists; neither looks at who is looking.
+import { wordProblem } from "./words.js";
 import { isSafeId, text } from "./validate.js";
 
 export const NAME_MAX = 60;
@@ -27,7 +28,7 @@ export function checkName(name, mine = [], exceptId = "") {
   if (String(name).trim().length > NAME_MAX) return `Keep the name to ${NAME_MAX} characters or fewer.`;
   const same = clean.toLowerCase();
   if (mine.some((l) => l.id !== exceptId && l.name.toLowerCase() === same)) return `You already have a list called “${clean}”.`;
-  return "";
+  return wordProblem(clean, true);
 }
 
 // The checkpoint for a list that came from the database: anything odd is dropped, and a
