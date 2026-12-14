@@ -55,10 +55,11 @@ async function trim(cache, max) {
 // If you do this: wait for the network with no time limit
 // Then this happens: on a weak signal the app shows a white screen for 10+ seconds even
 // though a perfectly good copy is sitting on the phone.
-async function fresh(req, key, ev) {
+// done(): called once the network answer is saved (or failed), so the worker stays awake for it.
+async function fresh(req, key, done = () => {}) {
   const cache = await caches.open(PAGE);
   const net = fetch(req).then(async (res) => { if (res.ok) await cache.put(key || req, res.clone()); return res; });
-  if (ev) ev.waitUntil(net.catch(() => {}));
+  net.then(done, done);
   const slow = new Promise((resolve) => setTimeout(resolve, PATIENCE, "slow"));
   try {
     const first = await Promise.race([net, slow]);
@@ -92,7 +93,13 @@ self.addEventListener("fetch", (ev) => {
   if (url.origin === self.location.origin) {
     if (SKIP.test(url.pathname)) return;
     // Every page address (with ?friend=, #tabs...) is the same one-page app: keep it as "./".
-    if (req.mode === "navigate" && !/\.html$/.test(url.pathname)) { ev.respondWith(fresh(req, "./", ev)); return; }
+    if (req.mode === "navigate" && !/\.html$/.test(url.pathname)) {
+      // waitUntil has to be called right away, not after an await, or browsers refuse it.
+      let done;
+      ev.waitUntil(new Promise((r) => { done = r; }));
+      ev.respondWith(fresh(req, "./", done));
+      return;
+    }
     if (url.pathname.includes("/assets/")) { ev.respondWith(kept(req, KEPT)); return; }
     // The site's own fonts (site/fonts/). If a font file is ever changed, give it a new name.
     if (url.pathname.includes("/fonts/")) { ev.respondWith(kept(req, FONTS)); return; }

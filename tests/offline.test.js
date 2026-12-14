@@ -193,7 +193,11 @@ async function worker({ online = true, assets = [], delay = 0, patience = 3000 }
   vm.runInNewContext(src, { self, caches, fetch, URL, Promise, setTimeout });
   const send = async (url, mode = "no-cors") => {
     let answer = null;
-    handlers.fetch({ request: { url, method: "GET", mode }, respondWith: (p) => { answer = p; }, waitUntil: () => {} });
+    // Browsers refuse waitUntil() once the event has finished dispatching (after an await).
+    let dispatching = true;
+    handlers.fetch({ request: { url, method: "GET", mode }, respondWith: (p) => { answer = p; },
+      waitUntil: () => { if (!dispatching) throw new Error("waitUntil called too late"); } });
+    dispatching = false;
     return answer ? await answer : "untouched";
   };
   return { store, handlers, send, fetched, setOnline: (v) => { online = v; } };

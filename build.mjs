@@ -8,6 +8,7 @@ import { build } from "esbuild";
 import { createHash } from "node:crypto";
 import { readFile, writeFile, mkdir, rm } from "node:fs/promises";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { markey, ICONS } from "./src/ui/dom.js";
 import { shareTags } from "./src/share.js";
 import { SUPABASE_URL } from "./src/v2/config.js";
@@ -55,7 +56,7 @@ function withCsp(page) {
   return page.replace("<!--CSP-->", () => `<meta http-equiv="Content-Security-Policy" content="${policy}">\n${buster}`);
 }
 const SWAPS = { "../store/connect.js": "connect-v2.js", "../store/auth.js": "auth-v2.js" };
-const MOVIES = new URL("./src/data/movies.js", import.meta.url).pathname;
+const MOVIES = fileURLToPath(new URL("./src/data/movies.js", import.meta.url)); // a real path, so a folder name with spaces still matches
 const swapForV2 = {
   name: "v2-swap",
   setup(b) {

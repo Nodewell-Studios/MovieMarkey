@@ -31,7 +31,7 @@ const row = (doc) => [...doc.querySelectorAll("#sheet #row-more .card .poster")]
 test("a movie's page has a More like this row, and tapping a poster opens that movie", async () => {
   const { window, doc, errors } = await page();
   doc.querySelector(`[data-open="${DARK_KNIGHT}"]`).click();
-  await wait(50);
+  await wait(300); // the bottom rows come a moment after the page (ui/sheet.js)
   assert.equal(title(doc), "The Dark Knight");
   assert.equal(doc.querySelector("#sheet .shelf h3")?.textContent, "More like this");
 
@@ -45,7 +45,7 @@ test("a movie's page has a More like this row, and tapping a poster opens that m
 
   // Tap the first poster: that movie opens in place of this one, with its own row.
   doc.querySelector(`#sheet #row-more [data-open="${BATMAN_BEGINS}"]`).click();
-  await wait(50);
+  await wait(300); // the bottom rows come a moment after the page (ui/sheet.js)
   assert.equal(title(doc), "Batman Begins");
   assert.ok(row(doc).includes(DARK_KNIGHT), "and its row leads back");
   assert.ok(!row(doc).includes(BATMAN_BEGINS));
@@ -56,14 +56,14 @@ test("a movie's page has a More like this row, and tapping a poster opens that m
 test("Not interested takes a movie out of every More like this row", async () => {
   const { window, doc, errors } = await page();
   doc.querySelector(`[data-open="${DARK_KNIGHT}"]`).click();
-  await wait(50);
+  await wait(300); // the bottom rows come a moment after the page (ui/sheet.js)
   doc.querySelector(`#sheet #row-more [data-open="${BATMAN_BEGINS}"]`).click();
-  await wait(50);
+  await wait(300); // the bottom rows come a moment after the page (ui/sheet.js)
   doc.querySelector(`#sheet [data-action="hide"][data-id="${BATMAN_BEGINS}"]`).click(); // Not interested (closes it)
   await wait(400);
 
   doc.querySelector(`[data-open="${DARK_KNIGHT}"]`).click();
-  await wait(50);
+  await wait(300); // the bottom rows come a moment after the page (ui/sheet.js)
   const shown = row(doc);
   assert.ok(!shown.includes(BATMAN_BEGINS), "the movie you're not interested in is gone");
   assert.equal(shown.length, 12, "and the next closest movie took its place");
@@ -75,12 +75,26 @@ test("movies on your exclude lists never show in More like this", async () => {
   const exclude = { people: ["Tom Hardy"], genres: ["Horror"], movies: [PRESTIGE] };
   const { window, doc, errors } = await page({ me: { joinedAt: 1, welcomed: true, settings: { exclude } } });
   doc.querySelector(`[data-open="${DARK_KNIGHT}"]`).click();
-  await wait(50);
+  await wait(300); // the bottom rows come a moment after the page (ui/sheet.js)
   const shown = row(doc);
   assert.equal(shown.length, 12);
   assert.ok(!shown.includes(PRESTIGE), "an excluded movie");
   assert.ok(!shown.includes("the-dark-knight-rises-2012"), "a movie with an excluded actor (Tom Hardy)");
   assert.ok(shown.includes(BATMAN_BEGINS), "everything else still shows");
+  assert.deepEqual(errors, []);
+  window.close();
+});
+
+// Speed on old phones: the movie's page shows first, its two bottom rows a moment later.
+test("opening a movie shows its page first and its bottom rows right after", async () => {
+  const { window, doc, errors } = await page();
+  doc.querySelector(`[data-open="${DARK_KNIGHT}"]`).click();
+  await wait(40);
+  assert.equal(title(doc), "The Dark Knight", "the page is up");
+  assert.ok(doc.querySelector("#sheet .sh-later"), "with a spot for the rows");
+  await wait(400);
+  assert.ok(doc.querySelector("#sheet #row-more"), "then More like this arrives");
+  assert.equal(doc.querySelector("#sheet .sh-later"), null);
   assert.deepEqual(errors, []);
   window.close();
 });
