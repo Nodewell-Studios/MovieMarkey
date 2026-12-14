@@ -228,7 +228,7 @@ function quickStart(ctx, quiet) {
   return `<section class="sec quick">
     ${quiet ? "" : markeySays(esc(line), n ? "wow" : "happy", 68)}
     <div class="sec-h"><h2>Rate movies you've seen</h2><span class="count">${n < FIRST_PICKS ? `${n} of ${FIRST_PICKS}` : `${n} rated`}</span></div>
-    <div class="meter" role="progressbar" aria-label="Movies rated" aria-valuemin="0" aria-valuemax="${FIRST_PICKS}" aria-valuenow="${Math.min(n, FIRST_PICKS)}" aria-valuetext="${n} of ${FIRST_PICKS} movies rated"><span style="width:${Math.min(100, (n / FIRST_PICKS) * 100)}%"></span></div>
+    <div class="meter" role="progressbar" aria-label="Movies rated" aria-valuemin="0" aria-valuemax="${FIRST_PICKS}" aria-valuenow="${Math.min(n, FIRST_PICKS)}" aria-valuetext="${n < FIRST_PICKS ? `${n} of ${FIRST_PICKS} movies rated` : `${n} movies rated, enough for picks`}"><span style="width:${Math.min(100, (n / FIRST_PICKS) * 100)}%"></span></div>
     <p class="sub">One tap each: ${ICONS.heart} loved it, ${ICONS.like} liked it, ${ICONS.nope} not for me. Haven't seen it? Skip it. Tap a poster for exact stars.</p>
     ${ctx.state.me.starter ? "" : `<button class="link" data-action="starter-open">Or give Markey a head start with your favourite genres</button>`}
     <div class="grid rate">${movies.map((m) => rateCard(ctx, m)).join("")}</div>
