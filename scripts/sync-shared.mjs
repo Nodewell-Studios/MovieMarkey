@@ -1,6 +1,8 @@
 // v2: copies the shared logic the server functions need into supabase/functions/_shared,
 // keeping the same folder layout so relative imports still work.
 // Run with: npm run v2:shared   (before deploying a function)
+// With --copy-only it only makes the copies (npm run check:functions needs them to type check);
+// it leaves the two made files below alone, since changing them means deploying again.
 import { cp, rm, mkdir, writeFile } from "node:fs/promises";
 
 const FILES = [
@@ -22,6 +24,7 @@ for (const f of FILES) {
   await cp(f, dest, { recursive: f.endsWith("/") });
 }
 console.log(`Copied ${FILES.length} files to ${OUT}`);
+if (process.argv.includes("--copy-only")) process.exit(0);
 
 // The catalog-fill function needs each movie's id, title and year to search TMDB, and the
 // director to check it found the right movie. Nothing else.

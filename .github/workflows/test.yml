@@ -20,8 +20,9 @@ permissions:
   contents: read
 
 jobs:
-  # npm audit, the code checker (eslint.config.js: 0 problems allowed) and the unused-code finder
-  # (knip.json: no file, export or package nothing uses), beside the tests.
+  # npm audit, the code checker (eslint.config.js: 0 problems allowed), the unused-code finder
+  # (knip.json: no file, export or package nothing uses) and the server functions' type check and
+  # code checker (scripts/check-functions.mjs: no problem beyond its KNOWN list), beside the tests.
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -37,6 +38,7 @@ jobs:
       - run: npm audit --audit-level=high
       - run: npm run lint
       - run: npm run knip
+      - run: npm run check:functions
 
   # The whole suite, dealt over 4 machines. Node's --test-shard deals the test files out by name
   # (the 1st, 5th, 9th... file to shard 1), so every file runs on exactly one machine. Each
