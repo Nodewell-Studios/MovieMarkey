@@ -41,8 +41,9 @@ export function tile(f, state, me, rich = false, pic = null) {
   if (rich) {
     const url = pic ? posterUrl(pic.id, "w500") : "";
     const cols = pic ? ` style="--a:${genreColour(pic.genres?.[0])};--b:${genreColour(pic.genres?.[1] || pic.genres?.[0])}"` : "";
-    // onerror: a picture that won't load just disappears, leaving the genre colours.
-    const art = `<span class="ft-pic" aria-hidden="true">${url ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}</span><span class="ft-box" aria-hidden="true">${ICON[f.id] || ""}</span>`;
+    // A picture that won't load just disappears, leaving the genre colours (ui/dom.js watchPosters;
+    // no onerror= here: the site's Content-Security-Policy blocks inline handlers, NOD-487).
+    const art = `<span class="ft-pic" aria-hidden="true">${url ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async">` : ""}</span><span class="ft-box" aria-hidden="true">${ICON[f.id] || ""}</span>`;
     const words = `<span class="ft-tx"><b>${esc(f.name)}</b><span>${esc(locked ? lockText(f) : f.sub)}</span></span>`;
     return locked
       ? `<span class="ft ft-rich ft-lock ft-${esc(f.id)}"${cols} role="group" aria-label="${esc(f.name)}, locked. ${esc(lockText(f))}">${art}${words}</span>`
@@ -65,12 +66,14 @@ export function tilePics(ctx, n = 6) {
 }
 
 // A titled shelf. ids: feature ids in order. state: { watched, shared }. pics: movies for the cards' pictures (tilePics).
-export function tileShelf({ title, ids, state, id = "", me = "", pics = [] }) {
+// level: the title's heading level. Home has no h2 above it, so it asks for 2 (headings must
+// not skip a level for screen readers, NOD-496); Taste's sits under "Your taste" (h2), so 3.
+export function tileShelf({ title, ids, state, id = "", me = "", pics = [], level = 3 }) {
   const tiles = ids.map(featureById).filter((f) => f && featureState(f, state) !== "off").map((f, i) => tile(f, state, me, true, pics.length ? pics[i % pics.length] : null));
   if (!tiles.length) return "";
   // ft-n6 / ft-n5: the grid is laid out by tile count so no tile ever sits alone on a row (styles/tiles.css)
   return `<section class="sec ft-shelf"${id ? ` id="${esc(id)}"` : ""} aria-label="${esc(title)}">
-    <div class="sec-h"><h3 class="h3">${esc(title)}</h3></div>
+    <div class="sec-h"><h${level} class="h3">${esc(title)}</h${level}></div>
     <div class="ft-grid ft-n${tiles.length}">${tiles.join("")}</div></section>`;
 }
 

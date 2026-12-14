@@ -3,7 +3,7 @@ import { ICONS, markey, esc } from "./dom.js";
 
 export function privacyView(ui, web = false) {
   return `<div class="sheet-bg" data-action="close"></div>
-  <article class="sheet" role="dialog" aria-modal="true" aria-labelledby="privacy-title">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="privacy-title">
     <button class="x" data-action="close" aria-label="Close">${ICONS.close}</button>
     <div class="says">${markey("happy", 56)}<h2 id="privacy-title">What we store</h2></div>
     <p>MovieMarkey only keeps things to do with movies.</p>
@@ -32,6 +32,7 @@ export function privacyView(ui, web = false) {
       ${web ? "<li>Phone pop-ups, only on devices you turn them on for: each device's push address and its public lock keys, and when you turned it on. Nothing about you or your movies is in them. Turning pop-ups off, signing out on that device or deleting your data removes it.</li>" : ""}
       ${web ? "<li>Feedback you send the MovieMarkey team, only if you send it: your stars for MovieMarkey, what you wrote, and when. Messages from Contact us, only if you send them: the type you picked (Bug, Suggestion, Question or Other), what you wrote, and when. Only the team reads it, to decide what to build or fix next.</li>" : ""}
       ${web ? "<li>Roku TVs you link: a scrambled copy of each TV's key, and when it was linked and last used</li>" : ""}
+      ${web ? "<li>To stop anyone flooding the site: a count of how many asks your account (or a TV asking for a link code, its internet address) made in the last few minutes, saved under a scrambled key that can't be turned back into the account or address. Erased within about an hour</li>" : ""}
     </ul>
     <h3>Shared, not tied to you</h3>
     <ul class="plain"><li>${web ? "Movies people add, and posters, overviews and cast from TMDB" : "Movies people add, and overviews and cast that Markey looks up"}</li></ul>
@@ -73,5 +74,5 @@ export function privacyView(ui, web = false) {
     <button class="btn sm" data-action="export">Copy my data</button>
     ${ui.exportText ? `<label class="h3" for="export-text">Couldn't copy automatically. Select it all and copy:</label>
       <textarea id="export-text" rows="8" readonly>${esc(ui.exportText)}</textarea>` : ""}
-  </article>`;
+  </div>`;
 }

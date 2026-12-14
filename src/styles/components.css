@@ -331,11 +331,15 @@ body.signed-out .tabs,body.signed-out .gear{display:none}
 /* The quick start's one-tap ratings (NOD-412): three round buttons under each poster.
    Loved it lights red, Liked it gold, Not for me grey. 40px tall so thumbs hit them. */
 .rate-card{min-width:0;position:relative}
-.rbtns{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:34px 5px 5px;border-radius:0 0 var(--r-lg) var(--r-lg);background:linear-gradient(to top,color-mix(in oklab,var(--bg) 92%,var(--black)) 10%,transparent);opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .15s,transform .15s}
-.rate-card:hover .rbtns,.rate-card:focus-within .rbtns,.rate-card.shown .rbtns{opacity:1;transform:none;pointer-events:auto}
-.rbtn.stars{font-size:var(--fs-5);line-height:1}
-.rate-card .rbtn{min-height:30px;min-width:0}.rate-card .rbtn svg{width:16px;height:16px}
-.rate-card:hover .pt,.rate-card:hover .pm,.rate-card:focus-within .pt,.rate-card:focus-within .pm,.rate-card.shown .pt,.rate-card.shown .pm{opacity:0}
+.rbtns{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,44px);justify-content:space-evenly;gap:6px;padding:34px 6px 6px;border-radius:0 0 var(--r-lg) var(--r-lg);background:linear-gradient(to top,color-mix(in oklab,var(--bg) 92%,var(--black)) 10%,transparent);opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .15s,transform .15s}
+.rate-card:hover .rbtns,.rate-card:focus-within .rbtns{opacity:1;transform:none;pointer-events:auto}
+/* Quick start rating buttons (NOD-490): 44 x 44 so a thumb can't miss. Touch screens can't
+   hover, so there they always show: one tap rates, no "tap once to see them" first.
+   The grid is two posters across on a phone so three 44px buttons fit on each one. */
+.grid.rate{grid-template-columns:repeat(auto-fill,minmax(156px,1fr))}
+.rate-card .rbtn{width:44px;min-height:44px;min-width:0}.rate-card .rbtn svg{width:20px;height:20px}
+@media (hover:none){.rate-card .rbtns{opacity:1;transform:none;pointer-events:auto}.rate-card .pm{opacity:0}}
+.rate-card:hover .pt,.rate-card:hover .pm,.rate-card:focus-within .pt,.rate-card:focus-within .pm{opacity:0}
 .rmark{position:absolute;top:6px;right:6px;z-index:2;display:grid;place-items:center;width:26px;height:26px;border-radius:var(--r-round);pointer-events:none;box-shadow:0 2px 8px var(--k-50)}
 .rmark svg{width:15px;height:15px}
 .rmark.love{background:var(--red);color:var(--white)}.rmark.love svg{fill:currentColor}

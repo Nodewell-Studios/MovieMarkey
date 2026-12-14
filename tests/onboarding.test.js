@@ -128,7 +128,7 @@ test("the page: three one-tap ratings bring picks, and the quick start stays unt
   window.close();
 });
 
-test("quick start: no buttons under posters, they sit on the poster; a rated poster wears a badge", async () => {
+test("quick start: three 44px buttons sit on the poster (always on touch screens); a rated poster wears a badge", async () => {
   const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
   const vc = new VirtualConsole();
   vc.on("jsdomError", () => {});
@@ -140,10 +140,12 @@ test("quick start: no buttons under posters, they sit on the poster; a rated pos
   await wait(50);
   const card = doc.querySelector(".rate-card");
   assert.ok(card.querySelector(".poster + .rbtns, .poster ~ .rbtns"), "buttons are in the card after the poster (CSS lays them over it)");
-  assert.equal(card.querySelectorAll(".rbtns button[aria-label]").length, 4, "heart, like, nope and exact stars all stay labelled buttons");
+  assert.equal(card.querySelectorAll(".rbtns button[aria-label]").length, 3, "heart, like and nope stay labelled buttons (the poster itself opens exact stars)");
   assert.equal(card.querySelector(".rmark"), null, "no badge before rating");
   card.querySelector('[data-quick="love"]').click();
   await wait(50);
   assert.ok(doc.querySelector(".rate-card .rmark.love"), "badge after rating");
-  assert.ok(!doc.querySelector(".quick .sub").textContent.includes("Tap a poster for exact stars"));
+  const css = await readFile(new URL("../src/styles/components.css", import.meta.url), "utf8");
+  assert.match(css, /\.rate-card \.rbtn\{width:44px;min-height:44px/, "44 x 44 buttons");
+  assert.match(css, /@media \(hover:none\)\{\.rate-card \.rbtns\{opacity:1/, "touch screens show them without a first tap");
 });

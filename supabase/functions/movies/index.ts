@@ -16,17 +16,22 @@
 //        Read fresh each time and saved nowhere: it's about the movie, never about who asked.
 //   POST { "deleteAccount": true } -> deletes the signed-in person's account. Every table
 //        points at the account with "on delete cascade", so all their data goes with it.
+//        Only within 10 minutes of really signing in; otherwise { again: true } (NOD-487).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { tmdb } from "../_lib/tmdb.ts";
 import { SUPABASE_URL, publishableKey, secretKey } from "../_lib/keys.ts";
 import { SITE, withSite } from "../_lib/site.ts";
 import { fromTmdbMovie, fromTmdbSearch, cleanPosterAsks, posterMatch, posterJobs, fromTmdbWatch } from "../_shared/src/v2/tmdb.js";
 import { pickDtddItem, fromDtdd, needsTopicNames } from "../_shared/src/v2/triggers.js";
-import { twoStepOk } from "../_shared/src/v2/two-step.js";
-import { makeLimiter, DAILY_BUDGET } from "../_shared/src/v2/rate.js";
+import { twoStepOk, signedInRecently } from "../_shared/src/v2/two-step.js";
+import { lastingLimiter, readJson, DAILY_BUDGET } from "../_shared/src/v2/rate.js";
 
-// Slow down: 300 asks per 5 minutes each (a big Library asks for posters 20 at a time).
-const allow = makeLimiter(300, 5 * 60_000);
+// Slow down: 300 asks per 5 minutes each (a big Library asks for posters 20 at a time),
+// counted in the database so a restart doesn't reset it (rate.js lastingLimiter, 0031).
+let server: ReturnType<typeof createClient> | null = null;
+const allow = lastingLimiter((name, args) => (server ??= createClient(SUPABASE_URL, secretKey())).rpc(name, args), "movies", 300, 5 * 60_000);
+// The biggest ask is 20 posters with their titles: a few KB. Counted in real bytes (rate.js readJson).
+const MAX_BODY = 16_000;
 // Counts one outside lookup against today's site-wide budget (0023). false = budget spent.
 // Before 0023 is applied there is no counter (PostgREST answers PGRST202, "no such function"),
 // and the lookup goes ahead as it used to. Any other error counts as "budget spent": a
@@ -77,10 +82,11 @@ async function handle(req: Request): Promise<Response> {
   if (!twoStepOk(auth.user, req.headers.get("Authorization"))) return reply(403, { error: "Type your 2FA code first." });
 
   let body: { search?: unknown; tmdbId?: unknown; posters?: unknown; deleteAccount?: unknown; triggers?: unknown; watch?: unknown };
-  try { body = await req.json(); } catch { return reply(400, { error: "Bad request" }); }
+  try { body = await readJson(req, MAX_BODY); }
+  catch (e) { return (e as { status?: number })?.status === 413 ? reply(413, { error: "Too big" }) : reply(400, { error: "Bad request" }); }
   // Slow down lookups only. Deleting your account (that ask alone, nothing tacked on) is never held up by it.
   const justDeleting = body?.deleteAccount === true && Object.keys(body).length === 1;
-  if (!justDeleting && !allow(auth.user.id)) return reply(429, { error: "Slow down a little. Try again in a few minutes." });
+  if (!justDeleting && !(await allow(auth.user.id))) return reply(429, { error: "Slow down a little. Try again in a few minutes." });
 
   if (typeof body.triggers === "string") {
     const id = body.triggers;
@@ -142,6 +148,8 @@ async function handle(req: Request): Promise<Response> {
   }
 
   if (body.deleteAccount === true) {
+    // Sign in again first: a phone left signed in, or a stolen token, can't wipe the account.
+    if (!signedInRecently(req.headers.get("Authorization"))) return reply(401, { error: "Sign in again first.", again: true });
     const admin = createClient(SUPABASE_URL, secretKey());
     const { error } = await admin.auth.admin.deleteUser(auth.user.id);
     return error ? reply(500, { error: "Couldn't delete your account. Try again." }) : reply(200, { deleted: true });
