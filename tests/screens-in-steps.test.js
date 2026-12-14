@@ -280,6 +280,7 @@ const RATED = { "inception-2010": 5, "the-dark-knight-2008": 5, "the-prestige-20
 async function page({ observer, hash = "search", fake = null }) {
   const html = await testPage();
   const errors = [];
+  let landed = false; // is the whole tab on the page?
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   vc.on("error", (...a) => errors.push(a.map(String).join(" ")));
@@ -293,6 +294,10 @@ async function page({ observer, hash = "search", fake = null }) {
       if (fake) window.fakeDb = fake(entries);
       window.setInterval = () => 0;
       window.scrollTo = () => {};
+      // The app says when a draw starts ("mm-drawn") and when the WHOLE tab is on the page
+      // ("mm-landed", ui/tab-parts.js). Between the two, pieces are still going in.
+      window.document.addEventListener("mm-drawn", () => { landed = false; });
+      window.document.addEventListener("mm-landed", () => { landed = true; });
       if (!window.CSS) window.CSS = {};
       window.CSS.escape ||= (x) => String(x).replace(/["\\]/g, "\\$&");
       if (!observer) return;
@@ -306,9 +311,15 @@ async function page({ observer, hash = "search", fake = null }) {
   });
   const d = dom.window.document;
   const settle = async () => {
+    // Settled: the app said the whole tab landed, nothing has changed for a moment, and no
+    // row is still waiting.
+    //
+    // If you do this: only wait for the page to stop changing for a moment
+    // Then this happens: on GitHub's slower machine one frame of a long page (Series) can take
+    // longer than that moment, and the test compares a page that's still being put up.
     for (let last = "", same = 0, end = Date.now() + 60000; Date.now() < end && same < 3; await wait(150)) {
       const now = d.querySelector("#view")?.innerHTML || "";
-      same = now && now === last && d.querySelector("#view > :not(.sr)") && !d.querySelector("#view .row[data-later]") ? same + 1 : 0;
+      same = now && now === last && landed && d.querySelector("#view > :not(.sr)") && !d.querySelector("#view .row[data-later]") ? same + 1 : 0;
       last = now;
     }
   };
