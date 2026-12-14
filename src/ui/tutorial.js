@@ -111,7 +111,7 @@ function stage(st, ctx) {
     }
     case "friends": return `<div class="tut-friends" aria-hidden="true">
         <div class="tut-fr"><span class="av">S</span><b>Sam</b><span class="meta">rated it ★★★★★</span></div>
-        <div class="tut-fr"><span class="av">J</span><b>Jo</b><span class="meta">reviewed it: “That ending!”</span></div>
+        <div class="tut-fr"><span class="av">J</span><b>Jo</b><span class="meta">wrote a review</span></div>
       </div>
       <div class="tut-acts"><button class="btn pri tut-big" data-tut="next">Got it</button></div>`;
     case "go": return `<div class="tut-acts"><button class="btn pri tut-big tut-glow" data-tut="done">Start my MovieMarkey</button></div>`;

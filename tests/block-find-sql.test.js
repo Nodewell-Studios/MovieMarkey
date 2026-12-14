@@ -77,8 +77,9 @@ test("you can't switch on someone else's find-me switch", async () => {
 
 test("blocking ends the friendship and hides your taste", async () => {
   const db = await setup();
-  // Before: Titus reads Sam (friends), Stranger reads Sam (open to everyone).
-  assert.equal((await as(db, STRANGER, "select id from people where id = $1", [SAM])).rows.length, 1);
+  // Before: Titus reads Sam (friends). Stranger doesn't, even with Sam set to Everyone (0026).
+  assert.equal((await as(db, TITUS, "select id from people where id = $1", [SAM])).rows.length, 1);
+  assert.equal((await as(db, STRANGER, "select id from people where id = $1", [SAM])).rows.length, 0);
   await as(db, SAM, "insert into blocks (blocker, blocked) values ($1, $2), ($1, $3)", [SAM, TITUS, STRANGER]);
   assert.equal((await db.query("select * from friendships")).rows.length, 0, "the friendship is gone");
   assert.equal((await as(db, TITUS, "select id from people where id = $1", [SAM])).rows.length, 0);
