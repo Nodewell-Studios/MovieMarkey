@@ -84,7 +84,11 @@ src/
     adapters/
       supabase.js         reading and saving in the Supabase database
   ui/
-    app.js                START HERE: screen state, drawing, routes
+    app.js                START HERE: drawing the current tab and the panel over it
+    ui-state.js           what's on screen that isn't saved: the tab, what's typed, which panel is open
+    routes.js             the pages and their addresses (#home, #series/<name>, #friends/<id>, ...)
+    bind-screens.js       wires up every screen's own taps once, at start-up
+    toast.js              the gold pill at the bottom, and the same words for screen readers
     derive.js             taste, friends, inbox and picks worked out for the screens, and the short steps they can be worked out in
     in-steps.js           long work done in short steps so an old phone doesn't freeze: think first, then draw (NOD-516)
     parts.js              the long screens go on the page a part at a time, and a redraw changes only the pieces that differ
@@ -92,7 +96,10 @@ src/
     near-posters.js       posters near the screen: only those are looked up when they have no picture (NOD-517)
     keeping.js            what a redraw would lose and gets back: the keyboard's cursor, a row's sideways scroll
     search-warm.js        gets Search ready ahead of the tap, a slice at a time
-    events.js             every tap and form
+    events.js             every tap and form: opening and closing a movie, Mark it, keyboard shortcuts
+    tap-events.js         taps on data-open, data-status, data-rate, Search's filters, a friend's page
+    actions.js            taps on data-action="..." (Settings, the quick start, friends, lists), one function each
+    typing-events.js      forms and typing: replies, Search's box, Find by name
     refused.js            what a toast says when a change is refused (still loading, read-only, or a full Library)
     shortcuts.js          keyboard shortcuts: / for search, M to Mark, and when they stay quiet
     chrome.js             what every tab shares: the browser tab's title, the offline strip, Reload buttons,

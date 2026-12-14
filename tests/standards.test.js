@@ -35,8 +35,6 @@ const KNOWN_GAPS = {
   longFiles: {
     "src/store/adapters/supabase.js": 948,
     "src/store/store.js": 829,
-    "src/ui/events.js": 577,
-    "src/ui/app.js": 547,
   },
   // Visual 2: how many font sizes under 12 px each CSS file may still hold (clamp() minimums count).
   tinyText: {},
@@ -61,11 +59,11 @@ const KNOWN_GAPS = {
   bigImages: [],
   // Code 1: lines over 200 characters in src (most allowed, total). A file kept under 400 lines by
   // joining lines is no easier to read, so the count can only go down.
-  longLines: { total: 402 },
+  longLines: { total: 401 },
   // Code 8: functions still over the limits, per rule: complexity (more than 30 paths) and
   // max-lines-per-function (more than 120 lines). These are the totals of eslint-suppressions.json,
   // so adding a line there to hide a new long function fails here.
-  bigFunctions: { complexity: 22, "max-lines-per-function": 11 },
+  bigFunctions: { complexity: 21, "max-lines-per-function": 10 },
   // Code 11: type errors and code checker problems in the server functions. The total of KNOWN in
   // scripts/check-functions.mjs, so adding a line there to hide a new problem fails here. Fixing
   // them changes the functions, so they go in one batch with a deploy (Titus's yes, Security 11).
@@ -75,7 +73,6 @@ const KNOWN_GAPS = {
     "src/store/adapters/supabase.js": 49,
     "src/store/store.js": 42,
     "src/styles/components.css": 32,
-    "src/ui/app.js": 32
   },
   // Tests 6 and 10: `todo` tests per file (each is a written-down bug waiting for its fix).
   todoTests: { "tests/for-you-personas.test.js": 5 },
