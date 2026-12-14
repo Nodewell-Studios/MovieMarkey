@@ -76,7 +76,13 @@ src/
     first-moments.js      first Watched, rating, Mark, friend: what the badge toast adds (the next step)
     links.js              links to other sites (Where to watch)
   store/
-    store.js              your data and everyone's; saves your changes
+    store.js              your data and everyone's; saves your changes (your record, reviews, friends' data)
+    social.js             Find by name, Block, sending a movie, movie notes, reactions, movie nights
+    list-saves.js         custom lists: make, rename, delete, add and take off movies
+    movie-info.js         a movie's extras, read when asked: add from TMDB, details, where to watch, triggers
+    account.js            Copy my data, Letterboxd review import, public link, name and picture, pop-ups, feedback
+    posters.js            real posters, shared by everyone: the built-in ones, then 20 at a time from TMDB
+    live.js               what arrives live after start-up: notes, added movies, lists, reactions, nights
     changes.js            what changed since the last save, so a tap sends one movie (0029)
     connect.js            where data is saved: Supabase once you're signed in (tests hand in a pretend one)
     auth.js               signing in and out (Google, email + password, 2FA) through Supabase
