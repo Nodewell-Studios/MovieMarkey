@@ -2,6 +2,7 @@
 // and their taste match, your inbox, For You picks and Markey's star guesses.
 // Called on every draw. It only reads; it never changes anything.
 import { CATALOG } from "../data/movies.js";
+import { catalogFame, isCatalogId } from "../data/catalog-index.js";
 import { computeTaste, tasteMatch } from "../logic/taste.js";
 import { recommend, diversify } from "../logic/recommend.js";
 import { starText } from "./dom.js";
@@ -14,10 +15,8 @@ import { pickRows, watchedRows } from "../logic/home-extra.js";
 import { noteThreads, recOwnId } from "../logic/notes.js";
 import { allSeries, finishRow } from "../logic/franchises.js";
 
-const catalogIds = new Set(CATALOG.map((m) => m.id));
 // A movie's place in the catalog, 0 = best known. The Hidden gems row uses it (logic/rows.js).
-const fame = new Map(CATALOG.map((m, i) => [m.id, i]));
-export const isCatalogMovie = (id) => catalogIds.has(id);
+export const isCatalogMovie = (id) => isCatalogId(id);
 
 // Working all this out takes a while with ~10,000 movies (the For You picks alone run
 // twice over every movie). So it's done once per change of saved data, and reused while
@@ -41,17 +40,33 @@ export function buildCtx({ store, ui, profiles }) {
 let lists = null;
 const NO_PICKS = [];
 function movieLists(state) {
-  const added = [...state.added.values()].filter((m) => !catalogIds.has(m.id));
+  const added = [...state.added.values()].filter((m) => !isCatalogId(m.id));
   const picks = state.me.picks?.items || NO_PICKS;
   const settings = state.me.settings;
-  if (lists && lists.picks === picks && lists.settings === settings && lists.added.length === added.length && lists.added.every((m, i) => m === added[i])) return lists;
+  if (lists && lists.n === CATALOG.length && lists.picks === picks && lists.settings === settings && lists.added.length === added.length && lists.added.every((m, i) => m === added[i])) return lists;
   const movies = [...CATALOG, ...added];
   const byId = new Map(movies.map((m) => [m.id, m]));
   // Ask Markey picks can be movies nobody has added yet: findable by id, not in search.
   for (const p of picks) if (!byId.has(p.movie.id)) byId.set(p.movie.id, p.movie);
   const allowed = movies.filter((m) => !isExcluded(m, settings));
-  lists = { added, picks, settings, movies, byId, allowed };
+  lists = { n: CATALOG.length, added, picks, settings, movies, byId, allowed };
   return lists;
+}
+
+// The For You maths (two passes over ~10,000 movies) is kept until something it reads changes:
+// your movies, reviews or settings, a friend's movies, or a movie sent to you. A friend's
+// reviews, names or a new notification arriving don't change it.
+//
+// If you do this: run recommend() on every change again
+// Then this happens: on an iPhone 8 the page freezes ~0.3 s for each of the 4-5 bits of data
+// that arrive while it opens, and after every friend's review loads.
+let recMemo = null;
+function ranked(base) {
+  const sig = [base.myEntries, base.movies, base.starter, base.hidden, base.reviews, ...base.friends.flatMap((f) => [f.id, f.entries]), ...base.inbox];
+  if (recMemo && recMemo.sig.length === sig.length && recMemo.sig.every((x, i) => x === sig[i])) return recMemo.out;
+  const out = { unwatched: recommend({ ...base, limit: 1e6 }), upNext: recommend({ ...base, from: "want", limit: 1e6 }) };
+  recMemo = { sig, out };
+  return out;
 }
 
 function work({ store, ui, profiles }) {
@@ -104,8 +119,7 @@ function work({ store, ui, profiles }) {
 
   const starter = state.me.starter;
   const base = { myEntries: state.me.entries, friends, movies: allowed, inbox, starter, hidden: state.me.hidden, reviews: state.myReviews };
-  const unwatched = recommend({ ...base, limit: 1e6 });
-  const upNext = recommend({ ...base, from: "want", limit: 1e6 });
+  const { unwatched, upNext } = ranked(base);
   const guesses = new Map([...unwatched, ...upNext].map((r) => [r.movie.id, r.score]));
 
   // Your achievements, with progress on each (logic/achievements.js).
@@ -135,10 +149,10 @@ function work({ store, ui, profiles }) {
     const friendsLoved = unwatched.filter((r) => !used.has(r.movie.id) && r.reasons.some((x) => x.type === "friend")).slice(0, 14);
     friendsLoved.forEach((r) => used.add(r.movie.id));
     const genres = genreRows({ genres: taste.genres, avg: taste.avg, ranked: unwatched, used });
-    const more = [directors, ...moreRows({ ranked: unwatched, decades: taste.decades, fame, used })].filter(Boolean);
+    const more = [directors, ...moreRows({ ranked: unwatched, decades: taste.decades, fame: catalogFame(), used })].filter(Boolean);
     // Seven more rows (logic/home-extra.js): five of picks, worked out last so the older rows
     // keep first choice of movies, and two made from movies you've already watched.
-    more.push(...pickRows({ ranked: unwatched, taste, fame, skip: starter?.skip || [], used }));
+    more.push(...pickRows({ ranked: unwatched, taste, fame: catalogFame(), skip: starter?.skip || [], used }));
     const yours = watchedRows({ entries: state.me.entries, byId });
     return { because, friendsLoved: friendsLoved.length >= 4 ? friendsLoved : [], genres, more, yours };
   };

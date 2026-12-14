@@ -83,6 +83,22 @@ export async function allRows(makeQuery, orderBy) {
   }
 }
 
+// Like allRows, but asks for several pages at once instead of one after another. For big
+// shared tables (posters: ~10 pages), where waiting for each page in turn took ~10 round trips
+// before the first screen had its posters; on a phone on 4G that's well over a second.
+export async function allRowsAtOnce(makeQuery, orderBy, width = 6) {
+  const out = [];
+  for (let from = 0; ; from += PAGE * width) {
+    const pages = await Promise.all(Array.from({ length: width }, (_, k) =>
+      makeQuery().order(orderBy).range(from + k * PAGE, from + (k + 1) * PAGE - 1)));
+    for (const { data, error } of pages) {
+      if (error) return { data: out, error };
+      out.push(...(data || []));
+      if (!data || data.length < PAGE) return { data: out, error: null };
+    }
+  }
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const otherOf = (link, me) => (link.requester === me ? link.addressee : link.requester);
 
@@ -706,7 +722,7 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
     // Posters: a shared table everyone reads, filled in by the movies server function.
     // Both return { posters: { movieId: path or null }, tmdbIds: { movieId: TMDB number } }.
     async getPosters() {
-      const { data, error } = await allRows(() => supabase.from("posters").select("movie_id, path, tmdb_id"), "movie_id");
+      const { data, error } = await allRowsAtOnce(() => supabase.from("posters").select("movie_id, path, tmdb_id"), "movie_id");
       if (error) return { posters: {}, tmdbIds: {} };
       return {
         posters: Object.fromEntries((data || []).map((r) => [r.movie_id, r.path ?? null])),

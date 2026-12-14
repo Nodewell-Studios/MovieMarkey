@@ -153,12 +153,14 @@ docs/
   v2-setup.md             the free accounts and commands only Titus can do, step by step
   adding-movies.md        how movies get added: waves and the Add form
 .github/                  tests run on every push; Dependabot watches for updates
-build.mjs                 joins src/ into one page: dist/index.html
+build.mjs                 joins src/ into one page: dist/index.html (v1); the website gets a small page plus
+                          dist/v2/assets/app.<fingerprint>.js (code) and movies.<fingerprint>.json (the movies)
+site/fonts/               the website's own fonts (src/styles/fonts.css), not Google Fonts
 ```
 
 ## How it's built and published
 
-- `npm run build:v2` joins `src/` into the website. The built files (`dist/`) are NOT saved in git: GitHub builds them fresh every time.
+- `npm run build:v2` joins `src/` into the website. Speed (iPhone 8 Plus is the yardstick): the page itself stays small; the code and the ~10,000 movies are separate files named by fingerprints, which the service worker (`site/sw.js`) keeps on the phone until they change. `tests/speed.test.js` holds the size budgets. The built files (`dist/`) are NOT saved in git: GitHub builds them fresh every time.
 - Branch -> pull request -> GitHub runs the full tests -> Titus merges -> `.github/workflows/pages.yml` runs the tests again and publishes to https://moviemarkey.com (GitHub Pages).
 - The publish only runs when `src/`, `site/`, `roku/`, the build files or `pages.yml` change. A README-only change publishes nothing, which is correct.
 - Server functions (`supabase/functions/`: `movies`, `tv`, `catalog-fill`, `catalog-import`, `markey`, `push`) and database changes are NOT deployed by GitHub. They go live through the Supabase connector, only with Titus's yes. After changing shared logic: `npm run v2:shared` first.
