@@ -78,7 +78,8 @@ let catalogFile = "";
 if (V2) {
   const { CATALOG } = await import("./src/data/movies.js");
   const { packCatalog } = await import("./src/data/pack.js");
-  catalogFile = JSON.stringify(packCatalog(CATALOG));
+  const { POSTERS } = await import("./src/data/posters.js");
+  catalogFile = JSON.stringify(packCatalog(CATALOG, POSTERS));
   catalogUrl = `assets/movies.${createHash("sha256").update(catalogFile).digest("hex").slice(0, 12)}.json`;
 }
 
