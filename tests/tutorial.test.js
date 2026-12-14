@@ -51,7 +51,7 @@ test("tutorial: a new account plays it through, nothing is saved but 'toured', a
   const click = (sel) => { const el = tut.querySelector(sel); assert.ok(el, `${sel} is there`); el.click(); };
   assert.equal(tut.hidden, false, "it opens by itself");
   assert.equal(tut.getAttribute("aria-modal"), "true");
-  assert.equal(tut.querySelector(".tut-x"), null, "the first time has no close button");
+  assert.equal(tut.querySelector(".tut-x")?.textContent, "Skip", "Skip is there from the first screen");
   click('[data-tut="start"]');
   const q = tut.querySelector("#tut-q");
   assert.ok(q, "a search box");
@@ -78,10 +78,28 @@ test("tutorial: a new account plays it through, nothing is saved but 'toured', a
   await wait(100);
   assert.equal(tut.hidden, true, "it closes");
   assert.ok(doc.querySelector(".quick"), "Home's quick start is next");
+  assert.equal(doc.querySelector(".welcome"), null, "no second welcome card: Markey already said hi");
+  assert.doesNotMatch(doc.querySelector(".quick").textContent, /Hi, I'm Markey/);
   let saved = null;
   for (const end = Date.now() + 10_000; Date.now() < end && !saved?.me?.toured; await wait(25)) saved = JSON.parse(window.localStorage.getItem("moviemarkey:v1"));
   assert.equal(saved.me.toured, true);
   assert.deepEqual(saved.me.entries || {}, {}, "the practice marks never reached the Library");
+  assert.deepEqual(errors, []);
+  window.close();
+});
+
+test("tutorial: Skip on the first screen closes it for good and lands on the quick start", async () => {
+  const { window, doc, errors } = await open(null);
+  const tut = doc.querySelector("#tut");
+  assert.equal(tut.hidden, false);
+  tut.querySelector(".tut-x").click();
+  await wait(100);
+  assert.equal(tut.hidden, true, "it closes");
+  assert.ok(doc.querySelector(".quick"), "the quick start is there");
+  assert.equal(doc.querySelector(".welcome"), null, "and no extra welcome card");
+  let saved = null;
+  for (const end = Date.now() + 10_000; Date.now() < end && !saved?.me?.toured; await wait(25)) saved = JSON.parse(window.localStorage.getItem("moviemarkey:v1"));
+  assert.equal(saved.me.toured, true, "skipped counts as done, so it doesn't come back");
   assert.deepEqual(errors, []);
   window.close();
 });

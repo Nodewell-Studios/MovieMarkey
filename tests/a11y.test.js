@@ -220,3 +220,40 @@ test("a toast is also sent to the screen reader's box, and the keyboard's cursor
   assert.equal(now?.dataset?.fstatus, key, "after the redraw the keyboard's cursor is on the same button, not thrown to the top of the page");
   assert.equal(now.getAttribute("aria-pressed"), "true");
 });
+
+// ---- 4. headings in order, dialogs that are allowed to be dialogs (NOD-496) -----------
+// A screen reader lists the headings like a table of contents. Jumping from h1 to h3 makes
+// it look like a section is missing. axe calls that "moderate", so it's checked here by hand.
+function headingSkips(root) {
+  let prev = 0;
+  const out = [];
+  for (const h of root.querySelectorAll("h1,h2,h3,h4,h5,h6")) {
+    if (h.closest("[hidden]")) continue;
+    const level = Number(h.tagName[1]);
+    if (prev && level > prev + 1) out.push(`${h.tagName} after H${prev}: "${h.textContent.trim().slice(0, 40)}"`);
+    prev = level;
+  }
+  return out;
+}
+
+test("headings never skip a level, and pop-out panels use an element that can be a dialog", async () => {
+  const { window, doc } = await openPage();
+  const found = [];
+  for (const tab of ["home", "search", "library", "friends", "taste", "stats", "diary", "person/christopher-nolan"]) {
+    window.location.hash = tab;
+    await wait(300);
+    found.push(...headingSkips(doc.querySelector("#view")).map((s) => `#${tab}: ${s}`));
+  }
+  window.location.hash = "library";
+  await wait(250);
+  doc.querySelector("#view .poster[data-open]").click();
+  await wait(400);
+  const sheet = doc.querySelector("#movie-sheet");
+  assert.equal(sheet.getAttribute("role"), "dialog");
+  assert.notEqual(sheet.tagName, "ARTICLE", "an <article> isn't allowed to be a dialog (axe: aria-allowed-role)");
+  found.push(...headingSkips(doc.querySelector("#sheet")).map((s) => `movie page: ${s}`));
+  assert.deepEqual(found, []);
+  for (const f of ["src/ui/sheet.js", "src/ui/starter.js", "src/ui/privacy.js", "src/ui/profile-edit.js", "src/ui/views/achievements.js"]) {
+    assert.doesNotMatch(await read(f), /<article[^>]*role="dialog"/, `${f}: use a <div> for role="dialog"`);
+  }
+});

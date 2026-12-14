@@ -108,7 +108,7 @@ export function badgeCaseView(ctx, { who = "" } = {}) {
   const pct = Math.round((earnedCount / total) * 100);
 
   return `<div class="sheet-bg" data-action="close"></div>
-  <article class="sheet bcase" role="dialog" aria-modal="true" aria-labelledby="bcase-title">
+  <div class="sheet bcase" role="dialog" aria-modal="true" aria-labelledby="bcase-title">
     <button class="x" data-action="close" aria-label="Close">${ICONS.close}</button>
     <h2 id="bcase-title">${isMe ? "Your badge case" : `${esc(name)}'s badges`}</h2>
     <p class="sub">${isMe ? `Equip up to ${EQUIP_MAX} to flex on your Taste page. Friends see them.` : `The ones ${esc(name)} has earned.`}</p>
@@ -133,5 +133,5 @@ export function badgeCaseView(ctx, { who = "" } = {}) {
       </div>`;
     }).join("")}`}
     ${filter === "earned" && !earnedCount ? `<p class="mm-none">Nothing earned yet. Mark a movie Watched to get your first badge.</p>` : ""}
-  </article>`;
+  </div>`;
 }

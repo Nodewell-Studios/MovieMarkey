@@ -67,7 +67,7 @@ a.bl-go{display:block}
 .pp-feat .poster.md{width:clamp(96px,10vw,132px)}
 .pp-feat-txt{flex:1}
 .pp-feat .eyebrow{margin-bottom:6px;font-size:12.5px}
-.pp-feat h3{margin:0;font:800 clamp(24px,2.2vw,32px)/1.02 var(--disp);letter-spacing:.005em}
+.pp-feat h2{margin:0;font:800 clamp(24px,2.2vw,32px)/1.02 var(--disp);letter-spacing:.005em}
 .pp-feat-line{margin:8px 0 0;font-size:15px;color:#f1dfe6;max-width:46ch}
 .pp-feat .btns{margin-top:12px}
 

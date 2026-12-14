@@ -9,7 +9,7 @@ const ERAS = [["any", "Anything"], ["new", "Newer movies"], ["classic", "Classic
 export function starterView(draft) {
   const state = (g) => (draft.love.includes(g) ? "love" : draft.skip.includes(g) ? "skip" : "");
   return `<div class="sheet-bg" data-action="close"></div>
-  <article class="sheet" role="dialog" aria-modal="true" aria-label="Taste starter">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Taste starter">
     <button class="x" data-action="close" aria-label="Close">${ICONS.close}</button>
     ${markeySays("Give me a head start! Tap a genre <b>once</b> if you love it, <b>twice</b> if you'd rather skip it. This part is optional.", "happy", 56)}
     <h3>Genres</h3>
@@ -24,5 +24,5 @@ export function starterView(draft) {
     <div class="btns"><button class="btn pri" data-action="starter-save">Save my starter</button>
       <button class="btn" data-action="close">Skip for now</button></div>
     <p class="meta">You can change this any time from the Taste tab.</p>
-  </article>`;
+  </div>`;
 }

@@ -3,7 +3,7 @@ import { ICONS, markey, esc } from "./dom.js";
 
 export function privacyView(ui, web = false) {
   return `<div class="sheet-bg" data-action="close"></div>
-  <article class="sheet" role="dialog" aria-modal="true" aria-labelledby="privacy-title">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="privacy-title">
     <button class="x" data-action="close" aria-label="Close">${ICONS.close}</button>
     <div class="says">${markey("happy", 56)}<h2 id="privacy-title">What we store</h2></div>
     <p>MovieMarkey only keeps things to do with movies.</p>
@@ -73,5 +73,5 @@ export function privacyView(ui, web = false) {
     <button class="btn sm" data-action="export">Copy my data</button>
     ${ui.exportText ? `<label class="h3" for="export-text">Couldn't copy automatically. Select it all and copy:</label>
       <textarea id="export-text" rows="8" readonly>${esc(ui.exportText)}</textarea>` : ""}
-  </article>`;
+  </div>`;
 }

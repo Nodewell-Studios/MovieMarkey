@@ -16,7 +16,9 @@ html.tut-on body{overflow:hidden}
 .tut-in.enter .tut-markey{animation:tut-hop .55s cubic-bezier(.3,1.6,.5,1) both}
 .tut-in.enter .tut-bubble{animation:tut-pop .4s .12s cubic-bezier(.3,1.5,.5,1) both}
 .tut-in.enter .tut-stage{animation:tut-up .45s .2s ease-out both}
-.tut-x{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--raised);color:var(--ink);font-size:18px;cursor:pointer}
+/* Skip (first run) or Close (replay): a clear pill with a thin line, top right, 44px tall. */
+.tut-x{position:fixed;z-index:1;top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));min-width:44px;height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 60%,transparent);color:var(--ink);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.tut-x:hover,.tut-x:focus-visible{border-color:var(--ink)}
 
 /* The progress bar: one pill per step, the current one long and lit. */
 .tut-dots{list-style:none;display:flex;justify-content:center;gap:6px;margin:0 0 8px;padding:0}
