@@ -2,9 +2,9 @@
 // The math first, then the real page with a friend whose name is attack text.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { yearRecap, recapYear, recapSeason, RECAP_MIN } from "../src/logic/recap.js";
+import { testPage } from "./built-page.js";
 
 const on = (y, month, day = 15) => new Date(y, month - 1, day).getTime();
 const w = (r, at) => ({ s: "watched", r, at });
@@ -98,7 +98,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const YEAR_IDS = ["heat-1995", "up-2009", "alien-1979", "the-dark-knight-2008", "parasite-2019", "se7en-1995", "zodiac-2007", "jaws-1975", "dune-2021", "drive-2011", "whiplash-2014"];
 
 // A pretend Claude database: me, and one friend whose name is attack text.
-function fakeClaude(myIds) {
+function fakeDb(myIds) {
   const at = new Date(recapYear(), 0, 15).getTime(); // inside the recap's year, whenever the test runs
   const mine = Object.fromEntries(myIds.map((id, i) => [id, { s: "watched", r: id === "heat-1995" ? 5 : 3.5, at: at + i }]));
   const rows = {
@@ -126,14 +126,14 @@ function fakeClaude(myIds) {
 
 // The recap is the Stats page's top card (NOD-476), so the page opens at #stats.
 async function openTaste(myIds) {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   vc.on("error", (...a) => errors.push(a.join(" ")));
   const dom = new JSDOM(html, {
     url: "https://moviemarkey.test/#stats", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
-    beforeParse(window) { window.claude = fakeClaude(myIds); },
+    beforeParse(window) { window.fakeDb = fakeDb(myIds); },
   });
   await wait(400);
   return { window: dom.window, doc: dom.window.document, errors };

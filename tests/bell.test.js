@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { buildInbox, cleanMemory, markRead, unreadCount, agoShort, lineWords, bellSections, INBOX_MAX } from "../src/logic/inbox.js";
+import { testPage } from "./built-page.js";
 
 const DAY = 86400000;
 const HOUR = 3600000;
@@ -209,7 +210,7 @@ test("the panel's sections: New first, then Today, This week and Earlier", () =>
 
 // ---- the real page ---------------------------------------------------------------
 const ATTACK = `<img src=x onerror="window.__pwned=1"><script>window.__pwned=1</script>`;
-function fakeClaude() {
+function fakeDb() {
   const t = Date.now();
   const rows = {
     people: [
@@ -238,14 +239,14 @@ function fakeClaude() {
   return { use: async (name) => ({ db: { collection, doc }, user, sample }[name] ?? null) };
 }
 
-async function openPage({ claude = true, url = "https://moviemarkey.test/#home" } = {}) {
+async function openPage({ url = "https://moviemarkey.test/#home" } = {}) {
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   vc.on("error", (...a) => errors.push(a.join(" ")));
-  const dom = new JSDOM(await readFile(new URL("../dist/index.html", import.meta.url), "utf8"), {
+  const dom = new JSDOM(await testPage(), {
     url, runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
-    beforeParse(window) { if (claude) window.claude = fakeClaude(); },
+    beforeParse(window) { window.fakeDb = fakeDb(); },
   });
   await wait(400);
   return { dom, window: dom.window, doc: dom.window.document, errors };
@@ -356,15 +357,6 @@ test("real page: a tap outside closes the bell, and changing tab does too", asyn
     const kept = JSON.parse(window.localStorage.getItem("moviemarkey:bell:u_me"));
     assert.deepEqual(Object.keys(kept.read), ["request:u_ask"]);
     assert.equal(doc.querySelector("#bell-badge").textContent, "3");
-    assert.deepEqual(errors, []);
-  } finally { window.close(); }
-});
-
-test("real page: no bell when movies are saved on this device only (nobody can reach you)", async () => {
-  const { window, doc, errors } = await openPage({ claude: false });
-  try {
-    assert.equal(doc.querySelector("#bell-wrap").hidden, true);
-    assert.equal(doc.querySelector(".gear") !== null, true);
     assert.deepEqual(errors, []);
   } finally { window.close(); }
 });

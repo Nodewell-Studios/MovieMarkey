@@ -1,10 +1,10 @@
 // "Pick for tonight": the math (logic/tonight.js), then the button in the real built page.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { CATALOG } from "../src/data/movies.js";
 import { pickTonight, fitsTime, TIMES, POOL } from "../src/logic/tonight.js";
+import { testPage } from "./built-page.js";
 
 const mv = (id, runtime) => ({ id, title: id, runtime, genres: ["Drama"] });
 const ranked = (...movies) => movies.map((movie, i) => ({ movie, score: 5 - i * 0.1 }));
@@ -61,7 +61,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const WATCHED = CATALOG.slice(0, 30);
 const MARKED = CATALOG.slice(30, 90);
 
-function fakeClaude(entries) {
+function fakeDb(entries) {
   const rows = { people: [{ id: "u_me", data: { joinedAt: 1, welcomed: true, friends: [], entries } }] };
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
   const doc = () => ({ set: async () => {}, delete: async () => {}, get: async () => ({ exists: false, data: () => undefined }) });
@@ -72,12 +72,12 @@ function fakeClaude(entries) {
 }
 
 async function page(entries) {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   const dom = new JSDOM(html, { url: "https://moviemarkey.test/#library", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
-    beforeParse(w) { w.claude = fakeClaude(entries); } });
+    beforeParse(w) { w.fakeDb = fakeDb(entries); } });
   await wait(500);
   return { window: dom.window, doc: dom.window.document, errors };
 }

@@ -1,6 +1,6 @@
 // Loads the REAL built website (dist/v2/index.html) in a simulated browser with nobody
 // signed in, and checks it shows the sign-in screen and never talks to Claude.
-// `npm test` builds both versions first.
+// `npm test` builds it first.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -39,10 +39,8 @@ test("website: signed out shows the Google sign-in screen, with the legal links"
   assert.equal(typeof claudeAsked, "boolean"); // AI check may look, but never runs anything
 });
 
-test("website: v1's page carries no Supabase code, v2's carries no Claude database code", async () => {
-  const v1 = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+test("website: talks to our own Supabase project, with no secret key in the page", async () => {
   const v2 = await websitePage();
-  assert.equal(v1.includes("supabase.co"), false);
   assert.ok(v2.includes("bzrdmpwpobqgackirbao.supabase.co"));
   assert.equal(/sb_secret_[A-Za-z0-9_-]{10,}/.test(v2), false, "no secret key in the page");
 });

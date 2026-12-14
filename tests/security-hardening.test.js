@@ -89,9 +89,6 @@ test("the website sends a Content-Security-Policy that allows exactly its own sc
     assert.doesNotMatch(html, /\son(error|load|click)=/i, `${file}: inline event handler`);
     assert.match(html, /window\.top\s*!==\s*window\.self/, `${file}: the frame-buster`);
   }
-  // The v1 build (Claude artifact) runs inside Claude's frame, so it has neither.
-  const v1 = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
-  assert.doesNotMatch(v1, /Content-Security-Policy/);
 });
 
 test("page code adds no inline event handlers (onerror= etc.), which the CSP would block", async () => {

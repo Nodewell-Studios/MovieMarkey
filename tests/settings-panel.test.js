@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { privacyView } from "../src/ui/privacy.js";
+import { testPage } from "./built-page.js";
 
 const read = (p) => readFile(new URL(`../${p}`, import.meta.url), "utf8");
 const pages = [];
@@ -20,7 +21,7 @@ async function open(saved, hash = "") {
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => errors.push(e.message));
-  const dom = new JSDOM(await read("dist/index.html"), {
+  const dom = new JSDOM(await testPage(), {
     url: `https://example.test/${hash}`, runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(window) { if (saved) window.localStorage.setItem("moviemarkey:device", JSON.stringify(saved)); },
   });
@@ -35,7 +36,7 @@ test("Settings is in sections, with a list that jumps to each one", async () => 
   doc.querySelector(".gear").click();
   await until(() => doc.querySelector("#settings-panel"), "Settings opened");
   const ids = [...doc.querySelectorAll("#settings-panel .set-sec")].map((s) => s.id);
-  assert.deepEqual(ids, ["set-look", "set-browse", "set-sound", "set-picks", "set-privacy", "set-data", "set-account"], "the Claude version has no TV section");
+  assert.deepEqual(ids, ["set-look", "set-browse", "set-sound", "set-picks", "set-privacy", "set-alerts", "set-tv", "set-data", "set-account"]);
   const nav = [...doc.querySelectorAll("[data-set-jump]")];
   assert.deepEqual(nav.map((b) => b.dataset.setJump), ids.map((id) => id.slice(4)), "one list entry per section");
   assert.equal(nav.every((b) => b.tagName === "BUTTON"), true, "buttons, not links: a #set-... address would send the page behind to Home");

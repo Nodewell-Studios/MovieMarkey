@@ -10,6 +10,7 @@ import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
+import { testPage } from "./built-page.js";
 
 const read = (p) => readFile(new URL(`../${p}`, import.meta.url), "utf8");
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -17,7 +18,7 @@ const pages = [];
 afterEach(() => { for (const w of pages.splice(0)) w.close(); });
 
 async function openPage() {
-  const html = await read("dist/index.html");
+  const html = await testPage();
   const dom = new JSDOM(html, {
     url: "https://moviemarkey.test/#home", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: new VirtualConsole(),
     beforeParse(window) {

@@ -1,11 +1,11 @@
 // Home a few rows at a time (NOD-514): the first rows are drawn in full, the lower rows keep
 // their titles and grey stand-ins until you scroll near them, then get their own posters.
-// Runs the real built page (dist/index.html) with a pretend IntersectionObserver, so the
+// Runs the real built page (dist/v2/index.html) with a pretend IntersectionObserver, so the
 // test decides which rows are "near the screen".
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { JSDOM as RealJSDOM, VirtualConsole } from "jsdom";
+import { testPage } from "./built-page.js";
 
 const openPages = [];
 class JSDOM extends RealJSDOM {
@@ -18,7 +18,7 @@ const DAY = 86400000;
 const RATED = { "inception-2010": 5, "the-dark-knight-2008": 5, "the-prestige-2006": 4.5, "heat-1995": 4.5, "alien-1979": 5, "the-matrix-1999": 5 };
 
 async function page({ observer = true } = {}) {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const watchers = [];
   const vc = new VirtualConsole();

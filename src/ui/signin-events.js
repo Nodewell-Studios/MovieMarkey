@@ -30,7 +30,7 @@ export function bindSignIn({ ui, render }) {
       auth.remember();
       await auth.email.signInWithPassword(d.email, d.password);
       d.password = "";
-      location.reload(); // connect-v2.js takes it from here (and asks for the 2FA code if it's on)
+      location.reload(); // connect.js takes it from here (and asks for the 2FA code if it's on)
     }, "Couldn't sign in. Check your connection and try again."),
     signup: () => run([() => nameProblem(d.name), () => emailProblem(d.email), () => passwordProblem(d.password)], async () => {
       auth.remember();

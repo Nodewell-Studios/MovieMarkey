@@ -2,10 +2,10 @@
 // itself in the real built site (src/ui/views/person.js).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { personSlug, personHash, peopleDirectory, findPerson, hasPage, roleOf, personPage, filmography, byDecade, progressText, versusUsual } from "../src/logic/person.js";
 import { CATALOG } from "../src/data/movies.js";
+import { testPage } from "./built-page.js";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (check, what, ms = 3000) => {
@@ -160,7 +160,7 @@ test("the real catalog: Christopher Nolan's page has his movies, and every slug 
 
 // ---- in the real page ----------------------------------------------------------------
 const ATTACK = `<img src=x onerror="window.__pwned=1">`;
-function fakeClaude(entries = {}, { friend = false } = {}) {
+function fakeDb(entries = {}, { friend = false } = {}) {
   const rows = {
     people: [
       { id: "u_me", data: { joinedAt: 1, welcomed: true, friends: friend ? ["u_sam"] : [], entries } },
@@ -184,12 +184,12 @@ function fakeClaude(entries = {}, { friend = false } = {}) {
 }
 
 async function page(hash, entries, opts) {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   const dom = new JSDOM(html, { url: `https://moviemarkey.test/${hash}`, runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
-    beforeParse(w) { w.claude = fakeClaude(entries, opts); } });
+    beforeParse(w) { w.fakeDb = fakeDb(entries, opts); } });
   const doc = dom.window.document;
   await until(() => doc.querySelector("#view section") && !doc.querySelector("#view .skel") && doc.querySelector("#mode").textContent !== "Loading…", "the page to load");
   await wait(60);

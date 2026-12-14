@@ -1,5 +1,5 @@
 // Recent searches: your last 5 under the Search box, kept in the browser only.
-// The list logic is tested on its own, then the real built page (dist/index.html) is
+// The list logic is tested on its own, then the real built page (dist/v2/index.html) is
 // used the way a person would: type, come back, tap one, clear them.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -7,6 +7,7 @@ import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { addRecent, cleanRecent, MAX_RECENT } from "../src/logic/recent.js";
 import { privacyView } from "../src/ui/privacy.js";
+import { testPage } from "./built-page.js";
 
 const KEY = "moviemarkey:recent-searches";
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -47,7 +48,7 @@ test("recent searches: junk found in the browser's storage is dropped", () => {
 
 // ---- the real page ----------------------------------------------------------------------
 // A pretend Claude database that writes down everything the page tries to save.
-function fakeClaude(writes) {
+function fakeDb(writes) {
   const rows = { people: [{ id: "u_me", data: { joinedAt: 1, welcomed: true, friends: [], entries: {} } }] };
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
   const doc = () => ({
@@ -63,13 +64,13 @@ function fakeClaude(writes) {
 }
 
 async function page({ saved } = {}) {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const writes = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   const dom = new JSDOM(html, { url: "https://moviemarkey.test/#search", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
-    beforeParse(w) { w.claude = fakeClaude(writes); if (saved !== undefined) w.localStorage.setItem(KEY, saved); } });
+    beforeParse(w) { w.fakeDb = fakeDb(writes); if (saved !== undefined) w.localStorage.setItem(KEY, saved); } });
   await wait(450);
   const { window } = dom;
   const doc = window.document;

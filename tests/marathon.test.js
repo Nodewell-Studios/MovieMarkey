@@ -1,15 +1,15 @@
 // The marathon planner (NOD-431):
 //   the math       logic/marathon.js: which movies, the schedule, breaks, skips, the texts
 //   the address    ui/marathon-events.js: #marathon/series/the-matrix
-//   the real page  dist/index.html: the schedule, skipping, breaks, the start box, a director
+//   the real page  dist/v2/index.html: the schedule, skipping, breaks, the start box, a director
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { CATALOG } from "../src/data/movies.js";
 import { franchiseById } from "../src/logic/franchises.js";
 import { directorsOf, directorList, marathonMovies, planMarathon, clockText, defaultStart, planText, nightNote, GUESS_RUNTIME } from "../src/logic/marathon.js";
 import { marathonFromHash } from "../src/ui/marathon-events.js";
+import { testPage } from "./built-page.js";
 
 const byId = new Map(CATALOG.map((m) => [m.id, m]));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -112,7 +112,7 @@ test("address: #marathon/series/<id> and #marathon/director/<name> name what to 
 
 // ---- the real page ---------------------------------------------------------------------
 
-function fakeClaude(entries) {
+function fakeDb(entries) {
   const rows = { people: [{ id: "u_me", data: { joinedAt: 1, welcomed: true, friends: [], entries } }] };
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
   const doc = () => ({ set: async () => {}, delete: async () => {}, get: async () => ({ exists: false, data: () => undefined }) });
@@ -123,12 +123,12 @@ function fakeClaude(entries) {
 }
 
 async function page(entries, hash) {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   const dom = new JSDOM(html, { url: `https://moviemarkey.test/${hash}`, runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
-    beforeParse(w) { w.claude = fakeClaude(entries); } });
+    beforeParse(w) { w.fakeDb = fakeDb(entries); } });
   const doc = dom.window.document;
   for (let i = 0; i < 60 && !doc.querySelector(".mt-head, .shelf, .lbar"); i++) await wait(100);
   await wait(150);

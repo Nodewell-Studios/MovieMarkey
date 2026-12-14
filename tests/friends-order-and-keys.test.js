@@ -11,6 +11,7 @@ import { sortFriends, bestMatch, lastActive, feedOfKind, sortTheirMovies, snippe
 import { pageTitle, toastTime, TAB_KEYS } from "../src/ui/chrome.js";
 import { nextStop } from "../src/ui/panel-focus.js";
 import { friendsView } from "../src/ui/views/friends.js";
+import { testPage } from "./built-page.js";
 
 const read = (p) => readFile(new URL(`../${p}`, import.meta.url), "utf8");
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -113,7 +114,7 @@ test("real page: number keys change tab, comma opens Settings, focus stays in it
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(String(e.message || e)); });
-  const dom = new JSDOM(await read("dist/index.html"), { url: "https://example.test/#home", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
+  const dom = new JSDOM(await testPage(), { url: "https://example.test/#home", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
     // Past Markey's tutorial (ui/tutorial.js): it would catch the keys first on a brand-new account.
     beforeParse(w) { w.localStorage.setItem("moviemarkey:v1", JSON.stringify({ me: { joinedAt: 1, toured: true, entries: {} } })); } });
   const { window } = dom;

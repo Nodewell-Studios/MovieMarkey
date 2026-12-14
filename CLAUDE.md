@@ -16,7 +16,7 @@ Titus's movie website (https://moviemarkey.com, GitHub Pages) plus a Roku TV app
 
 ## How changes ship
 - Work on a branch and open a pull request. Never push to main. Titus merges (or asks for a specific merge).
-- Locally run only the test files for what you changed (`npm run build && npm run build:v2` first when running one file by hand). GitHub runs the whole suite on the PR and every check must pass.
+- Locally run only the test files for what you changed (`npm run build` first when running one file by hand). GitHub runs the whole suite on the PR and every check must pass.
 - At most 2 screenshots per piece of work.
 - If an edit fails twice, stop and say so.
 - Database change: a new numbered file in `supabase/migrations`, tests pass, apply through the Supabase connector only with Titus's yes.

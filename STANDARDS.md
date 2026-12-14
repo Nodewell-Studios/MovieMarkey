@@ -128,7 +128,7 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 2. **ESLint runs on every pull request with 0 warnings.** (checked by `npm run lint` on every pull request)
 3. **A removed feature leaves nothing running**: no code, no styles, no 60-second checks, no
    live-update entries, and (after Titus's yes) no tables. (guarded: standards.test.js)
-4. **One build.** Nothing is built or tested that nobody uses (the old v1 page included).
+4. **One build.** Nothing is built or tested that nobody uses (the old v1 page included). (guarded: standards.test.js)
 5. **No silent limits**: when a cap is hit, the person is told in plain words.
 6. **Draw only what changed.**
 7. **Traps get an "If you do this / Then this happens" comment** where the trap is.

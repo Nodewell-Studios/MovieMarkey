@@ -1,5 +1,5 @@
 // v2: email + password sign-in and 2FA (an authenticator-app code), through Supabase Auth.
-// auth-v2.js hands in its Supabase client; the tests hand in a pretend one.
+// auth.js hands in its Supabase client; the tests hand in a pretend one.
 //
 // Passwords never touch MovieMarkey's database: Supabase Auth keeps only a scrambled
 // version (a hash) it can check against, and nobody can turn it back into the password.

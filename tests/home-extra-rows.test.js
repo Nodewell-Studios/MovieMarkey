@@ -1,12 +1,12 @@
 // Home, round 2 (NOD-424): the seven new rows (logic/home-extra.js), and the new buttons
-// tested in the real built page (dist/index.html): Shuffle, row notes, See all on a genre
+// tested in the real built page (dist/v2/index.html): Shuffle, row notes, See all on a genre
 // row, the billboard's pause button, "Next:" and number keys, Home/End along a row, the
 // Seen it button on posters, and Home's last section.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { actorRow, pickRows, watchedRows, lockedRows, shuffledPicks, freshGenre, BIG_ONES, EPIC_FROM } from "../src/logic/home-extra.js";
+import { testPage } from "./built-page.js";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const NOW = Date.UTC(2026, 11, 11);
@@ -103,7 +103,7 @@ test("shuffle: each batch is the next 14 picks, minus movies shown in other rows
 // ---- the real page ------------------------------------------------------------------------
 const RATED = { "inception-2010": 5, "the-dark-knight-2008": 5, "the-prestige-2006": 4.5, "heat-1995": 4.5, "alien-1979": 5, "the-matrix-1999": 5 };
 async function page() {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const clocks = [];
   const vc = new VirtualConsole();
@@ -119,8 +119,11 @@ async function page() {
       window.scrollTo = () => {};
     },
   });
-  await wait(250);
   const doc = dom.window.document;
+  // The movies come in their own file, read a stretch at a time (data/movies-v2.js), so wait
+  // for Home itself instead of a fixed time: a busy GitHub runner can take a few seconds.
+  for (const end = Date.now() + 15_000; Date.now() < end && !doc.querySelector("#view .bb-slide .hero-t, #view [data-home=genre]"); ) await wait(50);
+  await wait(100);
   const key = (el, k) => el.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
   return {
     window: dom.window, doc, errors, key,

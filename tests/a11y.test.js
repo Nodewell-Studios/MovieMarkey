@@ -21,6 +21,7 @@ import { JSDOM, VirtualConsole } from "jsdom";
 import { THEMES, DEFAULT_THEME } from "../src/logic/themes.js";
 import { ACCENT_COLOURS } from "../src/ui/views/profile.js";
 import { paletteFromPixels, bestOn } from "../src/logic/look.js";
+import { testPage } from "./built-page.js";
 
 const read = (p) => readFile(new URL(`../${p}`, import.meta.url), "utf8");
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -143,7 +144,7 @@ const SKIP_RULES = ["color-contrast", "meta-viewport", "region", "heading-order"
 const axeSource = () => readFile(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
 async function openPage() {
-  const html = await read("dist/index.html");
+  const html = await testPage();
   const vc = new VirtualConsole();
   const dom = new JSDOM(html, {
     url: "https://moviemarkey.test/#home", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,

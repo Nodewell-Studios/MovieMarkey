@@ -4,7 +4,7 @@
 // How it works, in three parts:
 //   1. While you're online, the store hands every change to keepCopy(), which saves your
 //      record, your reviews, the movies you've added and their posters here (one key).
-//   2. Open MovieMarkey with no internet and connect-v2.js uses createOfflineAdapter():
+//   2. Open MovieMarkey with no internet and connect.js uses createOfflineAdapter():
 //      the app runs from that copy. Marks you make (Want to watch, Watched, a rating) are
 //      saved here as "pending".
 //   3. Back online, the page reloads; once your real record has loaded, the store lays the
@@ -156,8 +156,7 @@ export function createOfflineAdapter(copy, storage = box()) {
 //
 // If you do this: register sw.js from a page served over plain http (not localhost)
 // Then this happens: the browser refuses it, and nothing else changes.
-export function registerOffline(isWebsite) {
-  if (!isWebsite) return;
+export function registerOffline() {
   try {
     if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
     navigator.serviceWorker.register("sw.js").catch(() => {}); // no offline mode, the site still works

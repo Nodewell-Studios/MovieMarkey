@@ -2,16 +2,16 @@
 // practice data, nothing lands in the Library, and only "toured" is saved.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { needsTutorial, practicePicks, lines } from "../src/ui/tutorial.js";
 import { CATALOG } from "../src/data/movies.js";
 import { validatePerson } from "../src/logic/validate.js";
+import { testPage } from "./built-page.js";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function open(seed) {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });

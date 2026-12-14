@@ -15,6 +15,7 @@ import { EMPTY_FILTERS } from "../logic/filter.js";
 import { movieLinkFor, movieFromLink } from "../logic/links.js";
 import { isTyping } from "./shortcuts.js";
 import { personHash } from "../logic/person.js";
+import { loadCatalog } from "../data/movies.js";
 
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{6,20}$/;
 const OPEN_KEY = "moviemarkey:open-movie";
@@ -76,14 +77,20 @@ export function bindSheetEvents({ ui, render, getCtx, closeNow, toast = () => {}
       const u = new URL(location.href);
       if (u.searchParams.has("movie")) { u.searchParams.delete("movie"); window.history.replaceState(window.history.state, "", u); }
     } catch { /* leave the address as it is */ }
+    // The built-in movies come in their own file (data/movies-v2.js), so wait for them too.
+    // If you do this: look the id up as soon as your saved movies arrive
+    // Then this happens: when they beat the movie file, every link says the movie isn't here.
+    let waiting = false;
     const tryOpen = () => {
-      if (!pending) return;
-      const ctx = getCtx();
-      if (ui.signIn || ctx.state.mode === "loading") return;
-      const id = pending;
-      pending = null;
-      try { window.sessionStorage.removeItem(OPEN_KEY); } catch { /* ignore */ }
-      if (ctx.byId.has(id)) open(id); else toast("That movie isn't on MovieMarkey");
+      if (!pending || waiting) return;
+      if (ui.signIn || getCtx().state.mode === "loading") return;
+      waiting = true;
+      loadCatalog().then(() => {
+        const id = pending;
+        pending = null;
+        try { window.sessionStorage.removeItem(OPEN_KEY); } catch { /* ignore */ }
+        if (getCtx().byId.has(id)) open(id); else toast("That movie isn't on MovieMarkey");
+      }, () => { waiting = false; }); // no movies yet: the next change tries again
     };
     store?.subscribe?.(tryOpen);
     setTimeout(tryOpen, 0);

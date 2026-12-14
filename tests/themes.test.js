@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { THEMES, DEFAULT_THEME, cleanTheme, themeById, nextTheme } from "../src/logic/themes.js";
 import { privacyView } from "../src/ui/privacy.js";
-import { websitePage } from "./built-page.js";
+import { websitePage, testPage } from "./built-page.js";
 
 const read = (p) => readFile(new URL(`../${p}`, import.meta.url), "utf8");
 const others = THEMES.filter((t) => t.id !== DEFAULT_THEME);
@@ -91,22 +91,20 @@ test("What we store and the Privacy Policy both say the theme stays on the devic
   assert.match(await read("site/privacy.html"), /settings on your device[^<]*which theme you picked/);
 });
 
-for (const [name, file] of [["v1", "dist/index.html"], ["the website", "dist/v2/index.html"]]) {
-  test(`${name}: a look saved earlier is on from the first moment`, async () => {
-    const dom = new JSDOM(file.includes("v2") ? await websitePage() : await read(file), {
-      url: "https://example.test/#home", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: new VirtualConsole(),
-      beforeParse(window) { window.localStorage.setItem("moviemarkey:device", JSON.stringify({ theme: "neon", muted: true })); },
-    });
-    pages.push(dom.window);
-    assert.equal(dom.window.document.documentElement.getAttribute("data-skin"), "neon");
+test("a look saved earlier is on from the first moment, even on the sign-in screen", async () => {
+  const dom = new JSDOM(await websitePage(), {
+    url: "https://example.test/#home", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: new VirtualConsole(),
+    beforeParse(window) { window.localStorage.setItem("moviemarkey:device", JSON.stringify({ theme: "neon", muted: true })); },
   });
-}
+  pages.push(dom.window);
+  assert.equal(dom.window.document.documentElement.getAttribute("data-skin"), "neon");
+});
 
 test("picking a look in Settings changes the page, remembers it, and the classic one takes it off again", async () => {
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => errors.push(e.message));
-  const dom = new JSDOM(await read("dist/index.html"), {
+  const dom = new JSDOM(await testPage(), {
     url: "https://example.test/#home", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
     // A tampered save must not get onto the page.
     beforeParse(window) { window.localStorage.setItem("moviemarkey:device", JSON.stringify({ theme: '"><img src=x>', muted: true })); },

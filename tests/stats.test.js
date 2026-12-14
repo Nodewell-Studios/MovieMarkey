@@ -2,10 +2,10 @@
 // added movies whose title and director are attack text.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { computeStats, statsHighlights, statsYears, STATS_MIN, GENRE_SERIES } from "../src/logic/stats.js";
 import { pageTitle } from "../src/ui/chrome.js";
+import { testPage } from "./built-page.js";
 
 const on = (y, month, day = 15, hour = 12) => new Date(y, month - 1, day, hour).getTime();
 const w = (r, at) => ({ s: "watched", r, at });
@@ -212,7 +212,7 @@ async function until(check, what) {
 }
 const IDS = ["heat-1995", "up-2009", "alien-1979", "the-dark-knight-2008", "inception-2010", "interstellar-2014", "se7en-1995", "fight-club-1999", "jaws-1975", "pulp-fiction-1994"];
 
-function fakeClaude(myIds, { evil = true } = {}) {
+function fakeDb(myIds, { evil = true } = {}) {
   const year = new Date().getFullYear();
   const mine = Object.fromEntries(myIds.map((id, i) => [id, { s: "watched", r: 3 + (i % 5) / 2, at: new Date(i % 2 ? year : year - 1, 0, 5 + i, 12).getTime() }]));
   if (evil) {
@@ -240,14 +240,14 @@ function fakeClaude(myIds, { evil = true } = {}) {
 }
 
 async function openPage(hash, myIds, opts) {
-  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   vc.on("error", (...a) => errors.push(a.join(" ")));
   const dom = new JSDOM(html, {
     url: `https://moviemarkey.test/#${hash}`, runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
-    beforeParse(window) { window.claude = fakeClaude(myIds, opts); },
+    beforeParse(window) { window.fakeDb = fakeDb(myIds, opts); },
   });
   return { window: dom.window, doc: dom.window.document, errors };
 }
