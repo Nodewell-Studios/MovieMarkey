@@ -13,6 +13,7 @@
     "test": "node --test --test-force-exit --test-timeout=120000 tests/*.test.js",
     "test:coverage": "node build.mjs && node scripts/src-coverage.mjs --test --test-force-exit --test-timeout=300000 tests/*.test.js",
     "lint": "eslint . --max-warnings 0",
+    "test:mutants": "node scripts/mutation-check.mjs",
     "v2:shared": "node scripts/sync-shared.mjs",
     "lab": "node scripts/for-you-lab.mjs",
     "movies:check": "node scripts/add-wave.mjs check",
@@ -25,6 +26,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "0.5.17",
     "@eslint/js": "9.39.5",
+    "acorn": "8.19.2",
     "axe-core": "4.14.1",
     "brighterscript": "^0.69.13",
     "esbuild": "0.28.2",

@@ -124,7 +124,7 @@ src/
                           recap.js: the "Your year at the movies" card at the top of the Stats page
                           series.js: the Series page (#series) and one series (#series/the-matrix); opens from Library
                           home.js: the billboard at the top (your top 5 picks, one at a time), then rows of posters
-  v2/                     the website's server-side pieces: server-side Markey, TMDB, v1 import, push-server.js (who gets a phone pop-up), two-step.js (the 2FA check every server function makes), rate.js (slow-down and daily budget for outside lookups)
+  v2/                     the website's server-side pieces: TMDB, v1 import, push-server.js (who gets a phone pop-up), two-step.js (the 2FA check every server function makes), rate.js (slow-down and daily budget for outside lookups)
 supabase/                 the database (migrations/) and server functions (functions/)
 scripts/
   add-wave.mjs            checks a wave file and adds it (npm run movies:check / movies:add)
@@ -133,10 +133,13 @@ scripts/
   for-you-lab.mjs         grades For You on real MovieLens ratings (npm run lab; runs on GitHub as "For You lab")
   src-coverage.mjs        how much of src the tests ran, screens included, and the coverage gates (npm run test:coverage; on GitHub each test machine saves its count and the gate job adds them up)
   suite-time.mjs          the clock on GitHub's Tests run: over 6 minutes fails a pull request
+  mutation-check.mjs      a new test can fail: plants small bugs in what a new or changed test runs (npm run test:mutants; on GitHub as "Mutation check")
+  mutation-reporter.mjs   tells the mutation check how each test failed (an assert, or a crash)
 waves/                    wave files waiting to be checked and added (TEMPLATE.json shows the format)
 tests/
   wait.js                 the only waits a test may use (STANDARDS Tests 9): until, shown, gone, pause, fakeClock
-  logic.test.js           taste, privacy gate, recommendations, limits
+  logic.test.js           taste, privacy gate, recommendations
+  mutation-check.test.js  the mutation check: which bugs it plants, and when it fails
   empty-states.test.js    one look for empty spots, and the first-moment toasts
   tonight.test.js         "Pick for tonight": the math, and the button in the real page
   letterboxd.test.js      Import from Letterboxd: the file reader, matching, the plan, the zip opener, and the real page
@@ -200,6 +203,8 @@ npm run test:browser   # the built site in a real browser (tests/browser): tap s
                  # first time on your machine: npx playwright install chromium
 npm run test:coverage  # every test, then how much of src the tests ran (scripts/src-coverage.mjs). GitHub runs the
                        # same thing dealt over 4 machines (.github/workflows/test.yml) and adds their counts up.
+npm run test:mutants  # a new test can fail: plants small bugs in what this branch's new and changed test files
+                      # run, and checks each file catches one (GitHub runs it on pull requests that touch tests/)
 npm run lint     # the code checker (eslint.config.js). In src no function may pass 120 lines or 30 paths;
                  # the ones still over are listed in eslint-suppressions.json, which can only shrink
                  # (fixed one? npx eslint . --prune-suppressions). A comment can't switch a rule off.

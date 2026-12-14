@@ -1,0 +1,36 @@
+# STANDARDS Tests 12: a new test can fail. On a pull request that adds or changes a test file,
+# scripts/mutation-check.mjs plants small bugs, one at a time, in the code each of those files
+# runs, and checks the file catches at least one (3 bugs, then 3 more if none is caught).
+#
+# It runs beside the Tests workflow, not inside it, so it doesn't count toward Tests' 6 minutes,
+# and only on pull requests: on main there is nothing new to check.
+#
+# If you do this: merge a pull request while this is red
+# Then this happens: a test that can't fail goes in, and it will pass whatever the code does.
+name: Mutation check
+
+on:
+  pull_request:
+    paths: ["tests/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  mutants:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # the whole history, to see what the pull request added or changed
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Plant bugs in what the new and changed tests run
+        env:
+          BASE: ${{ github.base_ref }}
+        run: npm run test:mutants -- --base "origin/$BASE"

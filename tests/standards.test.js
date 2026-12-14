@@ -238,6 +238,18 @@ test("Tests 10: no workflow runs the tests twice to get past a flaky one", () =>
   ratchet("workflows that retry the tests", asCounts(found), asCounts(KNOWN_GAPS.retryWorkflows));
 });
 
+// STANDARDS Tests 12: the mutation check runs on every pull request that touches tests/, beside
+// Tests, and nothing lets it pass quietly. Its own rules are tested in mutation-check.test.js.
+test("Tests 12: a new test must be able to fail (the mutation check)", () => {
+  const yml = read(".github/workflows/mutation.yml");
+  assert.match(yml, /\nname: Mutation check\n/);
+  assert.match(yml, /\non:\n {2}pull_request:\n {4}paths: \["tests\/\*\*"\]\n/, "it starts on pull requests that touch tests/");
+  assert.match(yml, /fetch-depth: 0/, "it needs the history to see what the pull request added or changed");
+  assert.match(yml, /run: npm run test:mutants -- --base "origin\/\$BASE"/);
+  assert.doesNotMatch(yml, /continue-on-error|\|\|/, "nothing lets it pass quietly");
+  assert.equal(JSON.parse(read("package.json")).scripts["test:mutants"], "node scripts/mutation-check.mjs");
+});
+
 // The count itself runs on GitHub in `npm run test:coverage` (it needs the whole suite). This
 // checks the gate is wired in, and that its list of known low files only shrinks.
 test("Tests 8: the screens count too (all of src is counted, with a list that only shrinks)", () => {

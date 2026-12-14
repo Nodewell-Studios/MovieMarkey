@@ -94,11 +94,13 @@ function codeLinesAlone(text) {
   return new Set(spots(JSON.parse(map)).map((s) => s[3]));
 }
 
-function srcFiles(dir = join(ROOT, "src"), out = []) {
+// Every .js file under src except the movie data, as "src/..." paths. root: a copy of the repo
+// (the mutation check works in one) or this one.
+export function srcFiles(root = ROOT, dir = join(root, "src"), out = []) {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
-    if (statSync(path).isDirectory()) { if (relative(ROOT, path) !== join("src", "data")) srcFiles(path, out); }
-    else if (name.endsWith(".js")) out.push(relative(ROOT, path).split("\\").join("/"));
+    if (statSync(path).isDirectory()) { if (relative(root, path) !== join("src", "data")) srcFiles(root, path, out); }
+    else if (name.endsWith(".js")) out.push(relative(root, path).split("\\").join("/"));
   }
   return out;
 }
@@ -310,9 +312,10 @@ export function nodeProblems(summary, gate = NODE_GATE) {
 }
 
 // --- shards: each machine's small count, and adding the counts up -----------------------------
-function packedCode() {
-  const dir = join(ROOT, "dist/v2/assets"), name = readdirSync(dir).find((n) => /^app\.[0-9a-f]+\.js$/.test(n));
-  const map = (n) => JSON.parse(readFileSync(join(ROOT, ".cache/coverage", n), "utf8"));
+// The packed page code and its two maps, as the last `npm run build` in root left them.
+export function packedCode(root = ROOT) {
+  const dir = join(root, "dist/v2/assets"), name = readdirSync(dir).find((n) => /^app\.[0-9a-f]+\.js$/.test(n));
+  const map = (n) => JSON.parse(readFileSync(join(root, ".cache/coverage", n), "utf8"));
   return { url: pathToFileURL(join(dir, name)).href, text: readFileSync(join(dir, name), "utf8"), map: map("app.js.map"), wholeMap: map("app-whole.js.map") };
 }
 
