@@ -9,15 +9,12 @@
    If you do this: set --glass-tint to transparent
    Then this happens: pop-outs look prettier but text over a bright poster gets hard to read, and a11y checks can fail. */
 :root{
-  --glass-tint:#0b0b0ba8;      /* plain fallback for browsers without color-mix() */
-  --glass-tint-text:#0b0b0bc7; /* panels that are mostly words */
-  --glass-line:#ffffff59;
-  --glass-hi:#ffffff59;
+  --glass-tint:color-mix(in srgb,var(--bg) 66%,transparent);
+  --glass-tint-text:color-mix(in srgb,var(--bg) 78%,transparent); /* panels that are mostly words */
+  --glass-line:var(--w-35);
+  --glass-hi:var(--w-35);
   --glass-blur:blur(16px) saturate(150%);
-  --glass-shadow:0 18px 48px #0009;
-}
-@supports (color:color-mix(in srgb,red 50%,blue)){
-  :root{--glass-tint:color-mix(in srgb,var(--bg) 66%,transparent);--glass-tint-text:color-mix(in srgb,var(--bg) 78%,transparent)}
+  --glass-shadow:0 18px 48px var(--k-60);
 }
 .glass,.fpanel,.bell-panel,.tip-card,#toast,#toast.toast-win,.hp,.info-say,.lst-pick,.gsel-list{
   background:var(--glass-tint);
@@ -42,7 +39,7 @@
 }
 /* "View more" under Where to watch: the clear kind of glass (like the nav bubble), since it's a button, not a panel */
 .sheet .wt-more > summary{background:transparent;border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.sheet .wt-more > summary:hover,.sheet .wt-more > summary:focus-visible{background:#ffffff14;border-color:#ffffffb3}
+.sheet .wt-more > summary:hover,.sheet .wt-more > summary:focus-visible{background:var(--w-08);border-color:var(--w-70)}
 
 /* Glass dropdown (ui/glass-select.js): replaces the browser's own <select> list. The real <select> stays
    in the page, hidden, to hold the value. */
@@ -59,8 +56,8 @@ label>.gsel{display:block}
 .gsel-list[hidden]{display:none}
 .gsel-up .gsel-list{top:auto;bottom:calc(100% + 6px)}
 .gsel-list li{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 10px;border-radius:9px;cursor:pointer;font-size:15px;outline:none}
-.gsel-list li:hover,.gsel-list li:focus{background:#ffffff1f}
-.gsel-list li:focus-visible{box-shadow:inset 0 0 0 2px #ffffff8c}
+.gsel-list li:hover,.gsel-list li:focus{background:var(--w-12)}
+.gsel-list li:focus-visible{box-shadow:inset 0 0 0 2px var(--w-55)}
 .gsel-list li[aria-selected=true]{font-weight:700}
 .gsel-tick{flex:none;width:16px;color:var(--gold);font-weight:800}
 @keyframes gsel-in{from{opacity:0;transform:translateY(-4px) scale(.98)}}

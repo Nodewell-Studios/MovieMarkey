@@ -24,6 +24,6 @@
 .tfa-steps{margin:10px 0;padding-left:20px;display:grid;gap:12px}
 .tfa-steps label{display:block;margin-bottom:6px}
 .tfa-steps input{max-width:220px;font:700 22px/1 ui-monospace,Menlo,monospace;letter-spacing:.3em;text-align:center}
-.tfa-qr{margin:8px 0;width:max-content;padding:10px;border-radius:12px;background:#fff}
+.tfa-qr{margin:8px 0;width:max-content;padding:10px;border-radius:12px;background:var(--white)}
 .tfa-qr img{display:block}
 .tfa-key{display:inline-block;margin-top:6px;padding:6px 10px;border-radius:8px;background:var(--raised);word-break:break-all;user-select:all}

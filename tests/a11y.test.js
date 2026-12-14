@@ -45,7 +45,8 @@ async function looks() {
   const base = await read("src/styles/base.css");
   const themes = await read("src/styles/themes.css");
   const all = `${base}\n${await read("src/styles/components.css")}\n${await read("src/styles/feedback.css")}`;
-  const classic = vars(base.match(/:root\{([^}]*)\}/)[1]);
+  // The classic look is the first :root block in themes.css (comments taken out).
+  const classic = vars(themes.match(/:root\{([^}]*)\}/)[1].replace(/\/\*[\s\S]*?\*\//g, ""));
   // The classic look's --t-... colours are the fallbacks written where they're used.
   const fallback = (name) => all.match(new RegExp(`var\\(${name},(#[0-9a-f]{3,8})\\)`))?.[1];
   classic["--t-pri-h"] = fallback("--t-pri-h");

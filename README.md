@@ -21,7 +21,7 @@ Track movies, rate and review them, build a taste profile, share with friends, a
 - **Guess the movie**: one mystery movie a day, the same for everyone. Six guesses, a new clue after every miss, a streak kept in your browser (no AI)
 - **Import from Letterboxd**: drop in your Letterboxd export and bring over what you've watched, your ratings, reviews and watchlist. The file never leaves your device.
 - **For you**: recommendations from your ratings and friends with similar taste (no AI)
-- **Ask Markey**: AI picks, heavily limited (see `src/logic/limits.js`)
+- **Ask Markey**: AI picks. **Off on the website**; the code and its limits (`src/logic/limits.js`) stay for later
 
 Live site: https://moviemarkey.com
 
@@ -44,7 +44,7 @@ src/
     stats.css             the Stats page only (charts, the calendar)
     share-card.css        the Share card page only (the preview, the switches)
   data/
-    movies.js             the starter catalog (157 movies) + every wave
+    movies.js             the starter list (157 movies) + every wave, about 9,800 movies together
     cast.js               main cast for the starter movies
     waves/                movie waves added later, one file each (docs/adding-movies.md)
     genres.js             every genre MovieMarkey knows
@@ -179,7 +179,9 @@ build.mjs                 joins src/ into one page: dist/index.html
 ## Database (supabase/migrations)
 
 0001-0007 the base (people, reviews, friends, triggers, TV links). Added later, all with row-level security:
-0008 movie note replies, 0009 movie nights (3 tables), 0010 diary (no table, uses your own record), 0011 custom lists (2 tables), 0012 reactions, 0013 challenges (2 tables; the feature was removed in Dec 2026, the tables wait to be dropped), 0014 public profiles (opt-in, safe fields only).
+0008 movie note replies, 0009 movie nights (3 tables), 0010 diary (no table, uses your own record), 0011 custom lists (2 tables), 0012 reactions, 0013 challenges (2 tables; the feature was removed in Dec 2026, the tables wait to be dropped), 0014 public profiles (opt-in, safe fields only), 0015 two-step sign-in, 0016 feedback, 0017 certified original, 0018 block and find by name, 0019 push, 0020 push keys, 0021 contact form, 0022 lock names, 0023 limits, 0024 tighten, 0025 friends read all reviews.
+
+The live database keeps its OWN list of what ran, with timestamp versions (like `20261213005249`), not these numbers. The two lists differ a little (see "How the files and the live list line up" in `docs/v2-setup.md`). Never run `supabase db push` against it.
 
 ## Outside services
 
