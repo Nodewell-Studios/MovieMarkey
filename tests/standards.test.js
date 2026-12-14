@@ -255,7 +255,7 @@ test("Tests 12: a new test must be able to fail (the mutation check)", () => {
 test("Tests 13: screens are compared with main's on every code change", () => {
   const yml = read(".github/workflows/visible.yml");
   assert.match(yml, /\nname: Visible change check\n/);
-  assert.match(yml, /\non:\n {2}pull_request:\n {4}paths: \["src\/\*\*", "build\.mjs", "package\.json", "package-lock\.json"\]\n/, "it starts on pull requests that change the website's code");
+  assert.match(yml, /\non:\n {2}pull_request:\n {4}paths: \["src\/\*\*", "build\.mjs", "package\.json", "package-lock\.json", "scripts\/visible-check\.mjs", "\.github\/workflows\/visible\.yml"\]\n/, "it starts on pull requests that change the website's code (or the check)");
   assert.match(yml, /fetch-depth: 0/, "main's code is built from the history");
   assert.match(yml, /run: npm run test:visible -- --base "origin\/\$BASE"/);
   assert.doesNotMatch(yml, /continue-on-error|\|\|/);

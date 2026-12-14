@@ -11,7 +11,7 @@ name: Visible change check
 
 on:
   pull_request:
-    paths: ["src/**", "build.mjs", "package.json", "package-lock.json"]
+    paths: ["src/**", "build.mjs", "package.json", "package-lock.json", "scripts/visible-check.mjs", ".github/workflows/visible.yml"]
 
 permissions:
   contents: read
