@@ -187,7 +187,7 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 2. **Tests cover what jsdom can't see**: live updates, download sizes, and layout in a real browser.
    At least one test file in the suite opens the built site in a real browser and checks tap sizes,
    sideways scroll and the fold, and every server function has a test that runs it.
-   (guarded: real-browser.test.js) (audit for the server functions)
+   (guarded: real-browser.test.js, server-functions.test.js, standards.test.js)
 3. **A test never locks in a bug.**
 4. **Test files are named after the feature they check**, never the session that wrote them.
 5. **The full suite finishes in under 6 minutes on GitHub and runs once per commit** (publishing
