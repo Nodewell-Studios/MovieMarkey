@@ -50,7 +50,7 @@ test("website: the AI code and its prompts are not in the page while AI is off (
   const files = (await readdir(dir)).filter((f) => f.endsWith(".js")).map((f) => new URL(f, dir));
   files.push(new URL("../dist/v2/index.html", import.meta.url)); // the page itself too
   assert.ok(files.length > 1);
-  // Text only the AI files carry: the prompts (ai/prompts.js) and the sender (ai/claude.js).
+  // Text only the old AI files carried (the prompts and the sender, removed Dec 14 2026, NOD-528).
   for (const f of files) {
     const code = await readFile(f, "utf8");
     for (const marker of ["Reply with JSON only", "modelTier", "claude.use"]) {

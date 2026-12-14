@@ -19,7 +19,6 @@ Track movies, rate and review them, build a taste profile, share with friends, a
 - **Notification bell** in the header, **keyboard shortcuts**, hover preview on posters, **Roku TV app** (`roku/`)
 - **Import from Letterboxd**: drop in your Letterboxd export and bring over what you've watched, your ratings, reviews and watchlist. The file never leaves your device.
 - **For you**: recommendations from your ratings and friends with similar taste (no AI)
-- **Ask Markey**: AI picks. **Off on the website**; the code and its limits (`src/logic/limits.js`) stay for later
 
 Live site: https://moviemarkey.com
 
@@ -75,7 +74,6 @@ src/
     unzip.js              opens a .zip in the browser, only the files asked for (the Letterboxd import uses it)
     movie-check.js        the checker every new movie passes (waves and the Add form)
     first-moments.js      first Watched, rating, Mark, friend: what the badge toast adds (the next step)
-    limits.js             AI usage limits
     links.js              links to other sites (Where to watch)
   store/
     store.js              your data and everyone's; saves your changes
@@ -85,9 +83,6 @@ src/
     offline.js            offline mode: the copy of your movies kept on this device
     adapters/
       supabase.js         reading and saving in the Supabase database
-  ai/
-    prompts.js            what Markey's AI would be asked, and how answers are checked (used by v2/markey-server.js)
-    claude.js             Markey's AI on the page: off on the website, so it says no to everything
   ui/
     app.js                START HERE: screen state, drawing, routes
     derive.js             taste, friends, inbox and picks worked out for the screens, and the short steps they can be worked out in
@@ -102,7 +97,6 @@ src/
     shortcuts.js          keyboard shortcuts: / for search, M to Mark, and when they stay quiet
     chrome.js             what every tab shares: the browser tab's title, the offline strip, Reload buttons,
                           tap-the-tab-to-go-up, the header that slides away on phones, Skip to content
-    markey-actions.js     every Markey (AI) button, with limits checked first
     dom.js                helpers: escaping, posters, stars, icons, Markey's drawing, and the two shared
                           "nothing here" pieces: emptyState() for an empty spot, oopsPage() for a page that can't show
     sheet.js              the movie sheet (opens when you tap a poster), with its "More like this" row

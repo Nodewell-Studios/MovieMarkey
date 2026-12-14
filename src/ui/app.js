@@ -3,7 +3,6 @@
 //   Saved data      -> store/store.js
 //   Derived data    -> ui/derive.js
 //   Taps and forms  -> ui/events.js
-//   Markey (AI)     -> ui/markey-actions.js
 //   Each tab        -> ui/views/
 import { createStore } from "../store/store.js";
 import { chooseAdapter } from "../store/connect.js";
@@ -11,8 +10,6 @@ import { auth } from "../store/auth.js";
 import { buildCtx, thinkSteps, thinkNeeded } from "./derive.js";
 import { takePaintFirst } from "./snappy.js";
 import { bindEvents } from "./events.js";
-import { createMarkeyActions } from "./markey-actions.js";
-import { aiAvailable } from "../ai/claude.js";
 import { EMPTY_FILTERS } from "../logic/filter.js";
 import { loadCatalog, BUILT_IN_POSTERS } from "../data/movies.js";
 import { homeView, homeParts } from "./views/home.js";
@@ -182,13 +179,7 @@ const ui = {
   achOpen: new Set(), // achievement groups opened on the Taste page
   exportText: "",
   drafts: {},
-  aiReady: false, // can Markey's AI be used here? (set once at start)
-  ai: { loading: false, error: "" },
-  add: { loading: false, preview: null, manual: false, error: "", errors: [], dupe: null, genres: [], draft: null },
-  detailsLoading: null,
-  detailsError: "",
-  summaryLoading: false,
-  summaryError: "",
+  add: { loading: false, manual: false, error: "", errors: [], dupe: null, genres: [], draft: null },
   recTo: null, recSent: {}, friendsAll: null, // a movie's Friends section: the open Recommend box, who you recommended it to this visit, "View all"
   signIn: false,      // v2: not signed in, so show the sign-in screen
   signingIn: false,
@@ -361,7 +352,6 @@ function draw() {
   const inNights = state.nights.flatMap((n) => [n.host, ...n.invites.map((i) => i.person)]);
   // You too: your own name and picture head the Friends tab (NOD-461).
   lookUpNames([...new Set([state.meId, ...state.people.keys(), ...inNights])].filter(Boolean));
-  ui.ai.picks = state.me.picks?.items || [];
 
   $("#mode").textContent = state.mode === "local" ? "Saved on this device only" : state.mode === "offline" ? "Offline copy" : state.mode === "loading" ? "Loading…" : "";
   $("#note").hidden = !state.note;
@@ -494,9 +484,8 @@ function toast(text, kind = "") {
 
 applyMotion();
 applyTheme();
-const markey = createMarkeyActions({ store, ui, render });
 bindLibrary({ ui, render }); // before bindEvents: its Esc must see an open movie before that closes
-bindEvents({ store, ui, render, toast, markey, getCtx });
+bindEvents({ store, ui, render, toast, getCtx });
 bindRails();
 bindLaterKeys(document); // Tab never skips a Home row that is about to be built (ui/later-rows.js)
 bindBillboard(ui);
@@ -534,7 +523,6 @@ window.addEventListener("hashchange", route);
 try { window.matchMedia("(max-width:759px)").addEventListener("change", () => render()); } catch { /* no matchMedia here */ }
 store.subscribe(render);
 route();
-aiAvailable().then((ok) => { ui.aiReady = ok; render(); }).catch(() => {});
 // Offline mode (store/offline.js): opened from the copy on this device? When the internet
 // comes back, load the page again so it connects for real and sends the offline marks.
 window.addEventListener("online", () => { if (store.state.mode === "offline") setTimeout(() => location.reload(), 800); else store.retrySave(); });

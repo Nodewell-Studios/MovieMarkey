@@ -6,8 +6,8 @@
 .hit:hover,.person:hover{background:var(--surface)}
 .hit-b{display:flex;flex-direction:column;flex:1;line-height:1.35}
 .hit .chip{cursor:pointer;flex:none}
-.rec,.pick{display:flex;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:12px;align-items:flex-start}
-.inbox,.picks{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));margin-top:12px}
+.rec{display:flex;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:12px;align-items:flex-start}
+.inbox{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));margin-top:12px}
 .rec-b{flex:1}
 .rec-b h3{margin:0 0 2px;font-size:var(--fs-6)}
 .yr{color:var(--muted);font-weight:400}
@@ -23,7 +23,6 @@
 .reply{display:flex;gap:8px;margin-top:10px}
 .reply input{flex:1;min-width:0}
 .turn{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:var(--r-pill);background:var(--red);color:var(--white);font-size:var(--fs-1);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
-.ask{margin-top:clamp(28px,3vw,44px);padding:6px clamp(16px,2vw,28px) 22px;background:linear-gradient(135deg,var(--t-warm,#3a1220),var(--surface) 60%);border:1px solid var(--line);border-radius:var(--r-xl)}
 .addbox{margin-top:18px;padding:16px;background:var(--surface);border:1px dashed var(--t-edge,#6b3d4f);border-radius:var(--r-lg)}
 .tmdb-found{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
 .tmdb-found li{display:flex;align-items:center;gap:12px}

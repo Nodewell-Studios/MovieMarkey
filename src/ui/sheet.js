@@ -132,7 +132,7 @@ function movieView(ctx, m) {
 
     ${seriesStrip(ctx, id)}
     ${watchBlock(ctx, m)}
-    ${details || ctx.ui.aiReady ? `<div class="blk">${detailsBlock(ctx, id, details)}</div>` : ""}
+    ${details ? `<div class="blk">${detailsBlock(ctx, id, details)}</div>` : ""}
     ${friendsBlock(ctx, id, status)}
     ${ui.night?.id === id ? nightBlock(ctx, id) : ""}
     ${fullFor === m.id ? `${moreBlock(ctx, m)}${directorBlock(ctx, m)}` : later(m.id)}`;
@@ -273,14 +273,6 @@ function triggersButton(ctx, id) {
 }
 
 function detailsBlock(ctx, id, d) {
-  const ui = ctx.ui;
-  if (ui.detailsLoading === id) return `<p class="sub pulse">Markey is writing a spoiler-free overview…</p>`;
-  if (!d) {
-    return `<h3>About this movie</h3>
-      <button class="btn sm" data-action="get-details" data-id="${esc(id)}">${ICONS.spark}<span>Get overview & cast</span></button>
-      <p class="meta">Spoiler-free. Looked up once, then saved for everyone.</p>
-      ${ui.detailsError ? `<p class="sub err">${esc(ui.detailsError)}</p>` : ""}`;
-  }
   // Cast awards (Wikidata): asked for the first time this movie is drawn with its cast;
   // the page redraws when they arrive (events.js listens with onAwards).
   const wins = ctx.state.platform === "web" && d.cast?.length ? wantAwards(ctx.state.tmdbIds.get(id)) : undefined;

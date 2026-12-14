@@ -11,8 +11,8 @@ Google or Microsoft. It costs nothing: see "The free plan" in `docs/v2-setup.md`
 | Screens | `src/ui/` | **No change**, except removing Claude-only wording |
 | Saving | `src/store/adapters/` | **Add** `supabase.js` (a third adapter) |
 | Picking where to save | `src/store/connect.js` | Pick the new adapter |
-| AI requests | `src/ai/claude.js` | Off in v2 (free). Optional later: call our own server (below) |
-| AI prompts and answer checks | `src/ai/prompts.js` | **No change** |
+| AI requests | `src/ai/claude.js` | Off in v2 (free). Removed Dec 14 2026 (below) |
+| AI prompts and answer checks | `src/ai/prompts.js` | Removed Dec 14 2026 (below) |
 
 If you do this: change `src/logic/` while moving
 Then this happens: two things change at once, and when something breaks you can't tell which one did it. Move first, improve after.
@@ -115,7 +115,8 @@ create policy "add once" on details for insert to authenticated with check (true
 
 On our own site AI costs money per request, so v2 launches with Markey's AI off. Overviews,
 cast and posters come free from TMDB, and For You never used AI. The AI buttons hide
-themselves when no AI is available.
+themselves when no AI is available. On Dec 14 2026 the AI code was removed altogether
+(NOD-528). The files named below are in git history: the last commit that has them is `50dd4b9`.
 
 If you ever turn it on, never put an AI API key in the page: anyone can read the page's code. Instead:
 
@@ -139,7 +140,7 @@ If you ever turn it on, never put an AI API key in the page: anyone can read the
 - `supabase/migrations/0001_init.sql`: every table and rule, including the privacy gate as a
   database rule and friend requests. Tested in a real Postgres (`tests/sql.test.js`).
 - `src/store/adapters/supabase.js`: the third adapter, tested with the v1 store.
-- `src/v2/markey-server.js` + `supabase/functions/markey`: AI on the server with server-side limits.
+- `src/v2/markey-server.js` + `supabase/functions/markey`: AI on the server with server-side limits (removed Dec 14 2026).
 - `src/v2/tmdb.js` + `supabase/functions/movies`: posters and details from TMDB.
 
 Setup steps that need your accounts: `docs/v2-setup.md`.

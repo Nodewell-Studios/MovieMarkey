@@ -188,15 +188,9 @@ function blindSpotsPanel(taste) {
 }
 
 export function meView(ctx) {
-  const { taste, state, ui } = ctx;
+  const { taste, state } = ctx;
   const profile = state.me.profile;
   const now = Date.now();
-  const canAsk = taste.ratedCount >= 5;
-  const control = !ui.aiReady ? "" : ui.summaryLoading
-    ? `<p class="sub pulse">Claude is reading your ratings…</p>`
-    : `<button class="btn sm" data-action="write-summary" ${canAsk ? "" : "disabled"}>${ICONS.spark}<span>${state.me.tasteSummary ? "Rewrite my taste summary" : "Write my taste summary"}</span></button>
-       ${canAsk ? "" : `<p class="meta">Rate 5 movies to unlock this.</p>`}
-       ${ui.summaryError ? `<p class="sub err">${esc(ui.summaryError)}</p>` : ""}`;
   return `<section class="sec taste-page" style="--accent:${ACCENT_COLOURS[profile.accent] || ACCENT_COLOURS.red}">
     <div class="sec-h"><h2>Your taste</h2>
       <span class="taste-btns">      <button class="btn sm" data-action="profile-edit">${ICONS.gear}<span>Customize</span></button></span></div>
@@ -208,7 +202,7 @@ export function meView(ctx) {
     ${!profile.bio && !profile.tagline && !profile.favs.length ? `<button class="hint-card" data-action="profile-edit">
       <b>Make it yours</b><span>Write a bit about your taste, pick your favourite four and choose what friends see.</span></button>` : ""}
     ${taste.watchedCount >= STATS_MIN ? `<a class="st-promo" href="#stats"><b>See your stats</b><span>A calendar of your movie days, movies per month, genres over time, top directors and actors, and more.</span><i aria-hidden="true">›</i></a>` : ""}
-    ${tasteBlock(ctx, taste, { summary: state.me.tasteSummary, summaryControl: control, profile, earned: state.me.badges, isMe: true,
+    ${tasteBlock(ctx, taste, { summary: state.me.tasteSummary, profile, earned: state.me.badges, isMe: true,
       extraPanels: taste.watchedCount ? recordsPanel(ctx, now) + blindSpotsPanel(taste) : "" })}
     ${taste.watchedCount >= 3 || ctx.state.lists?.some?.((l) => l.owner === state.meId) ? listsShelf(ctx, state.meId, { isMe: true }) : ""}
     ${state.me.starter ? "" : `<div class="panel starter">

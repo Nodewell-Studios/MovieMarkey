@@ -6,35 +6,19 @@
 // If you do this: let the website add a movie from typed details
 // Then this happens: the shared movie list fills with typos and doubles. It only takes
 // movies from TMDB (migration 0035).
-import { esc, poster } from "../dom.js";
+import { esc } from "../dom.js";
 import { GENRES, makeMovieId } from "../../logic/catalog.js";
 import { findDuplicate } from "../../logic/movie-check.js";
 
 export function addBlock(ctx, q, foundCount) {
   const a = ctx.ui.add;
   const tmdb = ctx.state.mode === "shared"; // v2: the shared movie list only takes movies from TMDB (0035)
-  if (a.loading) return `<div class="addbox"><p class="pulse">${tmdb ? "Looking on TMDB for" : "Markey is looking up"} “${esc(q)}”…</p></div>`;
+  if (a.loading) return `<div class="addbox"><p class="pulse">Looking on TMDB for “${esc(q)}”…</p></div>`;
   if (tmdb && a.found?.length) return foundBlock(ctx, a.found);
   if (tmdb) {
     return `<div class="addbox"><p class="sub">${foundCount ? "Not the one you meant?" : "Not in the list yet?"} Add “${esc(q)}”:</p>
     <div class="btns"><button class="btn" data-action="add-find">Find it on TMDB</button></div>
     ${a.error ? `<p class="sub err">${esc(a.error)}</p>` : ""}</div>`;
-  }
-  if (a.preview) {
-    const m = a.preview;
-    const dupe = ctx.byId.has(m.id) || findDuplicate(m, ctx.allMovies);
-    return `<div class="addbox">
-      <p class="sub">${dupe ? "That movie is already here:" : "Found it. Add this movie?"}</p>
-      <div class="pick">${poster(m, { size: "sm" })}<div class="rec-b">
-        <h3>${esc(m.title)} <span class="yr">${esc(m.year || "")}</span></h3>
-        <p class="meta">${esc(m.director)}${m.runtime ? ` · ${m.runtime} min` : ""}</p>
-        <p class="meta">${esc(m.genres.join(", "))}</p>
-        <div class="btns">${dupe
-          ? `<button class="btn sm pri" data-open="${esc(m.id)}">Open it</button>`
-          : `<button class="btn sm pri" data-action="add-save">Add movie</button>`}
-          <button class="btn sm" data-action="add-cancel">Cancel</button></div>
-      </div></div>
-    </div>`;
   }
   if (a.manual) {
     const dupe = a.dupe && ctx.byId.get(a.dupe);
@@ -57,7 +41,7 @@ export function addBlock(ctx, q, foundCount) {
   }
   return `<div class="addbox"><p class="sub">${foundCount ? "Not the one you meant?" : "Not in the list yet?"} Add “${esc(q)}”:</p>
     <div class="btns"><button class="btn" data-action="add-manual">Type the details</button>
-    ${ctx.ui.aiReady ? `<button class="btn" data-action="add-lookup">Markey looks it up</button>` : ""}</div>
+</div>
     ${a.error ? `<p class="sub err">${esc(a.error)}</p>` : ""}</div>`;
 }
 
