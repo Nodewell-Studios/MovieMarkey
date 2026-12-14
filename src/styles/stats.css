@@ -9,7 +9,7 @@
    The columns share the width evenly instead (the --n on each chart is how many). */
 #view[data-tab=stats]{max-width:1240px}
 .taste-btns{display:inline-flex;gap:8px;flex-wrap:wrap}
-.st-promo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;margin:12px 0;padding:14px 16px;border-radius:14px;text-decoration:none;background:linear-gradient(135deg,#3a1220,var(--surface));border:1px solid var(--line);transition:border-color .15s,transform .15s}
+.st-promo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;margin:12px 0;padding:14px 16px;border-radius:14px;text-decoration:none;background:linear-gradient(135deg,var(--t-warm,#3a1220),var(--surface));border:1px solid var(--line);transition:border-color .15s,transform .15s}
 .st-promo:hover{border-color:var(--gold);transform:translateY(-1px)}
 .st-promo b{font:800 24px/1.05 var(--disp);color:var(--gold)}
 .st-promo span{grid-column:1;color:var(--muted);font-size:14px}
@@ -80,7 +80,7 @@
 .st-cal-grid{grid-column:2;display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,var(--c));grid-auto-columns:var(--c);gap:3px}
 .st-day{display:block;width:var(--c,12px);height:var(--c,12px);border-radius:3px;background:var(--raised)}
 .st-day.off{background:none}
-.st-day.soon{background:none;box-shadow:inset 0 0 0 1px #3d263288}
+.st-day.soon{background:none;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--line) 53%,transparent)}
 .st-day.l1{background:color-mix(in oklab,var(--gold) 40%,var(--raised))}
 .st-day.l2{background:color-mix(in oklab,var(--gold) 62%,var(--raised))}
 .st-day.l3{background:color-mix(in oklab,var(--gold) 82%,var(--raised))}
@@ -143,6 +143,6 @@ button.st-name:hover,.st-fact-m:hover{text-decoration:underline;color:var(--gold
 .st-table thead th{color:var(--muted);font-weight:500}
 
 /* The small label that follows the part of a chart you point at (ui/stats-events.js) */
-.st-tip{position:fixed;z-index:60;max-width:min(300px,calc(var(--vw100,100vw) - 16px));padding:7px 11px;border-radius:9px;background:#0d0508;border:1px solid #5a3a48;color:var(--ink);font-size:13px;line-height:1.35;box-shadow:0 6px 20px #000a;pointer-events:none}
+.st-tip{position:fixed;z-index:60;max-width:min(300px,calc(var(--vw100,100vw) - 16px));padding:7px 11px;border-radius:9px;background:var(--shade);border:1px solid var(--t-edge,#6b3d4f);color:var(--ink);font-size:13px;line-height:1.35;box-shadow:0 6px 20px var(--k-67);pointer-events:none}
 .st-tip[hidden]{display:none}
 @media (forced-colors:active){.st-colbar i,.st-track i,.st-day,.st-split i,.st-stack b{forced-color-adjust:none}}

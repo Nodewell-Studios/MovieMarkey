@@ -70,7 +70,7 @@
   .set-nav{top:68px;z-index:2;flex-direction:row;gap:8px;overflow-x:auto;margin:0 -14px 16px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--line);scrollbar-width:none}
   .set-nav::-webkit-scrollbar{display:none}
   .set-nav button{flex:none;min-height:38px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;font-size:14px}
-  .set-nav button[aria-current]{background:var(--red);border-color:var(--red);color:#fff;box-shadow:none}
+  .set-nav button[aria-current]{background:var(--red);border-color:var(--red);color:var(--white);box-shadow:none}
   .set-body{gap:10px}
   .set-sec .seg.small button{min-height:38px;padding:6px 3px;font-size:13px}
   .set-sec{padding:12px 12px;border-radius:14px;scroll-margin-top:136px}

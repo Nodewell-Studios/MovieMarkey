@@ -8,7 +8,7 @@
    Then this happens: it covers an open movie, and its "Got it" eats taps meant for the movie. */
 .tip{position:fixed;z-index:40;left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));bottom:calc(74px + env(safe-area-inset-bottom,0px))}
 .tip[hidden]{display:none}
-.tip-card{display:flex;gap:12px;align-items:flex-start;padding:14px 14px 14px 10px;border-radius:16px;background:var(--raised);border:1px solid var(--gold);color:var(--ink);box-shadow:0 10px 30px #000a;animation:tip-up .35s cubic-bezier(.3,1.4,.5,1) both}
+.tip-card{display:flex;gap:12px;align-items:flex-start;padding:14px 14px 14px 10px;border-radius:16px;background:var(--raised);border:1px solid var(--gold);color:var(--ink);box-shadow:0 10px 30px var(--k-67);animation:tip-up .35s cubic-bezier(.3,1.4,.5,1) both}
 .tip-markey{flex:none;width:52px;height:52px}
 .tip-markey svg{display:block;width:100%;height:100%}
 .tip-body{flex:1;min-width:0}

@@ -1,8 +1,9 @@
 /* The public profile page (u.html, src/public/). A page of its own, so it carries the
-   classic Marquee colours itself, as the same variables the app uses (styles/base.css).
+   classic Marquee colours itself, as the same variables the app uses (styles/themes.css).
+   This :root block is the only other place a hex colour may be written (tests/design-rules.test.js).
    Every colour below is a variable, so it follows those if they ever change.
    Overlays: none. The header sits at z-index 20, under the app's 50 rule. */
-:root{color-scheme:dark;--g:clamp(16px,4vw,64px);--bg:#140a10;--surface:#1f1119;--raised:#2a1822;--line:#3d2632;--ink:#fbeee4;--muted:#d6bcc6;--red:#de2a35;--red-d:#b01e35;--gold:#ffd23f;--disp:"Big Shoulders Display",Impact,"Arial Narrow",sans-serif;--acc:var(--red)}
+:root{color-scheme:dark;--g:clamp(16px,4vw,64px);--bg:#140a10;--surface:#1f1119;--raised:#2a1822;--line:#3d2632;--ink:#fbeee4;--muted:#d6bcc6;--red:#de2a35;--red-d:#b01e35;--gold:#ffd23f;--disp:"Big Shoulders Display",Impact,"Arial Narrow",sans-serif;--acc:var(--red);--white:#fff;--black:#000;--medal-bronze:#c8834d;--medal-silver:#c9ced6;--medal-gold:#f5b83d;--medal-platinum:#8fe3e0;--medal-diamond:#9bd2ff;--medal-diamond-2:#e5b3ff;--medal-original:#e0313f}
 *{box-sizing:border-box}
 html{touch-action:pan-x pan-y} /* no zooming, same as the app (base.css) */
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column}
@@ -20,7 +21,7 @@ a{color:inherit}
 .pp-brand .markey{width:24px;height:30px}
 .pp-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:6px;border:1px solid var(--line);background:var(--raised);color:var(--ink);font:700 15px/1 "DM Sans",system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
 .pp-btn:hover{border-color:var(--muted)}
-.pp-btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.pp-btn.pri{background:var(--red);border-color:var(--red);color:var(--white)}
 .pp-btn.pri:hover{background:var(--red-d);border-color:var(--red-d)}
 .pp-btn.big{min-height:52px;padding:0 26px;font-size:17px}
 
@@ -31,7 +32,7 @@ a{color:inherit}
 
 /* Hero: the first favourite's poster, blown up and darkened, like a billboard. */
 .pp-hero{position:relative;margin-top:-64px;padding:120px var(--g) 36px;overflow:hidden;isolation:isolate;min-height:min(48vh,440px);display:flex;align-items:flex-end}
-.pp-backdrop{position:absolute;inset:-40px;z-index:-2;background-size:cover;background-position:center 25%;filter:blur(18px) saturate(1.15);opacity:.55;transform:scale(1.08);-webkit-mask-image:linear-gradient(180deg,#000 40%,transparent 92%);mask-image:linear-gradient(180deg,#000 40%,transparent 92%)}
+.pp-backdrop{position:absolute;inset:-40px;z-index:-2;background-size:cover;background-position:center 25%;filter:blur(18px) saturate(1.15);opacity:.55;transform:scale(1.08);-webkit-mask-image:linear-gradient(180deg,var(--black) 40%,transparent 92%);mask-image:linear-gradient(180deg,var(--black) 40%,transparent 92%)}
 .pp-hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,var(--bg) 0,color-mix(in srgb,var(--bg) 0%,transparent) 38%),radial-gradient(ellipse 70% 60% at 12% 85%,color-mix(in srgb,var(--acc) 35%,transparent),transparent 70%),linear-gradient(0deg,color-mix(in srgb,var(--bg) 55%,transparent),color-mix(in srgb,var(--bg) 70%,transparent))} /* the top layer fades to the page colour, so the hero has no hard bottom edge */
 .pp-hero-in{display:flex;align-items:flex-end;gap:clamp(14px,3vw,28px);max-width:calc(1200px - 2 * var(--g));width:100%;margin:0 auto} /* lines up with the sections below */
 .pp-av{flex:none;display:grid;place-items:center;width:clamp(72px,12vw,120px);aspect-ratio:1;border-radius:8px;background:var(--acc);color:var(--bg);font:900 clamp(40px,7vw,72px)/1 var(--disp);box-shadow:0 10px 30px color-mix(in srgb,var(--bg) 70%,transparent)}
@@ -69,8 +70,8 @@ a{color:inherit}
 .pp-genres span{font:800 22px/1 var(--disp);letter-spacing:.03em;text-transform:uppercase}
 .pp-bdgs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 /* Badge metals are fixed colours on purpose, like the Taste page's (components.css .bdg). */
-.pp-bdg{--m:#c8834d;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:18px 12px;border-radius:10px;background:var(--raised);border:1px solid var(--line)}
-.pp-bdg.silver{--m:#c9ced6}.pp-bdg.gold{--m:#f5b83d}.pp-bdg.platinum{--m:#8fe3e0}.pp-bdg.diamond{--m:linear-gradient(135deg,#9bd2ff,#e5b3ff)}.pp-bdg.original{--m:#e0313f}
+.pp-bdg{--m:var(--medal-bronze);display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:18px 12px;border-radius:10px;background:var(--raised);border:1px solid var(--line)}
+.pp-bdg.silver{--m:var(--medal-silver)}.pp-bdg.gold{--m:var(--medal-gold)}.pp-bdg.platinum{--m:var(--medal-platinum)}.pp-bdg.diamond{--m:linear-gradient(135deg,var(--medal-diamond),var(--medal-diamond-2))}.pp-bdg.original{--m:var(--medal-original)}
 .pp-medal{width:60px;height:60px;border-radius:50%;background:var(--m);display:grid;place-items:center;box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--bg) 35%,transparent),0 0 0 2px color-mix(in srgb,var(--ink) 12%,transparent)}
 .pp-medal span{display:grid;place-items:center;width:72%;height:72%;border-radius:50%;background:var(--bg);font-size:22px}
 .pp-bt{display:flex;flex-direction:column;gap:2px}

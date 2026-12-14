@@ -1,8 +1,8 @@
 /* The movie page (the sheet that opens over any tab). Only rules for things inside .sheet
    live here, so nothing in this file can change another screen. */
 .sheet:focus{outline:0}
-.sheet .plink{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:#ffffff59;text-underline-offset:3px}
-.sheet .plink:hover{color:#fff;text-decoration-color:currentColor}
+.sheet .plink{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--w-35);text-underline-offset:3px}
+.sheet .plink:hover{color:var(--white);text-decoration-color:currentColor}
 .sheet button.tag{border:0;font-family:inherit;cursor:pointer;transition:filter .15s,transform .15s}
 .sheet button.tag:hover{filter:brightness(1.25);transform:translateY(-1px)}
 .sheet .sh-head > .poster{cursor:default}
@@ -10,7 +10,7 @@
 .sheet .fr-avg + .guess{margin-top:4px}
 .sheet .status .ext{font-size:13px;opacity:.7}
 .sheet .when{margin:10px 0 -6px}
-.sheet .link.warn{color:#ff8a8f;font-weight:700}
+.sheet .link.warn{color:var(--err);font-weight:700}
 .sheet .rv-count{margin-left:auto;font-variant-numeric:tabular-nums}
 .sheet .rv-count.near{color:var(--gold);font-weight:700}
 .sheet textarea[data-draft]{resize:vertical;min-height:104px}
@@ -33,7 +33,7 @@
 .sheet .wt-kind{flex:none;width:92px;padding-top:20px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .sheet .wt-list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
 .sheet .wt-go{width:78px;min-height:44px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;border-radius:12px;color:inherit;text-decoration:none;transition:background .15s,transform .15s}
-.sheet .wt-go img,.sheet .wt-none{width:56px;height:56px;border-radius:12px;background:var(--raised);box-shadow:0 2px 10px #0006;object-fit:cover;transition:transform .15s}
+.sheet .wt-go img,.sheet .wt-none{width:56px;height:56px;border-radius:12px;background:var(--raised);box-shadow:0 2px 10px var(--k-40);object-fit:cover;transition:transform .15s}
 .sheet .wt-none{display:grid;place-items:center;font-weight:800;font-size:22px}
 .sheet .wt-go span:last-child{font-size:11px;line-height:1.2;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .sheet .wt-go:hover{background:var(--raised)}
@@ -54,7 +54,7 @@
 .sheet .sh-trig{margin-top:10px;min-height:44px;gap:6px}
 .sheet .sh-trig svg{width:16px;height:16px;color:var(--gold)}
 /* Not interested: a thumbs-down beside Share and ✕, lit red once tapped. */
-.sheet .sh-nope.on{background:var(--red);color:#fff}
+.sheet .sh-nope.on{background:var(--red);color:var(--white)}
 @media (prefers-reduced-motion:reduce){.sheet button.tag,.sheet .star,.sheet .wt-go,.sheet .wt-go img,.sheet .wt-arrow{transition:none}}
 .sheet .also .av{width:28px;height:28px;font-size:12px}
 /* Four buttons in the row (I've seen it, Mark it, trailer, Add to list): a little less padding
@@ -108,13 +108,13 @@
 .sheet #send-count{font-variant-numeric:tabular-nums}
 .sheet .sh-head > .poster.img{cursor:zoom-in}
 /* The layer over the movie: trailer player or big poster. */
-.sheet-over{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:56px 14px 24px;background:#000d;animation:sheet-over-in .18s ease-out}
-.sheet-over-x{position:absolute;top:max(12px,env(safe-area-inset-top,0px));right:12px;width:44px;height:44px;border-radius:50%;border:0;background:#fff2;color:#fff;font-size:18px;cursor:pointer}
-.sheet-over-x:hover{background:#fff4}
-.sheet-over-video{width:min(100%,960px,calc((100vh - 150px) * 16 / 9));aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;box-shadow:0 20px 60px #000}
+.sheet-over{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:56px 14px 24px;background:var(--k-80);animation:sheet-over-in .18s ease-out}
+.sheet-over-x{position:absolute;top:max(12px,env(safe-area-inset-top,0px));right:12px;width:44px;height:44px;border-radius:50%;border:0;background:var(--w-12);color:var(--white);font-size:18px;cursor:pointer}
+.sheet-over-x:hover{background:var(--w-22)}
+.sheet-over-video{width:min(100%,960px,calc((100vh - 150px) * 16 / 9));aspect-ratio:16/9;background:var(--black);border-radius:12px;overflow:hidden;box-shadow:0 20px 60px var(--black)}
 .sheet-over-video iframe{width:100%;height:100%;border:0;display:block}
-.sheet-over-link{color:#fffc;font-size:14px}
-.sheet-over-poster{max-width:min(100%,520px);max-height:calc(100vh - 110px);border-radius:12px;box-shadow:0 20px 60px #000;cursor:zoom-out}
+.sheet-over-link{color:var(--w-85);font-size:14px}
+.sheet-over-poster{max-width:min(100%,520px);max-height:calc(100vh - 110px);border-radius:12px;box-shadow:0 20px 60px var(--black);cursor:zoom-out}
 @keyframes sheet-over-in{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.sheet .sh-bar-in{transition:none}.sheet-over{animation:none}}
 /* Cast awards (NOD-448): the acting awards a cast member won for this role, under their name. */
@@ -124,7 +124,7 @@
 .sheet .cast .cast-award{display:inline-flex;align-items:center;gap:4px;padding:2px 8px 2px 6px;border-radius:999px;border:1px solid var(--gold);color:var(--gold);font-size:.78rem;font-weight:700;line-height:1.4}
 .sheet .cast .cast-award svg{width:13px;height:13px;flex:none}
 .sheet .cast li.won{align-items:flex-start}
-.sheet .rm-confirm{margin:10px 0;padding:12px 14px;border:1px solid #ff8a8f;border-radius:10px;background:rgba(255,138,143,.08)}
+.sheet .rm-confirm{margin:10px 0;padding:12px 14px;border:1px solid var(--err);border-radius:10px;background:rgba(255,138,143,.08)}
 .sheet .rm-confirm p{margin:0 0 10px}
 .sheet .sh-tools{position:sticky;top:-10px;z-index:3;display:flex;justify-content:flex-end;gap:8px;width:max-content;max-width:100%;margin:-10px -8px -34px auto;pointer-events:none}
 .sheet .sh-tools .x{position:static;margin:0;pointer-events:auto}
