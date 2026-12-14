@@ -63,3 +63,15 @@
 .fr-block-ask .sub{margin:0 0 10px}
 .set-blocked{margin-top:8px}
 .rv .rct{margin-top:6px}
+
+/* Feed | Friends switch (NOD-483): clear glass with a thin white line, like the desktop nav.
+   The picked side gets a soft white fill, not a red block. */
+.fr-switch{display:flex;gap:4px;width:max-content;max-width:100%;margin:18px 0 10px;padding:4px;border-radius:999px;
+  background:transparent;border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi)}
+.fr-switch button{min-height:44px;padding:8px 22px;border:0;border-radius:999px;background:none;color:var(--ink);
+  font:inherit;font-weight:700;font-size:16px;cursor:pointer;opacity:.7}
+.fr-switch button:hover{opacity:1;background:var(--t-tab-h)}
+.fr-switch button[aria-pressed=true]{opacity:1;background:var(--t-tab-on);box-shadow:inset 0 0 0 1px var(--glass-line)}
+.fr-switch b{margin-left:6px;font-weight:700;color:var(--gold)}
+.fr-pane[hidden]{display:none}
+.feed li.feed-you .feed-t > b:first-child{color:var(--gold)}

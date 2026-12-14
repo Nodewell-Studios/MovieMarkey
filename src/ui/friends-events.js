@@ -1,5 +1,5 @@
 // Taps and keys on the Friends tab that only change how it is shown (nothing is saved):
-// the order of your friends, the kind of news in Lately, the order of a friend's movies,
+// Feed or Friends, the order of your friends, the kind of news in the Feed, the order of a friend's movies,
 // "Show more" on a friend's page, and Esc to go back to all friends.
 // Adding, accepting and removing friends live in ui/events.js.
 import { isTyping } from "./shortcuts.js";
@@ -19,10 +19,13 @@ export function bindFriendsEvents({ ui, render }) {
   }, true);
 
   document.addEventListener("click", (ev) => {
-    const t = ev.target.closest?.("[data-fr-sort],[data-fr-feed],[data-fr-msort],[data-fr-more],[data-friend],[data-ftab]");
+    const t = ev.target.closest?.("[data-fr-view],[data-fr-sort],[data-fr-feed],[data-fr-msort],[data-fr-more],[data-friend],[data-ftab]");
     if (!t) return;
     const d = t.dataset;
-    if (d.frSort !== undefined) ui.friendSort = d.frSort;
+    if (d.frView !== undefined) {
+      ui.friendsView = d.frView === "list" ? "list" : "feed";
+      if (ui.friendsView === "feed") ui.peopleQ = ""; // a search keeps you on Friends, so let it go
+    } else if (d.frSort !== undefined) ui.friendSort = d.frSort;
     else if (d.frFeed !== undefined) { ui.feedKind = d.frFeed; ui.feedAll = false; }
     else if (d.frMsort !== undefined) { ui.theirSort = d.frMsort; ui.theirShown = THEIR_PAGE; }
     else if (d.frMore !== undefined) ui.theirShown = (ui.theirShown || THEIR_PAGE) + THEIR_PAGE;
