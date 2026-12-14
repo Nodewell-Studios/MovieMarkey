@@ -232,12 +232,10 @@ export function runVerdict(files) {
 // --- running ----------------------------------------------------------------------------------
 const git = (args, cwd = ROOT) => spawnSync("git", args, { cwd, encoding: "utf8" }).stdout.split("\n").filter(Boolean);
 
-// What to check: [{ test, only }], only = the names of the new tests to run, or null for all of
-// them. The files named, or the files the branch added (first), then the changed files that have
-// new tests. base: where the branch left main (git merge-base), compared with the files on disk.
-function testsToCheck(names, base) {
-  const isTest = (f) => /^tests\/[^/]+\.test\.js$/.test(f) && existsSync(join(ROOT, f));
-  if (names.length) return { tests: names.map((n) => ({ test: n.replace(/^\.\//, ""), only: null })).filter((t) => isTest(t.test)), left: [] };
+const isTest = (f) => /^tests\/[^/]+\.test\.js$/.test(f) && existsSync(join(ROOT, f));
+// Every new test on the branch: the test files it added (all their tests, only: null), then the
+// changed files that have new tests (only: their names). Also used by repeat-new-tests.mjs.
+export function newTestsOnBranch(base) {
   const hash = (f) => createHash("sha256").update(f).digest("hex");
   const byHash = (a, b) => (hash(a) < hash(b) ? -1 : 1);
   const added = git(["diff", "--name-only", "--diff-filter=A", base, "--", "tests"]).filter(isTest).sort(byHash)
@@ -245,7 +243,14 @@ function testsToCheck(names, base) {
   const changed = git(["diff", "--name-only", "--diff-filter=M", base, "--", "tests"]).filter(isTest).sort(byHash)
     .map((test) => ({ test, only: newTests(spawnSync("git", ["show", `${base}:${test}`], { cwd: ROOT, encoding: "utf8" }).stdout, readFileSync(join(ROOT, test), "utf8")) }))
     .filter((t) => t.only.length);
-  const all = [...added, ...changed];
+  return [...added, ...changed];
+}
+// What to check: [{ test, only }], only = the names of the new tests to run, or null for all of
+// them. The files named, or the files the branch added (first), then the changed files that have
+// new tests. base: where the branch left main (git merge-base), compared with the files on disk.
+function testsToCheck(names, base) {
+  if (names.length) return { tests: names.map((n) => ({ test: n.replace(/^\.\//, ""), only: null })).filter((t) => isTest(t.test)), left: [] };
+  const all = newTestsOnBranch(base);
   return { tests: all.slice(0, RULES.maxFiles), left: all.slice(RULES.maxFiles).map((t) => t.test) };
 }
 

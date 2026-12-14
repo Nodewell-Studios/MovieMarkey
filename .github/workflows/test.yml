@@ -11,10 +11,16 @@ name: Tests
 
 # If you do this: start on every push AND every pull request
 # Then this happens: each commit on a pull request runs the whole suite twice (STANDARDS Tests 5).
+#
+# Every 6 hours it also runs on main (Titus's yes, Dec 14 2026): more runs find a flaky test
+# sooner, so "Main stays green" (Tests 11) reaches 30 green runs in days, not weeks. These runs
+# never publish: pages.yml only publishes a run started by a push.
 on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "41 */6 * * *" # 00:41, 06:41, 12:41 and 18:41 UTC
 
 permissions:
   contents: read

@@ -153,7 +153,10 @@ test("Tests 5: a commit on a pull request starts one test run, not two", () => {
   assert.match(yml, /\n {2}pull_request:/, "test.yml runs on pull requests");
   assert.match(yml, /\n {2}push:\n {4}branches: \[main\]/, "test.yml runs on pushes to main only, or every pull request commit is tested twice");
   const triggers = yml.match(/\non:\n((?: {2}.*\n|\s*\n)+)/)[1];
-  assert.deepEqual([...triggers.matchAll(/^ {2}(\w+):/gm)].map((m) => m[1]).sort(), ["pull_request", "push"], "Tests starts on pull requests and pushes to main, nothing else (a second start runs a commit twice)");
+  assert.deepEqual([...triggers.matchAll(/^ {2}(\w+):/gm)].map((m) => m[1]).sort(), ["pull_request", "push", "schedule"], "Tests starts on pull requests, pushes to main and the clock, nothing else (a second start runs a commit twice)");
+  // The clock (Tests 11, Titus's yes Dec 14 2026): every 6 hours on main, and those runs never publish.
+  assert.match(triggers, /\n {2}schedule:\n {4}- cron: "\d+ \*\/6 \* \* \*"/, "the extra runs on main come every 6 hours");
+  assert.match(read(".github/workflows/pages.yml"), /github\.event\.workflow_run\.event == 'push'/, "only a run started by a push publishes, never a run on the clock");
 });
 
 // The suite is dealt over N machines (test.yml's shard job). Each test file must run on exactly
@@ -192,6 +195,18 @@ test("Tests 11: a read-only workflow counts main's last 30 Tests runs, outside T
   assert.match(yml, /per_page=60/);
   assert.match(yml, /\[:30\]/, "it looks at exactly the last 30 runs");
   assert.doesNotMatch(read(".github/workflows/pages.yml"), /Main stays green/, "publishing must not wait on it");
+});
+
+// Tests 11: each new test runs 3 more times on its pull request, beside Tests (Titus's yes, Dec 14
+// 2026). Its own rules are tested in repeat-new-tests.test.js.
+test("Tests 11: each new test runs 3 more times on its pull request", () => {
+  const yml = read(".github/workflows/new-tests.yml");
+  assert.match(yml, /\nname: New tests run 3 times\n/);
+  assert.match(yml, /\non:\n {2}pull_request:\n {4}paths: \["tests\/\*\*"\]\n/, "it starts on pull requests that touch tests/");
+  assert.match(yml, /fetch-depth: 0/, "it needs the history to see which tests are new");
+  assert.match(yml, /run: npm run test:repeat -- --base "origin\/\$BASE"/);
+  assert.doesNotMatch(yml, /continue-on-error|\|\|/, "nothing lets it pass quietly");
+  assert.equal(JSON.parse(read("package.json")).scripts["test:repeat"], "node scripts/repeat-new-tests.mjs");
 });
 
 test("Tests 6 and 10: no todo test and no skipped test", () => {
@@ -264,6 +279,11 @@ test("Tests 13: screens are compared with main's on every code change", () => {
   assert.match(yml, /\non:\n {2}pull_request:\n {4}paths: \["src\/\*\*", "build\.mjs", "package\.json", "package-lock\.json", "scripts\/visible-check\.mjs", "\.github\/workflows\/visible\.yml"\]\n/, "it starts on pull requests that change the website's code (or the check)");
   assert.match(yml, /fetch-depth: 0/, "main's code is built from the history");
   assert.match(yml, /run: npm run test:visible -- --base "origin\/\$BASE"/);
+  // A screen that differs needs a "Visible change:" line in the description (Titus, Dec 14 2026):
+  // the description reaches the check as data, and editing it runs the check again.
+  assert.match(yml, /\n {4}types: \[opened, synchronize, reopened, edited\]\n/, "editing the description runs it again");
+  assert.match(yml, /\n {10}PR_BODY: \$\{\{ github\.event\.pull_request\.body \}\}\n/, "the description is handed over in an env var, never pasted into the script");
+  assert.doesNotMatch(yml, /run:.*github\.event\.pull_request\.body/, "a description pasted into a script could run as code");
   assert.doesNotMatch(yml, /continue-on-error|\|\|/);
   assert.equal(JSON.parse(read("package.json")).scripts["test:visible"], "node scripts/visible-check.mjs");
 });
