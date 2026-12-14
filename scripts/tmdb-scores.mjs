@@ -63,7 +63,9 @@ for (let i = 0; i < todo.length; i += AT_ONCE) {
   await Promise.all(todo.slice(i, i + AT_ONCE).map(async (m) => {
     try {
       const s = await scoreOf(m);
-      if (s) { if (s.score && (ALL || !(m.id in SCORES))) out[m.id] = s.score; // a movie fetched only for its poster keeps its score posters[m.id] = s.poster; done += 1; } else { posters[m.id] = posterEntry(null, 0); missed += 1; }
+      // A movie fetched only for its poster keeps the score it has.
+      if (s) { if (s.score && (ALL || !(m.id in SCORES))) out[m.id] = s.score; posters[m.id] = s.poster; done += 1; }
+      else { posters[m.id] = posterEntry(null, 0); missed += 1; }
     } catch (e) {
       failed += 1;
       if (failed <= 5) console.log(`${m.id}: ${e.message}`);
