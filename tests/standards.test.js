@@ -78,7 +78,7 @@ const KNOWN_GAPS = {
     "src/ui/app.js": 32
   },
   // Tests 6 and 10: `todo` tests per file (each is a written-down bug waiting for its fix).
-  todoTests: { "tests/for-you-personas.test.js": 5 },
+  todoTests: {},
   // Tests 10: workflows that run the tests a second time to get past a flaky one.
   retryWorkflows: [],
   // Server functions no test runs yet.

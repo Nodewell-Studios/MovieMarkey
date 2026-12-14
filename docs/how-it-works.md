@@ -34,10 +34,26 @@ For every movie you haven't watched:
 ```
 guess = your baseline (your average rating; for a new person, pulled toward a neutral 3 stars)
       + genre, genre mix, director, actor, decade and age-rating bonus (from how you rated similar movies)
-      + up to 1 star for being well known (earlier in the catalog = better known)
+      + up to 0.5 star for being well known (earlier in the catalog = better known), less if you rate small films
+      + nudges sized to you (logic/recommend-tilts.js): see below
       + friend bonus (friends with high taste match who rated it above their own average)
       + 0.5 if a friend sent it to you
 ```
+
+The nudges (NOD-529) each fix a person the old math got wrong (`tests/for-you-personas.test.js`):
+
+- **Your usual fame.** A movie with 10 times more (or fewer) votes than the movies you rate is
+  fine; past that it sinks a little. Someone who loves 200-vote dramas isn't handed blockbusters.
+- **What you watch.** 40 horror films rated 2.5 still means you like horror. A genre you watch
+  far more of than most movies are gets a lift, whatever the stars.
+- **Your era.** "Newer movies" sinks anything before 2000 (and "classics" anything from 2000 on),
+  fading as your own ratings take over.
+- **Hidden gems.** Titus's choice for new people: your best 3 lesser-known movies that beat the
+  usual score for their genres get a small lift, fading as you rate.
+
+Then `diversify()` (`logic/diversify.js`) makes the row: no director, lead actor or main genre
+too often, and one film per series. A series is the same title root ("Toy Story 2") or 2 of the
+top 3 actors, same main genre, within 12 years (the Harry Potters).
 
 The order uses the real guess. The guess that's shown never tops 5 stars.
 
