@@ -8,6 +8,11 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 - An area is **B+ only when every rule in its section holds**, apart from the "Titus's
   exceptions" at the bottom. One broken rule caps the area at B. A broken privacy or security
   promise caps the area at C.
+- An area is **A+** when it is B+ and three more things hold. It has nothing in `KNOWN_GAPS`.
+  Every rule in its section is checked by a machine (a test or a GitHub check), so no "(audit)"
+  tag is left there, apart from rules about GitHub's own settings or the live site. And the rules
+  under "A+ rules" in its section hold. Code and Tests have A+ rules (Titus, Dec 14: "the code and
+  tests have to be at A+"); the other areas aim for B+ until he says otherwise.
 - **Known gaps count as broken rules.** `KNOWN_GAPS` in `tests/standards.test.js` lists every rule
   break we know about. An area with a gap there is not B+ yet, however close it is.
 - A rule tagged **guarded** names the test file that fails when the rule breaks, and `tests/standards.test.js` checks that the file exists, so a rule can't claim a
@@ -162,6 +167,19 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 6. **Draw only what changed.**
 7. **Traps get an "If you do this / Then this happens" comment** where the trap is.
 
+**A+ rules for Code**
+
+8. **No function over 120 lines, and none with more than 30 paths through it** (ESLint's
+   `max-lines-per-function` and `complexity`). If a function grows past that, split it by what it
+   does, never by joining lines. (audit)
+9. **The strict checker set passes with 0 warnings**: no empty `catch`, no name that hides an
+   outer name (`no-shadow`), and no rule switched off with a comment. (audit)
+10. **No dead code.** No branch for a database older than the newest migration, no check for a
+    platform that no longer exists, no code for a feature that is switched off for good, and no
+    export that nothing imports. (audit)
+11. **The server functions are checked like the rest**: the code checker and a type check run on
+    `supabase/functions` on every pull request. (audit)
+
 ## 8. Tests
 
 1. **Coverage is reported on every pull request**: 80% of lines or more in `src/logic`, `src/store`
@@ -175,6 +193,18 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
    reuses the test result instead of running everything again). A commit on a pull request starts
    one run, not two, and no workflow runs the tests a second time to get past a flaky one. (audit)
 6. **No `todo` test without a Linear issue**, and none older than 14 days. (audit)
+
+**A+ rules for Tests**
+
+7. **Coverage is a gate, not a report.** The run fails under 95% of lines, 85% of branches and 90%
+   of functions in `src/logic`, `src/store` and `src/v2`, and no file there is under 80% of lines. (audit)
+8. **The screens count too.** Everything under `src` except the movie data is in the coverage
+   report: 90% of lines or more overall, and no file under 70%. (audit)
+9. **A test waits for a thing, never for a time.** No fixed wait over 100 ms outside the shared
+   wait helpers. (audit)
+10. **Nothing is switched off.** No `todo` test, no skipped test, and no workflow that runs the
+    tests twice to get past a flaky one. (audit)
+11. **main stays green.** The last 30 runs of the Tests workflow on main all passed. (audit)
 
 ## 9. Docs
 
