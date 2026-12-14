@@ -16,7 +16,7 @@
 // phone every time.
 
 // Which Settings > Notifications switch (BELL_GROUPS in logic/inbox.js) covers each pop-up.
-export const PUSH_KINDS = { request: "friends", accepted: "friends", challenge: "friends", sent: "recs", invite: "nights" };
+export const PUSH_KINDS = { request: "friends", accepted: "friends", sent: "recs", invite: "nights" };
 export const FRESH_MS = 10 * 60 * 1000; // only news from the last 10 minutes pops up
 const TITLE_MAX = 100;
 const NOTE_MAX = 120;
@@ -41,15 +41,13 @@ const clip = (s, max) => {
 //   { kind: "accepted",  to }                    I said yes to `to`'s request
 //   { kind: "sent",      to, movieId, title }    I sent `to` a movie
 //   { kind: "invite",    nightId, title }        I invited friends to a movie night
-//   { kind: "challenge", challengeId }           I invited friends to a challenge
 export function checkAsk(body) {
   const b = body && typeof body === "object" ? body : {};
   if (!PUSH_KINDS[b.kind]) return null;
   if (["request", "accepted", "sent"].includes(b.kind) && !ID_RE.test(String(b.to))) return null;
   if (b.kind === "sent" && !MOVIE_RE.test(String(b.movieId))) return null;
   if (b.kind === "invite" && !ID_RE.test(String(b.nightId))) return null;
-  if (b.kind === "challenge" && !ID_RE.test(String(b.challengeId))) return null;
-  return { kind: b.kind, to: b.to, movieId: b.movieId, nightId: b.nightId, challengeId: b.challengeId, title: clip(b.title, TITLE_MAX) };
+  return { kind: b.kind, to: b.to, movieId: b.movieId, nightId: b.nightId, title: clip(b.title, TITLE_MAX) };
 }
 
 // Works out who gets a pop-up and what it says, after checking the database.
@@ -86,13 +84,6 @@ export async function plan(ask, me, db, now = Date.now()) {
     if (!n || n.host !== me || !fresh(n.createdAt)) return [];
     return (await db.nightInvited(ask.nightId)).map((to) =>
       out(to, `invite:${ask.nightId}:${to}`, `${name} invited you to watch ${ask.title || "a movie"}`, "/#friends"));
-  }
-  if (ask.kind === "challenge") {
-    const c = await db.challenge(ask.challengeId);
-    if (!c || c.host !== me || !fresh(c.createdAt)) return [];
-    const what = clip(c.name, 60) || "a movie challenge";
-    return (await db.challengeInvited(ask.challengeId)).map((to) =>
-      out(to, `challenge:${ask.challengeId}:${to}`, `${name} challenged you: ${what}`, "/#challenges"));
   }
   return [];
 }

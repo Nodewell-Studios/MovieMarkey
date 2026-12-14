@@ -46,3 +46,18 @@ test("website: v1's page carries no Supabase code, v2's carries no Claude databa
   assert.ok(v2.includes("bzrdmpwpobqgackirbao.supabase.co"));
   assert.equal(/sb_secret_[A-Za-z0-9_-]{10,}/.test(v2), false, "no secret key in the page");
 });
+
+test("website: the AI code and its prompts are not in the page while AI is off (NOD-493)", async () => {
+  const { readdir } = await import("node:fs/promises");
+  const dir = new URL("../dist/v2/assets/", import.meta.url);
+  const files = (await readdir(dir)).filter((f) => f.endsWith(".js")).map((f) => new URL(f, dir));
+  files.push(new URL("../dist/v2/index.html", import.meta.url)); // the page itself too
+  assert.ok(files.length > 1);
+  // Text only the AI files carry: the prompts (ai/prompts.js) and the sender (ai/claude.js).
+  for (const f of files) {
+    const code = await readFile(f, "utf8");
+    for (const marker of ["Reply with JSON only", "modelTier", "claude.use"]) {
+      assert.ok(!code.includes(marker), `${f.pathname.split("/").pop()} still carries AI code (${marker})`);
+    }
+  }
+});
