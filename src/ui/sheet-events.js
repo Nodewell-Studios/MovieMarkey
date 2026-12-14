@@ -310,8 +310,8 @@ function makeAfterDraw({ ui, slot, getCtx, closeOver }) {
     const page = document.getElementById("movie-sheet");
     page?.classList.toggle("scrolled", page.scrollTop > SCROLLED_AT);
     fitBox(slot.querySelector("textarea[data-draft]"));
-    // Every draw names the browser tab after the page you're on (app.js). With a movie
-    // open, the movie's name goes on top; once it closes, the next draw puts the page's back.
+    // With a movie open, the browser tab is named after the movie (ui/chrome.js leaves it
+    // alone); once it closes, chrome.js puts the page's name back after the next draw.
     const m = getCtx().byId.get(id);
     const name = m ? `${m.title}${m.year ? ` (${m.year})` : ""} · MovieMarkey` : "";
     if (name && document.title !== name) document.title = name;

@@ -100,7 +100,8 @@ function step(dir) {
 // when the next one is coming. It empties while the billboard waits (see waiting), and
 // stays full when the billboard never moves by itself (animations off).
 function fill(bb) {
-  bb.style.setProperty("--p", motionOff() ? "1" : String(Math.min(1, quiet / (EVERY - TICK))));
+  const p = motionOff() ? "1" : String(Math.min(1, quiet / (EVERY - TICK)));
+  if (bb.style.getPropertyValue("--p") !== p) bb.style.setProperty("--p", p); // waiting or still: the page doesn't change
 }
 
 function tick() {

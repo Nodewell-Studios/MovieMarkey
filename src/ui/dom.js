@@ -2,6 +2,23 @@
 import { presetOf, avatarSvg } from "./avatars.js";
 import { safePhoto } from "../logic/profile-look.js";
 
+// Change a part of the page only when the new value is different. Writing the same value again
+// still counts as a change for the browser: observers fire, styles are worked out again, and a
+// screen reader may read it out again.
+//
+// If you do this: el.setAttribute(name, value) (or el.hidden =, el.textContent =) on every redraw
+// Then this happens: every tap "changes" the header and the bell even when nothing in them did
+// (STANDARDS Code 6, tests/idle.test.js). Use these three instead.
+export function setAttr(el, name, value) {
+  if (el && el.getAttribute(name) !== value) el.setAttribute(name, value);
+}
+export function setHidden(el, hidden) {
+  if (el && el.hidden !== hidden) el.hidden = hidden;
+}
+export function setText(el, text) {
+  if (el && el.textContent !== (text ?? "")) el.textContent = text ?? "";
+}
+
 // ALWAYS run text from the database, Claude or other people through esc()
 // before putting it in HTML. Otherwise a movie titled "<script>" could run code.
 export function esc(v) {

@@ -19,7 +19,7 @@
 // If you do this: save "read" to the database instead of this device
 // Then this happens: it becomes stored data about you, which needs a database change and a
 // new row in the Privacy Policy and "What we store".
-import { esc, avatar, poster, starText, markey, ICONS } from "./dom.js";
+import { esc, avatar, poster, starText, markey, ICONS, setAttr, setHidden, setText } from "./dom.js";
 import { buildInbox, cleanMemory, markRead, unreadCount, agoShort, lineWords, bellSections } from "../logic/inbox.js";
 import { whenText } from "../logic/nights.js";
 import { snippet } from "../logic/friend-lists.js";
@@ -122,15 +122,15 @@ function readMemory(meId) {
 
 // The red number on the bell, and what a screen reader hears for the button.
 function showCount(btn, badge, n) {
-  badge.hidden = !n;
-  badge.textContent = n > 9 ? "9+" : String(n);
+  setHidden(badge, !n);
+  setText(badge, n > 9 ? "9+" : String(n));
   // The browser tab's "(3)" uses this number too (ui/chrome.js listens for it).
   if (badge.dataset.n !== String(n)) {
     badge.dataset.n = String(n);
     document.dispatchEvent(new CustomEvent("bell-count"));
   }
-  btn.setAttribute("aria-label", n ? `Notifications, ${n} new` : "Notifications");
-  btn.title = n ? `${n} new notification${n === 1 ? "" : "s"}` : "Notifications";
+  setAttr(btn, "aria-label", n ? `Notifications, ${n} new` : "Notifications");
+  setAttr(btn, "title", n ? `${n} new notification${n === 1 ? "" : "s"}` : "Notifications");
 }
 function ring(btn) {
   btn.classList.remove("ring");
