@@ -21,6 +21,16 @@
 //                 give 3.5 stars or more?
 //   Star miss     How far the shown guess is from the real stars, on average.
 //
+// Under each headline (NOD-513, from the design panel NOD-512):
+//   95% range     Error bars. A change only counts as better if it beats today by more than this.
+//   By ratings    Order right for people with few, some and many ratings, so a gain for heavy
+//                 raters can't hide a loss for light ones.
+//   First 3       Each person cut down to their first 3 ratings: the brand-new-person test.
+//   Rows          Famous-but-mediocre picks per row (should be 0) and the middle pick's votes.
+// "Row had a liked movie" favours famous films (people mostly rate films they've heard of), so
+// don't use it to judge a change that cuts fame. tests/for-you-personas.test.js covers what the
+// lab can't see (starter answers, harsh raters, film series).
+//
 // The lab only sees people with 15+ ratings. Tuned numbers must still pass the brand-new-person
 // tests (tests/onboarding.test.js, tests/logic.test.js): a decade weight of 0.45 scored a bit
 // better here but gave a Pixar fan Superbad, so it was left at 0.3.
@@ -174,8 +184,11 @@ function withStandInScores(people) {
 
 // ---------- 4. Score ----------
 function score(people, movies, { picks = false } = {}) {
-  let pairs = 0, right = 0, miss = 0, guessed = 0, known = 0, liked = 0, hits = 0;
+  let pairs = 0, right = 0, miss = 0, guessed = 0, known = 0, liked = 0, hits = 0, meh = 0;
+  const per = []; // each person's own pairs, for error bars and the splits by rating count
+  const rowVotes = [];
   for (const p of people) {
+    const pairsBefore = pairs, rightBefore = right;
     const pool = new Set(p.hidden.map((x) => x.id));
     const real = new Map(p.hidden.map((x) => [x.id, x.r]));
     const out = recommend({ myEntries: p.entries, movies, pool, limit: Infinity });
@@ -190,11 +203,14 @@ function score(people, movies, { picks = false } = {}) {
       if (a === b) right += 0.5;
       else if ((a > b) === (h[i].r > h[j].r)) right++;
     }
+    per.push({ pairs: pairs - pairsBefore, right: right - rightBefore, shown: Object.keys(p.entries).length });
     if (picks) {
       // The real For You row: the whole catalog, then diversify, like Home does.
       const row = diversify(recommend({ myEntries: p.entries, movies, limit: 60 }), 12);
       let hit = false;
       for (const r of row) {
+        if (famousMeh(r.movie)) meh++;
+        rowVotes.push(r.movie.tmdbVotes || 0);
         if (!real.has(r.movie.id)) continue;
         known++;
         if (real.get(r.movie.id) >= 3.5) { liked++; hit = true; }
@@ -205,11 +221,71 @@ function score(people, movies, { picks = false } = {}) {
   return {
     order: right / Math.max(1, pairs),
     miss: miss / Math.max(1, guessed),
-    ...(picks ? { liked: liked / Math.max(1, known), checked: known, hitRate: hits / people.length } : {}),
+    ...(picks ? { liked: liked / Math.max(1, known), checked: known, hitRate: hits / people.length,
+      mehPerRow: meh / Math.max(1, people.length), rowVotes: median(rowVotes) } : {}),
+    per,
   };
 }
 
 const pct = (x) => `${(100 * x).toFixed(1)}%`;
+const median = (xs) => (xs.length ? [...xs].sort((a, b) => a - b)[xs.length >> 1] : 0);
+
+// Famous but mediocre (the panel's incident 1): in the top 10% of the catalog by votes, and rated
+// under 6.5 by TMDB's voters. A good row has none.
+const VOTES_TOP10 = (() => {
+  const v = CATALOG.map((m) => m.tmdbVotes || 0).sort((a, b) => a - b);
+  return v[Math.floor(v.length * 0.9)];
+})();
+function famousMeh(m) {
+  return (m.tmdbVotes || 0) >= VOTES_TOP10 && typeof m.tmdbScore === "number" && m.tmdbScore < 6.5;
+}
+
+// ---------- 4b. How sure is a score? (NOD-513) ----------
+// Error bars: draw the exam people again at random (with repeats) 500 times and see how much
+// "order right" moves. 95% of the draws land inside the range printed.
+// If you do this: call a change better because it scored 0.2 points higher
+// Then this happens: you may be fooled by luck. Only a gain bigger than the +/- counts.
+function errorBars(per, draws = 500) {
+  const rand = seeded(513);
+  const scores = [];
+  for (let d = 0; d < draws; d++) {
+    let r = 0, n = 0;
+    for (let k = 0; k < per.length; k++) { const x = per[Math.floor(rand() * per.length)]; r += x.right; n += x.pairs; }
+    scores.push(r / Math.max(1, n));
+  }
+  scores.sort((a, b) => a - b);
+  return [scores[Math.floor(draws * 0.025)], scores[Math.floor(draws * 0.975)]];
+}
+const orderOf = (per) => per.reduce((a, x) => a + x.right, 0) / Math.max(1, per.reduce((a, x) => a + x.pairs, 0));
+
+// "First 3 ratings": each exam person as if they had only rated their first 3 movies (by date).
+// Up to 30 of their other movies are hidden and guessed. This is the brand-new-person test.
+function firstThree(people) {
+  const rand = seeded(3);
+  return people.map((p) => {
+    const all = [...Object.entries(p.entries).map(([id, e]) => ({ id, r: e.r, at: e.at })), ...p.hidden].sort((a, b) => a.at - b.at);
+    const entries = {};
+    for (const x of all.slice(0, 3)) entries[x.id] = { s: "watched", r: x.r, at: x.at };
+    const rest = all.slice(3).map((x) => [rand(), x]).sort((a, b) => a[0] - b[0]).slice(0, 30).map((x) => x[1]);
+    return { ...p, entries, hidden: rest };
+  });
+}
+
+// The extra lines under a headline score: error bars, the split by how many ratings a person
+// has, the brand-new-person test, and what the For You rows look like.
+function details(people, movies, s) {
+  const [lo, hi] = errorBars(s.per);
+  console.log(`${"".padEnd(34)} Order right 95% range ${pct(lo)} to ${pct(hi)}`);
+  const groups = [["12-29 ratings", (n) => n < 30], ["30-99 ratings", (n) => n >= 30 && n < 100], ["100+ ratings", (n) => n >= 100]];
+  console.log(`${"".padEnd(34)} By ratings: ${groups.map(([name, fits]) => {
+    const g = s.per.filter((x) => fits(x.shown));
+    return `${name} ${pct(orderOf(g))} (${g.length} people)`;
+  }).join(", ")}`);
+  const cold = score(firstThree(people), movies);
+  const [clo, chi] = errorBars(cold.per);
+  console.log(`${"".padEnd(34)} First 3 ratings only: order right ${pct(cold.order)} (95% range ${pct(clo)} to ${pct(chi)})`);
+  if (s.mehPerRow != null) console.log(`${"".padEnd(34)} Rows: famous-but-mediocre per row ${s.mehPerRow.toFixed(2)}, middle pick has ${s.rowVotes} votes`);
+}
 function report(label, s) {
   const extra = s.liked != null ? `   Picks liked ${pct(s.liked)} (of ${s.checked} checkable)   Row had a liked movie ${pct(s.hitRate)}` : "";
   console.log(`${label.padEnd(34)} Order right ${pct(s.order)}   Star miss ${s.miss.toFixed(2)}${extra}`);
@@ -272,10 +348,14 @@ console.log(`${pct(realScores)} of catalog movies have a real TMDB score.`);
 console.log(`\nFor comparison: picking at random from movies they rated, ${pct(allHidden.filter((x) => x.r >= 3.5).length / allHidden.length)} would be liked (3.5+).`);
 console.log("\nExam people (never used for tuning):");
 if (realScores <= 0.9) report("Today's numbers, no scores", score(exam, CATALOG, { picks: true }));
-report(label("Today's numbers"), score(exam, scored, { picks: true }));
+const today = score(exam, scored, { picks: true });
+report(label("Today's numbers"), today);
+details(exam, scored, today);
 if (option("--try")) {
   for (const [k, v] of Object.entries(JSON.parse(option("--try")))) setW(k.split("."), v);
-  report(label("--try numbers"), score(exam, scored, { picks: true }));
+  const tried = score(exam, scored, { picks: true });
+  report(label("--try numbers"), tried);
+  details(exam, scored, tried);
   for (const k of Object.keys(JSON.parse(option("--try")))) setW(k.split("."), k.split(".").reduce((o, x) => o?.[x], before));
 }
 
