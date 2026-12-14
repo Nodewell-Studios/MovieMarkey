@@ -7,7 +7,7 @@ import { TIMES, pickTonight } from "../logic/tonight.js";
 import { lengthText } from "../logic/library.js";
 
 export const tonightButton = (ui) =>
-  `<button class="btn pri tn-open" id="tn-open" data-action="tonight" aria-expanded="${Boolean(ui.tonight)}">Pick for tonight</button>`;
+  `<button class="btn see-through tn-open" id="tn-open" data-action="tonight" aria-expanded="${Boolean(ui.tonight)}">Pick for tonight</button>`;
 
 export function tonightView(ctx) {
   const t = ctx.ui.tonight;
