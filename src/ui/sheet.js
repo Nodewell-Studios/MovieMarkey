@@ -210,10 +210,20 @@ const moreCache = new WeakMap();
 // old phone, for two rows you can't even see until you scroll down.
 let fullFor = null;   // the movie whose page already has its bottom rows
 let laterFor = null;  // the movie waiting for them
-function later(id) { laterFor = id; return `<div class="sh-later" aria-hidden="true"></div>`; }
+export const LATER_SPOT = `<div class="sh-later" aria-hidden="true"></div>`; // where the rows will go
+function later(id) { laterFor = id; return LATER_SPOT; }
 // The movie whose bottom rows still need drawing (once), or null.
 export function sheetLater() { const id = laterFor; laterFor = null; return id; }
 export function sheetFull(id) { fullFor = id; }
+// The two rows by themselves: exactly what a page drawn with them has where LATER_SPOT was,
+// so they can be put into the page that's already showing (ui/sheet-later.js).
+// The slow half of the rows, by itself: finding the movies closest to this one (kept for
+// sheetRows, which then only writes them out).
+export function sheetWarm(ctx, id) { const m = ctx.byId.get(id); if (m) similarTo(ctx, m); }
+export function sheetRows(ctx, id) {
+  const m = ctx.byId.get(id);
+  return m ? `${moreBlock(ctx, m)}${directorBlock(ctx, m)}` : "";
+}
 
 function similarTo(ctx, m) {
   let byMovie = moreCache.get(ctx);

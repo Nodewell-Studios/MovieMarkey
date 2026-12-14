@@ -23,11 +23,12 @@ import { thinkFirst } from "./in-steps.js";
 import { createSearchWarmer } from "./search-warm.js";
 import { replaceKeeping } from "./keeping.js";
 import { searchView, searchParts } from "./views/search.js";
-import { libraryView } from "./views/library.js";
+import { libraryView, libraryParts } from "./views/library.js";
 import { bindLibrary } from "./library-events.js";
 import { friendsView, friendsParts } from "./views/friends.js";
 import { meView, meParts } from "./views/profile.js";
-import { sheetView, sheetLater, sheetFull } from "./sheet.js";
+import { sheetView, sheetLater } from "./sheet.js";
+import { createSheetFiller } from "./sheet-later.js"; // a movie page's bottom rows go in a moment after it shows
 import { privacyView } from "./privacy.js";
 import { starterView } from "./starter.js";
 import { profileEditView } from "./profile-edit.js";
@@ -256,8 +257,7 @@ let lastFirst = null;    // and the first element it made, so we know nothing el
 let viewBehind = false;  // the tab missed a redraw while a panel covered it
 let viewCatchUp = false; // this draw is the catch-up: draw the tab even with a panel open
 let catchUpTimer = null;
-let lastSheet = null;    // the same for the panel (#sheet)
-let lastSheetFirst = null;
+let lastSheet = null, lastSheetFirst = null; // the same two for the panel (#sheet)
 const CATCH_UP_AFTER = 1500; // ms with no taps before the hidden tab catches up
 function catchUpSoon() {
   clearTimeout(catchUpTimer);
@@ -285,7 +285,7 @@ const viewKey = () => `${ui.tab}:${ui.friend || ""}:${ui.tab === "person" ? ui.p
 const tabCovered = (key) => Boolean(ui.sheet) && !ui.settings && key === lastViewKey && !viewCatchUp;
 const tabName = () => pageTitle(ui).replace(/^\(\d+\) /, "").replace(/ · MovieMarkey$/, "") || "MovieMarkey";
 const tabParts = createTabParts({
-  parts: { home: homeParts, search: searchParts, series: seriesParts, stats: statsParts, diary: diaryParts, taste: meParts, friends: friendsParts }, ui, getCtx, viewKey,
+  parts: { home: homeParts, search: searchParts, library: libraryParts, series: seriesParts, stats: statsParts, diary: diaryParts, taste: meParts, friends: friendsParts }, ui, getCtx, viewKey,
   asks: () => asks,
   skip: (key) => tabCovered(key),
   fresh: (key) => { if (key !== lastViewKey) startOver(); }, // a fresh visit: Home's lower rows wait again
@@ -394,16 +394,14 @@ function draw() {
   if (!ui.justOpened) slot.classList.remove("in"); // the open animation plays once, not on every redraw
   if (!sameDrawing(sheet, lastSheet) || slot.firstElementChild !== lastSheetFirst) replaceKeeping(slot, glassSelects(withInfo(sheet, "s"))); // the panel's grey lines fold into ⓘ too
   lastSheet = sheet;
+  const samePanel = slot.firstElementChild === lastSheetFirst;
   lastSheetFirst = slot.firstElementChild;
-  // A movie page shows first, its bottom rows a moment later (ui/sheet.js).
-  const laterId = sheetLater();
-  if (laterId) setTimeout(() => requestAnimationFrame(() => { sheetFull(laterId); if (ui.sheet === laterId) render(); }), 30);
+  fillSheetLater(sheetLater()); // a movie page shows first, its bottom rows a moment later (ui/sheet-later.js)
   document.body.classList.toggle("no-scroll", Boolean(sheet)); // not "locked": that name is the 🔒 review line's style
   if (ui.justOpened && sheet) {
     const panel = slot.querySelector(".sheet, .side");
     if (panel && ui.sheetOrigin && ui.sheet) panel.style.transformOrigin = `${ui.sheetOrigin.x}% ${ui.sheetOrigin.y}%`;
-    slot.classList.remove("in");
-    void slot.offsetWidth;
+    if (samePanel) { slot.classList.remove("in"); void slot.offsetWidth; } // only a panel that was already there needs measuring to slide again: a new one slides by itself
     slot.classList.add("in");
   }
   ui.justOpened = false;
@@ -427,6 +425,8 @@ const drawn = () => { document.dispatchEvent(new CustomEvent("mm-drawn")); tabPa
 
 // ---- posters (v2): only the ones you can see (ui/near-posters.js) ----------
 const watchPosters = createPosterWatcher({ ask: (batch) => store.askPosters(batch) });
+const fillSheetLater = createSheetFiller({ ui, getCtx, slot: () => $("#sheet"), drawing: () => lastSheet, put: (html) => { lastSheet = html; }, redraw: () => render(),
+  dress: (html) => withInfo(html, "sl"), wired: (rows) => { updateRails(); if (store.state.platform === "web") rows.forEach((row) => watchPosters.more(row)); } });
 
 // ---- routing ------------------------------------------------------------
 let routed = false;

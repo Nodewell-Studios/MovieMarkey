@@ -93,7 +93,7 @@ src/
     derive.js             taste, friends, inbox and picks worked out for the screens, and the short steps they can be worked out in
     in-steps.js           long work done in short steps so an old phone doesn't freeze: think first, then draw (NOD-516)
     parts.js              the long screens go on the page a part at a time, and a redraw changes only the pieces that differ
-    tab-parts.js          the wiring between app.js and parts.js (which tabs are drawn in parts: Home, Search, Series, Stats, Diary, Taste, a friend's page); says "mm-landed" when a whole tab is on the page
+    tab-parts.js          the wiring between app.js and parts.js (which tabs are drawn in parts: Home, Search, Library, Series, Stats, Diary, Taste, a friend's page); says "mm-landed" when a whole tab is on the page
     near-posters.js       posters near the screen: looked up when they have no picture, and only those shimmer (NOD-517)
     keeping.js            what a redraw would lose and gets back: the keyboard's cursor, a row's sideways scroll
     search-warm.js        gets Search ready ahead of the tap, a slice at a time
@@ -106,6 +106,7 @@ src/
     dom.js                helpers: escaping, posters, stars, icons, Markey's drawing, and the two shared
                           "nothing here" pieces: emptyState() for an empty spot, oopsPage() for a page that can't show
     sheet.js              the movie sheet (opens when you tap a poster), with its "More like this" row
+    sheet-later.js        puts the movie sheet's two bottom rows into the page already showing, a moment after it opens (NOD-517)
     rails.js              the sideways rows on Home: arrows, no scrollbar
     snappy.js             snappy taps: a tapped Mark it / Watched / star lights up before the redraw (NOD-477)
     billboard.js          Home's billboard: when the big pick moves to the next one, and when it waits

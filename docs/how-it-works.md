@@ -84,8 +84,8 @@ and the parts are written in a step of their own before the draw, on a tap or a 
 too (`ui/tab-parts.js stale`). The box you type in is never swapped while it shows what you
 typed. Tapping Search went from a 0.47 s freeze to about 0.12 s on the iPhone 8 test.
 
-**So do Series, Stats, Diary, Taste and a friend's page (NOD-517).** Each has a `...Parts`
-function next to its view (`seriesParts`, `statsParts`, `diaryParts`, `meParts`,
+**So do Library, Series, Stats, Diary, Taste and a friend's page (NOD-517).** Each has a `...Parts`
+function next to its view (`libraryParts`, `seriesParts`, `statsParts`, `diaryParts`, `meParts`,
 `friendsParts`), listed in `ui/app.js` under `parts`. Their HTML is written in one step and put
 on the page about 150 pieces per frame in the next ones, so no single step is a freeze. Every
 part's name starts with its screen's name (`friends-<id>-profile`), so one friend's page is
@@ -98,6 +98,21 @@ after the last frame. `mm-drawn` comes after the first.
 If you do this: take `stats: statsParts` out of `parts` in `ui/app.js`
 Then this happens: Stats works exactly as before, drawn in one go (a 0.36 s freeze on the
 iPhone 8 test instead of 0.16 s). That is the way to switch one screen back if it misbehaves.
+
+**A movie's page gets its two bottom rows put into it** (`ui/sheet-later.js`). The page shows
+first with an empty spot (`.sh-later`); a moment later More like this and More from this
+director are written in one step and put where the spot is in the next.
+
+If you do this: draw the whole movie page again to add the rows (it used to)
+Then this happens: an old phone writes, styles and lays out the whole page a second time right
+after showing it, which was the longest freeze of opening a movie (about 0.23 s).
+
+Two first-time jobs are kept out of the tap that opens a movie: the sound maker is switched on
+when a finger first touches the screen (`ui/sound.js`), and the clock writer for "ends around
+11:40 PM" is made while the page is idle (`logic/sheet-text.js warmClock`). A panel that's new
+on the page slides in by itself; only one that was already there is measured first
+(`ui/app.js`, `samePanel`). Opening a movie went from a 0.23 s freeze to about 0.15 s on the
+iPhone 8 test, and Settings from 0.18 s to 0.15 s.
 
 A tab sliding in is started with the browser's own `view.animate()` (`ui/tab-parts.js slideIn`).
 
