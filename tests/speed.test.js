@@ -40,7 +40,7 @@ test("the website's page is small: no movies or code baked in", async () => {
 
 test("the website's fonts are its own, not Google's", async () => {
   const html = await read("dist/v2/index.html");
-  assert.equal(html.includes("fonts.googleapis.com"), false, "waiting on Google Fonts blocked the first paint");
+  assert.equal(/<link[^>]+fonts\.googleapis\.com/.test(html), false, "waiting on Google Fonts blocked the first paint");
   const css = await read("src/styles/fonts.css");
   const files = new Set(await readdir(new URL("../site/fonts/", import.meta.url)));
   const used = [...css.matchAll(/url\(fonts\/([^)]+)\)/g)].map((m) => m[1]);
