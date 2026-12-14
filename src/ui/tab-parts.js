@@ -48,7 +48,17 @@ export function createTabParts({ parts, ui, getCtx, viewKey, asks, skip, fresh, 
   // If you do this: leave ui.q out
   // Then this happens: parts written for "d" are drawn after you've typed "da", the box is
   // set back to "d", and the "a" is gone.
-  const look = () => `${ui.billboard?.at}:${ui.billboard?.id}:${ui.bbPaused}:${ui.q}`;
+  //
+  // Every typed letter counts too, in any box: a box can put what you typed in `ui` without
+  // asking for a redraw (the Diary's day box, Library's find box for a moment).
+  //
+  // If you do this: leave `typed` out
+  // Then this happens: a redraw is on its way (a friend's rating arrived) while you type a
+  // day in the Diary; the parts written a frame earlier still hold the day before your last
+  // key, and drawing them puts the box back to it.
+  let typed = 0;
+  if (typeof document !== "undefined") document.addEventListener("input", () => { typed += 1; }, true);
+  const look = () => `${ui.billboard?.at}:${ui.billboard?.id}:${ui.bbPaused}:${ui.q}:${typed}`;
   // A tab's parts, each named after the screen it's on as well ("friends-<id>-profile").
   // A tab may answer null: this screen of it is drawn the plain way (the Friends list).
   //

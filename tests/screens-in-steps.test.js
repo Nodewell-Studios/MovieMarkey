@@ -102,6 +102,22 @@ test("tab parts: parts written for an older letter are never drawn", () => {
   assert.equal(tp.take(ctx, "search::"), null, "and a draw that got there first writes its own");
 });
 
+test("tab parts: a letter typed in ANY box after the parts were written means they're written again", () => {
+  const { window } = new JSDOM(`<body><input id="dy-day" value="2026-12-0"></body>`);
+  const saved = globalThis.document;
+  globalThis.document = window.document;
+  try {
+    const { tp, ctx } = tabParts();
+    tp.ahead();
+    assert.equal(tp.stale(), false);
+    const box = window.document.getElementById("dy-day");
+    box.value = "2026-12-01"; // typed: this box tells `ui` but asks for no redraw
+    box.dispatchEvent(new window.Event("input", { bubbles: true }));
+    assert.equal(tp.stale(), true, "the app writes the parts again first");
+    assert.equal(tp.take(ctx, "search::"), null, "and a draw that got there first writes its own, with the day as typed");
+  } finally { globalThis.document = saved; if (saved === undefined) delete globalThis.document; }
+});
+
 test("tab parts: a part that can't be drawn by itself turns parts off for that tab only", () => {
   const { tp, ui } = tabParts({ search: () => [{ key: "two", html: "<p>one</p><p>two</p>" }] });
   const view = doc.createElement("div");
