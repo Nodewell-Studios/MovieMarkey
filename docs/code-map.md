@@ -46,6 +46,7 @@ The movie waves in `src/data/waves/` are left out.
 - `letterboxd-match.js`: Import from Letterboxd, step 3: each Letterboxd film -> a movie in MovieMarkey's catalog, by title and year (logic/letterboxd.js has the other steps; tests/letterboxd.test.js...
 - `letterboxd.js`: Import from Letterboxd: the thinking part.
 - `library.js`: The Library tab's thinking: which orders you can sort by, the quick filters, the find box, and the "Did you watch it?" check-ins.
+- `limits.js`: Every cap a person can hit, in one place, each with the plain words they see when they hit it (STANDARDS Code 5: no silent limits).
 - `links.js`: Links to other sites.
 - `lists.js`: Custom lists (NOD-393): the thinking behind them.
 - `look.js`: A movie card that looks like its movie: colours sampled from the poster, and a title style picked from the genre.
@@ -171,6 +172,7 @@ The movie waves in `src/data/waves/` are left out.
 - `bell.js`: The notification bell in the header: one place for everything friends did that involves you.
 - `billboard.js`: Home's billboard: the big pick at the top moves through Markey's top 5 picks, a new one fading in every 8 seconds.
 - `bind-screens.js`: Every screen's own taps and forms, wired up once at start-up.
+- `cap-notes.js`: A text box that is full says so (STANDARDS Code 5: no silent limits).
 - `cast-awards.js`: One "Key cast" row on the movie page, with any major acting award the person won for this role underneath (NOD-448; the awards come from Wikidata, see ui/awards.js).
 - `chrome.js`: The parts of the page every tab shares: the browser tab's title, the "you're offline" strip, Reload buttons, tapping the tab you're already on, the header that slides away on...
 - `closing.js`: Two phone ways to close what's open (a movie, Settings, What we store...), besides ✕: Back the phone's Back button, or a Back swipe from the screen's edge swipe down drag a...

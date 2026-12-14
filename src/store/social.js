@@ -4,6 +4,7 @@ import { isSafeId, text as cleanText } from "../logic/validate.js";
 import { checkNight } from "../logic/nights.js";
 import { kindOf, tapResult, myReaction } from "../logic/reactions.js";
 import { WORDS_MSG, wordProblem } from "../logic/words.js";
+import { LIMITS } from "../logic/limits.js";
 
 export function socialMethods(core) {
   return { ...friendMethods(core), ...nightMethods(core) };
@@ -15,7 +16,7 @@ function friendMethods(core) {
     // Find by name and Block (NOD-465). findPeople answers { ok, people, code }.
     canBlock: () => Boolean(core.adapter?.block) && state.mode === "shared",
     async findPeople(q) {
-      const text = String(q || "").trim().slice(0, 60);
+      const text = String(q || "").trim().slice(0, LIMITS.findName.max);
       if (!core.adapter?.findPeople || text.length < 3) return { ok: true, people: [] };
       try {
         const blocked = new Set(state.blocked.map((b) => b.id));
@@ -52,7 +53,7 @@ function friendMethods(core) {
     async sendRec(to, movieId, note) {
       if (!canChange() || state.mode !== "shared" || !isSafeId(movieId) || !state.people.has(to)) return false;
       try {
-        await retryOnce(() => core.adapter.sendRec(state.meId, { to, movieId, note: String(note || "").slice(0, 280), at: Date.now() }, { title: core.titleOf(movieId) }));
+        await retryOnce(() => core.adapter.sendRec(state.meId, { to, movieId, note: String(note || "").slice(0, LIMITS.sendNote.max), at: Date.now() }, { title: core.titleOf(movieId) }));
         return true;
       } catch (e) {
         problem(e);
@@ -67,7 +68,7 @@ function friendMethods(core) {
     // Then this happens: the database refuses it, and "That didn't send" shows.
     async sendReply(recKey, words) {
       const recId = String(recKey || "").split(":").pop();
-      const t = String(words || "").trim().slice(0, 280);
+      const t = String(words || "").trim().slice(0, LIMITS.reply.max);
       if (!canChange() || state.mode !== "shared" || !core.adapter.sendReply || !recId || !t) return false;
       try {
         await retryOnce(() => core.adapter.sendReply(state.meId, { recId, text: t, at: Date.now() }));

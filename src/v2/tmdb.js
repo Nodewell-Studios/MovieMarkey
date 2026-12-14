@@ -2,7 +2,7 @@
 // Runs on the server (supabase/functions/movies) so the TMDB key never reaches the page.
 // Required credit, shown in the site's About/Credits: TMDB_CREDIT below, with an approved TMDB logo.
 import { cleanMovie } from "../logic/catalog.js";
-import { validateDetails, youtubeId } from "../logic/validate.js";
+import { validateDetails, youtubeId, TITLE_CHARS } from "../logic/validate.js";
 
 export const TMDB_CREDIT = "This product uses the TMDB API but is not endorsed or certified by TMDB.";
 
@@ -72,7 +72,7 @@ export function fromTmdbSearch(raw, limit = 10) {
     .slice(0, limit)
     .map((r) => ({
       tmdbId: r.id,
-      title: r.title.slice(0, 120),
+      title: r.title.slice(0, TITLE_CHARS),
       year: Number.parseInt(String(r.release_date || "").slice(0, 4), 10) || null,
       posterPath: posterUrl(r.poster_path) ? r.poster_path : null,
     }));
@@ -89,7 +89,7 @@ export function cleanPosterAsks(list, max = 20) {
   for (const a of list) {
     if (out.length >= max) break;
     if (!a || typeof a.id !== "string" || !/^[a-z0-9][a-z0-9:_-]{0,119}$/.test(a.id) || seen.has(a.id)) continue;
-    const title = typeof a.title === "string" ? a.title.trim().slice(0, 120) : "";
+    const title = typeof a.title === "string" ? a.title.trim().slice(0, TITLE_CHARS) : "";
     if (!title) continue;
     const year = Number.isInteger(a.year) && a.year >= 1880 && a.year <= 2100 ? a.year : null;
     seen.add(a.id);
@@ -129,7 +129,7 @@ export function posterJobs(asks, rows) {
       out.push({ id: a.id, posterPath: posterUrl(doc.posterPath) ? doc.posterPath : null, tmdbId });
       continue;
     }
-    const title = typeof doc.title === "string" ? doc.title.trim().slice(0, 120) : "";
+    const title = typeof doc.title === "string" ? doc.title.trim().slice(0, TITLE_CHARS) : "";
     if (!title) continue;
     out.push({ id: a.id, title, year: Number.isInteger(doc.year) && doc.year >= 1880 && doc.year <= 2100 ? doc.year : null });
   }
@@ -147,11 +147,12 @@ export const pickPoster = (raw, year = null) => posterMatch(raw, year)?.posterPa
 // (they're nearly always the same shops). Runs on the server and again on the page, so
 // nothing odd from either side reaches the screen.
 const WATCH_MAX = 8;
+const SERVICE_CHARS = 40; // the longest streaming service name kept
 function watchList(list) {
   const seen = new Set();
   const out = [];
   for (const p of [...(Array.isArray(list) ? list : [])].sort((a, b) => (a?.display_priority ?? a?.rank ?? 999) - (b?.display_priority ?? b?.rank ?? 999))) {
-    const name = typeof (p?.provider_name ?? p?.name) === "string" ? String(p.provider_name ?? p.name).trim().slice(0, 40) : "";
+    const name = typeof (p?.provider_name ?? p?.name) === "string" ? String(p.provider_name ?? p.name).trim().slice(0, SERVICE_CHARS) : "";
     const logo = p?.logo_path ?? p?.logo;
     if (!name || seen.has(name) || out.length >= WATCH_MAX) continue;
     seen.add(name);

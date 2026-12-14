@@ -8,6 +8,7 @@
 // If you do this: skip validate*() when reading a new kind of shared data
 // Then this happens: one bad record from one person can crash the page for everyone.
 import { GENRES } from "../data/genres.js";
+import { LIMITS } from "./limits.js";
 
 const GENRE_SET = new Set(GENRES);
 const STATUSES = new Set(["watched", "want"]);
@@ -15,6 +16,8 @@ const STATUSES = new Set(["watched", "want"]);
 // Movie and record ids: lowercase letters, digits, dashes, colons, underscores.
 // Blocks ids like "__proto__" or "constructor" that could confuse plain objects.
 const ID = /^[a-z0-9][a-z0-9:_-]{0,119}$/i;
+// The longest movie title kept, from TMDB or anywhere else.
+export const TITLE_CHARS = 120;
 const BAD_KEYS = new Set(["__proto__", "constructor", "prototype", "hasownproperty", "tostring", "valueof"]);
 export function isSafeId(id) {
   return typeof id === "string" && ID.test(id) && !BAD_KEYS.has(id.toLowerCase());
@@ -39,7 +42,7 @@ function stringList(v, maxItems, maxLen) {
 // A movie record (added by someone, or saved in Ask Markey picks).
 export function validateMovie(raw, id = raw?.id) {
   if (!raw || typeof raw !== "object" || !isSafeId(id)) return null;
-  const title = text(raw.title, 120).trim();
+  const title = text(raw.title, TITLE_CHARS).trim();
   if (!title) return null;
   const genres = stringList(raw.genres, 3, 20).filter((g) => GENRE_SET.has(g));
   return {
@@ -62,7 +65,7 @@ export function validateMovie(raw, id = raw?.id) {
 //
 // If you do this: raise it without checking the people.doc size cap (1 MB, migration 0023)
 // Then this happens: a big Library saves fine on this device, then fails on the server.
-export const MAX_ENTRIES = 5000;
+export const MAX_ENTRIES = LIMITS.library.max;
 export function validateEntries(raw, limit = MAX_ENTRIES) {
   const out = Object.create(null);
   if (!raw || typeof raw !== "object") return out;
@@ -141,14 +144,14 @@ function idMap(raw, limit) {
 // movies, up to three pinned achievements, sections to hide and an accent colour.
 export const PROFILE_SECTIONS = ["stats", "style", "genres", "ratings", "hours", "decades", "directors", "actors", "favourites", "achievements"];
 export const ACCENTS = ["red", "gold", "orange", "green", "teal", "blue", "purple", "pink"];
-export const BIO_MAX = 1000;
+export const BIO_MAX = LIMITS.bio.max;
 const BADGE_ID = /^[a-z0-9][a-z0-9-]{0,59}$/;
 export function validateProfile(raw) {
   const p = raw && typeof raw === "object" ? raw : {};
   const bio = text(p.bio, BIO_MAX * 2).replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, BIO_MAX);
   const showcase = [...new Set((Array.isArray(p.showcase) ? p.showcase : []).filter((x) => typeof x === "string" && BADGE_ID.test(x)))].slice(0, 3);
   return {
-    tagline: text(p.tagline, 200).replace(/\s+/g, " ").trim().slice(0, 60),
+    tagline: text(p.tagline, 200).replace(/\s+/g, " ").trim().slice(0, LIMITS.tagline.max),
     bio,
     favs: idList(p.favs, 4),
     showcase,
@@ -157,20 +160,24 @@ export function validateProfile(raw) {
   };
 }
 
-// Earned achievements: { achievementId: when }.
+// Earned achievements: { achievementId: when }. Far more than there are, so none is ever cut.
+const BADGES_READ = 1000;
 function validateBadges(raw) {
   const out = Object.create(null);
   if (!raw || typeof raw !== "object") return out;
-  for (const [id, at] of Object.entries(raw).slice(0, 1000)) if (BADGE_ID.test(id)) out[id] = time(at);
+  for (const [id, at] of Object.entries(raw).slice(0, BADGES_READ)) if (BADGE_ID.test(id)) out[id] = time(at);
   return out;
 }
+
+// Recommendations you added or dismissed, kept as "seen": the most read back from a record.
+const SEEN_READ = 2000;
 
 // A whole person record: people/<id>. Used for friends AND for your own record.
 export function validatePerson(raw) {
   const r = raw && typeof raw === "object" ? raw : {};
   const seen = Object.create(null);
   if (r.seen && typeof r.seen === "object") {
-    for (const [k, v] of Object.entries(r.seen).slice(0, 2000)) {
+    for (const [k, v] of Object.entries(r.seen).slice(0, SEEN_READ)) {
       if (typeof k === "string" && k.length <= 260 && (v === "added" || v === "dismissed")) seen[k] = v;
     }
   }
@@ -214,11 +221,11 @@ export function isDay(v) {
 // it's the movie's own `at` in entries, so the rest of the app (Stats, Library's order)
 // sees the same date.
 //
-// If you do this: raise DIARY_MOVIES or AGAIN_MAX here
+// If you do this: raise diaryMovies or rewatches in logic/limits.js
 // Then this happens: the database refuses the save (supabase/migrations/0010_diary.sql
 // holds the same limits), so raise them there too, in a new migration.
-export const DIARY_MOVIES = 1000;
-export const AGAIN_MAX = 100;
+export const DIARY_MOVIES = LIMITS.diaryMovies.max;
+export const AGAIN_MAX = LIMITS.rewatches.max;
 const AGAIN_ID = /^[a-z0-9]{4,16}$/;
 export function validateDiary(raw) {
   const out = Object.create(null);
@@ -251,7 +258,7 @@ export function validateRec(raw, id, from) {
 }
 
 // A reply under a sent movie (movie notes). `recId` is the sent movie it hangs off.
-export const REPLY_MAX = 280;
+export const REPLY_MAX = LIMITS.reply.max;
 export function validateReply(raw, id) {
   const t = text(raw?.text, REPLY_MAX).trim();
   if (!t || typeof id !== "string" || typeof raw.recId !== "string" || typeof raw.from !== "string") return null;
@@ -261,12 +268,14 @@ export function validateReply(raw, id) {
 // A movie night (v2): who hosts, which movie, when, a note, the guest list and its chat.
 // Anything odd in the guest list or chat is dropped; a night with no movie or time is refused.
 const REPLIES = new Set(["invited", "going", "no"]);
+// More than a night can invite (LIMITS.nightGuests), so a real night is never cut.
+const INVITES_READ = 50;
 export function validateNight(raw, id) {
   if (!raw || !isSafeId(id) || !isSafeId(raw.host) || !isSafeId(raw.movieId)) return null;
   const at = num(raw.at, 1, 8.64e15);
   if (!at) return null;
   const seen = new Set();
-  const invites = (Array.isArray(raw.invites) ? raw.invites : []).slice(0, 50)
+  const invites = (Array.isArray(raw.invites) ? raw.invites : []).slice(0, INVITES_READ)
     .filter((i) => i && isSafeId(i.person) && i.person !== raw.host && !seen.has(i.person) && seen.add(i.person))
     .map((i) => ({ person: i.person, reply: REPLIES.has(i.reply) ? i.reply : "invited" }));
   const comments = (Array.isArray(raw.comments) ? raw.comments : []).slice(-200)

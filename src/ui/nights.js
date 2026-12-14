@@ -11,6 +11,7 @@ import { esc, avatar, poster, ICONS, whoLink, emptyState } from "./dom.js";
 import { upcomingNights, defaultNightTime, fromLocalInput, toLocalInput, whenText, checkNight, MAX_GUESTS, NOTE_MAX, COMMENT_MAX } from "../logic/nights.js";
 import { play } from "./sound.js";
 import { wordProblem } from "../logic/words.js";
+import { LIMITS } from "../logic/limits.js";
 
 const on = (ctx) => ctx.state.nightsOn && ctx.state.mode === "shared";
 const mine = (ctx) => upcomingNights(ctx.state.nights, ctx.state.meId);
@@ -52,7 +53,7 @@ export function nightBlock(ctx, id) {
     <h3>Plan a movie night</h3>
     <div class="two">
       <label>When<input id="night-when" type="datetime-local" data-night-field="when" value="${esc(form.when)}" min="${esc(toLocalInput(Date.now()))}" required></label>
-      <label>Note (optional)<input id="night-note" data-night-field="note" maxlength="${NOTE_MAX}" value="${esc(form.note)}" placeholder="My place. Bring snacks."></label>
+      <label>Note (optional)<input id="night-note" data-night-field="note" maxlength="${NOTE_MAX}" data-cap="nightNote" value="${esc(form.note)}" placeholder="My place. Bring snacks."></label>
     </div>
     <fieldset class="night-pick"><legend>Who's invited?</legend>
       ${ctx.friends.map((f) => `<label class="night-friend"><input type="checkbox"
@@ -126,7 +127,7 @@ function chat(ctx, n) {
     }).join("")}</ul>` : ""}
     <form class="night-say" data-night-say="${id}">
       <label class="sr" for="night-say-${id}">Message everyone in this movie night</label>
-      <input id="night-say-${id}" data-night-draft="${id}" maxlength="${COMMENT_MAX}" autocomplete="off" placeholder="Say something about the night" value="${esc(draft)}">
+      <input id="night-say-${id}" data-night-draft="${id}" maxlength="${COMMENT_MAX}" data-cap="nightChat" autocomplete="off" placeholder="Say something about the night" value="${esc(draft)}">
       <button class="btn sm" type="submit" aria-label="Send">${ICONS.send}</button>
     </form>
   </div>`;
@@ -259,7 +260,7 @@ export function bindNights({ store, ui, render, toast, getCtx }) {
     if (ev.target.checked) set.add(id);
     else set.delete(id);
     ui.night.invite = [...set];
-    ui.night.error = set.size > MAX_GUESTS ? `You can invite up to ${MAX_GUESTS} friends.` : "";
+    ui.night.error = set.size > MAX_GUESTS ? LIMITS.nightGuests.says : "";
     render();
   });
 

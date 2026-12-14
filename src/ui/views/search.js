@@ -15,7 +15,7 @@
 // Then this happens: ~10,000 posters on screen, and the tab takes seconds to open.
 import { esc, isPhone, emptyState } from "../dom.js";
 import { GENRES, didYouMean, firstFew } from "../../logic/catalog.js";
-import { filterMovies, matches, peopleIndex, decadesIn, activeCount, runtimeText, typedFilter, waysOut, SORTS, EXTRAS, LENGTH_EXTRAS, EMPTY_FILTERS } from "../../logic/filter.js";
+import { filterMovies, matches, peopleIndex, decadesIn, activeCount, runtimeText, typedFilter, waysOut, SORTS, GUESS_PEEK, EXTRAS, LENGTH_EXTRAS, EMPTY_FILTERS } from "../../logic/filter.js";
 import { catalogFame } from "../../data/catalog-index.js";
 import { findPeople } from "../../logic/people-search.js";
 import { hasPage, personHash } from "../../logic/person.js";
@@ -24,12 +24,12 @@ import { recentRow } from "../recent-searches.js";
 import { findFeatures } from "../../logic/features.js";
 import { addBlock } from "./search-add.js"; // "Not in the list yet?" under the results
 import { featureHits } from "./tiles.js"; // typing "stats" or "diary" offers that feature (NOD-464)
+import { LIMITS } from "../../logic/limits.js";
+import { commas as num } from "../../logic/commas.js"; // 9789 -> "9,789"
 
 // Each movie's place in the catalog's order (0 = best known): what "Hidden gems" goes by,
 // the same map Home's row uses (ui/derive.js).
 
-// 9789 -> "9,789"
-const num = (n) => n.toLocaleString("en-US");
 const movieCount = (n) => `${num(n)} movie${n === 1 ? "" : "s"}`;
 
 const STATUSES = [["all", "All"], ["unseen", "Not seen"], ["want", "Marked"], ["watched", "Watched"]];
@@ -77,7 +77,7 @@ function bar(ctx, q, n) {
     <div class="sbar-top">
       <label class="search" for="q">
         <span class="sr">Search movies</span>
-        <input id="q" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="80" enterkeyhint="search"
+        <input id="q" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="${LIMITS.search.max}" data-cap="search" enterkeyhint="search"
           placeholder="${isPhone() ? "Search movies" : "Title, actor, director or genre"}" value="${esc(ui.q)}">
         ${ui.q ? `<button class="qclear" type="button" data-s="q-clear" aria-label="Clear search" title="Clear (Esc)">✕</button>` : ""}
       </label>
@@ -98,7 +98,7 @@ function bar(ctx, q, n) {
 // enough movies), because before that it would sort by nothing and look broken.
 const guessCache = new WeakMap();
 function hasGuesses(ctx) {
-  if (!guessCache.has(ctx)) guessCache.set(ctx, ctx.movies.slice(0, 60).some((m) => ctx.guessFor(m.id) != null));
+  if (!guessCache.has(ctx)) guessCache.set(ctx, ctx.movies.slice(0, GUESS_PEEK).some((m) => ctx.guessFor(m.id) != null));
   return guessCache.get(ctx);
 }
 const sortsShown = (ctx) => Object.entries(SORTS).filter(([k]) => k !== "guess" || ctx.ui.searchSort === "guess" || hasGuesses(ctx));

@@ -4,7 +4,9 @@
 // If you do this: raise NAME_MAX past 60
 // Then this happens: the database refuses the save (profiles.display_name is at most 60).
 
-export const NAME_MAX = 30;
+import { LIMITS } from "./limits.js";
+
+export const NAME_MAX = LIMITS.displayName.max;
 
 // Spaces squashed, invisible control characters dropped.
 const cleanDisplayName = (v) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim();

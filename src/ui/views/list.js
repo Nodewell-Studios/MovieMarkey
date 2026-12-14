@@ -6,6 +6,7 @@ import { esc, poster, ICONS, avatar, emptyState, oopsPage } from "../dom.js";
 import { runtimeText } from "../shelves.js";
 import { collage, listsOn } from "../lists.js";
 import { listSummary, movieCount, NAME_MAX, MAX_MOVIES } from "../../logic/lists.js";
+import { LIMITS } from "../../logic/limits.js";
 import { searchMovies } from "../../logic/catalog.js";
 
 const FIND_MAX = 8;
@@ -59,7 +60,8 @@ export function listView(ctx) {
 function renameForm(f) {
   return `<form class="lst-rename" data-list-rename-form="${esc(f.id)}">
     <label class="sr" for="lst-rename">List name</label>
-    <input id="lst-rename" data-list-field="rename" maxlength="${NAME_MAX}" autocomplete="off" value="${esc(f.name)}"${f.error ? ` aria-invalid="true" aria-describedby="lst-rename-err"` : ""}>
+    <input id="lst-rename" data-list-field="rename" maxlength="${NAME_MAX}" data-cap="listName"
+      autocomplete="off" value="${esc(f.name)}"${f.error ? ` aria-invalid="true" aria-describedby="lst-rename-err"` : ""}>
     <button class="btn sm pri" type="submit"${f.saving ? " disabled" : ""}>${f.saving ? "Saving…" : "Save"}</button>
     <button class="btn sm" type="button" data-list-act="rename-close">Cancel</button>
     ${f.error ? `<p class="meta err" id="lst-rename-err" role="alert">${esc(f.error)}</p>` : ""}
@@ -91,7 +93,7 @@ function finder(ctx, list) {
   return `<form class="lst-find" data-list-find role="search" aria-label="Add movies to this list">
     <label class="h3" for="lst-find">Add movies</label>
     <div class="lst-find-box">${ICONS.search}<input id="lst-find" type="text" enterkeyhint="search" data-list-field="find" autocomplete="off"
-      placeholder="${full ? "This list is full (500 movies)" : "Type a title, director or actor"}" value="${esc(q)}"${full ? " disabled" : ""} aria-controls="lst-found">
+      placeholder="${full ? LIMITS.listMovies.says : "Type a title, director or actor"}" value="${esc(q)}"${full ? " disabled" : ""} aria-controls="lst-found">
       ${q ? `<button class="link" type="button" data-list-act="find-clear">Clear</button>` : ""}</div>
     <ul class="lst-found" id="lst-found" aria-live="polite">${q.trim() && !found.length ? `<li class="meta">No movie matches “${esc(q.trim())}”.</li>` : found.map((m) => `<li>
       ${poster(m, { size: "xs" })}

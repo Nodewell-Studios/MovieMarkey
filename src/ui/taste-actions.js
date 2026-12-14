@@ -2,6 +2,7 @@
 // the quick start, the taste starter, hiding a movie, the taste page's editor and badges.
 // ui/actions.js puts them in with every other action (makeActions).
 import { wordProblem } from "../logic/words.js";
+import { LIMITS } from "../logic/limits.js";
 
 // The first visit and the quick start, the taste starter, hiding a movie.
 export function startActions({ store, ui, render, did, close }) {
@@ -130,13 +131,13 @@ export function profileActions({ store, ui, render, toast, did, cancelClose }) {
       });
       render();
     },
-    // Equip or take off one of your earned badges (up to 3, saved as profile.showcase).
+    // Equip or take off one of your earned badges (up to LIMITS.badges, saved as profile.showcase).
     "badge-equip": (d) => {
       const profile = store.state.me.profile;
       const on = profile.showcase.includes(d.id);
       if (!on && !(d.id in (store.state.me.badges || {}))) return;
-      if (!on && profile.showcase.length >= 3) {
-        toast("All 3 slots are full. Take one off first.");
+      if (!on && profile.showcase.length >= LIMITS.badges.max) {
+        toast(LIMITS.badges.says);
         return;
       }
       const showcase = on ? profile.showcase.filter((x) => x !== d.id) : [...profile.showcase, d.id];

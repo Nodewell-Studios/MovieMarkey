@@ -17,6 +17,7 @@
 // Then this happens: on a rewatched movie, the movie page shows one rating and the diary's
 // newest watch shows another.
 import { isDay, validRating, DIARY_MOVIES, AGAIN_MAX } from "./validate.js";
+import { LIMITS } from "./limits.js";
 
 const pad = (n) => String(n).padStart(2, "0");
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -171,8 +172,8 @@ export function addRewatch(me, { movieId, day, r = null }, { today, newId }) {
   const firstDay = dayOf(entry.at);
   if (firstDay && day < firstDay) return { error: `A rewatch can't come before your first watch (${dayWords(firstDay)}).` };
   const rec = next.diary[movieId] || { r1: entry.r, again: [] }; // the first watch keeps the stars it has now
-  if (!next.diary[movieId] && Object.keys(next.diary).length >= DIARY_MOVIES) return { error: "Your diary is full. Remove an old rewatch to make room." };
-  if (rec.again.length >= AGAIN_MAX) return { error: `That's ${AGAIN_MAX} rewatches of one movie, the most the diary holds.` };
+  if (!next.diary[movieId] && Object.keys(next.diary).length >= DIARY_MOVIES) return { error: LIMITS.diaryMovies.says };
+  if (rec.again.length >= AGAIN_MAX) return { error: LIMITS.rewatches.says };
   next.diary[movieId] = { ...rec, again: [...rec.again, { id: newId, d: day, r }] };
   next.entries = synced(next.entries, next.diary, movieId);
   return next;

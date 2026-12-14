@@ -9,7 +9,8 @@
 // events file (ui/events.js) doesn't need to know lists exist. Opening a movie still uses
 // data-open, which events.js handles, so nothing acts twice.
 import { esc, posterUrl, genreColour, ICONS } from "./dom.js";
-import { listsOf, listsWith, listSummary, listFromHash, checkName, movieCount, NAME_MAX, MAX_LISTS } from "../logic/lists.js";
+import { listsOf, listsWith, listSummary, listFromHash, checkName, movieCount, NAME_MAX, MAX_LISTS, MAX_MOVIES } from "../logic/lists.js";
+import { LIMITS } from "../logic/limits.js";
 import { play } from "./sound.js";
 
 const LIST_ICON = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -26,7 +27,7 @@ function newListForm(ctx, from) {
   if (!here) return "";
   return `<form class="lst-new" data-list-new-form="${esc(from)}">
     <label class="sr" for="lst-new-name">Name your new list</label>
-    <input id="lst-new-name" data-list-field="new" maxlength="${NAME_MAX}" autocomplete="off" placeholder="Best heists, Halloween night…" value="${esc(f.name)}"
+    <input id="lst-new-name" data-list-field="new" maxlength="${NAME_MAX}" data-cap="listName" autocomplete="off" placeholder="Best heists, Halloween night…" value="${esc(f.name)}"
       aria-describedby="lst-new-help"${f.error ? ` aria-invalid="true"` : ""}>
     <button class="btn sm pri" type="submit"${f.saving ? " disabled" : ""}>${f.saving ? "Saving…" : from === "shelf" ? "Make list" : "Make it and add this"}</button>
     <button class="btn sm" type="button" data-list-act="new-close">Cancel</button>
@@ -131,7 +132,7 @@ const LIST_TAPS = {
     if (!list) return;
     const on = !list.movies.some((m) => m.id === d.movie);
     const ok = await store.setInList(d.list, d.movie, on);
-    toast(!ok ? (on && list.movies.length >= 500 ? "That list is full (500 movies)." : "That didn't save. Try again.") : on ? `Added to ${list.name}` : `Taken off ${list.name}`);
+    toast(!ok ? (on && list.movies.length >= MAX_MOVIES ? LIMITS.listMovies.says : "That didn't save. Try again.") : on ? `Added to ${list.name}` : `Taken off ${list.name}`);
   },
   rename(d, { store, ui, render, focusSoon }) {
     const list = store.state.lists.find((l) => l.id === d.list);

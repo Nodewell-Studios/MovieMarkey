@@ -25,6 +25,7 @@ import { catalogFame } from "../data/catalog-index.js";
 import { seriesStrip } from "./series.js";
 import { wantAwards } from "./awards.js";
 import { castRow } from "./cast-awards.js";
+import { LIMITS, REVIEW_NEAR } from "../logic/limits.js";
 
 // Each catalog movie's place in the fame order: what "hidden gem" is measured with,
 // the same way Home and Search do it.
@@ -133,13 +134,13 @@ function ratingBlock(ctx, id, e) {
       ${vs ? `<p class="meta vs">${esc(vs)}</p>` : ""}
       <p class="meta keys">On a keyboard, press 1 to 5 to rate it.</p>
       <label for="review-${esc(id)}" class="h3">Your review</label>
-      <textarea id="review-${esc(id)}" data-draft="${esc(id)}" data-saved="${esc(saved)}" rows="4" maxlength="4000" aria-keyshortcuts="Control+Enter Meta+Enter"
+      <textarea id="review-${esc(id)}" data-draft="${esc(id)}" data-saved="${esc(saved)}" rows="4" maxlength="${LIMITS.review.max}" data-cap="review" aria-keyshortcuts="Control+Enter Meta+Enter"
         placeholder="What did you think? Your friends can read this.">${esc(review)}</textarea>
       <div class="btns"><button class="btn sm see-through" id="rv-save" data-action="save-review"
         data-id="${esc(id)}" ${review === saved ? "disabled " : ""}title="Shortcut: Ctrl+Enter (⌘+Enter on a Mac)">${saved ? "Update review" : "Save review"}</button>
       <span class="meta" id="rv-state" aria-live="polite"
         data-when="${savedAt}">${review !== saved ? "Not saved yet" : savedAt}</span>
-      <span class="meta rv-count${review.length >= 3600 ? " near" : ""}" id="rv-count">${review.length} / 4000</span></div>
+      <span class="meta rv-count${review.length >= REVIEW_NEAR ? " near" : ""}" id="rv-count">${review.length} / ${LIMITS.review.max}</span></div>
     </div>`;
 }
 
@@ -242,6 +243,7 @@ function removeConfirm(ctx, id, e) {
 // Going through ~10,000 movies takes a moment, so each movie's row is worked out once
 // and reused until your saved data changes (that's when ctx is rebuilt).
 const moreCache = new WeakMap();
+const SAME_DIRECTOR = 12; // posters in "More from this director"
 
 // Opening a movie draws its page first WITHOUT the two rows at the bottom (More like this,
 // More from this director), then adds them a moment later (ui/app.js asks sheetLater()).
@@ -313,7 +315,7 @@ function directorBlock(ctx, m) {
   const above = new Set(similarTo(ctx, m).map((x) => x.movie.id));
   const me = ctx.state.me;
   const theirs = ctx.allMovies.filter((x) => x.id !== m.id && x.director === m.director && !above.has(x.id) && !me.hidden?.[x.id] && !ctx.isExcluded(x))
-    .sort((a, b) => (b.year || 0) - (a.year || 0)).slice(0, 12);
+    .sort((a, b) => (b.year || 0) - (a.year || 0)).slice(0, SAME_DIRECTOR);
   if (theirs.length < 2) return "";
   return shelf({ id: "row-director", title: `More from ${esc(m.director)}`, level: 3,
     cards: theirs.map((x) => card(ctx, x, esc(x.year || ""), { quick: "mark", badge: ctx.badge(x.id) })) });

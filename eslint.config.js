@@ -62,6 +62,22 @@ export default [
     rules: {
       "max-len": ["error", { code: 200 }],
       "max-statements-per-line": ["error", { max: 1 }],
+      // STANDARDS Code 5: a cap is a named number. A person's caps live in src/logic/limits.js,
+      // with the words they read when they hit one; any other cut gets a name where it is.
+      // Small counts (.slice(0, 3): the first 3 to show) are a choice of how many to show, not a cap.
+      //
+      // If you do this: write .slice(0, 280) or .limit(50)
+      // Then this happens: `npm run lint` fails. Use LIMITS.<name>.max, or a named const.
+      "no-restricted-syntax": ["error",
+        {
+          selector: "CallExpression[callee.property.name='slice'][arguments.length=2][arguments.0.value=0][arguments.1.type='Literal'][arguments.1.value>=10]",
+          message: "A cap is a named number: LIMITS in src/logic/limits.js for a person's cap (with its words), or a named const (STANDARDS Code 5).",
+        },
+        {
+          selector: "CallExpression[callee.property.name='limit'][arguments.0.type='Literal']",
+          message: "A cap is a named number: LIMITS in src/logic/limits.js for a person's cap (with its words), or a named const (STANDARDS Code 5).",
+        },
+      ],
     },
   },
   {

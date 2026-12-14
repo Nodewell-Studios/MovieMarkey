@@ -5,6 +5,7 @@ import { isGem } from "./rows.js";
 
 export const EMPTY_FILTERS = Object.freeze({ genres: [], genreMode: "any", people: [], decades: [], status: "all", extras: [] });
 export const SORTS = { newest: "Newest", oldest: "Oldest", title: "Title", shortest: "Shortest", longest: "Longest", guess: "Markey's guess" };
+export const GUESS_PEEK = 60; // Search offers "Markey's guess" once one of the first this many movies has a guess
 
 // The two "extra" filters (the `extras` list holds their keys):
 //   short   under 2 hours. A movie with no runtime on file is left out: we can't promise it.
