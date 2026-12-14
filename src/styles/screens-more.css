@@ -91,7 +91,7 @@
 .recap-f span{margin-left:auto;text-align:right}
 .recap-tip{margin:0 0 14px}
 .recap-wait{margin-bottom:18px}
-.recap-wait .recap-t{font-size:clamp(28px,4vw,44px)}
+.recap-wait .recap-t{font-size:var(--fs-h3)}
 .recap-nudge{display:flex;align-items:center;gap:14px;padding:12px clamp(14px,3vw,36px) 18px}
 .recap-nudge .markey{flex:none}
 .recap-say{margin:0 0 8px;font-size:var(--fs-5)}

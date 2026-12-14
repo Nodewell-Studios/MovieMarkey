@@ -46,7 +46,7 @@ a.bl-go{display:block}
 .pp-ring.done circle.on{stroke:var(--ok-ink)}
 .pp-ring-in{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
 .pp-ring-in b{font:900 clamp(30px,3vw,40px)/1 var(--disp);color:var(--white)}
-.pp-ring-in i{font-style:normal;font-size:.55em;color:var(--muted);margin-left:1px}
+.pp-ring-in i{font-style:normal;font-size:var(--fs-6);color:var(--muted);margin-left:1px}
 .pp-ring-in span{font-size:var(--fs-1);font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:2px}
 .pp-facts{flex:1}
 .pp-line{margin:0 0 10px;font-size:var(--fs-6);font-weight:700;color:var(--white)}
@@ -106,8 +106,8 @@ a.bl-go{display:block}
   .pp-wall::after{background:linear-gradient(0deg,var(--bg) 0%,color-mix(in oklab,var(--bg) 80%,transparent) 46%,color-mix(in oklab,var(--bg) 30%,transparent) 100%)}
   .pp-back{margin-bottom:14px}
   .pp-id{flex-direction:column;text-align:center;gap:12px}
-  .pp-name{max-width:none;font-size:clamp(40px,12vw,58px)}
-  .pp-name.s{font-size:clamp(32px,9.4vw,46px)}
+  .pp-name{max-width:none;font-size:var(--fs-hp)}
+  .pp-name.s{font-size:var(--fs-h3)}
   .pp-id .hero-meta{font-size:var(--fs-3);margin-top:10px}
   .pp-score{flex-direction:column;margin-top:18px}
   .pp-line{text-align:center}

@@ -41,9 +41,12 @@ const KNOWN_GAPS = {
   // Visual 2: how many font sizes under 12 px each CSS file may still hold (clamp() minimums count).
   tinyText: {},
   // Visual 1: raw hex colours outside themes.css that aren't a var() fallback (most allowed, total).
-  rawHex: 18,
-  // Visual 2: different literal font-size values across all CSS (most allowed).
-  fontSizeCount: 26, // the goal is 8 named sizes
+  // Visual 2: different literal font-size values across all CSS (most allowed). 0: every
+  // font-size is a variable from themes.css (8 text sizes, headline and poster-title sizes).
+  fontSizeCount: 0,
+  // Visual 2: different sizes written inside font: shorthands (mostly display-font headlines),
+  // found Dec 14. The goal is 0: each one uses a --fs-h* variable.
+  shorthandSizeCount: 48,
   // Security 2 / Performance: database rules that call auth.uid() once per row ("table.policy").
   slowPolicies: [],
   // Security 10: write rights signed-in people still have on shared or checked data.
@@ -79,10 +82,17 @@ test("Code 1: no file over 400 lines", () => {
   ratchet("files over 400 lines", found, KNOWN_GAPS.longFiles);
 });
 
-// font-size values in px or rem (a clamp() or min() counts by its smallest number).
+// The size in a `font:` shorthand ("font:800 clamp(28px,3vw,46px)/1 var(--disp)"): the part
+// before the "/" line height, without the weight and style words. "" when it's a variable.
+const shorthandSize = (v) => (v.split("/")[0].match(/(clamp|min|max)\([^)]*\)|\d*\.?\d+(px|rem|em|vw)\b/) || [""])[0];
+const FONT_SHORTHAND = /(?:^|[;{\s])font\s*:\s*([^;}]+)/g;
+
+// font-size values in px or rem (a clamp() or min() counts by its smallest number), and the
+// size inside every font: shorthand too (a 9px drawn-poster title hid there, Dec 14).
 function tinySizes(css) {
   let n = 0;
-  for (const [, value] of css.matchAll(/font-size\s*:\s*([^;}]+)/g)) {
+  const values = [...[...css.matchAll(/font-size\s*:\s*([^;}]+)/g)].map(([, v]) => v), ...[...css.matchAll(FONT_SHORTHAND)].map(([, v]) => shorthandSize(v))];
+  for (const value of values) {
     const sizes = [...value.matchAll(/(\d*\.?\d+)(px|rem)\b/g)].map(([, num, unit]) => Number(num) * (unit === "rem" ? 16 : 1));
     if (sizes.length && Math.min(...sizes) < 12) n++;
   }
@@ -102,7 +112,7 @@ test("Visual 1: colours come from theme variables", () => {
     const bare = readCss(f).replace(/var\(--[\w-]+\s*,[^()]*(\([^()]*\)[^()]*)*\)/g, "");
     n += (bare.match(/#[0-9a-fA-F]{3,8}\b/g) || []).length;
   }
-  ratchet("raw hex colours", { total: n }, KNOWN_GAPS.rawHex ? { total: KNOWN_GAPS.rawHex } : {});
+  ratchet("raw hex colours", n ? { total: n } : {}, KNOWN_GAPS.rawHex ? { total: KNOWN_GAPS.rawHex } : {});
 });
 
 test("Visual 2: a small set of font sizes", () => {
@@ -113,7 +123,15 @@ test("Visual 2: a small set of font sizes", () => {
       if (!t.startsWith("var(") && !/^(inherit|1em|100%)$/.test(t)) values.add(t);
     }
   }
-  ratchet("different font sizes", { total: values.size }, KNOWN_GAPS.fontSizeCount ? { total: KNOWN_GAPS.fontSizeCount } : {});
+  ratchet("different font sizes", values.size ? { total: values.size } : {}, KNOWN_GAPS.fontSizeCount ? { total: KNOWN_GAPS.fontSizeCount } : {});
+});
+
+test("Visual 2: headline sizes in font: shorthands come from size variables too", () => {
+  const values = new Set();
+  for (const f of CSS.filter((p) => p.startsWith("src/"))) {
+    for (const [, v] of readCss(f).matchAll(FONT_SHORTHAND)) { const t = shorthandSize(v); if (t) values.add(t); }
+  }
+  ratchet("different sizes in font: shorthands", values.size ? { total: values.size } : {}, KNOWN_GAPS.shorthandSizeCount ? { total: KNOWN_GAPS.shorthandSizeCount } : {});
 });
 
 test("Code 3: removed features leave no code behind", () => {

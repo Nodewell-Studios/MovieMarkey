@@ -31,11 +31,11 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0
 .poster.p1::before{background:repeating-linear-gradient(-28deg,var(--w-08) 0 7px,transparent 7px 20px)}
 .poster.p2::before{background:radial-gradient(circle at var(--x) var(--y),color-mix(in srgb,var(--spot) 67%,transparent) 0,color-mix(in srgb,var(--spot) 13%,transparent) 22%,transparent 42%)}
 .poster::after{background:linear-gradient(180deg,transparent 35%,var(--k-50) 100%)}
-.pt{position:relative;z-index:1;font:800 clamp(9px,15cqw,30px)/.95 var(--disp);text-transform:uppercase;letter-spacing:.01em;overflow-wrap:anywhere;text-shadow:0 2px 6px var(--k-50)}
-.poster.l .pt{font-size:clamp(12px,12cqw,24px)}
-.poster.xl .pt{font-size:clamp(12px,9.5cqw,19px)}
-.pm{position:relative;z-index:1;font-size:clamp(12px,9cqw,13px);opacity:.85;margin-top:3%}
-.pb{position:absolute;z-index:2;top:6px;right:6px;background:color-mix(in srgb,var(--shade) 85%,transparent);color:var(--gold);font-size:clamp(12px,10cqw,13px);font-weight:700;padding:2px 7px;border-radius:var(--r-pill);white-space:nowrap}
+.pt{position:relative;z-index:1;font:800 clamp(12px,15cqw,30px)/.95 var(--disp);text-transform:uppercase;letter-spacing:.01em;overflow-wrap:anywhere;text-shadow:0 2px 6px var(--k-50)}
+.poster.l .pt{font-size:var(--fs-pt)}
+.poster.xl .pt{font-size:var(--fs-pt)}
+.pm{position:relative;z-index:1;font-size:var(--fs-pt-s);opacity:.85;margin-top:3%}
+.pb{position:absolute;z-index:2;top:6px;right:6px;background:color-mix(in srgb,var(--shade) 85%,transparent);color:var(--gold);font-size:var(--fs-pt-s);font-weight:700;padding:2px 7px;border-radius:var(--r-pill);white-space:nowrap}
 /* v2: a real TMDB poster covers the drawn one. The title is already on the poster art,
    so the drawn title hides (screen readers still get the button's label). */
 .poster img{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;background:transparent}
@@ -45,7 +45,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0
 .poster.img:not(.ploaded)::before{display:none}
 @keyframes shimmer{to{background-position:0 0}}
 /* Pointing at a real poster shows its title and year along the bottom. */
-.po{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:30% 8% 7%;background:linear-gradient(180deg,transparent,var(--k-80));font-size:clamp(12px,8.5cqw,14px);line-height:1.25;opacity:0;transition:opacity .18s}
+.po{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:30% 8% 7%;background:linear-gradient(180deg,transparent,var(--k-80));font-size:var(--fs-pt-s);line-height:1.25;opacity:0;transition:opacity .18s}
 .po b{display:block;font-weight:700}
 .po span{opacity:.8}
 .poster:hover .po,.poster:focus-visible .po{opacity:1}
@@ -98,7 +98,7 @@ body.signed-out .tabs,body.signed-out .gear{display:none}
   .si-col:nth-child(n+6){display:none}
   .signin-card{gap:10px;padding:8px 4px;background:none;border:0;box-shadow:none}
   .signin-card > .markey{width:52px;height:65px}
-  .signin-card h1{font-size:44px}
+  .signin-card h1{font-size:var(--fs-h3)}
   .signin-card .sub,.signin-card .meta{text-shadow:0 1px 6px var(--black)}
   .si-bg::after{background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 30%,transparent),color-mix(in srgb,var(--bg) 78%,transparent) 30%,color-mix(in srgb,var(--bg) 78%,transparent) 75%,var(--bg))}
   .si-slide{grid-template-columns:72px 1fr;gap:12px;padding:10px}.si-vis{height:72px}
@@ -148,8 +148,8 @@ body.signed-out .tabs,body.signed-out .gear{display:none}
 .eyebrow{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:var(--fs-3);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
 .eyebrow .markey{width:22px;height:28px;flex:none}
 .hero-t{margin:0;font:900 clamp(46px,6.4vw,104px)/.88 var(--disp);text-transform:uppercase;letter-spacing:.005em;text-wrap:balance;text-shadow:0 4px 30px var(--k-60)}
-.hero-t.m{font-size:clamp(40px,4.8vw,78px)}
-.hero-t.s{font-size:clamp(32px,3.6vw,58px);line-height:.95}
+.hero-t.m{font-size:var(--fs-h1)}
+.hero-t.s{font-size:var(--fs-h2);line-height:.95}
 .hero-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:16px 0 0;font-size:var(--fs-5);font-weight:500;color:var(--muted)}
 .hero-meta .fit{font-size:inherit} /* plain gold star, no box: the line stays one quiet row */
 .hero-by{margin:6px 0 0;color:var(--muted);font-size:var(--fs-3);max-width:62ch}

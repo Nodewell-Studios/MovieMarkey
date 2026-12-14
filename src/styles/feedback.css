@@ -18,7 +18,7 @@ body.fb-on{overflow:hidden}
 .fb-head h2:focus{outline:none}
 .fb-lede{margin:14px 0 6px;color:var(--muted);font-size:var(--fs-5);line-height:1.45}
 .fb-stars{display:flex;gap:4px;margin:10px 0 0}
-.fb-star{width:52px;height:52px;display:grid;place-items:center;border:0;border-radius:var(--r-lg);background:transparent;color:color-mix(in srgb,var(--ink) 26%,transparent);font-size:40px;line-height:1;cursor:pointer;transition:transform .12s,color .12s}
+.fb-star{width:52px;height:52px;display:grid;place-items:center;border:0;border-radius:var(--r-lg);background:transparent;color:color-mix(in srgb,var(--ink) 26%,transparent);font-size:var(--fs-star);line-height:1;cursor:pointer;transition:transform .12s,color .12s}
 .fb-star.on{color:var(--gold)}
 .fb-star:hover{transform:scale(1.12)}
 .fb-star:focus-visible{outline:3px solid var(--gold);outline-offset:1px}

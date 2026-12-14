@@ -133,7 +133,7 @@ button.sr-step:hover{border-color:var(--muted)}
   .sr-hero{grid-template-columns:1fr;text-align:center;gap:10px;padding-top:18px}
   .sr-hero-art{max-width:230px}
   .sr-hero .eyebrow,.sr-stats,.sr-friends{justify-content:center}
-  .sr-hero .hero-t{font-size:clamp(38px,11vw,56px)}
+  .sr-hero .hero-t{font-size:var(--fs-hp)}
   .sr-prog{margin-inline:auto}
   .sr-stats li{justify-items:center}
   .sr-hero .hero-btns .btn{flex:1 1 100%}
@@ -187,7 +187,7 @@ button.sr-step:hover{border-color:var(--muted)}
 .sp{position:fixed;inset:0;z-index:var(--z-over);display:grid;place-items:center;padding:20px}
 .sp-bg{position:absolute;inset:0;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(3px)}
 .sp-card{position:relative;width:min(440px,100%);padding:30px 26px 24px;border:2px solid var(--gold);border-radius:var(--r-xl);text-align:center;color:var(--ink);background:radial-gradient(120% 80% at 50% 0%,color-mix(in srgb,var(--gold) 22%,transparent),transparent 65%),var(--surface);box-shadow:0 24px 70px var(--k-67);animation:sp-in .45s cubic-bezier(.3,1.5,.5,1)}
-.sp-star{font-size:88px;line-height:1;color:var(--gold);animation:sp-spin 1.1s cubic-bezier(.3,1.4,.5,1)}
+.sp-star{font-size:var(--fs-burst);line-height:1;color:var(--gold);animation:sp-spin 1.1s cubic-bezier(.3,1.4,.5,1)}
 .sp-eye{margin:8px 0 0;font:800 30px/1 var(--disp);letter-spacing:.04em;text-transform:uppercase;color:var(--gold)}
 .sp-t{margin:6px 0 4px;font:800 clamp(28px,7vw,40px)/1.02 var(--disp);text-transform:uppercase;overflow-wrap:anywhere}
 .sp-sub{margin:0;color:var(--muted)}
