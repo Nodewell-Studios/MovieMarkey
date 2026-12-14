@@ -60,6 +60,14 @@ export function createStore(chooseAdapter) {
   // Then this happens: the screens keep showing the old data until something else changes.
   state.rev = 0;
   const emit = () => { state.rev += 1; listeners.forEach((fn) => fn(state)); copySoon(); };
+  // Posters arriving change only pictures, not your taste or picks: the screens redraw but
+  // keep everything they worked out (rev stays). posterRev counts these instead.
+  //
+  // If you do this: call emit() when posters arrive
+  // Then this happens: every 20 posters looked up while scrolling re-ran the For You maths
+  // over ~10,000 movies; on an iPhone 8 that froze the page for about a second each time.
+  state.posterRev = 0;
+  const emitPosters = () => { state.posterRev += 1; listeners.forEach((fn) => fn(state)); copySoon(); };
   let adapter = null;
   // A movie's name for phone pop-ups ("Sam sent you Heat"). The page sets it (setTitles);
   // the store itself doesn't hold the catalog.
@@ -210,7 +218,7 @@ export function createStore(chooseAdapter) {
         let found;
         try { found = await adapter.findPosters(batch); } catch { break; } // try again next visit
         takePosters(found);
-        emit();
+        emitPosters();
       }
     } finally { posterBusy = false; }
   }
@@ -793,7 +801,7 @@ export function createStore(chooseAdapter) {
         takePosters(await adapter.getPosters());
       } catch { return false; }
       postersReady = true;
-      emit();
+      emitPosters();
       if (posterQueue.length) askPosters([]);
       return true;
     },

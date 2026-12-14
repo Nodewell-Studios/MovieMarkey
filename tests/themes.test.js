@@ -7,6 +7,7 @@ import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { THEMES, DEFAULT_THEME, cleanTheme, themeById, nextTheme } from "../src/logic/themes.js";
 import { privacyView } from "../src/ui/privacy.js";
+import { websitePage } from "./built-page.js";
 
 const read = (p) => readFile(new URL(`../${p}`, import.meta.url), "utf8");
 const others = THEMES.filter((t) => t.id !== DEFAULT_THEME);
@@ -92,7 +93,7 @@ test("What we store and the Privacy Policy both say the theme stays on the devic
 
 for (const [name, file] of [["v1", "dist/index.html"], ["the website", "dist/v2/index.html"]]) {
   test(`${name}: a look saved earlier is on from the first moment`, async () => {
-    const dom = new JSDOM(await read(file), {
+    const dom = new JSDOM(file.includes("v2") ? await websitePage() : await read(file), {
       url: "https://example.test/#home", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: new VirtualConsole(),
       beforeParse(window) { window.localStorage.setItem("moviemarkey:device", JSON.stringify({ theme: "neon", muted: true })); },
     });
@@ -153,7 +154,7 @@ test("picking a look in Settings changes the page, remembers it, and the classic
 });
 
 test("the website tints the phone's status bar to match the look", async () => {
-  const dom = new JSDOM(await read("dist/v2/index.html"), {
+  const dom = new JSDOM(await websitePage(), {
     url: "https://example.test/#home", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: new VirtualConsole(),
     beforeParse(window) { window.localStorage.setItem("moviemarkey:device", JSON.stringify({ theme: "midnight", muted: true })); },
   });

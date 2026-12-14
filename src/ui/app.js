@@ -15,6 +15,7 @@ import { createMarkeyActions } from "./markey-actions.js";
 import { aiAvailable } from "../ai/claude.js";
 import { EMPTY_FILTERS } from "../logic/filter.js";
 import { prepareSearch } from "../logic/catalog.js";
+import { loadCatalog } from "../data/movies.js";
 import { homeView } from "./views/home.js";
 import { searchView } from "./views/search.js";
 import { libraryView } from "./views/library.js";
@@ -95,6 +96,33 @@ const RETIRED = { tiers: "taste", challenges: "friends", bracket: "library" };
 try { localStorage.removeItem("moviemarkey:tiers"); } catch { /* storage is blocked: nothing was kept */ }
 
 const store = createStore(chooseAdapter);
+
+// The built-in movies. On the website they download next to the page (data/movies-v2.js);
+// nothing after sign-in is drawn until they're here, so no screen ever shows an empty catalog.
+// If you do this: draw the tabs before the movies arrive
+// Then this happens: Home flashes empty rows, and anything worked out from them is wrong.
+let catalogReady = false;
+let catalogFailed = false;
+let catalogAsked = false;
+function getMovies() {
+  catalogAsked = true;
+  catalogFailed = false;
+  loadCatalog().then(() => { catalogReady = true; render(); }).catch(() => {
+    catalogFailed = true;
+    render();
+    // Try again when the internet comes back (the "online" handler below reloads offline copies).
+    window.addEventListener("online", getMovies, { once: true });
+  });
+}
+// The tabs aren't drawn yet, so the note is put up here directly.
+function moviesNote() {
+  $("#note-text").textContent = "MovieMarkey couldn't load its movies. Check your internet, then reload.";
+  $("#note-reload").hidden = false;
+  $("#note").hidden = false;
+}
+// Asked for right away when someone is signed in (the page's head already started it);
+// a new visitor on the sign-in screen only downloads them after signing in (draw below).
+if (!__V2__ || window.mmMovies) getMovies();
 
 // Everything about the screen that isn't saved data.
 const ui = {
@@ -296,6 +324,10 @@ function draw() {
     drawn();
     return;
   }
+  if (!catalogReady) { if (!catalogAsked) getMovies(); else if (catalogFailed) moviesNote(); return; } // the loading picture stays until the movies arrive (getMovies above)
+  // Your saved movies are still on their way: keep the loading picture instead of working
+  // out a whole Home for an empty account, only to throw it away a moment later.
+  if (store.state.mode === "loading" && !store.state.note) { $("#mode").textContent = "Loading…"; return; }
   const ctx = getCtx();
   if ((ctx.state.mode === "shared" || ctx.state.mode === "offline") && !postersAsked) { postersAsked = true; store.loadPosters(); }
   const { state } = ctx;

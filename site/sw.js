@@ -14,17 +14,32 @@ const PAGE = `mm-page-${VERSION}`;     // the page and its icons: replaced with 
 const POSTERS = "mm-posters";          // posters you've seen: kept across versions
 const FONTS = "mm-fonts";
 const MAX_POSTERS = 200;               // oldest go first, so it can't fill the phone
+// The code and the movie file, named by fingerprints (build.mjs stamps this list). A new
+// version has new names, so they are safe to keep and use straight from the phone.
+const ASSETS = __ASSETS__;
+const KEPT = "mm-assets";              // the fingerprinted files: kept across versions while still used
 const START = ["./", "manifest.webmanifest", "favicon.svg", "icon-192.png", "icon-512.png"];
+// How long the page may take before the saved copy is shown instead (an old iPhone on a
+// weak signal used to sit on a white screen for as long as the network took).
+const PATIENCE = 3000;
 const SKIP = /\/(catalog\.json|roku\/)/; // big files only the Roku app uses
 
 self.addEventListener("install", (ev) => {
-  ev.waitUntil(caches.open(PAGE).then((c) => c.addAll(START)).catch(() => {}).then(() => self.skipWaiting()));
+  ev.waitUntil(Promise.all([
+    caches.open(PAGE).then((c) => c.addAll(START)),
+    // The code now; the movie file is kept the first time it's used (signed in), so a visitor
+    // who only sees the sign-in screen doesn't download ~450 KB of movies in the background.
+    caches.open(KEPT).then(async (c) => { for (const a of ASSETS) if (a.endsWith(".js") && !(await c.match(a))) await c.add(a); }),
+  ]).catch(() => {}).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (ev) => {
   ev.waitUntil(
     caches.keys()
       .then((names) => Promise.all(names.filter((n) => n.startsWith("mm-page-") && n !== PAGE).map((n) => caches.delete(n))))
+      // Fingerprinted files this version doesn't use any more: an old version's code and movies.
+      .then(() => caches.open(KEPT))
+      .then(async (c) => { const want = new Set(ASSETS.map((a) => new URL(a, self.registration.scope).href)); for (const k of await c.keys()) if (!want.has(k.url)) await c.delete(k); })
       .then(() => self.clients.claim()),
   );
 });
@@ -34,13 +49,22 @@ async function trim(cache, max) {
   for (const k of keys.slice(0, Math.max(0, keys.length - max))) await cache.delete(k);
 }
 
-// Network first; keep a copy; use the copy only when the network fails.
-async function fresh(req, key) {
+// Network first; keep a copy; use the copy when the network fails, or when it takes longer
+// than PATIENCE and a copy exists (the network answer still updates the copy for next time).
+//
+// If you do this: wait for the network with no time limit
+// Then this happens: on a weak signal the app shows a white screen for 10+ seconds even
+// though a perfectly good copy is sitting on the phone.
+async function fresh(req, key, ev) {
   const cache = await caches.open(PAGE);
+  const net = fetch(req).then(async (res) => { if (res.ok) await cache.put(key || req, res.clone()); return res; });
+  if (ev) ev.waitUntil(net.catch(() => {}));
+  const slow = new Promise((resolve) => setTimeout(resolve, PATIENCE, "slow"));
   try {
-    const res = await fetch(req);
-    if (res.ok) await cache.put(key || req, res.clone());
-    return res;
+    const first = await Promise.race([net, slow]);
+    if (first !== "slow") return first;
+    const saved = await cache.match(key || req);
+    return saved || (await net);
   } catch (e) {
     const saved = await cache.match(key || req);
     if (saved) return saved;
@@ -68,7 +92,10 @@ self.addEventListener("fetch", (ev) => {
   if (url.origin === self.location.origin) {
     if (SKIP.test(url.pathname)) return;
     // Every page address (with ?friend=, #tabs...) is the same one-page app: keep it as "./".
-    if (req.mode === "navigate" && !/\.html$/.test(url.pathname)) { ev.respondWith(fresh(req, "./")); return; }
+    if (req.mode === "navigate" && !/\.html$/.test(url.pathname)) { ev.respondWith(fresh(req, "./", ev)); return; }
+    if (url.pathname.includes("/assets/")) { ev.respondWith(kept(req, KEPT)); return; }
+    // The site's own fonts (site/fonts/). If a font file is ever changed, give it a new name.
+    if (url.pathname.includes("/fonts/")) { ev.respondWith(kept(req, FONTS)); return; }
     ev.respondWith(fresh(req));
     return;
   }

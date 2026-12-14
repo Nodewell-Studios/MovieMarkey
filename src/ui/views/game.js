@@ -12,6 +12,7 @@
 // Every class here starts with "gm" so it can't collide with another style.
 import { esc, poster, posterUrl, markey, ICONS, oopsPage } from "../dom.js";
 import { CATALOG } from "../../data/movies.js";
+import { catalogFame } from "../../data/catalog-index.js";
 import { searchMovies } from "../../logic/catalog.js";
 import {
   MAX_GUESSES, SKIP, VERDICTS, gamePool, dayNumber, dayLabel, dailyMovie, cluesFor, cluesOpen, compare,
@@ -21,8 +22,9 @@ import { getGame } from "../game-save.js";
 
 export const SUGGESTIONS = 7;
 
-let pool = null;
-const thePool = () => (pool ??= gamePool(CATALOG));
+let pool = null, poolFor = -1;
+// Remade if the movie list changed (on the website it arrives after the page, data/movies-v2.js).
+const thePool = () => { if (poolFor !== CATALOG.length) { poolFor = CATALOG.length; pool = gamePool(CATALOG); } return pool; };
 
 // Today's game for this person: the day, the answer and where they stand.
 export function todayGame(ctx, now = Date.now()) {
@@ -37,7 +39,7 @@ export function todayGame(ctx, now = Date.now()) {
 // The guess box wants TITLES, best known first. Search ranks newer movies first on a tie,
 // which is right for browsing but wrong here: "godf" should offer The Godfather before
 // Tokyo Godfathers.
-const fame = new Map(CATALOG.map((m, i) => [m.id, i]));
+
 const plain = (s) => String(s).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 function rankTitles(found, text) {
   const q = plain(text);
@@ -48,7 +50,7 @@ function rankTitles(found, text) {
     if (` ${t}`.includes(` ${q}`)) return 2; // starts a word inside the title
     return t.includes(q) ? 3 : 4;            // 4: matched a director, an actor or a genre instead
   };
-  return found.map((m) => ({ m, s: score(m), f: fame.get(m.id) ?? 1e9 })).sort((a, b) => a.s - b.s || a.f - b.f).map((x) => x.m);
+  return found.map((m) => ({ m, s: score(m), f: catalogFame().get(m.id) ?? 1e9 })).sort((a, b) => a.s - b.s || a.f - b.f).map((x) => x.m);
 }
 
 export const yesterdayMovie = (ctx, day) => dailyMovie(thePool(), day - 1, (m) => !ctx.isExcluded(m));
