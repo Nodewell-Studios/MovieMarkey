@@ -70,7 +70,7 @@ const KNOWN_GAPS = {
   // Tests 6 and 10: `todo` tests per file (each is a written-down bug waiting for its fix).
   todoTests: { "tests/for-you-personas.test.js": 5 },
   // Tests 9: fixed waits over 100 ms in the tests (most allowed, total). A test waits for a thing, not a time.
-  longWaits: { total: 157 },
+  longWaits: { total: 156 },
   // Tests 10: workflows that run the tests a second time to get past a flaky one.
   retryWorkflows: ["movie-bot.yml"],
 };

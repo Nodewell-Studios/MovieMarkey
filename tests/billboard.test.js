@@ -10,7 +10,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { billboardSpot, BILLBOARD_PICKS } from "../src/ui/billboard.js";
-import { testPage } from "./built-page.js";
+import { testPage, homeReady } from "./built-page.js";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -45,8 +45,11 @@ async function page({ reduceMotion = false } = {}) {
       window.setInterval = (fn, ms) => { clocks.push({ fn, ms }); return 0; };
     },
   });
-  await wait(250);
   const doc = dom.window.document;
+  // If you do this: wait a fixed 250 ms here instead of waiting for the dots
+  // Then this happens: on a slow GitHub runner the billboard isn't drawn yet, "#bb-dot-3" is
+  // null, and the test fails now and then (it did on Dec 14).
+  await homeReady(doc, ".billboard .bb-dot");
   const slides = () => [...doc.querySelectorAll(".billboard .bb-slide")];
   return {
     window: dom.window, doc, errors, slides,
@@ -136,9 +139,9 @@ test("billboard: a dot jumps to its pick, and Mark it acts on the pick showing",
   const movie = slides()[3].dataset.pick;
   // A redraw (here: switching tabs and back) keeps the same pick showing.
   window.location.hash = "#library";
-  await wait(80);
+  await homeReady(doc, '#view[data-tab="library"]');
   window.location.hash = "#home";
-  await wait(80);
+  await homeReady(doc, '#view[data-tab="home"] .billboard .bb-slide.on');
   assert.equal(showing(), 3);
   assert.equal(doc.querySelector(".bb-slide.on").dataset.pick, movie);
 
