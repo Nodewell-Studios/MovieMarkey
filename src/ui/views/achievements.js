@@ -80,7 +80,8 @@ function trophyGrid(done, { isMe, on, earned }) {
         const inner = `${medal(a)}<span class="bdg-t"><b>${esc(a.name)}</b><span class="bdg-tier">${eq ? "Equipped" : TIER_WORD[a.tier]}</span></span>`;
         const tip = `${a.desc}${typeof when === "number" ? `. Earned ${timeAgo(when)}` : ""}`;
         return `<li class="bdg ${a.tier}${eq ? " eq" : ""}">${isMe
-          ? `<button class="bdg-pick" data-action="badge-equip" data-id="${esc(a.id)}" aria-pressed="${eq}" title="${esc(tip)}${!eq && full ? ". All 3 slots are full: take one off first" : ""}">${inner}</button>`
+          ? `<button class="bdg-pick" data-action="badge-equip" data-id="${esc(a.id)}" aria-pressed="${eq}"
+            title="${esc(tip)}${!eq && full ? ". All 3 slots are full: take one off first" : ""}">${inner}</button>`
           : `<div class="bdg-pick" title="${esc(tip)}">${inner}</div>`}</li>`;
       }).join("")}</ul>`;
   }).join("");

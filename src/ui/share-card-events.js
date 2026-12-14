@@ -26,11 +26,79 @@ function pictureFor(id, repaint) {
     pictures.set(url, p);
     img.crossOrigin = "anonymous";
     img.decoding = "async";
-    img.onload = () => { p.ok = true; repaint(); };
-    img.onerror = () => { p.ok = false; };
+    img.onload = () => {
+      p.ok = true;
+      repaint();
+    };
+    img.onerror = () => {
+      p.ok = false;
+    };
     img.src = url;
   }
   return p.ok ? p.img : null;
+}
+
+// ---- Save picture, Copy and Share ----
+// The finished picture as a PNG file.
+const pngOf = (paint) => new Promise((resolve, reject) => {
+  const canvas = document.getElementById("sc-canvas");
+  if (!canvas?.toBlob) {
+    reject(new Error("no canvas"));
+    return;
+  }
+  paint(); // make sure what's saved is the latest choices
+  try {
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("empty picture"))), "image/png");
+  } catch (e) {
+    reject(e);
+  }
+});
+function download(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+async function act(what, { getCtx, toast, paint }) {
+  const { card, st } = cardFor(getCtx());
+  if (!card.enough) return;
+  const name = cardFileName(card, st.shape);
+  let blob;
+  try {
+    blob = await pngOf(paint);
+  } catch {
+    toast("Couldn't make the picture. Try again.");
+    return;
+  }
+  if (what === "share") {
+    try {
+      const file = new File([blob], name, { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: "My MovieMarkey card" });
+        return;
+      }
+    } catch (e) {
+      if (e?.name === "AbortError") return; // you closed the share menu: nothing to say
+    }
+    download(blob, name); // this browser can't share a picture: save it instead
+    toast("Saved the picture, ready to send");
+    return;
+  }
+  if (what === "copy") {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      toast("Picture copied");
+    }
+    catch { toast("Couldn't copy. Use Save picture instead."); }
+    return;
+  }
+  download(blob, name);
+  toast("Picture saved");
 }
 
 export function bindShareCard({ ui, render, toast, getCtx }) {
@@ -43,13 +111,22 @@ export function bindShareCard({ ui, render, toast, getCtx }) {
     const canvas = document.getElementById("sc-canvas");
     if (!canvas) return;
     let g = null;
-    try { g = canvas.getContext("2d"); } catch { /* no canvas here */ }
+    try {
+      g = canvas.getContext("2d");
+    } catch { /* no canvas here */ }
     if (!g) return;
     const { card, st, accent } = cardFor(getCtx());
     if (!card.enough) return;
     const images = new Map();
-    for (const p of card.posters?.items || []) { const img = pictureFor(p.id, schedule); if (img) images.set(p.id, img); }
-    try { drawShareCard(g, card, { shape: st.shape, accent, images }); } catch (e) { console.error(e); }
+    for (const p of card.posters?.items || []) {
+      const img = pictureFor(p.id, schedule);
+      if (img) images.set(p.id, img);
+    }
+    try {
+      drawShareCard(g, card, { shape: st.shape, accent, images });
+    } catch (e) {
+      console.error(e);
+    }
   }
   function schedule() {
     if (queued) return;
@@ -62,67 +139,42 @@ export function bindShareCard({ ui, render, toast, getCtx }) {
   function askFonts() {
     if (fontsAsked) return;
     fontsAsked = true;
-    try { Promise.all(CARD_FONTS.map((f) => document.fonts.load(f))).then(schedule, () => {}); } catch { /* old browser: stand-in fonts */ }
+    try {
+      Promise.all(CARD_FONTS.map((f) => document.fonts.load(f))).then(schedule, () => {});
+    } catch { /* old browser: stand-in fonts */ }
   }
 
   try {
     const view = document.getElementById("view");
-    if (view) new MutationObserver(() => { if (onPage()) { askFonts(); schedule(); } }).observe(view, { childList: true });
-  } catch { /* very old browser: no picture, the switches still show */ }
-
-  // The finished picture as a PNG file.
-  const pngOf = () => new Promise((resolve, reject) => {
-    const canvas = document.getElementById("sc-canvas");
-    if (!canvas?.toBlob) { reject(new Error("no canvas")); return; }
-    paint(); // make sure what's saved is the latest choices
-    try { canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("empty picture"))), "image/png"); } catch (e) { reject(e); }
-  });
-  function download(blob, name) {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
-  }
-
-  async function act(what) {
-    const { card, st } = cardFor(getCtx());
-    if (!card.enough) return;
-    const name = cardFileName(card, st.shape);
-    let blob;
-    try { blob = await pngOf(); } catch { toast("Couldn't make the picture. Try again."); return; }
-    if (what === "share") {
-      try {
-        const file = new File([blob], name, { type: "image/png" });
-        if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: "My MovieMarkey card" }); return; }
-      } catch (e) {
-        if (e?.name === "AbortError") return; // you closed the share menu: nothing to say
+    if (view) new MutationObserver(() => {
+      if (onPage()) {
+        askFonts();
+        schedule();
       }
-      download(blob, name); // this browser can't share a picture: save it instead
-      toast("Saved the picture, ready to send");
-      return;
-    }
-    if (what === "copy") {
-      try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); toast("Picture copied"); }
-      catch { toast("Couldn't copy. Use Save picture instead."); }
-      return;
-    }
-    download(blob, name);
-    toast("Picture saved");
-  }
+    }).observe(view, { childList: true });
+  } catch { /* very old browser: no picture, the switches still show */ }
 
   document.addEventListener("click", (ev) => {
     if (!onPage()) return;
     const t = ev.target.closest("[data-sc-shape],[data-sc-year],[data-sc-accent],[data-sc-do]");
     if (!t) return;
     const st = cardState(ui, getCtx().state.me.profile);
-    if (t.dataset.scShape) { st.shape = t.dataset.scShape; render(); return; }
-    if (t.dataset.scYear) { st.year = t.dataset.scYear === "all" ? null : Number(t.dataset.scYear); render(); return; }
-    if (t.dataset.scAccent) { st.accent = t.dataset.scAccent; render(); return; }
-    if (t.dataset.scDo && !t.disabled) act(t.dataset.scDo);
+    if (t.dataset.scShape) {
+      st.shape = t.dataset.scShape;
+      render();
+      return;
+    }
+    if (t.dataset.scYear) {
+      st.year = t.dataset.scYear === "all" ? null : Number(t.dataset.scYear);
+      render();
+      return;
+    }
+    if (t.dataset.scAccent) {
+      st.accent = t.dataset.scAccent;
+      render();
+      return;
+    }
+    if (t.dataset.scDo && !t.disabled) act(t.dataset.scDo, { getCtx, toast, paint });
   });
   document.addEventListener("change", (ev) => {
     if (!onPage()) return;

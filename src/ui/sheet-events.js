@@ -40,7 +40,12 @@ function fitBox(box) {
 // player and the trailer starts again from 0:00.
 function makeOver() {
   let over = null;
-  const closeOver = () => { if (over) { over.remove(); over = null; } };
+  const closeOver = () => {
+    if (over) {
+      over.remove();
+      over = null;
+    }
+  };
   const showOver = (label, inner) => {
     closeOver();
     over = document.createElement("div");
@@ -49,15 +54,25 @@ function makeOver() {
     over.setAttribute("aria-modal", "true");
     over.setAttribute("aria-label", label);
     over.innerHTML = `<button class="sheet-over-x" aria-label="Close" title="Close (Esc)">✕</button>${inner}`;
-    over.addEventListener("click", (ev) => { if (ev.target === over || ev.target.closest(".sheet-over-x")) closeOver(); });
+    over.addEventListener("click", (ev) => {
+      if (ev.target === over || ev.target.closest(".sheet-over-x")) closeOver();
+    });
     document.body.append(over);
     over.querySelector(".sheet-over-x").focus();
   };
   // Esc closes the player first, and only the next Esc closes the movie under it.
   window.addEventListener("keydown", (ev) => {
     if (!over) return;
-    if (ev.key === "Escape") { ev.stopImmediatePropagation(); ev.preventDefault(); closeOver(); }
-    else if (ev.key === "Tab") { ev.stopImmediatePropagation(); ev.preventDefault(); over.querySelector(".sheet-over-x").focus(); }
+    if (ev.key === "Escape") {
+      ev.stopImmediatePropagation();
+      ev.preventDefault();
+      closeOver();
+    }
+    else if (ev.key === "Tab") {
+      ev.stopImmediatePropagation();
+      ev.preventDefault();
+      over.querySelector(".sheet-over-x").focus();
+    }
   }, true);
   window.addEventListener("popstate", closeOver); // the phone's Back button
   return { showOver, closeOver };
@@ -75,7 +90,10 @@ function openFromLink({ ui, getCtx, open, toast, store }) {
   if (!pending) return;
   try {
     const u = new URL(location.href);
-    if (u.searchParams.has("movie")) { u.searchParams.delete("movie"); window.history.replaceState(window.history.state, "", u); }
+    if (u.searchParams.has("movie")) {
+      u.searchParams.delete("movie");
+      window.history.replaceState(window.history.state, "", u);
+    }
   } catch { /* leave the address as it is */ }
   // The built-in movies come in their own file (data/movies-v2.js), so wait for them too.
   // If you do this: look the id up as soon as your saved movies arrive
@@ -88,8 +106,11 @@ function openFromLink({ ui, getCtx, open, toast, store }) {
     loadCatalog().then(() => {
       const id = pending;
       pending = null;
-      try { window.sessionStorage.removeItem(OPEN_KEY); } catch { /* ignore */ }
-      if (getCtx().byId.has(id)) open(id); else toast("That movie isn't on MovieMarkey");
+      try {
+        window.sessionStorage.removeItem(OPEN_KEY);
+      } catch { /* ignore */ }
+      if (getCtx().byId.has(id)) open(id);
+      else toast("That movie isn't on MovieMarkey");
     }, () => { waiting = false; }); // no movies yet: the next change tries again
   };
   store?.subscribe?.(tryOpen);
@@ -102,10 +123,16 @@ async function shareMovie(d, { getCtx, toast }) {
   const m = getCtx().byId.get(d.id);
   if (!link || !m) return;
   if (navigator.share) {
-    try { await navigator.share({ title: m.title, text: `${m.title}${m.year ? ` (${m.year})` : ""} on MovieMarkey`, url: link }); return; }
+    try {
+      await navigator.share({ title: m.title, text: `${m.title}${m.year ? ` (${m.year})` : ""} on MovieMarkey`, url: link });
+      return;
+    }
     catch (e) { if (e?.name === "AbortError") return; }
   }
-  try { await navigator.clipboard.writeText(link); toast("Movie link copied"); }
+  try {
+    await navigator.clipboard.writeText(link);
+    toast("Movie link copied");
+  }
   catch { toast("Couldn't copy the link"); }
 }
 
@@ -116,13 +143,17 @@ const SHEET_TAPS = {
     if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey || ev.button || !YOUTUBE_ID.test(d.v)) return;
     ev.preventDefault();
     // youtube-nocookie.com is YouTube's own player address that sets no cookies until you press play.
-    showOver(`Trailer for ${d.name || "this movie"}`, `<div class="sheet-over-video"><iframe src="https://www.youtube-nocookie.com/embed/${d.v}?autoplay=1&rel=0&playsinline=1" title="Trailer for ${escAttr(d.name || "this movie")}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    showOver(`Trailer for ${d.name || "this movie"}`,
+      `<div class="sheet-over-video"><iframe src="https://www.youtube-nocookie.com/embed/${d.v}?autoplay=1&rel=0&playsinline=1"
+      title="Trailer for ${escAttr(d.name || "this movie")}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen
+      referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
         <a class="sheet-over-link" href="https://www.youtube.com/watch?v=${d.v}" target="_blank" rel="noopener noreferrer">Not playing? Open it on YouTube ↗</a>`);
   },
   top() { document.getElementById("movie-sheet")?.scrollTo({ top: 0, behavior: "smooth" }); },
   more(d, ev, { ui, render }) { // Read more / Show less on a friend's long review
     const set = (ui.sheetOpen ||= new Set());
-    if (set.has(d.v)) set.delete(d.v); else set.add(d.v);
+    if (set.has(d.v)) set.delete(d.v);
+    else set.add(d.v);
     render();
   },
   share: (d, ev, deps) => shareMovie(d, deps),
@@ -132,10 +163,22 @@ const SHEET_TAPS = {
     render();
     if (ui.recTo) setTimeout(() => document.getElementById("send-note")?.focus(), 30);
   },
-  "rec-cancel"(d, ev, { ui, render }) { ui.recTo = null; render(); },
-  "friends-all"(d, ev, { ui, render }) { ui.friendsAll = ui.friendsAll === d.id ? null : d.id; render(); },
-  remove(d, ev, { ui, render }) { ui.removeAsk = d.id; render(); },
-  "remove-cancel"(d, ev, { ui, render }) { ui.removeAsk = null; render(); },
+  "rec-cancel"(d, ev, { ui, render }) {
+    ui.recTo = null;
+    render();
+  },
+  "friends-all"(d, ev, { ui, render }) {
+    ui.friendsAll = ui.friendsAll === d.id ? null : d.id;
+    render();
+  },
+  remove(d, ev, { ui, render }) {
+    ui.removeAsk = d.id;
+    render();
+  },
+  "remove-cancel"(d, ev, { ui, render }) {
+    ui.removeAsk = null;
+    render();
+  },
   // A name: close the movie and open that person's own page (ui/views/person.js).
   person(d, ev, { closeNow }) {
     closeNow();
@@ -149,7 +192,8 @@ function searchJustThis(one, d, { ui, render, closeNow }) {
   ui.filters = { ...EMPTY_FILTERS, [one]: [d.v] };
   closeNow();
   window.scrollTo(0, 0);
-  if (ui.tab === "search") render(); else location.hash = "#search";
+  if (ui.tab === "search") render();
+  else location.hash = "#search";
 }
 
 // ---- links into Search, and the two-tap remove ----------------------------
@@ -164,7 +208,10 @@ async function onSheetTap(ev, deps) {
   if (!t) return;
   const d = t.dataset;
   const tap = Object.hasOwn(SHEET_TAPS, d.sheet) ? SHEET_TAPS[d.sheet] : null;
-  if (tap) { await tap(d, ev, deps); return; }
+  if (tap) {
+    await tap(d, ev, deps);
+    return;
+  }
   const one = ONE_FILTER[d.sheet];
   if (one) searchJustThis(one, d, deps);
 }
@@ -175,7 +222,10 @@ function onReviewInput(ev, slot) {
   if (!box.dataset?.draft || !slot.contains(box)) return;
   fitBox(box);
   const count = document.getElementById("rv-count");
-  if (count) { count.textContent = `${box.value.length} / 4000`; count.classList.toggle("near", box.value.length >= 3600); }
+  if (count) {
+    count.textContent = `${box.value.length} / 4000`;
+    count.classList.toggle("near", box.value.length >= 3600);
+  }
   const state = document.getElementById("rv-state");
   if (state) state.textContent = box.value !== (box.dataset.saved || "") ? "Not saved yet" : state.dataset.when || "";
   // Nothing changed, nothing to save: the button rests until you type.
@@ -208,9 +258,18 @@ function keepTabInside(ev) {
   const first = stops[0];
   const last = stops[stops.length - 1];
   const at = document.activeElement;
-  if (!panel.contains(at) || at === panel) { ev.preventDefault(); (ev.shiftKey ? last : first).focus(); }
-  else if (ev.shiftKey && at === first) { ev.preventDefault(); last.focus(); }
-  else if (!ev.shiftKey && at === last) { ev.preventDefault(); first.focus(); }
+  if (!panel.contains(at) || at === panel) {
+    ev.preventDefault();
+    (ev.shiftKey ? last : first).focus();
+  }
+  else if (ev.shiftKey && at === first) {
+    ev.preventDefault();
+    last.focus();
+  }
+  else if (!ev.shiftKey && at === last) {
+    ev.preventDefault();
+    first.focus();
+  }
 }
 
 function onSheetKey(ev, ui) {
@@ -274,5 +333,7 @@ export function bindSheetEvents({ ui, render, getCtx, closeNow, toast = () => {}
     const page = ev.target;
     if (page?.id === "movie-sheet") page.classList.toggle("scrolled", page.scrollTop > SCROLLED_AT);
   }, true);
-  try { new MutationObserver(afterDraw).observe(slot, { childList: true }); } catch { /* very old browser: skip the extras */ }
+  try {
+    new MutationObserver(afterDraw).observe(slot, { childList: true });
+  } catch { /* very old browser: skip the extras */ }
 }

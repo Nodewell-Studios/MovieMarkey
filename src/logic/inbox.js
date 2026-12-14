@@ -88,7 +88,8 @@ function trim(map) {
 //   off       BELL_GROUPS ids you turned off in Settings (their lines never show)
 // Returns { items, memory, changed }: the lines newest first, the memory to keep, and
 // whether the memory is different from the one handed in.
-export function buildInbox({ meId, me, rel, people, mySent = [], replies = new Map(), nights = [], reactions = [], myReviews = {}, knows = () => true, memory, firstRun = false, off = [], now = Date.now() }) {
+export function buildInbox({ meId, me, rel, people, mySent = [], replies = new Map(), nights = [], reactions = [], myReviews = {}, knows = () => true, memory,
+  firstRun = false, off = [], now = Date.now() }) {
   const muted = new Set(BELL_GROUPS.filter((g) => off.includes(g.id)).flatMap((g) => g.kinds));
   const mem = cleanMemory(memory);
   const next = { since: mem.since || now, read: { ...mem.read }, first: { ...mem.first }, asked: mem.asked };
@@ -140,7 +141,10 @@ function friendLines(b) {
   const asked = new Set(mem.asked);
   for (const id of rel.friends) {
     const key = `accepted:${id}`;
-    if (asked.has(id)) { noticed(key, { quiet: false }); asked.delete(id); }
+    if (asked.has(id)) {
+      noticed(key, { quiet: false });
+      asked.delete(id);
+    }
     const at = next.first[key];
     if (at && now - at < KEEP_DAYS * DAY) add({ key, kind: "accepted", who: id, at });
   }
@@ -151,7 +155,10 @@ function friendLines(b) {
     for (const id of rel.outgoing) asked.add(id);
   }
   const askedList = [...asked].sort();
-  if (askedList.join() !== [...mem.asked].sort().join()) { next.asked = askedList; b.changed = true; }
+  if (askedList.join() !== [...mem.asked].sort().join()) {
+    next.asked = askedList;
+    b.changed = true;
+  }
 }
 
 // ---- movies friends sent me -------------------------------------------------
@@ -240,7 +247,8 @@ function reactionLines({ meId, reactions, myReviews, knows, now, friendIds, entr
   for (const g of bellGroups(toMe, { now, days: KEEP_DAYS })) {
     if (!knows(g.movieId)) continue;
     const r = g.latest;
-    add({ key: `react:${g.movieId}:${g.target}:${r.from}:${r.kind}:${r.at}`, kind: "reaction", who: r.from, movieId: g.movieId, at: r.at, emoji: g.kinds, others: g.others, onWhat: targetWords(g.target, entries[g.movieId]) });
+    add({ key: `react:${g.movieId}:${g.target}:${r.from}:${r.kind}:${r.at}`, kind: "reaction", who: r.from, movieId: g.movieId, at: r.at, emoji: g.kinds,
+      others: g.others, onWhat: targetWords(g.target, entries[g.movieId]) });
   }
 }
 

@@ -29,7 +29,12 @@ export function createPosters(core) {
         const batch = posterQueue.splice(0, 20).filter((a) => !state.posters.has(a.id));
         if (!batch.length) continue;
         let found;
-        try { found = await core.adapter.findPosters(batch); } catch { break; } // try again next visit
+        try {
+          found = await core.adapter.findPosters(batch);
+        } catch {
+          // try again next visit
+          break;
+        }
         takePosters(found);
         emitPosters();
       }

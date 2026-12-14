@@ -40,7 +40,8 @@ export function pickView(lb, { blocked }) {
       <p class="lb-lede">Every film you've watched, your ratings, your reviews and your watchlist. It takes about a minute, and you check everything before it's saved.</p>
     </header>
     <ol class="lb-steps">
-      <li><b>1</b><div><h3>Get your file</h3><p>On Letterboxd, open <i>Settings</i>, then <i>Data</i>, then <i>Export your data</i>. <a href="https://letterboxd.com/settings/data/" target="_blank" rel="noopener">Open that page</a></p></div></li>
+      <li><b>1</b><div><h3>Get your file</h3><p>On Letterboxd, open <i>Settings</i>, then <i>Data</i>, then <i>Export your data</i>. <a href="https://letterboxd.com/settings/data/" target="_blank"
+        rel="noopener">Open that page</a></p></div></li>
       <li><b>2</b><div><h3>Drop it below</h3><p>It downloads as a .zip file. Leave it zipped; MovieMarkey opens it for you.</p></div></li>
       <li><b>3</b><div><h3>Check, then import</h3><p>You see exactly what will be added. Nothing is saved until you say so.</p></div></li>
     </ol>
@@ -54,7 +55,9 @@ export function pickView(lb, { blocked }) {
     </label>`}
     ${lb.error ? `<p class="lb-err" role="alert">${ICONS.alert}<span>${esc(lb.error)}</span></p>` : ""}
     <div class="lb-private">${ICONS.lock}
-      <p><b>Your file stays on this device.</b> It's opened here in your browser and never uploaded. MovieMarkey reads only your movie lists. Your Letterboxd profile (name, email, bio), comments and lists are never opened. What gets saved is what MovieMarkey already keeps: movies you've watched or Marked, your ratings and your reviews.</p>
+      <p><b>Your file stays on this device.</b> It's opened here in your browser and never uploaded. MovieMarkey reads only your movie lists.
+        Your Letterboxd profile (name, email, bio), comments and lists are never opened. What gets saved is what MovieMarkey already keeps:
+        movies you've watched or Marked, your ratings and your reviews.</p>
     </div>
     <p class="meta lb-fine">MovieMarkey isn't part of Letterboxd. This only reads the file Letterboxd gives you.</p>`);
 }
@@ -62,7 +65,8 @@ export function pickView(lb, { blocked }) {
 // The close matches, folded: each can be unticked if it's the wrong movie.
 function closeSection(lb, close) {
   return close.length ? `<section class="lb-sec">
-      <button class="lb-fold" data-lb="fold-close" aria-expanded="${lb.showClose}"><span><b>${s(close.length, "close match", "close matches")}</b> <span class="meta">Worth a look</span></span>${lb.showClose ? ICONS.left : ICONS.right}</button>
+      <button class="lb-fold" data-lb="fold-close"
+        aria-expanded="${lb.showClose}"><span><b>${s(close.length, "close match", "close matches")}</b> <span class="meta">Worth a look</span></span>${lb.showClose ? ICONS.left : ICONS.right}</button>
       ${lb.showClose ? `<p class="meta">The title or year was slightly different. Untick any that are the wrong movie.</p>
       <ul class="lb-close">${close.map((m) => `<li><label><input type="checkbox" data-lb-skip="${esc(m.film.key)}" data-fk="skip-${esc(m.film.key)}" ${lb.skip.has(m.film.key) ? "" : "checked"}>
           <span><span class="lb-from">${esc(m.film.name)} <span class="meta">${esc(m.film.year || "no year")} on Letterboxd</span></span>
@@ -73,8 +77,11 @@ function closeSection(lb, close) {
 // The films MovieMarkey doesn't have, folded, with a button to copy their names.
 function missingSection(lb, missing, catalogSize) {
   return missing.length ? `<section class="lb-sec">
-      <button class="lb-fold" data-lb="fold-missing" aria-expanded="${lb.showMissing}"><span><b>${n(missing.length)} not in MovieMarkey yet</b> <span class="meta">Skipped</span></span>${lb.showMissing ? ICONS.left : ICONS.right}</button>
-      ${lb.showMissing ? `<p class="meta">MovieMarkey has ${n(catalogSize)} movies, and ${missing.length === 1 ? "this one isn't" : "these aren't"} among them (TV shows and short films mostly aren't). Skipping them changes nothing else. You can add a movie yourself from the Search tab.</p>
+      <button class="lb-fold" data-lb="fold-missing"
+        aria-expanded="${lb.showMissing}"><span><b>${n(missing.length)} not in MovieMarkey yet</b> <span class="meta">Skipped</span></span>${lb.showMissing ? ICONS.left : ICONS.right}</button>
+      ${lb.showMissing ? `<p class="meta">MovieMarkey has ${n(catalogSize)} movies,
+        and ${missing.length === 1 ? "this one isn't" : "these aren't"} among them (TV shows and short films mostly aren't). Skipping them changes nothing else.
+        You can add a movie yourself from the Search tab.</p>
       <ul class="lb-miss">${missing.slice(0, SHOW_MISSING).map((f) => `<li>${esc(f.name)} <span class="meta">${esc(f.year || "")}${f.watched ? "" : " · watchlist"}</span></li>`).join("")}</ul>
       ${missing.length > SHOW_MISSING ? `<p class="meta">And ${n(missing.length - SHOW_MISSING)} more. Copy the list to see them all.</p>` : ""}
       <button class="btn sm" data-lb="copy-missing">Copy this list</button>` : ""}
@@ -98,7 +105,9 @@ export function previewView(lb, { plan, entries, byId, catalogSize }) {
       <span class="lb-num">${n(num)}</span>
       <span class="lb-tile-l">${label}</span>
       <span class="meta">${sub}</span>
-      <span class="lb-sw"><input type="checkbox" id="lb-opt-${key}" data-lb-opt="${key}" data-fk="opt-${key}" ${on ? "checked" : ""} ${num && !off ? "" : "disabled"}><span class="knob" aria-hidden="true"></span><span class="lb-sw-t">${!num ? "None found" : on ? "Bringing these" : "Skipping these"}</span></span>
+      <span class="lb-sw"><input type="checkbox" id="lb-opt-${key}" data-lb-opt="${key}"
+        data-fk="opt-${key}" ${on ? "checked" : ""} ${num && !off ? "" : "disabled"}><span class="knob"
+        aria-hidden="true"></span><span class="lb-sw-t">${!num ? "None found" : on ? "Bringing these" : "Skipping these"}</span></span>
     </label>`;
 
   const line = (num, icon, text, cls = "") => (num ? `<li class="${cls}"><span class="lb-li-n">${icon}${n(num)}</span><span>${text}</span></li>` : "");
@@ -119,14 +128,18 @@ export function previewView(lb, { plan, entries, byId, catalogSize }) {
 
   const closeHtml = closeSection(lb, close);
   const missing = match.missing;
+  const skipped = missing.length ? `. ${s(missing.length, "film")} ${missing.length === 1 ? "isn't" : "aren't"} here yet and will be skipped.` : ".";
   const missHtml = missingSection(lb, missing, catalogSize);
 
   const absent = ["watched", "ratings", "reviews", "watchlist"].filter((k) => !kinds.has(k) && !(k === "watched" && kinds.has("diary")));
-  const filesLine = `Read ${data.used.map((u) => `${esc(u.name.split("/").pop())} (${n(u.rows)})`).join(", ")}.${absent.length ? ` Not in what you chose: ${absent.map((k) => `${k}.csv`).join(", ")}.` : ""}`;
+  const readNames = data.used.map((u) => `${esc(u.name.split("/").pop())} (${n(u.rows)})`).join(", ");
+  const notChosen = absent.length ? ` Not in what you chose: ${absent.map((k) => `${k}.csv`).join(", ")}.` : "";
+  const filesLine = `Read ${readNames}.${notChosen}`;
 
   const mine = Object.keys(entries).length;
   const foot = `<div class="lb-foot-in">
-      <button class="btn pri big" data-lb="go" data-fk="go" ${plan.nothing ? "disabled" : ""}>${plan.nothing ? "Nothing new to import" : plan.total ? `Import ${s(plan.total, "movie")}` : `Import ${s(c.reviews, "review")}`}</button>
+      <button class="btn pri big" data-lb="go"
+        data-fk="go" ${plan.nothing ? "disabled" : ""}>${plan.nothing ? "Nothing new to import" : plan.total ? `Import ${s(plan.total, "movie")}` : `Import ${s(c.reviews, "review")}`}</button>
       <button class="btn ghost" data-lb="again">Choose a different file</button>
     </div>`;
 
@@ -135,7 +148,7 @@ export function previewView(lb, { plan, entries, byId, catalogSize }) {
       <p class="lb-kicker">Check it</p>
       <h2 id="lb-title">${found === total ? `All ${s(total, "movie")} found` : `Found ${n(found)} of your ${s(total, "movie")}`}</h2>
       <div class="lb-bar" role="img" aria-label="${pct}% matched"><i style="width:${pct}%"></i></div>
-      <p class="lb-lede">${pct}% matched to MovieMarkey's catalog${missing.length ? `. ${s(missing.length, "film")} ${missing.length === 1 ? "isn't" : "aren't"} here yet and will be skipped.` : "."}</p>
+      <p class="lb-lede">${pct}% matched to MovieMarkey's catalog${skipped}</p>
     </header>
     <div class="lb-tiles">
       ${tile("watched", mWatched.length, "Watched", mRated ? `${n(mRated)} with your star rating` : "No ratings in this file", lb.opts.watched)}
@@ -182,8 +195,12 @@ export function doneView(lb) {
       <p class="lb-kicker">Done</p>
       <h2 id="lb-title">${r.total ? `${s(r.total, "movie")} brought over` : `${s(r.reviews, "review")} brought over`}</h2>
       <p class="lb-lede">${bits.join(" · ")}</p>
-      ${r.reviews < r.reviewsWanted ? `<p class="lb-err" role="alert">${ICONS.alert}<span>${n(r.reviews)} of ${n(r.reviewsWanted)} reviews saved before the connection dropped. Your movies and ratings are all in. Import the same file again to finish the reviews; nothing gets doubled.</span></p>` : ""}
-      <p class="sub">${c.ratings >= 3 ? "Markey just learned a lot about your taste. Your picks on Home and your Taste page are already using it." : "Rate a few of them and Markey's picks get sharper."}</p>
+      ${r.reviews < r.reviewsWanted ? `<p class="lb-err"
+        role="alert">${ICONS.alert}<span>${n(r.reviews)} of ${n(r.reviewsWanted)} reviews saved before the connection dropped.
+        Your movies and ratings are all in. Import the same file again to finish the reviews; nothing gets doubled.</span></p>` : ""}
+      <p class="sub">${c.ratings >= 3
+        ? "Markey just learned a lot about your taste. Your picks on Home and your Taste page are already using it."
+        : "Rate a few of them and Markey's picks get sharper."}</p>
       <div class="btns center">
         <button class="btn pri big" data-lb="to" data-to="library" data-fk="to-library">See my Library</button>
         <button class="btn big" data-lb="to" data-to="taste">See my Taste</button>

@@ -15,7 +15,10 @@ const failed = new Set(); // couldn't be had this visit: not asked again until t
 const listeners = new Set();
 
 // Called when a movie's awards arrive (only when there is at least one to show).
-export function onAwards(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+export function onAwards(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
 
 // For the page while it draws: the list if known, else starts the lookup (once) and
 // gives undefined; onAwards listeners hear when it lands. Never asks twice.
@@ -24,7 +27,11 @@ export function wantAwards(tmdbId, fetchImpl) {
   if (known || !tmdbId || failed.has(tmdbId) || asking.has(tmdbId)) return known;
   loadAwards(tmdbId, fetchImpl).then((list) => {
     if (!list) failed.add(tmdbId);
-    else if (list.length) for (const fn of listeners) { try { fn(tmdbId, list); } catch { /* one listener can't stop the rest */ } }
+    else if (list.length) for (const fn of listeners) {
+      try {
+        fn(tmdbId, list);
+      } catch { /* one listener can't stop the rest */ }
+    }
   });
   return undefined;
 }
@@ -83,7 +90,10 @@ export function loadAwards(tmdbId, fetchImpl = globalThis.fetch) {
       return list;
     })
     .catch(() => null)
-    .finally(() => { clearTimeout(timer); asking.delete(tmdbId); });
+    .finally(() => {
+      clearTimeout(timer);
+      asking.delete(tmdbId);
+    });
   asking.set(tmdbId, p);
   return p;
 }

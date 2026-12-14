@@ -47,7 +47,10 @@ export function applyChanges(doc = {}, changes = null) {
   for (const key of BY_MOVIE) {
     if (!changes[key]) continue;
     const next = { ...(doc[key] || {}) };
-    for (const [id, v] of Object.entries(changes[key])) { if (v === null) delete next[id]; else next[id] = v; }
+    for (const [id, v] of Object.entries(changes[key])) {
+      if (v === null) delete next[id];
+      else next[id] = v;
+    }
     out[key] = next;
   }
   return out;

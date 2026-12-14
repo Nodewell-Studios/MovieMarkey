@@ -56,7 +56,11 @@ export function reviewBook({ supabase, allRows, wait = 150 }) {
     fresh.add(personId);
     clearTimeout(timer);
     // People arrive one after another as the page reads them: gather them into one read.
-    timer = setTimeout(() => { const ids = [...fresh]; fresh.clear(); full(ids); }, wait);
+    timer = setTimeout(() => {
+      const ids = [...fresh];
+      fresh.clear();
+      full(ids);
+    }, wait);
   }
   return { watch, check };
 }

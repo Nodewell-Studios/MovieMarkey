@@ -85,7 +85,8 @@ function meCard(ctx) {
   const n = ctx.friends.length;
   const edit = ctx.store?.canEditProfile?.();
   return `<div class="fr-me">
-    ${edit ? `<button class="fr-me-pic" data-action="profile-edit" aria-label="Change your picture">${avatar({ ...me, name: named ? me.name : "You" }, true)}</button>` : avatar({ ...me, name: named ? me.name : "You" }, true)}
+    ${edit ? `<button class="fr-me-pic" data-action="profile-edit"
+      aria-label="Change your picture">${avatar({ ...me, name: named ? me.name : "You" }, true)}</button>` : avatar({ ...me, name: named ? me.name : "You" }, true)}
     <div class="fr-me-t"><strong>${esc(named ? me.name : "You")}</strong>
       <span class="fr-me-stats"><span><b>${n}</b> friend${n === 1 ? "" : "s"}</span><span><b>${watched}</b> watched</span></span></div>
     <span class="btns fr-me-btns">
@@ -263,9 +264,11 @@ function yourFriends(ctx) {
   if (!list.length) return "";
   const best = bestMatch(ctx.friends);
   return `<div class="sec-h sub-h"><h3 class="h3">Your friends</h3>
-    ${ctx.friends.length >= SORT_FROM ? `<div class="seg small fr-sort" role="group" aria-label="Order of your friends">${SORTS.map(([k, v]) => `<button data-fr-sort="${k}" aria-pressed="${how === k}">${v}</button>`).join("")}</div>` : ""}</div>
+    ${ctx.friends.length >= SORT_FROM ? `<div class="seg small fr-sort" role="group"
+      aria-label="Order of your friends">${SORTS.map(([k, v]) => `<button data-fr-sort="${k}" aria-pressed="${how === k}">${v}</button>`).join("")}</div>` : ""}</div>
     <ul class="people">${list.map((f) => friendRow(ctx, f, f.id === best)).join("")}</ul>
-    ${ctx.friends.length >= MAX_PEOPLE ? `<p class="fr-cap">${ICONS.alert}<span>MovieMarkey reads reviews for up to ${MAX_PEOPLE - 1} friends at once, so some of your friends' reviews won't show here.</span></p>` : ""}`;
+    ${ctx.friends.length >= MAX_PEOPLE ? `<p class="fr-cap">${ICONS.alert}<span>MovieMarkey reads reviews for up to ${MAX_PEOPLE - 1} friends at once,
+      so some of your friends' reviews won't show here.</span></p>` : ""}`;
 }
 
 function friendRow(ctx, f, best = false) {
@@ -326,14 +329,15 @@ function activity(ctx) {
     const row = gates.get(e.who).get(e.movieId);
     return row && row.review ? snippet(row.review) : "";
   };
-  const chips = everything.length >= FILTER_FROM ? `<div class="fchips fr-kinds" role="group" aria-label="Kind of news">${FEED_KINDS.map(([k, v]) => `<button class="chip${kind === k ? " on" : ""}" data-fr-feed="${k}" aria-pressed="${kind === k}">${v}</button>`).join("")}</div>` : "";
+  const chips = everything.length >= FILTER_FROM ? `<div class="fchips fr-kinds" role="group"
+    aria-label="Kind of news">${FEED_KINDS.map(([k, v]) => `<button class="chip${kind === k ? " on" : ""}" data-fr-feed="${k}" aria-pressed="${kind === k}">${v}</button>`).join("")}</div>` : "";
   if (!feed.length) return `${chips}${emptyState({ small: true, title: "Nothing of that kind in the last 30 days", actions: `<button class="btn sm" data-fr-feed="all">Show all news</button>` })}`;
   return `${chips}<ul class="feed">${feed.map((e) => {
     const m = ctx.byId.get(e.movieId);
     const you = e.who === meId;
     const myEntry = ctx.state.me.entries[e.movieId];
-    const extra = e.kind === "rated" ? ` <span class="gold">${esc(starText(e.rating))}</span>${!you && myEntry?.s === "watched" && myEntry.r ? ` <span class="meta">(you: ${esc(starText(myEntry.r))})</span>` : ""}`
-      : "";
+    const yours = !you && myEntry?.s === "watched" && myEntry.r ? ` <span class="meta">(you: ${esc(starText(myEntry.r))})</span>` : "";
+    const extra = e.kind === "rated" ? ` <span class="gold">${esc(starText(e.rating))}</span>${yours}` : "";
     const words = readable(e);
     // Reactions: only on a friend's line (you don't react to yourself). On a review line
     // only when you can read it; on the rest, the mark itself.

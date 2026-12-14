@@ -41,7 +41,8 @@ function ring(page) {
   const round = 2 * Math.PI * r;
   const part = page.total ? page.seenCount / page.total : 0;
   return `<div class="pp-ring${page.done ? " done" : ""}" role="img" aria-label="You've seen ${page.seenCount} of ${page.total}">
-    <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${r}"/><circle class="on" cx="60" cy="60" r="${r}" stroke-dasharray="${(round * part).toFixed(1)} ${round.toFixed(1)}"/></svg>
+    <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${r}"/><circle class="on" cx="60" cy="60" r="${r}"
+      stroke-dasharray="${(round * part).toFixed(1)} ${round.toFixed(1)}"/></svg>
     <div class="pp-ring-in" aria-hidden="true"><b>${page.seenCount}<i>/${page.total}</i></b><span>seen</span></div>
   </div>`;
 }
@@ -57,12 +58,17 @@ function wall(page) {
   return `<div class="pp-wall" aria-hidden="true"><div class="pp-wall-in">${tiles.join("")}</div></div>`;
 }
 
+const NO_AVG = `<b class="none">★ –</b><span>Rate one to see it</span>`;
+
 function top(ctx, page, st) {
   const g = page.genres;
   const span = page.firstYear ? (page.firstYear === page.lastYear ? String(page.firstYear) : `${page.firstYear} to ${page.lastYear}`) : "";
   const size = page.name.length > 22 ? "s" : page.name.length > 13 ? "m" : "";
   const vs = versusUsual(page.avg, ctx.taste.ratedCount >= 5 ? ctx.taste.avg : null);
   const toMark = page.films.filter((f) => !f.status).length;
+  const markWords = st.markAsk ? `Tap again to Mark all ${toMark}`
+    : page.markedCount ? `Mark the other ${toMark}`
+    : toMark === 1 ? "Mark the one you haven't seen" : `Mark the ${toMark} you haven't seen`;
   return `<section class="pp-hero" aria-labelledby="pp-name" style="--a:${genreColour(g[0]?.name)};--b:${genreColour(g[1]?.name || g[0]?.name)}">
     ${wall(page)}
     <div class="pp-in">
@@ -80,14 +86,15 @@ function top(ctx, page, st) {
         <div class="pp-facts">
           <p class="pp-line">${esc(progressText(page))}</p>
           <dl>
-            <div><dt>Your average</dt><dd>${page.avg != null ? `<b>★ ${page.avg.toFixed(1)}</b>${vs ? `<span>${esc(vs)}</span>` : ""}` : `<b class="none">★ –</b><span>Rate one to see it</span>`}</dd></div>
+            <div><dt>Your average</dt><dd>${page.avg != null ? `<b>★ ${page.avg.toFixed(1)}</b>${vs ? `<span>${esc(vs)}</span>` : ""}` : NO_AVG}</dd></div>
             <div><dt>Time with them</dt><dd><b>${page.minutes ? esc(runtimeText(page.minutes)) : "0h"}</b><span>${esc(plural(page.seenCount, "movie"))} watched</span></dd></div>
             <div><dt>Marked</dt><dd><b>${page.markedCount}</b><span>waiting on your list</span></dd></div>
           </dl>
         </div>
       </div>
       <div class="hero-btns pp-btns">
-        ${toMark && toMark <= MARK_ALL_MAX ? `<button class="btn big pri" data-pp="mark-all">${ICONS.plus}<span>${st.markAsk ? `Tap again to Mark all ${toMark}` : page.markedCount ? `Mark the other ${toMark}` : toMark === 1 ? "Mark the one you haven't seen" : `Mark the ${toMark} you haven't seen`}</span></button>`
+        ${toMark && toMark <= MARK_ALL_MAX ? `<button class="btn big pri"
+          data-pp="mark-all">${ICONS.plus}<span>${markWords}</span></button>`
           : page.done ? `<span class="btn big pri done">${ICONS.check}<span>Seen them all</span></span>`
           : !toMark ? `<span class="btn big pri done">${ICONS.check}<span>All on your lists</span></span>` : ""}
         <button class="btn big glass" data-pp="share">${ICONS.send}<span>Share</span></button>
@@ -125,7 +132,8 @@ function spotlight(ctx, page) {
   }
   if (page.best) {
     const f = page.best;
-    parts.push(feature(ctx, f, { label: "Your favourite of theirs", line: `You gave it <b class="gold">${esc(starText(f.rating))}</b>${page.ratedCount > 1 ? `, your highest of the ${page.ratedCount} you've rated` : ""}.` }));
+    parts.push(feature(ctx, f, { label: "Your favourite of theirs",
+      line: `You gave it <b class="gold">${esc(starText(f.rating))}</b>${page.ratedCount > 1 ? `, your highest of the ${page.ratedCount} you've rated` : ""}.` }));
   }
   if (!parts.length) return "";
   return `<section class="pp-spot${parts.length === 1 ? " one" : ""}" aria-label="Highlights">${parts.join("")}</section>`;
@@ -160,7 +168,8 @@ function movies(ctx, page, st) {
     <div class="sec-h"><h2 id="pp-movies-h">Movies <span class="h-n">${list.length === page.total ? page.total : `${list.length} of ${page.total}`}</span></h2></div>
     <div class="pp-tools">
       ${both ? `<div class="seg small" role="tablist" aria-label="Their job on the movie">${["all", "directed", "acted"].map((k) =>
-        `<button role="tab" aria-selected="${st.role === k}" data-pp="role" data-v="${k}">${ROLE_WORD[k]}<b>${k === "all" ? page.total : k === "directed" ? page.directedCount : page.actedCount}</b></button>`).join("")}</div>` : ""}
+        `<button role="tab" aria-selected="${st.role === k}" data-pp="role"
+          data-v="${k}">${ROLE_WORD[k]}<b>${k === "all" ? page.total : k === "directed" ? page.directedCount : page.actedCount}</b></button>`).join("")}</div>` : ""}
       <div class="pp-chips" role="group" aria-label="Show">${shows.map((k) =>
         `<button class="chip${st.show === k ? " on" : ""}" aria-pressed="${st.show === k}" data-pp="show" data-v="${k}">${SHOW_WORD[k]}${k === "all" ? "" : ` ${counts[k]}`}</button>`).join("")}</div>
       <div class="pp-chips pp-sort" role="group" aria-label="Sort by"><span class="meta">Sort</span>${sorts.map((k) =>

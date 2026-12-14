@@ -127,7 +127,8 @@
    If you do this: put the filter on the whole page instead of on posters
    Then this happens: the red buttons and Markey go grey too, and the one-red-thing idea is lost. */
 :root[data-skin=noir] .poster,:root[data-skin=noir] .hero-bg{filter:grayscale(1) contrast(1.06);transition:filter .3s ease,transform .12s ease}
-:root[data-skin=noir] .poster:hover,:root[data-skin=noir] .poster:focus-visible,:root[data-skin=noir] .card:hover .poster,:root[data-skin=noir] .card:focus-within .poster,:root[data-skin=noir] .sheet .poster,:root[data-skin=noir] .hero:hover .poster{filter:none}
+:root[data-skin=noir] .poster:hover,:root[data-skin=noir] .poster:focus-visible,:root[data-skin=noir] .card:hover .poster,
+  :root[data-skin=noir] .card:focus-within .poster,:root[data-skin=noir] .sheet .poster,:root[data-skin=noir] .hero:hover .poster{filter:none}
 
 /* ---------- Neon: an 80s arcade after dark ---------- */
 :root[data-skin=neon]{
@@ -180,17 +181,21 @@
 /* Noir: the film strip advances four frames, like a projector pulling film through, then rests.
    The moving layer is the same sprocket row as the strip, started 72px further left, so it
    always covers the strip and lands exactly on it again (72 = 4 holes of 18px). */
-:root[data-skin=noir] .top::before{left:-72px;right:0;width:auto;height:12px;background:linear-gradient(90deg,transparent 0 5px,#e9e2d0 5px 13px,transparent 13px) 0 50%/18px 6px repeat-x,#000;opacity:1;animation:mm-film 12s cubic-bezier(.45,0,.3,1) infinite}
+:root[data-skin=noir] .top::before{left:-72px;right:0;width:auto;height:12px;
+  background:linear-gradient(90deg,transparent 0 5px,#e9e2d0 5px 13px,transparent 13px) 0 50%/18px 6px repeat-x,#000;opacity:1;
+  animation:mm-film 12s cubic-bezier(.45,0,.3,1) infinite}
 @keyframes mm-film{0%{transform:none;filter:none}2%{filter:brightness(.8)}6%{transform:translateX(72px);filter:none}100%{transform:translateX(72px)}}
 
 /* Neon: the tube breathes slowly, and every 6 seconds a wave of hot light runs along it. */
 :root[data-skin=neon] .top::after{animation:mm-hum 5s ease-in-out infinite}
 @keyframes mm-hum{0%,100%{filter:none}50%{filter:brightness(1.3) saturate(1.15)}}
-:root[data-skin=neon] .top::before{width:180px;background:linear-gradient(90deg,transparent,#ff9bd8 30%,#fff 50%,#9ff6ff 70%,transparent);box-shadow:0 0 10px #fff,0 0 18px #41e8f5,0 0 30px #ff2fa6;border-radius:var(--r-sm);animation-duration:6s;animation-timing-function:cubic-bezier(.5,.1,.5,.9)}
+:root[data-skin=neon] .top::before{width:180px;background:linear-gradient(90deg,transparent,#ff9bd8 30%,#fff 50%,#9ff6ff 70%,transparent);
+  box-shadow:0 0 10px #fff,0 0 18px #41e8f5,0 0 30px #ff2fa6;border-radius:var(--r-sm);animation-duration:6s;animation-timing-function:cubic-bezier(.5,.1,.5,.9)}
 
 /* Emerald City: a warm chase of light runs along the brass bulbs, like a picture palace
    sign lighting up, every 11 seconds. It lights the bulbs it passes; it never covers them. */
-:root[data-skin=emerald] .top::before{width:150px;height:10px;background:radial-gradient(ellipse 50% 50% at 50% 50%,#ffe9a8 0,#e8c46866 45%,transparent 75%);mix-blend-mode:screen;animation-duration:11s}
+:root[data-skin=emerald] .top::before{width:150px;height:10px;background:radial-gradient(ellipse 50% 50% at 50% 50%,#ffe9a8 0,#e8c46866 45%,transparent 75%);
+  mix-blend-mode:screen;animation-duration:11s}
 
 /* Every theme: asking the device for more contrast still brightens quiet text and lines. */
 @media (prefers-contrast:more){
@@ -205,7 +210,8 @@
    own --p... variables (set from logic/themes.js), NOT the page's, so every card keeps
    its own look whichever theme is on. */
 .themes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
-.theme{position:relative;display:flex;flex-direction:column;gap:6px;padding:6px 6px 8px;border:2px solid var(--line);border-radius:var(--r-lg);background:var(--raised);text-align:left;cursor:pointer;transition:border-color .15s,transform .12s}
+.theme{position:relative;display:flex;flex-direction:column;gap:6px;padding:6px 6px 8px;border:2px solid var(--line);border-radius:var(--r-lg);
+  background:var(--raised);text-align:left;cursor:pointer;transition:border-color .15s,transform .12s}
 .theme:first-child{grid-column:1/-1}
 .theme:hover{border-color:var(--t-edge,#6b3d4f);transform:translateY(-2px)}
 .theme:active{transform:scale(.98)}

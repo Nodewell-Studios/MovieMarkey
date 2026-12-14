@@ -94,13 +94,22 @@ export async function readJson(req, maxBytes) {
     if (done) break;
     size += value.byteLength;
     if (size > maxBytes) {
-      try { await reader.cancel(); } catch { /* already closed */ }
+      try {
+        await reader.cancel();
+      } catch { /* already closed */ }
       throw { status: 413 };
     }
     parts.push(value);
   }
   const all = new Uint8Array(size);
   let at = 0;
-  for (const p of parts) { all.set(p, at); at += p.byteLength; }
-  try { return JSON.parse(new TextDecoder().decode(all)); } catch { throw { status: 400 }; }
+  for (const p of parts) {
+    all.set(p, at);
+    at += p.byteLength;
+  }
+  try {
+    return JSON.parse(new TextDecoder().decode(all));
+  } catch {
+    throw { status: 400 };
+  }
 }

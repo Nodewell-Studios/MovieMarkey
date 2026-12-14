@@ -14,11 +14,17 @@ function focusMark(container, el) {
     .map((a) => `[${a.name}="${a.value.replace(/["\\]/g, "\\$&")}"]`).join("");
   if (!attrs) return null;
   const sel = el.tagName.toLowerCase() + attrs;
-  try { return { sel, n: [...container.querySelectorAll(sel)].indexOf(el) }; } catch { return null; }
+  try {
+    return { sel, n: [...container.querySelectorAll(sel)].indexOf(el) };
+  } catch {
+    return null;
+  }
 }
 
 export function replaceKeeping(container, html) {
-  keeping(container, [container], () => { container.innerHTML = html; });
+  keeping(container, [container], () => {
+    container.innerHTML = html;
+  });
 }
 // Runs change() (which swaps HTML inside `container`) and puts things back afterwards.
 // olds: the elements change() is about to replace or empty. Only a cursor that was inside
@@ -36,13 +42,20 @@ export function keeping(container, olds, change) {
   for (const [was, id, left, top] of scrolls) {
     if (was.isConnected && was.scrollLeft === left && was.scrollTop === top) continue; // the row itself stayed on the page (ui/parts.js), scroll and all
     const el = id ? document.getElementById(id) : container.querySelector(".sheet");
-    if (el) { el.scrollLeft = left; el.scrollTop = top; }
+    if (el) {
+      el.scrollLeft = left;
+      el.scrollTop = top;
+    }
   }
   const el = focusId && document.getElementById(focusId);
   if (el) {
     el.focus({ preventScroll: true });
-    if (sel) try { el.setSelectionRange(sel[0], sel[1]); } catch { /* not a text field */ }
+    if (sel) try {
+      el.setSelectionRange(sel[0], sel[1]);
+    } catch { /* not a text field */ }
   } else if (mark && mark.n >= 0) {
-    try { container.querySelectorAll(mark.sel)[mark.n]?.focus({ preventScroll: true }); } catch { /* an odd attribute: skip */ }
+    try {
+      container.querySelectorAll(mark.sel)[mark.n]?.focus({ preventScroll: true });
+    } catch { /* an odd attribute: skip */ }
   }
 }

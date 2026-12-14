@@ -126,9 +126,17 @@ const PARTS = {
 export async function exportExtras(supabase, id) {
   const out = { couldNotRead: [] };
   // allRows reads page after page, so nothing past the first 1,000 rows is left out.
-  const rows = async (makeQuery, orderBy) => { const { data, error } = await allRows(makeQuery, orderBy); if (error) throw error; return data || []; };
+  const rows = async (makeQuery, orderBy) => {
+    const { data, error } = await allRows(makeQuery, orderBy);
+    if (error) throw error;
+    return data || [];
+  };
   await Promise.all(Object.entries(PARTS).map(async ([name, read]) => {
-    try { out[name] = await read({ supabase, id, rows }); } catch { out.couldNotRead.push(name); }
+    try {
+      out[name] = await read({ supabase, id, rows });
+    } catch {
+      out.couldNotRead.push(name);
+    }
   }));
   if (!out.couldNotRead.length) delete out.couldNotRead;
   return out;

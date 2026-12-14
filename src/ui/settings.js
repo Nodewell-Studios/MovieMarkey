@@ -42,7 +42,9 @@ function picksSection(ctx) {
   const ex = s.exclude;
   const movieName = (id) => ctx.byId.get(id) ? `${ctx.byId.get(id).title} (${ctx.byId.get(id).year || "?"})` : id;
   return section("picks", "Your picks", "", `
-      ${row("Taste starter", ctx.state.me.starter ? `Loves: ${esc((ctx.state.me.starter.love || []).join(", ") || "none")}. Skips: ${esc((ctx.state.me.starter.skip || []).join(", ") || "none")}.` : "",
+      ${row("Taste starter", ctx.state.me.starter
+        ? `Loves: ${esc((ctx.state.me.starter.love || []).join(", ") || "none")}. Skips: ${esc((ctx.state.me.starter.skip || []).join(", ") || "none")}.`
+        : "",
         `<button class="btn sm" data-action="starter-open">${ctx.state.me.starter ? "Edit my taste starter" : "Start my taste starter"}</button>`)}
       ${row("Markey's tutorial", "The one-minute practice run new accounts start with. Nothing in it is saved.",
         `<button class="btn sm" data-action="tutorial-open">Replay the tutorial</button>`)}
@@ -56,7 +58,8 @@ function picksSection(ctx) {
           ${ex.movies.map((id) => `<button class="chip on" data-unexclude="movies" data-v="${esc(id)}">${esc(movieName(id))} ✕</button>`).join("")}
         </div>` : ""}`)}
       ${row("Age rating", "",
-        `<div class="seg small" role="group" aria-label="Highest age rating">${AGES.map(([k, v]) => `<button data-maxrating="${k}" aria-pressed="${s.maxRating === k}">${v}</button>`).join("")}</div>`)}
+        `<div class="seg small" role="group" aria-label="Highest age rating">${AGES.map(([k, v]) => `<button data-maxrating="${k}"
+          aria-pressed="${s.maxRating === k}">${v}</button>`).join("")}</div>`)}
       <div class="set-rows">
         ${s.maxRating !== "any" ? toggle("set-unrated", s.hideUnrated, "Also hide unrated movies") : ""}
         ${toggle("set-insearch", s.excludeInSearch, "Hide excluded movies from Search too")}
@@ -74,7 +77,8 @@ function dataSection(ui) {
         <button class="btn sm" data-action="privacy">What we store</button>
       </div>
       ${ui.exportText ? `<textarea id="export-text" rows="6" readonly aria-label="Your data">${esc(ui.exportText)}</textarea>` : ""}
-      ${recent ? `<p class="meta">Your ${recent} recent search${recent === 1 ? " is" : "es are"} kept in this browser only. <button class="link" data-action="recent-clear">Forget ${recent === 1 ? "it" : "them"}</button></p>` : ""}
+      ${recent ? `<p class="meta">Your ${recent} recent search${recent === 1 ? " is" : "es are"} kept in this browser only. <button class="link"
+        data-action="recent-clear">Forget ${recent === 1 ? "it" : "them"}</button></p>` : ""}
       <div class="set-sub">
         <h4>Import from Letterboxd</h4>
         <div class="btns"><button class="btn sm" id="lb-open" data-lb="open">${ICONS.download}Import from Letterboxd</button></div>
@@ -109,7 +113,8 @@ export function settingsView(ctx) {
 
     ${section("browse", "Browsing", "", `
       ${row("Open MovieMarkey on", "",
-        `<div class="seg small" role="group" aria-label="Open MovieMarkey on">${START_TABS.map(([k, v]) => `<button data-starttab="${k}" aria-pressed="${prefs.startTab === k}">${v}</button>`).join("")}</div>`)}
+        `<div class="seg small" role="group" aria-label="Open MovieMarkey on">${START_TABS.map(([k, v]) => `<button data-starttab="${k}"
+          aria-pressed="${prefs.startTab === k}">${v}</button>`).join("")}</div>`)}
       <div class="set-rows">
         ${toggle("set-billboard", prefs.billboardAuto, "Billboard plays by itself")}
         ${toggle("set-sort", prefs.rememberSort, "Remember how I sort my Library")}
@@ -146,7 +151,8 @@ export function settingsView(ctx) {
           <button data-visibility="friends" aria-pressed="${s.profileVisibility === "friends"}">Friends only</button>
           <button data-visibility="everyone" aria-pressed="${s.profileVisibility === "everyone"}">Everyone on MovieMarkey</button>
         </div>`)}
-      ${shared ? toggle("set-findable", s.findable, "Let people find me by name", "Off: only people with your friend link or QR code can add you. On: anyone signed in can search your name on the Friends tab and send a request.") : ""}
+      ${shared ? toggle("set-findable", s.findable, "Let people find me by name",
+        "Off: only people with your friend link or QR code can add you. On: anyone signed in can search your name on the Friends tab and send a request.") : ""}
       ${publicBlock(ctx)}
       ${ctx.store?.canBlock?.() ? blockedBlock(ctx) : ""}`)}
 
@@ -173,7 +179,8 @@ export function settingsView(ctx) {
       </div>
       <div class="set-sub">
         <h4>About</h4>
-        <p class="meta"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms</a> · <a href="faq.html" target="_blank" rel="noopener">FAQ</a></p>
+        <p class="meta"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="terms.html" target="_blank"
+          rel="noopener">Terms</a> · <a href="faq.html" target="_blank" rel="noopener">FAQ</a></p>
         <div class="credit"><a href="https://www.themoviedb.org" target="_blank" rel="noopener" aria-label="TMDB">${TMDB_LOGO}</a>
           <p class="meta">${esc(TMDB_CREDIT)}</p></div>
       </div>`)}
@@ -204,12 +211,15 @@ function tvBlock(ui) {
 // "back" (you just signed in again for this).
 function deleteBlock(ui) {
   if (ui.confirmDelete && ui.deleteAgain === "ask") {
-    return `<div class="danger"><p><b>Sign in again to delete your account.</b> To keep your account safe if someone else picks up your device, MovieMarkey asks you to sign in once more. You'll come straight back here.</p>
+    return `<div class="danger"><p><b>Sign in again to delete your account.</b> To keep your account safe if someone else picks up your device,
+      MovieMarkey asks you to sign in once more. You'll come straight back here.</p>
        <div class="btns"><button class="btn sm danger-btn" data-action="delete-sign-in">Sign in again</button><button class="btn sm" data-action="delete-cancel">Keep my account</button></div></div>`;
   }
   return ui.confirmDelete
-    ? `<div class="danger"><p>${ui.deleteAgain === "back" ? "You signed in again. " : ""}<b>Delete your account?</b> Your movies, ratings, reviews, friends and settings are erased, and you're signed out. This can't be undone. Copy your data first if you want a backup.</p>
-       <div class="btns"><button class="btn sm danger-btn" data-action="delete-account">Yes, delete my account</button><button class="btn sm" data-action="delete-cancel">Keep my account</button></div></div>`
+    ? `<div class="danger"><p>${ui.deleteAgain === "back" ? "You signed in again. " : ""}<b>Delete your account?</b> Your movies, ratings, reviews,
+      friends and settings are erased, and you're signed out. This can't be undone. Copy your data first if you want a backup.</p>
+       <div class="btns"><button class="btn sm danger-btn" data-action="delete-account">Yes, delete my account</button><button class="btn sm"
+         data-action="delete-cancel">Keep my account</button></div></div>`
     : `<button class="link" data-action="delete-ask">Delete my account</button>`;
 }
 

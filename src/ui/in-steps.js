@@ -23,11 +23,19 @@ export function thinkFirst({ steps, rev, go, then }) {
   let turns = 0;
   const turn = () => {
     try {
-      if (rev() !== seen) { seen = rev(); at = 0; } // new data arrived meanwhile: check the steps again from the top
+      if (rev() !== seen) {
+        // new data arrived meanwhile: check the steps again from the top
+        seen = rev();
+        at = 0;
+      }
       while (go() && at < steps.length && turns < MOST_TURNS) {
         const did = steps[at]();
         if (did !== 2) at += 1;
-        if (did) { turns += 1; setTimeout(turn, 0); return; }
+        if (did) {
+          turns += 1;
+          setTimeout(turn, 0);
+          return;
+        }
       }
     } catch (e) { console.error(e); } // the draw meets the same problem and shows its "tripped over something" page
     then();
@@ -40,7 +48,10 @@ export function thinkFirst({ steps, rev, go, then }) {
 // Then this happens: same result, but ~10,000 movies in one go is a third of a second in
 // which an old iPhone can't scroll or take a tap.
 export function inSlices(count, size, work, from = 0) {
-  if (!canWait()) { work(0, count); return; }
+  if (!canWait()) {
+    work(0, count);
+    return;
+  }
   work(from, Math.min(count, from + size));
   if (from + size < count) setTimeout(() => inSlices(count, size, work, from + size), 0);
 }

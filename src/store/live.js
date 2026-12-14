@@ -13,11 +13,22 @@ export async function connectAndWatch(core, onPeople) {
   state.canWrite = who.canWrite;
   if (who.note) state.note = who.note;
   const slow = setTimeout(() => {
-    if (state.mode === "loading") { state.note = "Can't reach your saved movies yet. Still trying."; emit(); }
+    if (state.mode === "loading") {
+      state.note = "Can't reach your saved movies yet. Still trying.";
+      emit();
+    }
   }, 10000);
   // Certified Original: asked once. If it can't be reached, you simply don't have it yet.
-  adapter.originalNumber?.().then((n) => { if (n && n !== state.originalNo) { state.originalNo = n; emit(); } }, () => {});
-  adapter.watchPeople((rows, meta) => { if (meta.confirmed) clearTimeout(slow); onPeople(rows, meta); }, () => {
+  adapter.originalNumber?.().then((n) => {
+    if (n && n !== state.originalNo) {
+      state.originalNo = n;
+      emit();
+    }
+  }, () => {});
+  adapter.watchPeople((rows, meta) => {
+    if (meta.confirmed) clearTimeout(slow);
+    onPeople(rows, meta);
+  }, () => {
     clearTimeout(slow);
     state.note = "Saved movies couldn't load. Reload the page to try again.";
     emit();
@@ -60,7 +71,10 @@ function watchLive(core) {
       state.lists = rows.map(({ id, data }) => validateList(data, id)).filter(Boolean);
       state.listsReady = true;
       emit();
-    }, () => { state.listsReady = true; emit(); });
+    }, () => {
+      state.listsReady = true;
+      emit();
+    });
   }
   // People I blocked (v2 only). Read once; block and unblock keep it up to date.
   if (adapter.blockedList) loadBlocked(core);
@@ -82,5 +96,10 @@ function watchLive(core) {
 }
 
 async function loadBlocked({ state, emit, adapter }) {
-  try { state.blocked = await adapter.blockedList(); emit(); } catch { state.blocked = []; }
+  try {
+    state.blocked = await adapter.blockedList();
+    emit();
+  } catch {
+    state.blocked = [];
+  }
 }

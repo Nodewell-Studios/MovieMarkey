@@ -37,7 +37,10 @@ export const IDLE_MS = 5 * 60_000;
 let lastActive = Date.now();
 let dozing = false;
 export function quietTick(now = Date.now()) {
-  if (now - lastActive > IDLE_MS) { dozing = true; return; }
+  if (now - lastActive > IDLE_MS) {
+    dozing = true;
+    return;
+  }
   rereadQuiet(now);
 }
 export function quietActive(now = Date.now()) {
@@ -50,7 +53,12 @@ function startQuiet() {
   if (quietTimer) return;
   quietTimer = setInterval(quietTick, QUIET_EVERY_MS);
   quietTimer.unref?.(); // in tests (Node), don't keep the process alive
-  const back = () => { lastActive = Date.now(); dozing = false; rereadQuiet(); }; // coming back to the tab
+  const back = () => {
+    // coming back to the tab
+    lastActive = Date.now();
+    dozing = false;
+    rereadQuiet();
+  };
   globalThis.document?.addEventListener?.("visibilitychange", back);
   globalThis.addEventListener?.("focus", back);
   const woke = () => quietActive();
@@ -63,10 +71,17 @@ function startQuiet() {
 // Quiet tables get no live listener; they're re-read on focus and every 60 s instead.
 export function live(supabase, name, tables, filter, read) {
   let timer = null;
-  const refresh = () => { clearTimeout(timer); timer = setTimeout(read, 150); };
+  const refresh = () => {
+    clearTimeout(timer);
+    timer = setTimeout(read, 150);
+  };
   read();
   for (const table of [].concat(tables)) {
-    if (QUIET_TABLES.includes(table)) { quietReads.add(refresh); startQuiet(); continue; }
+    if (QUIET_TABLES.includes(table)) {
+      quietReads.add(refresh);
+      startQuiet();
+      continue;
+    }
     const opts = { event: "*", schema: "public", table, ...(filter ? { filter } : {}) };
     supabase.channel(`${name}:${table}`).on("postgres_changes", opts, refresh).subscribe();
   }

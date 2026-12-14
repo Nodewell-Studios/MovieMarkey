@@ -22,7 +22,9 @@ export function movieMethods({ supabase }) {
       const { data, error } = await supabase.functions.invoke("movies", { body: { tmdbId } });
       if (error) {
         let message = "";
-        try { message = (await error.context?.json?.())?.error ?? ""; } catch { /* no answer body */ }
+        try {
+          message = (await error.context?.json?.())?.error ?? "";
+        } catch { /* no answer body */ }
         throw { code: "unavailable", message: typeof message === "string" ? message.slice(0, 120) : "" };
       }
       return data;
@@ -75,7 +77,9 @@ export function movieMethods({ supabase }) {
       const { data, error } = await supabase.functions.invoke("movies", { body: { triggers: movieId } });
       if (error) {
         let message = "";
-        try { message = (await error.context?.json?.())?.error ?? ""; } catch { /* no answer body */ }
+        try {
+          message = (await error.context?.json?.())?.error ?? "";
+        } catch { /* no answer body */ }
         throw { code: "unavailable", message: typeof message === "string" ? message.slice(0, 120) : "" };
       }
       return data;

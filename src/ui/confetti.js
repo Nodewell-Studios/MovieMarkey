@@ -18,8 +18,15 @@ export function popcorn({ x = window.innerWidth / 2, y = window.innerHeight * 0.
   c.height = window.innerHeight * dpr;
   document.body.append(c);
   let g = null;
-  try { g = c.getContext("2d"); } catch { /* no canvas support */ }
-  if (!g) { c.remove(); running = false; return; } // confetti is a nicety; skip it
+  try {
+    g = c.getContext("2d");
+  } catch { /* no canvas support */ }
+  if (!g) {
+    // confetti is a nicety; skip it
+    c.remove();
+    running = false;
+    return;
+  }
   g.scale(dpr, dpr);
 
   const pieces = Array.from({ length: count }, () => ({
@@ -59,9 +66,17 @@ export function popcorn({ x = window.innerWidth / 2, y = window.innerHeight * 0.
     g.rotate(p.spin);
     const puffs = [[0, 0, 1], [p.r * 0.7, -p.r * 0.3, 0.8], [-p.r * 0.5, -p.r * 0.5, 0.75]];
     g.fillStyle = "rgba(120, 60, 20, 0.35)";
-    for (const [px, py, s] of puffs) { g.beginPath(); g.arc(px + 1, py + 1.5, p.r * s, 0, Math.PI * 2); g.fill(); }
+    for (const [px, py, s] of puffs) {
+      g.beginPath();
+      g.arc(px + 1, py + 1.5, p.r * s, 0, Math.PI * 2);
+      g.fill();
+    }
     g.fillStyle = p.butter ? "#ffe08a" : "#fff8ea";
-    for (const [px, py, s] of puffs) { g.beginPath(); g.arc(px, py, p.r * s, 0, Math.PI * 2); g.fill(); }
+    for (const [px, py, s] of puffs) {
+      g.beginPath();
+      g.arc(px, py, p.r * s, 0, Math.PI * 2);
+      g.fill();
+    }
     g.restore();
   }
 
@@ -75,10 +90,14 @@ export function popcorn({ x = window.innerWidth / 2, y = window.innerHeight * 0.
       p.x += p.vx;
       p.y += p.vy;
       p.spin += p.turn;
-      if (p.star) star(p); else kernel(p);
+      if (p.star) star(p);
+      else kernel(p);
     }
     if (t < 1600) requestAnimationFrame(frame);
-    else { c.remove(); running = false; }
+    else {
+      c.remove();
+      running = false;
+    }
   }
   requestAnimationFrame(frame);
 }

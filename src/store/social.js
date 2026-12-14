@@ -26,7 +26,11 @@ function friendMethods(core) {
     // Blocking also takes them off your friends list, so the next save doesn't ask again.
     async block(id) {
       if (!canChange() || !core.adapter?.block || !id || id === state.meId) return false;
-      try { await core.adapter.block(id); } catch { return false; }
+      try {
+        await core.adapter.block(id);
+      } catch {
+        return false;
+      }
       state.blocked = [...state.blocked.filter((b) => b.id !== id), { id, at: Date.now() }];
       const me = state.me;
       if (me.friends.includes(id) || me.ignored.includes(id)) changeMe({ friends: me.friends.filter((x) => x !== id), ignored: me.ignored.filter((x) => x !== id) });
@@ -35,7 +39,11 @@ function friendMethods(core) {
     },
     async unblock(id) {
       if (!canChange() || !core.adapter?.unblock) return false;
-      try { await core.adapter.unblock(id); } catch { return false; }
+      try {
+        await core.adapter.unblock(id);
+      } catch {
+        return false;
+      }
       state.blocked = state.blocked.filter((b) => b.id !== id);
       emit();
       return true;
@@ -46,7 +54,10 @@ function friendMethods(core) {
       try {
         await retryOnce(() => core.adapter.sendRec(state.meId, { to, movieId, note: String(note || "").slice(0, 280), at: Date.now() }, { title: core.titleOf(movieId) }));
         return true;
-      } catch (e) { problem(e); return false; }
+      } catch (e) {
+        problem(e);
+        return false;
+      }
     },
 
     // Movie notes: reply under a sent movie. `recKey` is the id the screens use
@@ -61,7 +72,10 @@ function friendMethods(core) {
       try {
         await retryOnce(() => core.adapter.sendReply(state.meId, { recId, text: t, at: Date.now() }));
         return true;
-      } catch (e) { problem(e); return false; }
+      } catch (e) {
+        problem(e);
+        return false;
+      }
     },
     async deleteReply(replyId) {
       if (!canChange() || !core.adapter.deleteReply) return false;
@@ -73,7 +87,10 @@ function friendMethods(core) {
         state.replies = new Map([...state.replies].map(([k, v]) => [k, v.filter((r) => r.id !== replyId)]));
         emit();
         return true;
-      } catch (e) { problem(e); return false; }
+      } catch (e) {
+        problem(e);
+        return false;
+      }
     },
 
     // ---- reactions (v2) ----
@@ -136,23 +153,43 @@ function nightMethods(core) {
       // Shown straight away; put back if the save fails.
       state.nights = before.map((n) => (n.id !== nightId ? n : { ...n, invites: n.invites.map((i) => (i.person === state.meId ? { ...i, reply } : i)) }));
       emit();
-      try { await retryOnce(() => core.adapter.replyNight(state.meId, nightId, reply)); return true; }
-      catch (e) { state.nights = before; problem(e); return false; }
+      try {
+        await retryOnce(() => core.adapter.replyNight(state.meId, nightId, reply));
+        return true;
+      }
+      catch (e) {
+        state.nights = before;
+        problem(e);
+        return false;
+      }
     },
     async cancelNight(nightId) {
       if (!canChange() || !state.nights.some((n) => n.id === nightId && n.host === state.meId)) return false;
       const before = state.nights;
       state.nights = before.filter((n) => n.id !== nightId);
       emit();
-      try { await retryOnce(() => core.adapter.cancelNight(state.meId, nightId)); return true; }
-      catch (e) { state.nights = before; problem(e); return false; }
+      try {
+        await retryOnce(() => core.adapter.cancelNight(state.meId, nightId));
+        return true;
+      }
+      catch (e) {
+        state.nights = before;
+        problem(e);
+        return false;
+      }
     },
     // The night's chat: short text only, seen by the host and the people invited.
     async sayInNight(nightId, words) {
       const said = cleanText(String(words || ""), 280).trim();
       if (!canChange() || !said || !state.nights.some((n) => n.id === nightId)) return false;
-      try { await retryOnce(() => core.adapter.sayInNight(state.meId, nightId, said)); return true; }
-      catch (e) { problem(e); return false; }
+      try {
+        await retryOnce(() => core.adapter.sayInNight(state.meId, nightId, said));
+        return true;
+      }
+      catch (e) {
+        problem(e);
+        return false;
+      }
     },
     async unsayInNight(nightId, commentId) {
       const night = state.nights.find((n) => n.id === nightId);
@@ -160,8 +197,15 @@ function nightMethods(core) {
       const before = state.nights;
       state.nights = before.map((n) => (n.id !== nightId ? n : { ...n, comments: n.comments.filter((c) => c.id !== commentId) }));
       emit();
-      try { await retryOnce(() => core.adapter.unsayInNight(state.meId, commentId)); return true; }
-      catch (e) { state.nights = before; problem(e); return false; }
+      try {
+        await retryOnce(() => core.adapter.unsayInNight(state.meId, commentId));
+        return true;
+      }
+      catch (e) {
+        state.nights = before;
+        problem(e);
+        return false;
+      }
     },
   };
 }

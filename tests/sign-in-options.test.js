@@ -156,7 +156,7 @@ test("the website wires it up: Settings shows 2FA, connect asks for the code", a
   assert.match(await read("src/ui/settings.js"), /twoStepBlock\(ctx\.ui\)/);
   const connect = await read("src/store/connect.js");
   assert.match(connect, /needsCode\(\)\) throw \{ code: "needs_code" \}/);
-  assert.match(await read("src/ui/app.js"), /needs_code/);
+  assert.match(await read("src/ui/app-start.js"), /needs_code/);
 });
 
 test("the privacy policy, What we store and the sign-in small print match what's kept", async () => {

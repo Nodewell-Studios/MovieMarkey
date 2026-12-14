@@ -47,7 +47,10 @@ const dayNumber = (d) => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.ge
 const dayOf = (at) => dayNumber(new Date(at));
 // Weeks start on Monday. Day 0 (Jan 1, 1970) was a Thursday, so Monday is day 4.
 const weekOf = (dayNum) => Math.floor((dayNum + 3) / 7);
-const dateOfDay = (dayNum) => { const u = new Date(dayNum * DAY); return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate()); };
+const dateOfDay = (dayNum) => {
+  const u = new Date(dayNum * DAY);
+  return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate());
+};
 const mondayIndex = (date) => (date.getDay() + 6) % 7; // Monday 0 ... Sunday 6
 
 export function dayLabel(date, withYear = true) {
@@ -81,7 +84,10 @@ function groupBy(list, keysOf) {
       const g = groups.get(key) || { name: key, count: 0, minutes: 0, rated: 0, sum: 0 };
       g.count += 1;
       g.minutes += x.movie.runtime || 0;
-      if (x.rating != null) { g.rated += 1; g.sum += x.rating; }
+      if (x.rating != null) {
+        g.rated += 1;
+        g.sum += x.rating;
+      }
       groups.set(key, g);
     }
   }
@@ -108,7 +114,10 @@ function monthBuckets(year, now) {
     };
   });
 }
-const monthKey = (at) => { const d = new Date(at); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
+const monthKey = (at) => {
+  const d = new Date(at);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+};
 
 // The longest run of weeks in a row with at least one movie logged, and the run that is
 // still going (this week or last week counts as "still going").
@@ -133,12 +142,21 @@ function weekStreaks(dated, now) {
 // Each column is 7 cells; a cell is { date, count, future } or null (outside the range).
 function calendar(dated, year, now) {
   const counts = new Map();
-  for (const x of dated) { const d = dayOf(x.at); counts.set(d, (counts.get(d) || 0) + 1); }
+  for (const x of dated) {
+    const d = dayOf(x.at);
+    counts.set(d, (counts.get(d) || 0) + 1);
+  }
   const today = dayOf(now);
   let from;
   let to;
-  if (year != null) { from = dayNumber(new Date(year, 0, 1)); to = dayNumber(new Date(year, 11, 31)); }
-  else { to = today + (6 - mondayIndex(new Date(now))); from = to - 53 * 7 + 1; }
+  if (year != null) {
+    from = dayNumber(new Date(year, 0, 1));
+    to = dayNumber(new Date(year, 11, 31));
+  }
+  else {
+    to = today + (6 - mondayIndex(new Date(now)));
+    from = to - 53 * 7 + 1;
+  }
   const start = from - mondayIndex(dateOfDay(from));
   const weeks = [];
   let max = 0;
@@ -147,9 +165,15 @@ function calendar(dated, year, now) {
     const col = [];
     for (let i = 0; i < 7; i += 1) {
       const n = d + i;
-      if (n < from || n > to) { col.push(null); continue; }
+      if (n < from || n > to) {
+        col.push(null);
+        continue;
+      }
       const count = counts.get(n) || 0;
-      if (count) { activeDays += 1; max = Math.max(max, count); }
+      if (count) {
+        activeDays += 1;
+        max = Math.max(max, count);
+      }
       col.push({ date: dateOfDay(n), count, future: n > today });
     }
     weeks.push(col);
@@ -197,9 +221,15 @@ function overTime({ everything, dated, year, now }) {
     if (!m) continue;
     m.count += 1;
     m.minutes += x.movie.runtime || 0;
-    if (x.rating != null) { m.rated += 1; m.ratingSum += x.rating; }
+    if (x.rating != null) {
+      m.rated += 1;
+      m.ratingSum += x.rating;
+    }
   }
-  for (const m of months) { m.avg = m.rated ? m.ratingSum / m.rated : null; delete m.ratingSum; }
+  for (const m of months) {
+    m.avg = m.rated ? m.ratingSum / m.rated : null;
+    delete m.ratingSum;
+  }
 
   const perYear = new Map();
   for (const x of everything.filter((e) => e.at >= FIRST_REAL_DATE)) {
@@ -259,7 +289,10 @@ function whatYouWatch(watched) {
     .sort((a, b) => a.name.localeCompare(b.name));
 
   const ageCounts = new Map();
-  for (const x of watched) { const r = x.movie.rating || "NR"; ageCounts.set(r, (ageCounts.get(r) || 0) + 1); }
+  for (const x of watched) {
+    const r = x.movie.rating || "NR";
+    ageCounts.set(r, (ageCounts.get(r) || 0) + 1);
+  }
   const ages = [...RATING_ORDER, "NR"].filter((r) => ageCounts.has(r)).map((r) => ({ name: r, count: ageCounts.get(r) }));
   return { genres, directors, actors, directorCount: directors.length, decades, ages };
 }
@@ -341,17 +374,22 @@ export function computeStats(entries, moviesById, { now = Date.now(), year = nul
 export function statsHighlights(s) {
   const out = [];
   const plural = (n, word) => `${n.toLocaleString("en-US")} ${word}${n === 1 ? "" : "s"}`;
-  if (s.genres[0]) out.push({ key: "genre", label: "Most watched genre", value: s.genres[0].name, note: `${plural(s.genres[0].count, "movie")}, ${Math.round(s.genres[0].share * 100)}% of your watching` });
+  if (s.genres[0]) out.push({ key: "genre", label: "Most watched genre", value: s.genres[0].name,
+    note: `${plural(s.genres[0].count, "movie")}, ${Math.round(s.genres[0].share * 100)}% of your watching` });
   if (s.busiestMonth && s.busiestMonth.count >= 2) out.push({ key: "month", label: "Biggest month", value: s.busiestMonth.name, note: `${plural(s.busiestMonth.count, "movie")} logged` });
   const d = s.directors[0];
   if (d && d.count >= 2) out.push({ key: "director", label: "Most watched director", value: d.name, note: `${plural(d.count, "movie")}${d.avg != null ? `, ${d.avg.toFixed(1)}★ average` : ""}` });
   const a = s.actors[0];
   if (a && a.count >= 2) out.push({ key: "actor", label: "Most watched actor", value: a.name, note: `${plural(a.count, "movie")}${a.avg != null ? `, ${a.avg.toFixed(1)}★ average` : ""}` });
   const day = [...s.weekdays].sort((x, y) => y.count - x.count)[0];
-  if (day && day.count >= 2 && s.datedCount >= 5) out.push({ key: "weekday", label: "Movie day", value: `${day.name}s`, note: `${Math.round((day.count / s.datedCount) * 100)}% of your movies are logged on a ${day.name}` });
-  if (s.streak.best >= 2) out.push({ key: "streak", label: "Longest streak", value: `${s.streak.best} weeks`, note: s.streak.current >= 2 ? `${s.streak.current} weeks in a row right now` : "in a row with a movie logged" });
+  if (day && day.count >= 2 && s.datedCount >= 5) out.push({ key: "weekday", label: "Movie day", value: `${day.name}s`,
+    note: `${Math.round((day.count / s.datedCount) * 100)}% of your movies are logged on a ${day.name}` });
+  if (s.streak.best >= 2) out.push({ key: "streak", label: "Longest streak", value: `${s.streak.best} weeks`,
+    note: s.streak.current >= 2 ? `${s.streak.current} weeks in a row right now` : "in a row with a movie logged" });
   if (s.busiestDay) out.push({ key: "day", label: "Biggest day", value: dayLabel(s.busiestDay.date), note: `${plural(s.busiestDay.count, "movie")} logged in one day` });
-  if (s.ratings.kindest && s.ratings.toughest) out.push({ key: "kind", label: "Kindest to", value: s.ratings.kindest.name, note: `${s.ratings.kindest.avg.toFixed(1)}★ average. Toughest on ${s.ratings.toughest.name} (${s.ratings.toughest.avg.toFixed(1)}★)` });
-  if (s.movieAge != null && s.datedCount >= 5) out.push({ key: "age", label: "Typical movie age", value: s.movieAge === 0 ? "Brand new" : `${s.movieAge} year${s.movieAge === 1 ? "" : "s"} old`, note: "when you get around to it" });
+  if (s.ratings.kindest && s.ratings.toughest) out.push({ key: "kind", label: "Kindest to", value: s.ratings.kindest.name,
+    note: `${s.ratings.kindest.avg.toFixed(1)}★ average. Toughest on ${s.ratings.toughest.name} (${s.ratings.toughest.avg.toFixed(1)}★)` });
+  if (s.movieAge != null && s.datedCount >= 5) out.push({ key: "age", label: "Typical movie age",
+    value: s.movieAge === 0 ? "Brand new" : `${s.movieAge} year${s.movieAge === 1 ? "" : "s"} old`, note: "when you get around to it" });
   return out;
 }

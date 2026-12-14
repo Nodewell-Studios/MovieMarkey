@@ -40,7 +40,10 @@ export function listMethods(core) {
       const before = state.lists;
       state.lists = before.map((l) => (l.id === listId ? { ...l, name: clean } : l));
       emit();
-      try { await retryOnce(() => core.adapter.renameList(state.meId, listId, clean)); return ""; }
+      try {
+        await retryOnce(() => core.adapter.renameList(state.meId, listId, clean));
+        return "";
+      }
       catch (e) {
         state.lists = before;
         emit();
@@ -54,8 +57,15 @@ export function listMethods(core) {
       const before = state.lists;
       state.lists = before.filter((l) => l.id !== listId);
       emit();
-      try { await retryOnce(() => core.adapter.deleteList(state.meId, listId)); return true; }
-      catch (e) { state.lists = before; problem(e); return false; }
+      try {
+        await retryOnce(() => core.adapter.deleteList(state.meId, listId));
+        return true;
+      }
+      catch (e) {
+        state.lists = before;
+        problem(e);
+        return false;
+      }
     },
     // Put a movie on one of my lists (on = true) or take it off.
     async setInList(listId, movieId, on) {
@@ -71,7 +81,11 @@ export function listMethods(core) {
       try {
         await retryOnce(() => (on ? core.adapter.addToList(state.meId, listId, movieId) : core.adapter.removeFromList(state.meId, listId, movieId)));
         return true;
-      } catch (e) { state.lists = before; problem(e); return false; }
+      } catch (e) {
+        state.lists = before;
+        problem(e);
+        return false;
+      }
     },
   };
 }

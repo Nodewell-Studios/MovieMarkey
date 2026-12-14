@@ -93,7 +93,8 @@ export function readProfile(raw) {
     handle: raw.handle,
     name: str(raw.name, 30).trim(),
     favs: list(raw.favs).filter((f) => f && typeof f.id === "string" && MOVIE_ID.test(f.id) && typeof f.title === "string").slice(0, 4)
-      .map((f) => ({ id: f.id, title: str(f.title, 200), year: Number.isInteger(f.year) ? f.year : null, poster: typeof f.poster === "string" && /^\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp)$/.test(f.poster) ? f.poster : "" })),
+      .map((f) => ({ id: f.id, title: str(f.title, 200), year: Number.isInteger(f.year) ? f.year : null,
+        poster: typeof f.poster === "string" && /^\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp)$/.test(f.poster) ? f.poster : "" })),
     genres: list(raw.genres).filter((g) => GENRES.includes(g)).slice(0, 3),
     badges: list(raw.badges).filter((b) => typeof b === "string" && BADGE_ID.test(b)).slice(0, 3),
     accent: ACCENTS.includes(raw.accent) ? raw.accent : "red",

@@ -77,7 +77,8 @@ function bar(ctx, q, n) {
     <div class="sbar-top">
       <label class="search" for="q">
         <span class="sr">Search movies</span>
-        <input id="q" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="80" enterkeyhint="search" placeholder="${isPhone() ? "Search movies" : "Title, actor, director or genre"}" value="${esc(ui.q)}">
+        <input id="q" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="80" enterkeyhint="search"
+          placeholder="${isPhone() ? "Search movies" : "Title, actor, director or genre"}" value="${esc(ui.q)}">
         ${ui.q ? `<button class="qclear" type="button" data-s="q-clear" aria-label="Clear search" title="Clear (Esc)">✕</button>` : ""}
       </label>
       <button class="btn ${ui.filtersOpen ? "see-through" : ""}" data-action="filters-toggle" aria-expanded="${ui.filtersOpen}"${n ? ` aria-label="Filters, ${n} on"` : ""}>
@@ -248,7 +249,8 @@ function peopleRows(ctx, q) {
     // same row, and a different person in first place is a new row (starting unscrolled).
     return { key: `srow-p-${p.role}-${p.name}`, html: shelf({
       id: `srow-p${i}`,
-      title: `Movies ${p.role === "director" ? "by" : "with"} ${hasPage(ctx.movies, p.name) ? `<a class="seed" href="${personHash(p.name)}" title="See ${esc(p.name)}'s page"><em>${esc(p.name)}</em></a>` : `<em>${esc(p.name)}</em>`}`,
+      title: `Movies ${p.role === "director" ? "by" : "with"} ${hasPage(ctx.movies, p.name) ? `<a class="seed" href="${personHash(p.name)}"
+        title="See ${esc(p.name)}'s page"><em>${esc(p.name)}</em></a>` : `<em>${esc(p.name)}</em>`}`,
       more: mine.length > PEOPLE_ROW ? `<button class="more link" data-fperson="${esc(p.name)}">See all ${num(mine.length)}</button>`
         : hasPage(ctx.movies, p.name) ? `<a class="more link" href="${personHash(p.name)}">Their page</a>` : "",
       cards: mine.slice(0, PEOPLE_ROW).map((m) => searchCard(ctx, m)),
@@ -269,9 +271,11 @@ function nothing(ctx, q, n) {
     : "That's with or without your filters.";
   // Several filters on and nothing fits: name the ones in the way, each one tap to take off.
   const out = n > 1 && !open ? waysOut(ctx.movies, { q, filters: ctx.ui.filters, entries: ctx.state.me.entries, fame: catalogFame() }) : [];
-  return `${emptyState({ cls: "empty", title, text: why, actions: `${open ? `<button class="btn sm pri" data-action="filters-clear">Search without filters</button>` : ""}${q && !n ? `<button class="btn sm pri" data-s="q-clear">Clear search</button>` : ""}` })}
+  return `${emptyState({ cls: "empty", title, text: why, actions: `${open ? `<button class="btn sm pri"
+    data-action="filters-clear">Search without filters</button>` : ""}${q && !n ? `<button class="btn sm pri" data-s="q-clear">Clear search</button>` : ""}` })}
     ${out.length ? `<div class="wayout" role="group" aria-label="Filters you could take off"><span class="meta">Take one off:</span>
-      ${out.map((w) => `<button class="btn sm" ${w.kind === "extra" ? `data-s="extra"` : `data-fremove="${w.kind}"`} data-v="${esc(w.value)}">Without ${esc(w.label)}: ${movieCount(w.n)}</button>`).join("")}</div>` : ""}
+      ${out.map((w) => `<button class="btn sm" ${w.kind === "extra" ? `data-s="extra"` : `data-fremove="${w.kind}"`}
+        data-v="${esc(w.value)}">Without ${esc(w.label)}: ${movieCount(w.n)}</button>`).join("")}</div>` : ""}
     ${close.length ? `<div class="sec-h"><h2>Did you mean</h2></div>
     <div class="grid cards" id="did-you-mean">${close.map((m) => searchCard(ctx, m)).join("")}</div>` : ""}`;
 }
@@ -281,7 +285,8 @@ function typedOffer(ctx, q) {
   const { ui } = ctx;
   const tf = typedFilter(q, genresShown(ctx), decadesIn(ctx.movies));
   return tf && !(tf.kind === "genre" ? ui.filters.genres : ui.filters.decades).includes(tf.value)
-    ? `<p class="shint">Looking for ${tf.kind === "genre" ? "the genre" : "the decade"}? <button class="btn sm" data-s="typed-${tf.kind}" data-v="${esc(tf.value)}">${tf.kind === "genre" ? `Show all ${esc(tf.value)} movies` : `Show movies from the ${esc(tf.value)}`}</button></p>` : "";
+    ? `<p class="shint">Looking for ${tf.kind === "genre" ? "the genre" : "the decade"}? <button class="btn sm" data-s="typed-${tf.kind}"
+      data-v="${esc(tf.value)}">${tf.kind === "genre" ? `Show all ${esc(tf.value)} movies` : `Show movies from the ${esc(tf.value)}`}</button></p>` : "";
 }
 
 // The results' heading: what you searched, how many, how many you've seen, Surprise me.
@@ -320,7 +325,8 @@ function results(ctx, q, n, list) {
     ${list.length
       ? page.length ? `<div class="grid cards">${page.map((m) => searchCard(ctx, m)).join("")}</div>` : ""
       : nothing(ctx, q, n)}
-    ${rest.length > page.length ? `<p class="meta showing">Showing ${num(page.length)} of ${num(rest.length)}</p><div class="btns center"><button class="btn" data-action="search-more">Show more (${num(rest.length - page.length)} left)</button></div>` : ""}
+    ${rest.length > page.length ? `<p class="meta showing">Showing ${num(page.length)} of ${num(rest.length)}</p><div class="btns center"><button class="btn"
+      data-action="search-more">Show more (${num(rest.length - page.length)} left)</button></div>` : ""}
     ${q ? addBlock(ctx, q, list.length) : ""}
   </section>` },
   ];
@@ -362,11 +368,14 @@ function panel(ctx, total) {
     ${f.people.length ? `<div class="fchips">${f.people.map((p) => `<button class="chip on" data-fremove="person" data-v="${esc(p)}">${esc(p)} ✕</button>`).join("")}</div>` : ""}
 
     <h3>Decade${hn(f.decades.length)}</h3>
-    <div class="fchips frow">${decadesIn(ctx.movies).map((d) => `<button class="chip ${on(f.decades.includes(d))}" data-fdecade="${d}" aria-pressed="${f.decades.includes(d)}">${d}</button>`).join("")}</div>
+    <div class="fchips frow">${decadesIn(ctx.movies).map((d) => `<button class="chip ${on(f.decades.includes(d))}" data-fdecade="${d}"
+      aria-pressed="${f.decades.includes(d)}">${d}</button>`).join("")}</div>
 
     <h3>Quick picks${hn(extras.length)}</h3>
-    <div class="fchips frow">${Object.entries(EXTRAS).map(([k, v]) => `<button class="chip ${on(extras.includes(k))}" data-s="extra" data-v="${k}" aria-pressed="${extras.includes(k)}">${v}</button>`).join("")}</div>
-    ${extras.includes("gems") ? `<p class="meta fnote">Hidden gems are the less famous movies: not the ones everybody knows, not the ones nobody rated. Sort by Markey's guess to see yours first.</p>` : ""}
+    <div class="fchips frow">${Object.entries(EXTRAS).map(([k, v]) => `<button class="chip ${on(extras.includes(k))}" data-s="extra" data-v="${k}"
+      aria-pressed="${extras.includes(k)}">${v}</button>`).join("")}</div>
+    ${extras.includes("gems") ? `<p class="meta fnote">Hidden gems are the less famous movies: not the ones everybody knows, not the ones nobody rated.
+      Sort by Markey's guess to see yours first.</p>` : ""}
 
     <div class="ffoot">
       <div class="seg small" role="group" aria-label="Status">${STATUSES.map(([k, v]) => `<button data-fstatus="${k}" aria-pressed="${f.status === k}">${v}</button>`).join("")}</div>

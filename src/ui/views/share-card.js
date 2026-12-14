@@ -40,34 +40,45 @@ export function cardFor(ctx, now = Date.now()) {
 const canShare = () => typeof navigator !== "undefined" && typeof navigator.share === "function";
 const canCopy = () => typeof navigator !== "undefined" && Boolean(navigator.clipboard?.write) && typeof ClipboardItem === "function";
 const ICON = {
-  save: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>`,
-  share: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg>`,
-  copy: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>`,
+  save: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+    aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>`,
+  share: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+    aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg>`,
+  copy: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+    aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>`,
 };
 
 export function shareCardView(ctx) {
   const all = buildShareCard({ entries: ctx.state.me.entries, byId: ctx.byId, parts: {} });
-  const head = `<a class="st-back" href="#taste"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Taste</a>
+  const head = `<a class="st-back" href="#taste"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4"
+    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Taste</a>
     <div class="sec-h"><h2>Share card</h2><a class="btn sm" href="#stats">${ICONS.me}<span>Stats</span></a></div>`;
   if (!all.enough) {
     const left = CARD_MIN - all.count;
     return `<section class="sec share-page">${head}
-      ${emptyState({ cls: "taste-empty", mood: "think", title: "A card needs something to show off", text: `Mark <b>${left} more movie${left === 1 ? "" : "s"}</b> as Watched and I'll make you one.`, actions: `<a class="btn pri" href="#search">Find a movie</a>` })}</section>`;
+      ${emptyState({ cls: "taste-empty", mood: "think", title: "A card needs something to show off",
+        text: `Mark <b>${left} more movie${left === 1 ? "" : "s"}</b> as Watched and I'll make you one.`, actions: `<a class="btn pri" href="#search">Find a movie</a>` })}</section>`;
   }
 
   const { st, years, year, card, shape } = cardFor(ctx);
   const seg = Object.values(CARD_SHAPES).map((s) => `<button data-sc-shape="${s.key}" aria-pressed="${st.shape === s.key}" title="${esc(s.note)}">${s.label}</button>`).join("");
-  const chip = (value, text) => { const on = value === "all" ? year == null : year === value; return `<button class="chip${on ? " on" : ""}" data-sc-year="${value}" aria-pressed="${on}">${text}</button>`; };
+  const chip = (value, text) => {
+    const on = value === "all" ? year == null : year === value;
+    return `<button class="chip${on ? " on" : ""}" data-sc-year="${value}" aria-pressed="${on}">${text}</button>`;
+  };
   const switches = CARD_PARTS.map((p) => `<label class="sc-part"><input type="checkbox" data-sc-part="${p.key}"${st.parts[p.key] ? " checked" : ""}>
       <span class="sc-box" aria-hidden="true"></span><span class="sc-part-t"><b>${p.label}</b><i>${p.note}</i></span></label>`).join("");
-  const swatches = Object.entries(ACCENT_COLOURS).map(([key, colour]) => `<button class="sc-dot${st.accent === key ? " on" : ""}" data-sc-accent="${key}" style="--c:${colour}" aria-pressed="${st.accent === key}" aria-label="${key} glow" title="${key}"></button>`).join("");
+  const swatches = Object.entries(ACCENT_COLOURS).map(([key, colour]) => `<button class="sc-dot${st.accent === key ? " on" : ""}" data-sc-accent="${key}"
+    style="--c:${colour}" aria-pressed="${st.accent === key}" aria-label="${key} glow" title="${key}"></button>`).join("");
   const words = cardWords(card);
   const stage = card.enough
     ? `<canvas id="sc-canvas" class="sc-canvas" width="${shape.w}" height="${shape.h}" role="img" aria-label="${esc(`Your share card. It says: ${words.join(", ")}.`)}"></canvas>`
-    : `<div class="sc-none">${markeySays(`Only <b>${card.count}</b> movie${card.count === 1 ? "" : "s"} logged in ${esc(card.year)}. A card needs ${CARD_MIN}, so pick another time.`, "think", 52)}</div>`;
+    : `<div class="sc-none">${markeySays(`Only <b>${card.count}</b> movie${card.count === 1 ? "" : "s"} logged in ${esc(card.year)}. A card needs ${CARD_MIN},
+      so pick another time.`, "think", 52)}</div>`;
 
   return `<section class="sec share-page">${head}
-    <p class="sub">A picture of your taste, ready for a story, a post or a group chat. It's made right here on your device: nothing is uploaded or saved, and it only goes anywhere when you save or send it yourself.</p>
+    <p class="sub">A picture of your taste, ready for a story, a post or a group chat. It's made right here on your device: nothing is uploaded or saved,
+      and it only goes anywhere when you save or send it yourself.</p>
     <div class="sc-wrap">
       <div class="sc-stage sc-${st.shape}" id="sc-stage">${stage}</div>
       <div class="sc-side">

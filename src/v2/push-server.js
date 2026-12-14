@@ -101,8 +101,15 @@ export async function deliver(ask, list, db, send) {
     if (!subs.length) continue;
     if (!(await db.claim(p.key))) continue; // already sent once
     for (const s of subs) {
-      if (!PUSH_HOST.test(String(s.endpoint))) { await db.dropSub(s.endpoint); continue; } // not a real push service
-      try { await send(s, p.msg); sent += 1; }
+      if (!PUSH_HOST.test(String(s.endpoint))) {
+        // not a real push service
+        await db.dropSub(s.endpoint);
+        continue;
+      }
+      try {
+        await send(s, p.msg);
+        sent += 1;
+      }
       catch (e) { if (e?.gone) await db.dropSub(s.endpoint); }
     }
   }

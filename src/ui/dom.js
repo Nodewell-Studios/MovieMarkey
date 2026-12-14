@@ -19,7 +19,11 @@ export const genreColour = (g) => GENRE_COLOURS[g] || "#6b4a57";
 
 // True on a phone-sized screen: the same width where the tabs move to the bottom (base.css).
 export function isPhone() {
-  try { return window.matchMedia("(max-width:759px)").matches; } catch { return false; }
+  try {
+    return window.matchMedia("(max-width:759px)").matches;
+  } catch {
+    return false;
+  }
 }
 
 function hash(s) {
@@ -32,10 +36,15 @@ function hash(s) {
 // v1 never fills it, so v1 keeps its drawn posters.
 let posterPaths = null;
 const wanted = new Map(); // drawn movies with no poster looked up yet: id -> { id, title, year }
-export function usePosters(map) { posterPaths = map; }
+export function usePosters(map) {
+  posterPaths = map;
+}
 // What the server needs to look up this movie's poster, if it still needs one.
 export function posterAsk(id) {
-  if (posterPaths?.has(id)) { wanted.delete(id); return null; }
+  if (posterPaths?.has(id)) {
+    wanted.delete(id);
+    return null;
+  }
   return wanted.get(id) || null;
 }
 const TMDB_IMG = /^\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp)$/;
@@ -63,7 +72,10 @@ export function watchPosters(doc) {
   }, true);
   doc.addEventListener("error", (ev) => {
     // A tile's picture (ui/views/tiles.js) that won't load just goes, leaving its colours.
-    if (ev.target?.tagName === "IMG" && ev.target.parentElement?.classList.contains("ft-pic")) { ev.target.remove(); return; }
+    if (ev.target?.tagName === "IMG" && ev.target.parentElement?.classList.contains("ft-pic")) {
+      ev.target.remove();
+      return;
+    }
     const box = posterBox(ev.target);
     if (!box) return;
     ev.target.remove();
@@ -154,9 +166,12 @@ export function timeAgo(ms) {
 // mood: "happy" | "think" | "wow" | "sleepy"
 export function markey(mood = "happy", size = 72) {
   const eyes = {
-    happy: `<circle cx="31" cy="38" r="4.2" fill="#1b0b10"/><circle cx="49" cy="38" r="4.2" fill="#1b0b10"/><circle cx="32.5" cy="36.5" r="1.4" fill="#fff"/><circle cx="50.5" cy="36.5" r="1.4" fill="#fff"/>`,
-    think: `<circle cx="32" cy="35" r="4" fill="#1b0b10"/><circle cx="50" cy="35" r="4" fill="#1b0b10"/><circle cx="33.5" cy="33.5" r="1.3" fill="#fff"/><circle cx="51.5" cy="33.5" r="1.3" fill="#fff"/>`,
-    wow: `<circle cx="31" cy="37" r="5" fill="#1b0b10"/><circle cx="49" cy="37" r="5" fill="#1b0b10"/><circle cx="32.8" cy="35.2" r="1.7" fill="#fff"/><circle cx="50.8" cy="35.2" r="1.7" fill="#fff"/>`,
+    happy: `<circle cx="31" cy="38" r="4.2" fill="#1b0b10"/><circle cx="49" cy="38" r="4.2" fill="#1b0b10"/><circle cx="32.5" cy="36.5" r="1.4"
+      fill="#fff"/><circle cx="50.5" cy="36.5" r="1.4" fill="#fff"/>`,
+    think: `<circle cx="32" cy="35" r="4" fill="#1b0b10"/><circle cx="50" cy="35" r="4" fill="#1b0b10"/><circle cx="33.5" cy="33.5" r="1.3"
+      fill="#fff"/><circle cx="51.5" cy="33.5" r="1.3" fill="#fff"/>`,
+    wow: `<circle cx="31" cy="37" r="5" fill="#1b0b10"/><circle cx="49" cy="37" r="5" fill="#1b0b10"/><circle cx="32.8" cy="35.2" r="1.7"
+      fill="#fff"/><circle cx="50.8" cy="35.2" r="1.7" fill="#fff"/>`,
     sleepy: `<path d="M26.5 39q4.5 3 9 0M44.5 39q4.5 3 9 0" stroke="#1b0b10" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
   }[mood];
   const mouth = {
@@ -258,7 +273,11 @@ export const ICONS = {
   thumbDown: P('<path d="M17 14V3"/><path d="M9 18.1 10 14H4.2a2 2 0 0 1-1.9-2.5l2.3-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.8a2 2 0 0 0-1.8 1.1L12 22a3.1 3.1 0 0 1-3-3.9z"/>'),
   share: P('<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/>'),
   close: P('<path d="M6 6l12 12M18 6L6 18"/>'),
-  gear: P('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+  gear: P('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 ' +
+    '1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 ' +
+    '0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 ' +
+    '1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 ' +
+    '1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
   plus: P('<path d="M12 5v14M5 12h14"/>'),
   download: P('<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>'),
   check: P('<path d="M5 12.5l4.5 4.5L19 7"/>'),

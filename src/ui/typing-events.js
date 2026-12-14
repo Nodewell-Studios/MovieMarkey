@@ -21,22 +21,34 @@ export function bindTyping({ store, ui, render, toast, getCtx }) {
       const words = (box?.value || "").trim();
       if (!words || form.dataset.busy) return;
       const bad = wordProblem(words);
-      if (bad) { toast(bad); return; }
+      if (bad) {
+        toast(bad);
+        return;
+      }
       form.dataset.busy = "1";
       const ok = await store.sendReply(rec, words);
       delete form.dataset.busy;
-      if (ok) { delete ui.drafts[`reply:${rec}`]; if (box) box.value = ""; }
+      if (ok) {
+        delete ui.drafts[`reply:${rec}`];
+        if (box) box.value = "";
+      }
       else toast("That didn't send. Try again.");
       render();
     }
     if (form.dataset.form === "send") {
       // One friend's Recommend box in a movie's Friends section (sheet.js friendsBlock).
       const { id, to } = form.dataset;
-      if (!getCtx().rel.friends.includes(to)) { toast("You can only send to friends"); return; }
+      if (!getCtx().rel.friends.includes(to)) {
+        toast("You can only send to friends");
+        return;
+      }
       if (ui.recTo?.sending) return;
       const note = $("#send-note")?.value || "";
       const badNote = wordProblem(note);
-      if (badNote) { toast(badNote); return; }
+      if (badNote) {
+        toast(badNote);
+        return;
+      }
       ui.recTo = { id, to, sending: true };
       render();
       const ok = await store.sendRec(to, id, note);
@@ -59,7 +71,10 @@ export function bindTyping({ store, ui, render, toast, getCtx }) {
   const findSoon = (value) => {
     clearTimeout(findTimer);
     const q = value.trim();
-    if (q.length < 3 || !store.canBlock?.()) { ui.peopleFound = null; return; }
+    if (q.length < 3 || !store.canBlock?.()) {
+      ui.peopleFound = null;
+      return;
+    }
     findTimer = setTimeout(async () => {
       const r = await store.findPeople(q);
       if (ui.peopleQ.trim() !== q) return;
@@ -73,8 +88,17 @@ export function bindTyping({ store, ui, render, toast, getCtx }) {
     const t = ev.target;
     // Search redraws once you pause (about a tenth of a second), not on every letter:
     // fast typing stays smooth, and the box itself always shows what you typed.
-    if (t.id === "q") { ui.q = t.value; ui.add = RESET_ADD(); clearTimeout(qTimer); qTimer = setTimeout(render, ui.q ? 90 : 0); }
-    if (t.id === "people-q") { ui.peopleQ = t.value; render(); findSoon(t.value); }
+    if (t.id === "q") {
+      ui.q = t.value;
+      ui.add = RESET_ADD();
+      clearTimeout(qTimer);
+      qTimer = setTimeout(render, ui.q ? 90 : 0);
+    }
+    if (t.id === "people-q") {
+      ui.peopleQ = t.value;
+      render();
+      findSoon(t.value);
+    }
     if (t.dataset.draft) ui.drafts[t.dataset.draft] = t.value;
     // Customize: typing updates the draft without redrawing (so the cursor stays put).
     if (ui.profileEdit && t.id === "pe-tagline") {
@@ -87,16 +111,25 @@ export function bindTyping({ store, ui, render, toast, getCtx }) {
       const n = document.getElementById("pe-bio-count");
       if (n) n.textContent = String(t.value.length);
     }
-    if (ui.profileEdit && t.id === "pe-favq") { ui.profileEdit.favQuery = t.value; render(); }
+    if (ui.profileEdit && t.id === "pe-favq") {
+      ui.profileEdit.favQuery = t.value;
+      render();
+    }
   });
   document.addEventListener("change", (ev) => {
-    if (ev.target.id === "search-sort") { ui.searchSort = ev.target.value; render(); }
+    if (ev.target.id === "search-sort") {
+      ui.searchSort = ev.target.value;
+      render();
+    }
     if (ev.target.id === "person-input") {
       // Only names that exist in the movie list can be added.
       const typed = ev.target.value.trim().toLowerCase();
       const hit = peopleIndex(getCtx().movies).find((p) => p.name.toLowerCase() === typed);
       if (hit && !ui.filters.people.includes(hit.name)) ui.filters = { ...ui.filters, people: [...ui.filters.people, hit.name] };
-      if (hit) { ev.target.value = ""; render(); }
+      if (hit) {
+        ev.target.value = "";
+        render();
+      }
     }
   });
 }

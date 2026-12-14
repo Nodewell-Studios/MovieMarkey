@@ -8,16 +8,21 @@
 .bell-wrap{position:relative;flex:none;margin-left:auto}
 .bell-wrap[hidden],body.signed-out .bell-wrap{display:none}
 .bell-wrap:not([hidden])+.gear{margin-left:0}
-.bell{position:relative;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:var(--r-round);background:var(--k-13);color:var(--white);cursor:pointer;transition:background .15s}
+.bell{position:relative;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:var(--r-round);background:var(--k-13);color:var(--white);
+  cursor:pointer;transition:background .15s}
 .bell:hover,.bell[aria-expanded=true]{background:var(--k-35)}
 .bell svg{transform-origin:50% 10%}
 .bell.ring svg{animation:bell-ring .9s ease-in-out}
 @keyframes bell-ring{0%,100%{transform:rotate(0)}15%{transform:rotate(17deg)}30%{transform:rotate(-14deg)}45%{transform:rotate(10deg)}60%{transform:rotate(-7deg)}78%{transform:rotate(3deg)}}
 /* Gold, not red: the header behind it is red. */
-.bell-n{position:absolute;top:1px;right:-2px;min-width:19px;height:19px;padding:0 5px;border-radius:var(--r-lg);background:var(--gold);color:var(--ink-dark);font:700 var(--fs-1)/19px "DM Sans",system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px var(--red-d)}
+.bell-n{position:absolute;top:1px;right:-2px;min-width:19px;height:19px;padding:0 5px;border-radius:var(--r-lg);background:var(--gold);color:var(--ink-dark);
+  font:700 var(--fs-1)/19px "DM Sans",system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px var(--red-d)}
 .bell-n[hidden]{display:none}
 
-.bell-panel{position:absolute;z-index:var(--z-pop);top:calc(100% + 15px);right:-56px;width:min(408px,calc(var(--vw100,100vw) - 16px));max-height:min(640px,calc(100svh - 104px));display:flex;flex-direction:column;background:var(--t-bar,#1a0d14f2);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);border-top:2px solid var(--ink);border-radius:var(--r-sm) var(--r-sm) var(--r-lg) var(--r-lg);box-shadow:0 26px 64px var(--k-80);color:var(--ink);outline:none;transform-origin:calc(100% - 78px) 0;animation:bell-in .16s ease-out}
+.bell-panel{position:absolute;z-index:var(--z-pop);top:calc(100% + 15px);right:-56px;width:min(408px,calc(var(--vw100,100vw) - 16px));
+  max-height:min(640px,calc(100svh - 104px));display:flex;flex-direction:column;background:var(--t-bar,#1a0d14f2);-webkit-backdrop-filter:blur(14px);
+  backdrop-filter:blur(14px);border:1px solid var(--line);border-top:2px solid var(--ink);border-radius:var(--r-sm) var(--r-sm) var(--r-lg) var(--r-lg);
+  box-shadow:0 26px 64px var(--k-80);color:var(--ink);outline:none;transform-origin:calc(100% - 78px) 0;animation:bell-in .16s ease-out}
 .bell-panel[hidden]{display:none}
 .bell-panel::before{content:"";position:absolute;top:-10px;right:70px;border:8px solid transparent;border-top:0;border-bottom-color:var(--ink)}
 @keyframes bell-in{from{opacity:0;transform:translateY(-6px) scale(.98)}}
@@ -27,7 +32,8 @@
 .bell-x{flex:none;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:var(--r-round);background:none;color:var(--muted);cursor:pointer}
 .bell-x:hover{background:var(--w-08);color:var(--white)}
 /* "Mark all read": a quiet text button, but still a full 44px tap. */
-.bell-all{margin-left:auto;min-height:44px;padding:0 12px;border:0;border-radius:var(--r-pill);background:none;color:var(--muted);font:inherit;font-size:var(--fs-2);font-weight:700;white-space:nowrap;cursor:pointer}
+.bell-all{margin-left:auto;min-height:44px;padding:0 12px;border:0;border-radius:var(--r-pill);background:none;color:var(--muted);font:inherit;
+  font-size:var(--fs-2);font-weight:700;white-space:nowrap;cursor:pointer}
 .bell-all:hover{background:var(--w-08);color:var(--ink)}
 .bell-all:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
 .bell-count+.bell-x,.bell-h h2+.bell-x{margin-left:auto}
@@ -37,7 +43,8 @@
 .bell-list{list-style:none;margin:0;padding:0}
 
 /* One line: picture, words, a red dot when it's new, then any buttons underneath. */
-.bell-i{position:relative;display:grid;grid-template-columns:48px minmax(0,1fr) 10px;column-gap:12px;align-items:start;padding:12px 14px 12px 18px;border-top:1px solid var(--w-08);transition:background .15s}
+.bell-i{position:relative;display:grid;grid-template-columns:48px minmax(0,1fr) 10px;column-gap:12px;align-items:start;padding:12px 14px 12px 18px;
+  border-top:1px solid var(--w-08);transition:background .15s}
 .bell-i:hover,.bell-i:focus-within{background:var(--w-06)}
 .bell-i.new{background:linear-gradient(90deg,color-mix(in srgb,var(--red) 17%,transparent),color-mix(in srgb,var(--red) 4%,transparent) 70%)}
 .bell-i.new:hover,.bell-i.new:focus-within{background:linear-gradient(90deg,color-mix(in srgb,var(--red) 24%,transparent),color-mix(in srgb,var(--red) 9%,transparent) 70%)}
@@ -46,7 +53,8 @@
 .bell-th .av{width:48px;height:48px}
 .bell-th .av.initial svg{width:22px;height:22px}
 .bell-th .poster.xs{display:block;width:48px;box-shadow:0 4px 12px var(--k-50)}
-.bell-main{grid-column:2;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:0;border:0;background:none;text-align:left;font-size:var(--fs-4);line-height:1.35;color:var(--ink-soft);cursor:pointer}
+.bell-main{grid-column:2;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:0;border:0;background:none;text-align:left;
+  font-size:var(--fs-4);line-height:1.35;color:var(--ink-soft);cursor:pointer}
 /* The whole line is the button, not only its words. */
 .bell-main::after{content:"";position:absolute;inset:0}
 .bell-main:focus-visible{outline:none}

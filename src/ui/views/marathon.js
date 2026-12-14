@@ -58,7 +58,8 @@ function controls(ctx, m) {
     </div>
     <div class="mt-breaks"><span class="meta" id="mt-break-l">Breaks between movies</span>
       <div class="chips" role="group" aria-labelledby="mt-break-l">${BREAKS.map((b) =>
-        `<button class="chip${m.breakMins === b ? " on" : ""}" id="mt-break-${b}" data-marathon="break" data-v="${b}" aria-pressed="${m.breakMins === b}">${b ? `${b} min` : "None"}</button>`).join("")}</div>
+        `<button class="chip${m.breakMins === b ? " on" : ""}" id="mt-break-${b}" data-marathon="break" data-v="${b}"
+          aria-pressed="${m.breakMins === b}">${b ? `${b} min` : "None"}</button>`).join("")}</div>
     </div>
   </div>`;
 }
@@ -103,7 +104,9 @@ function schedule(ctx, m, src, plan) {
 function rows(ctx, src, plan, m) {
   const slotOf = new Map(plan.slots.filter((s) => s.kind === "movie").map((s) => [s.movie.id, s]));
   const breakAfter = new Map();
-  plan.slots.forEach((s, i) => { if (s.kind === "break") breakAfter.set(plan.slots[i - 1].movie.id, s); });
+  plan.slots.forEach((s, i) => {
+    if (s.kind === "break") breakAfter.set(plan.slots[i - 1].movie.id, s);
+  });
   const first = plan.slots[0]?.start ?? m.start;
   return src.movies.map((movie) => {
     const s = slotOf.get(movie.id);

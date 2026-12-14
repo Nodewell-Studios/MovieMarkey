@@ -14,7 +14,8 @@ export function bindHome({ store, ui, render, toast }) {
     if (what === "tonight") {
       // Tile on Home: open Pick for tonight in the Library, where the panel lives.
       ui.tonight = { time: "any", skip: 0 };
-      if (location.hash === "#library") render(); else location.hash = "#library";
+      if (location.hash === "#library") render();
+      else location.hash = "#library";
       window.scrollTo(0, 0);
     } else if (what === "scroll") {
       // Tile on Taste: glide down to a shelf on the same page (data-to is a CSS selector like ".lst-shelf" or "#nights").
@@ -34,7 +35,8 @@ export function bindHome({ store, ui, render, toast }) {
       ui.filters = { ...EMPTY_FILTERS, genres: [t.dataset.genre] };
       ui.searchSort = "guess";
       ui.searchMore = null;
-      if (location.hash === "#search") render(); else location.hash = "#search";
+      if (location.hash === "#search") render();
+      else location.hash = "#search";
       window.scrollTo(0, 0);
     } else if (what === "inbox-clear") {
       // Each one is marked "dismissed", exactly like pressing Dismiss on every card.

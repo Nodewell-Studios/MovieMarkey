@@ -6,6 +6,23 @@
 import { diaryWatches, dayOf, dayWords } from "../logic/diary.js";
 import { MONTHS_PAGE } from "./views/diary.js";
 
+// "Remove this rewatch" in the form: the cursor goes back to the movie's newest line.
+function removeRewatch(s, { store, render, toast, find, after }) {
+  const e = s.edit;
+  if (!e?.id) return;
+  const w = find(e.key);
+  const wrong = store.diaryEdit("remove", { movieId: e.movieId, id: e.id });
+  if (wrong) {
+    e.error = wrong;
+    render();
+    return;
+  }
+  toast(`Rewatch of ${w?.movie.title || "that movie"} removed`);
+  s.edit = null;
+  render();
+  after(() => (document.querySelector(`[data-dy="again"][data-dy-key^="${CSS.escape(e.movieId)}:"]`) || document.querySelector(".dy-title"))?.focus?.());
+}
+
 export function bindDiary({ store, ui, render, toast, getCtx }) {
   const onDiary = () => ui.tab === "diary";
   const d = () => (ui.diary ||= { year: "", q: "", shown: MONTHS_PAGE, edit: null });
@@ -35,7 +52,11 @@ export function bindDiary({ store, ui, render, toast, getCtx }) {
     const w = find(key);
     if (!w) return;
     const cur = d().edit;
-    if (cur && cur.key === key && cur.kind === kind) { close(); return; } // the same button again closes it
+    // The same button again closes it.
+    if (cur && cur.key === key && cur.kind === kind) {
+      close();
+      return;
+    }
     const today = dayOf(Date.now());
     d().edit = { key, kind, movieId: w.movieId, id: w.id, day: kind === "again" ? today : w.day || today, r: kind === "again" ? null : w.r, error: "" };
     render();
@@ -93,17 +114,8 @@ export function bindDiary({ store, ui, render, toast, getCtx }) {
     const what = t.dataset.dy;
     if (what === "day" || what === "again") open(what, t.dataset.dyKey);
     else if (what === "cancel") close();
-    else if (what === "remove") {
-      const e = s.edit;
-      if (!e?.id) return;
-      const w = find(e.key);
-      const wrong = store.diaryEdit("remove", { movieId: e.movieId, id: e.id });
-      if (wrong) { e.error = wrong; render(); return; }
-      toast(`Rewatch of ${w?.movie.title || "that movie"} removed`);
-      s.edit = null;
-      render();
-      after(() => (document.querySelector(`[data-dy="again"][data-dy-key^="${CSS.escape(e.movieId)}:"]`) || document.querySelector(".dy-title"))?.focus?.());
-    } else if (what === "more") {
+    else if (what === "remove") removeRewatch(s, { store, render, toast, find, after });
+    else if (what === "more") {
       s.shown = (s.shown || MONTHS_PAGE) + MONTHS_PAGE;
       render();
     } else if (what === "clear") {
@@ -125,7 +137,11 @@ export function bindDiary({ store, ui, render, toast, getCtx }) {
   document.addEventListener("input", (ev) => {
     if (!onDiary()) return;
     const s = d();
-    if (ev.target.id === "dy-q") { s.q = ev.target.value; s.shown = MONTHS_PAGE; render(); }
+    if (ev.target.id === "dy-q") {
+      s.q = ev.target.value;
+      s.shown = MONTHS_PAGE;
+      render();
+    }
     else if (ev.target.id === "dy-day" && s.edit) s.edit.day = ev.target.value;
   });
   document.addEventListener("change", (ev) => {

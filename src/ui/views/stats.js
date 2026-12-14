@@ -64,12 +64,15 @@ function headlines(s) {
   const list = statsHighlights(s);
   if (!list.length) return "";
   return `<h3 class="h3 st-h">The headlines</h3>
-    <ul class="st-heads" tabindex="0" aria-label="Your headline numbers">${list.map((h) => `<li data-head="${h.key}"><span>${esc(h.label)}</span><b>${esc(h.value)}</b><i>${esc(h.note)}</i></li>`).join("")}</ul>`;
+    <ul class="st-heads" tabindex="0"
+      aria-label="Your headline numbers">${list.map((h) => `<li data-head="${h.key}"><span>${esc(h.label)}</span><b>${esc(h.value)}</b><i>${esc(h.note)}</i></li>`).join("")}</ul>`;
 }
 
 // ---- the calendar -------------------------------------------------------------
 function calendarPanel(s) {
   const c = s.calendar;
+  const longest = s.streak.best >= 2 ? ` · longest streak <b>${s.streak.best} weeks</b> in a row` : "";
+  const running = s.streak.current >= 2 ? ` · <b>${s.streak.current} weeks</b> running right now` : "";
   const level = (n) => Math.min(4, n);
   const cells = c.weeks.map((col) => col.map((d) => {
     if (!d) return `<i class="st-day off"></i>`;
@@ -85,10 +88,12 @@ function calendarPanel(s) {
     <div class="st-cal-scroll" id="st-cal"><div class="st-cal" style="--weeks:${c.weeks.length}">
       <div class="st-cal-months" aria-hidden="true">${marks}</div>
       <div class="st-cal-days" aria-hidden="true"><span>Mon</span><span>Wed</span><span>Fri</span><span>Sun</span></div>
-      <div class="st-cal-grid" role="group" aria-label="A calendar with one square per day. ${plural(c.activeDays, "day")} with a movie logged${c.max > 1 ? `, the most in one day is ${c.max}` : ""}.">${cells}</div>
+      <div class="st-cal-grid" role="group"
+        aria-label="A calendar with one square per day. ${plural(c.activeDays, "day")} with a movie logged${c.max > 1 ? `, the most in one day is ${c.max}` : ""}.">${cells}</div>
     </div></div>
-    <div class="st-cal-foot"><p class="meta"><b>${plural(c.activeDays, "day")}</b> with a movie logged${s.streak.best >= 2 ? ` · longest streak <b>${s.streak.best} weeks</b> in a row` : ""}${s.streak.current >= 2 ? ` · <b>${s.streak.current} weeks</b> running right now` : ""}</p>
-      <p class="st-scale" aria-hidden="true"><span>0</span><i class="st-day l0"></i><i class="st-day l1"></i><i class="st-day l2"></i><i class="st-day l3"></i><i class="st-day l4"></i><span>4+</span></p></div>`,
+    <div class="st-cal-foot"><p class="meta"><b>${plural(c.activeDays, "day")}</b> with a movie logged${longest}${running}</p>
+      <p class="st-scale"
+        aria-hidden="true"><span>0</span><i class="st-day l0"></i><i class="st-day l1"></i><i class="st-day l2"></i><i class="st-day l3"></i><i class="st-day l4"></i><span>4+</span></p></div>`,
   { wide: true, sub: "One square per day. Brighter means more movies logged that day." });
 }
 
@@ -96,9 +101,10 @@ function calendarPanel(s) {
 // cols: [{ label, value, tip, dim (drawn faint), text (above the bar; default the value) }]
 function columns(cols, { label, colour = "var(--gold)", cls = "" }) {
   const most = Math.max(1, ...cols.map((c) => c.value));
+  const height = (c) => (c.value ? Math.max(0.02, c.value / most).toFixed(3) : 0);
   return `<div class="st-cols ${cls}" style="--n:${cols.length}" role="group" aria-label="${esc(label)}">${cols.map((c) => `
     <div class="st-col${c.dim ? " dim" : ""}${c.value === most && c.value > 0 ? " peak" : ""}" ${c.tip ? tip(c.tip) : ""}>
-      <span class="st-colbar"><em>${c.value ? esc(c.text ?? num(c.value)) : ""}</em><i style="--h:${c.value ? Math.max(0.02, c.value / most).toFixed(3) : 0};background:${c.colour || colour}"></i></span>
+      <span class="st-colbar"><em>${c.value ? esc(c.text ?? num(c.value)) : ""}</em><i style="--h:${height(c)};background:${c.colour || colour}"></i></span>
       <span class="st-x">${esc(c.label)}</span>
     </div>`).join("")}</div>`;
 }
@@ -120,7 +126,8 @@ function monthsPanel(s, unit) {
     ${columns(cols, { label: `${hours ? "Hours" : "Movies"} logged in each month. ${best?.count ? `The biggest month is ${best.name} with ${plural(best.count, "movie")}.` : ""}` })}
     ${total ? "" : `<p class="mm-none">Nothing logged in these months.</p>`}
     ${table(["Month", "Movies", "Hours", "Average ★"], s.months.filter((m) => !m.future).map((m) => [m.name, num(m.count), num(Math.round(m.minutes / 60)), m.avg != null ? m.avg.toFixed(1) : "–"]))}`,
-  { wide: true, id: "st-months", sub: s.year != null ? `Counted in the month you marked each movie Watched.` : `The last 12 months, counted in the month you marked each movie Watched.` });
+  { wide: true, id: "st-months",
+    sub: s.year != null ? `Counted in the month you marked each movie Watched.` : `The last 12 months, counted in the month you marked each movie Watched.` });
 }
 
 // ---- genres over time (stacked bars) ------------------------------------------
@@ -133,7 +140,8 @@ function genreTimePanel(s) {
     const parts = series.map((sr) => ({ ...sr, v: sr.of(p) })).filter((x) => x.v > 0.001);
     const mix = parts.slice().sort((a, b) => b.v - a.v).map((x) => `${x.name} ${pct(x.v / p.total)}`).join(", ");
     return `<div class="st-col${p.future ? " dim" : ""}" ${tip(p.total ? `${p.name}: ${plural(p.total, "movie")}. ${mix}` : `${p.name}: ${p.future ? "not here yet" : "no movies"}`)}>
-      <span class="st-colbar"><em>${p.total ? num(p.total) : ""}</em><i class="st-stack" style="--h:${p.total ? Math.max(0.03, p.total / most).toFixed(3) : 0}">${parts.map((x) => `<b style="flex:${x.v.toFixed(3)};background:${x.colour}"></b>`).join("")}</i></span>
+      <span class="st-colbar"><em>${p.total ? num(p.total) : ""}</em><i class="st-stack"
+        style="--h:${p.total ? Math.max(0.03, p.total / most).toFixed(3) : 0}">${parts.map((x) => `<b style="flex:${x.v.toFixed(3)};background:${x.colour}"></b>`).join("")}</i></span>
       <span class="st-x">${esc(p.label)}</span></div>`;
   }).join("");
   const legend = `<ul class="st-legend">${series.map((sr) => `<li><i style="background:${sr.colour}"></i>${esc(sr.name)}</li>`).join("")}</ul>`;
@@ -148,20 +156,23 @@ function genrePanel(s) {
   if (!s.genres.length) return "";
   const top = s.genres.slice().sort((a, b) => b.share - a.share).slice(0, 6);
   const rest = 1 - top.reduce((n, g) => n + g.share, 0);
-  const slices = [...top.map((g) => ({ name: g.name, share: g.share, colour: genreColour(g.name), note: `${plural(g.count, "movie")}${g.avg != null ? `, ${g.avg.toFixed(1)}★` : ""}`, genre: true })),
+  const slices = [...top.map((g) => ({ name: g.name, share: g.share, colour: genreColour(g.name),
+      note: `${plural(g.count, "movie")}${g.avg != null ? `, ${g.avg.toFixed(1)}★` : ""}`, genre: true })),
     ...(rest > 0.005 ? [{ name: "Other", share: rest, colour: OTHER, note: `${plural(s.genres.length - top.length, "more genre")}` }] : [])];
   const R = 42;
   const C = 2 * Math.PI * R;
   let at = 0;
   const arcs = slices.map((x) => {
     const len = Math.max(0, x.share * C - (slices.length > 1 ? 1.6 : 0)); // a small gap between slices
-    const arc = `<circle r="${R}" cx="60" cy="60" fill="none" stroke="${x.colour}" stroke-width="16" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-at * C).toFixed(2)}"><title>${esc(x.name)}: ${pct(x.share)}</title></circle>`;
+    const arc = `<circle r="${R}" cx="60" cy="60" fill="none" stroke="${x.colour}" stroke-width="16"
+      stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-at * C).toFixed(2)}"><title>${esc(x.name)}: ${pct(x.share)}</title></circle>`;
     at += x.share;
     return arc;
   }).join("");
   return panel("Genre share", `<div class="st-donut">
     <svg viewBox="0 0 120 120" role="img" aria-label="Your watching split by genre. ${esc(slices.map((x) => `${x.name} ${pct(x.share)}`).join(", "))}."><g transform="rotate(-90 60 60)">${arcs}</g>
-      <text x="60" y="58" text-anchor="middle" class="st-donut-n">${s.genres.length}</text><text x="60" y="74" text-anchor="middle" class="st-donut-l">genre${s.genres.length === 1 ? "" : "s"}</text></svg>
+      <text x="60" y="58" text-anchor="middle" class="st-donut-n">${s.genres.length}</text><text x="60" y="74" text-anchor="middle"
+        class="st-donut-l">genre${s.genres.length === 1 ? "" : "s"}</text></svg>
     <ul class="st-keys">${slices.map((x) => `<li><i style="background:${x.colour}"></i>
       ${x.genre ? `<button class="link st-name" data-libgo data-genre="${esc(x.name)}" title="See these in your Library">${esc(x.name)}</button>` : `<span class="st-name">${esc(x.name)}</span>`}
       <b>${pct(x.share)}</b><span class="meta">${esc(x.note)}</span></li>`).join("")}</ul>
@@ -171,7 +182,8 @@ function genrePanel(s) {
 // ---- ratings ----------------------------------------------------------------------
 function ratingsPanel(s) {
   const r = s.ratings;
-  if (!s.ratedCount) return panel("How you rate", `<p class="mm-none">Nothing rated ${s.year != null ? `in ${s.year}` : "yet"}. Give a watched movie some stars and this fills in.</p>`, { id: "st-ratings" });
+  if (!s.ratedCount) return panel("How you rate",
+    `<p class="mm-none">Nothing rated ${s.year != null ? `in ${s.year}` : "yet"}. Give a watched movie some stars and this fills in.</p>`, { id: "st-ratings" });
   const cols = r.histogram.map((n, i) => {
     const stars = (i + 1) / 2;
     return { label: i % 2 ? String(stars) : `${Math.floor(stars) || ""}½`, value: n, tip: `${starText(stars)}: ${plural(n, "movie")}` };
@@ -224,7 +236,8 @@ function runtimePanel(s) {
 
 function decadesPanel(s) {
   if (!s.decades.length) return "";
-  return panel("Decades", hbars(s.decades.map((d) => ({ label: d.name, value: d.count, note: d.avg != null ? `${d.avg.toFixed(1)}★` : "" })), "How many of your movies come from each decade, with your average rating")
+  return panel("Decades", hbars(s.decades.map((d) => ({ label: d.name, value: d.count, note: d.avg != null ? `${d.avg.toFixed(1)}★` : "" })),
+    "How many of your movies come from each decade, with your average rating")
     + (s.movieAge != null ? `<p class="meta">A movie is usually <b>${s.movieAge === 0 ? "brand new" : `${s.movieAge} year${s.movieAge === 1 ? "" : "s"} old`}</b> when you log it.</p>` : ""),
   { id: "st-decades", sub: "When your movies were made, oldest first." });
 }
@@ -239,15 +252,21 @@ function weekdayPanel(s) {
 
 function agePanel(s) {
   if (!s.ages.length) return "";
+  const word = (a) => AGE_WORDS[a.name] || a.name;
+  const share = (a) => pct(a.count / s.count);
+  const bar = (a) => `<i style="flex:${a.count};background:${AGE_COLOURS[a.name] || OTHER}" ${tip(`${word(a)}: ${plural(a.count, "movie")} (${share(a)})`)}></i>`;
+  const key = (a) => `<li><i style="background:${AGE_COLOURS[a.name] || OTHER}"></i><span class="st-name">${esc(word(a))}</span><b>${share(a)}</b><span class="meta">${num(a.count)}</span></li>`;
   return panel("Age ratings", `
-    <div class="st-split" role="img" aria-label="${esc(s.ages.map((a) => `${AGE_WORDS[a.name] || a.name}: ${pct(a.count / s.count)}`).join(", "))}">${s.ages.map((a) => `<i style="flex:${a.count};background:${AGE_COLOURS[a.name] || OTHER}" ${tip(`${AGE_WORDS[a.name] || a.name}: ${plural(a.count, "movie")} (${pct(a.count / s.count)})`)}></i>`).join("")}</div>
-    <ul class="st-keys cols">${s.ages.map((a) => `<li><i style="background:${AGE_COLOURS[a.name] || OTHER}"></i><span class="st-name">${esc(AGE_WORDS[a.name] || a.name)}</span><b>${pct(a.count / s.count)}</b><span class="meta">${num(a.count)}</span></li>`).join("")}</ul>`,
+    <div class="st-split" role="img"
+      aria-label="${esc(s.ages.map((a) => `${word(a)}: ${share(a)}`).join(", "))}">${s.ages.map(bar).join("")}</div>
+    <ul class="st-keys cols">${s.ages.map(key).join("")}</ul>`,
   { id: "st-ages" });
 }
 
 function yearsPanel(s) {
   if (s.year != null || s.years.length < 2) return "";
-  return panel("Year by year", hbars(s.years.slice().reverse().map((y) => ({ label: String(y.year), value: y.count, note: `${num(Math.round(y.minutes / 60))} h` })), "Movies logged in each year, with the hours they add up to"), { id: "st-years" });
+  return panel("Year by year", hbars(s.years.slice().reverse().map((y) => ({ label: String(y.year), value: y.count,
+    note: `${num(Math.round(y.minutes / 60))} h` })), "Movies logged in each year, with the hours they add up to"), { id: "st-years" });
 }
 
 export function statsView(ctx) {
@@ -258,7 +277,8 @@ export function statsView(ctx) {
   const year = years.includes(picked) ? picked : null; // a year with nothing in it falls back to all time
   const unit = ui.stats?.unit === "hours" ? "hours" : "count";
   const all = statsFor(ctx, null, now);
-  const head = `<a class="st-back" href="#taste"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Taste</a>
+  const head = `<a class="st-back" href="#taste"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4"
+    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Taste</a>
     <div class="sec-h"><h2>Your stats</h2>${all.count >= STATS_MIN ? `<a class="btn sm" href="#share" title="A picture of your taste to save or send">Share card</a>` : ""}</div>`;
 
   if (all.count < STATS_MIN) {
@@ -269,7 +289,8 @@ export function statsView(ctx) {
   }
 
   const s = year == null ? all : statsFor(ctx, year, now);
-  const chip = (value, text) => `<button class="chip${(value === "all" ? year == null : year === value) ? " on" : ""}" data-st-year="${value}" aria-pressed="${value === "all" ? year == null : year === value}">${text}</button>`;
+  const chip = (value, text) => `<button class="chip${(value === "all" ? year == null : year === value) ? " on" : ""}" data-st-year="${value}"
+    aria-pressed="${value === "all" ? year == null : year === value}">${text}</button>`;
   const noDates = !s.datedCount;
   return `<section class="sec stats-page">${head}
     <p class="sub">Every number is worked out from your Watched list, on your device. Nothing extra is saved, and only you see this page.</p>

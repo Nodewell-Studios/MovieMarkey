@@ -13,7 +13,11 @@
 // Then this happens: the lit button and the full redraw land in the same frame, so on a slow
 // phone the button still waits for the whole redraw before it changes.
 let first = false;
-export const takePaintFirst = () => { const f = first; first = false; return f; };
+export const takePaintFirst = () => {
+  const f = first;
+  first = false;
+  return f;
+};
 
 export function lightUp(el) {
   if (!el?.isConnected) return;

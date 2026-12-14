@@ -35,9 +35,11 @@ export function glassSelects(html, key = "") {
     sel.classList.add("gsel-native");
     const wrap = document.createElement("span");
     wrap.className = "gsel";
-    wrap.innerHTML = `<button type="button" class="gsel-btn" id="${esc(id)}-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="${esc(id)}-list"${label ? ` aria-label="${esc(label)}: ${esc(cur.textContent)}"` : ""}><span>${esc(cur.textContent)}</span><i class="gsel-chev" aria-hidden="true"></i></button>
+    wrap.innerHTML = `<button type="button" class="gsel-btn" id="${esc(id)}-btn" aria-haspopup="listbox" aria-expanded="false"
+      aria-controls="${esc(id)}-list"${label ? ` aria-label="${esc(label)}: ${esc(cur.textContent)}"` : ""}><span>${esc(cur.textContent)}</span><i class="gsel-chev" aria-hidden="true"></i></button>
       <ul class="gsel-list glass" id="${esc(id)}-list" role="listbox" tabindex="-1" hidden${label ? ` aria-label="${esc(label)}"` : ""}>${opts.map((o, i) =>
-        `<li role="option" tabindex="-1" data-i="${i}" aria-selected="${o === cur}"${o.disabled ? ` aria-disabled="true"` : ""}><span class="gsel-tick" aria-hidden="true">${o === cur ? "✓" : ""}</span><span>${esc(o.textContent)}</span></li>`).join("")}</ul>`;
+        `<li role="option" tabindex="-1" data-i="${i}" aria-selected="${o === cur}"${o.disabled ? ` aria-disabled="true"` : ""}><span class="gsel-tick"
+          aria-hidden="true">${o === cur ? "✓" : ""}</span><span>${esc(o.textContent)}</span></li>`).join("")}</ul>`;
     sel.replaceWith(wrap);
     wrap.prepend(sel);
   }
@@ -52,7 +54,9 @@ const close = (wrap, refocus = false) => {
   btn.setAttribute("aria-expanded", "false");
   if (refocus) btn.focus();
 };
-const closeAll = (except) => { for (const w of document.querySelectorAll(".gsel")) if (w !== except) close(w); };
+const closeAll = (except) => {
+  for (const w of document.querySelectorAll(".gsel")) if (w !== except) close(w);
+};
 
 function openList(wrap) {
   closeAll(wrap);
@@ -85,11 +89,16 @@ export function bindGlassSelect() {
     if (btn) {
       e.preventDefault();
       const wrap = btn.closest(".gsel");
-      if (wrap.querySelector(".gsel-list").hidden) openList(wrap); else close(wrap);
+      if (wrap.querySelector(".gsel-list").hidden) openList(wrap);
+      else close(wrap);
       return;
     }
     const li = e.target.closest?.(".gsel-list [role=option]");
-    if (li) { e.preventDefault(); pick(li.closest(".gsel"), li); return; }
+    if (li) {
+      e.preventDefault();
+      pick(li.closest(".gsel"), li);
+      return;
+    }
     closeAll();
   }, true);
   document.addEventListener("keydown", (e) => {
@@ -98,18 +107,47 @@ export function bindGlassSelect() {
     const list = wrap.querySelector(".gsel-list");
     const isBtn = e.target.classList?.contains("gsel-btn");
     if (isBtn) {
-      if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) { e.preventDefault(); e.stopPropagation(); openList(wrap); }
+      if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) {
+        e.preventDefault();
+        e.stopPropagation();
+        openList(wrap);
+      }
       return;
     }
     const items = [...list.querySelectorAll("[role=option]")];
     const at = items.indexOf(document.activeElement);
-    const go = (i) => { const el = items[Math.max(0, Math.min(items.length - 1, i))]; el?.focus(); el?.scrollIntoView({ block: "nearest" }); };
-    if (e.key === "ArrowDown") { e.preventDefault(); go(at + 1); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); go(at - 1); }
-    else if (e.key === "Home") { e.preventDefault(); go(0); }
-    else if (e.key === "End") { e.preventDefault(); go(items.length - 1); }
-    else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); pick(wrap, items[at]); }
-    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); close(wrap, true); }
+    const go = (i) => {
+      const el = items[Math.max(0, Math.min(items.length - 1, i))];
+      el?.focus();
+      el?.scrollIntoView({ block: "nearest" });
+    };
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      go(at + 1);
+    }
+    else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      go(at - 1);
+    }
+    else if (e.key === "Home") {
+      e.preventDefault();
+      go(0);
+    }
+    else if (e.key === "End") {
+      e.preventDefault();
+      go(items.length - 1);
+    }
+    else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      e.stopPropagation();
+      pick(wrap, items[at]);
+    }
+    else if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      close(wrap, true);
+    }
     else if (e.key === "Tab") close(wrap);
     else if (e.key.length === 1 && /\S/.test(e.key)) { // letters jump to the next option starting with it
       const k = e.key.toLowerCase();

@@ -25,7 +25,12 @@ export function bindMyProfile({ store, ui, render, toast, profiles }) {
   document.addEventListener("click", (ev) => {
     if (!ev.target.closest?.('[data-action="profile-edit"]') || photoAsked || !store.canEditProfile()) return;
     photoAsked = true;
-    store.signInPhoto().then((url) => { if (url && ui.profileEdit) { ui.profileEdit.photo = url; render(); } });
+    store.signInPhoto().then((url) => {
+      if (url && ui.profileEdit) {
+        ui.profileEdit.photo = url;
+        render();
+      }
+    });
   });
 
   // Save. This listens in the capture phase, so it runs BEFORE ui/events.js.
@@ -52,7 +57,10 @@ export function bindMyProfile({ store, ui, render, toast, profiles }) {
       return;
     }
     store.saveProfile(want).then((r) => {
-      if (r.ok) { profiles.set(store.state.meId, { ...now, id: store.state.meId, ...r.profile }); render(); }
+      if (r.ok) {
+        profiles.set(store.state.meId, { ...now, id: store.state.meId, ...r.profile });
+        render();
+      }
       else toast(r.code === "words" ? WORDS_MSG : "Couldn't save your name and picture. Try again.");
     });
   }, true);

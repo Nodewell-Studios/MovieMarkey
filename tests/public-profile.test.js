@@ -165,7 +165,7 @@ test("Settings: off by default, and says exactly what strangers see and never se
 });
 
 test("What we store and the Privacy Policy both describe the public link", async () => {
-  const panel = privacyView({});
+  const panel = privacyView({}).replace(/\s+/g, " "); // the words, however the lines wrap
   assert.ok(panel.includes("public profile link"));
   assert.ok(panel.includes("first name, favourite four, top 3 genres, equipped badges"));
   const policy = await readFile(new URL("../site/privacy.html", import.meta.url), "utf8");

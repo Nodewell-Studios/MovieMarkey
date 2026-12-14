@@ -78,7 +78,10 @@ export function matches(movie, f, entries, fame) {
 const sortTitles = new WeakMap();
 function sortTitle(m) {
   let t = sortTitles.get(m);
-  if (t === undefined) { t = String(m.title).replace(/^(the|an|a)\s+/i, ""); sortTitles.set(m, t); }
+  if (t === undefined) {
+    t = String(m.title).replace(/^(the|an|a)\s+/i, "");
+    sortTitles.set(m, t);
+  }
   return t;
 }
 

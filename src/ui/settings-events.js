@@ -80,15 +80,30 @@ function makeActions({ store, ui, render, toast }) {
       Object.assign(ui, { starter: { love: [...(cur.love || [])], skip: [...(cur.skip || [])], era: cur.era || "any" }, sheet: null, settings: false });
       render();
     },
-    "tutorial-open": () => { Object.assign(ui, { tutorialAsk: true, settings: false, sheet: null }); render(); }, // Markey's tutorial again (ui/tutorial.js)
+    "tutorial-open": () => {
+      // Markey's tutorial again (ui/tutorial.js)
+      Object.assign(ui, { tutorialAsk: true, settings: false, sheet: null });
+      render();
+    },
     // ---- v2 only ----
     // Recent searches live in this browser, not your account, so leaving forgets them:
     // the next person to sign in on this device shouldn't see what you searched.
     // forgetCopy: the offline copy of your movies. forgetPush: this device stops getting your pop-ups.
-    "sign-out": () => { clearRecent(); forgetBell(); forgetCopy(); return forgetPush(store).then(() => auth.signOut()); },
+    "sign-out": () => {
+      clearRecent();
+      forgetBell();
+      forgetCopy();
+      return forgetPush(store).then(() => auth.signOut());
+    },
     "delete-account": async () => {
       ui.confirmDelete = false;
-      try { await auth.deleteAccount(); clearRecent(); forgetBell(); forgetCopy(); location.reload(); }
+      try {
+        await auth.deleteAccount();
+        clearRecent();
+        forgetBell();
+        forgetCopy();
+        location.reload();
+      }
       catch (e) {
         // Last sign-in too long ago (NOD-487): offer "Sign in again" in the same box.
         if (e?.code === "sign_in_again") Object.assign(ui, { confirmDelete: true, deleteAgain: "ask" });
@@ -97,16 +112,33 @@ function makeActions({ store, ui, render, toast }) {
       }
     },
     // Sign out, sign back in, land on "Delete your account?" again (ui/app.js reads the flag).
-    "delete-sign-in": () => { auth.deleteAgain(); clearRecent(); forgetBell(); forgetCopy(); return forgetPush(store).then(() => auth.signOut()); },
+    "delete-sign-in": () => {
+      auth.deleteAgain();
+      clearRecent();
+      forgetBell();
+      forgetCopy();
+      return forgetPush(store).then(() => auth.signOut());
+    },
     ...tvActions({ ui, render }),
     "export-file": () => exportFile({ store, toast }),
     // Hear how loud the sounds are without having to mark a movie.
     "sound-test": () => play("mark"),
     // Recent searches are kept in this browser only: forget them here.
-    "recent-clear": () => { clearRecent(); toast("Recent searches forgotten"); render(); },
+    "recent-clear": () => {
+      clearRecent();
+      toast("Recent searches forgotten");
+      render();
+    },
 
-    "delete-ask": () => { ui.confirmDelete = true; render(); },
-    "delete-cancel": () => { ui.confirmDelete = false; ui.deleteAgain = ""; render(); },
+    "delete-ask": () => {
+      ui.confirmDelete = true;
+      render();
+    },
+    "delete-cancel": () => {
+      ui.confirmDelete = false;
+      ui.deleteAgain = "";
+      render();
+    },
   };
 }
 
@@ -129,7 +161,10 @@ function onSettingTap(ev, { store, render, toast, actions, patchSettings, patchE
     setPrefs({ textSize: d.textpick }); // prefs.js puts data-textsize on the page; base.css grows it
     render();
   } else if (d.unblock !== undefined) {
-    store.unblock(d.unblock).then((ok) => { toast(ok ? "Unblocked" : "Couldn't unblock right now. Try again."); render(); });
+    store.unblock(d.unblock).then((ok) => {
+      toast(ok ? "Unblocked" : "Couldn't unblock right now. Try again.");
+      render();
+    });
   } else if (d.visibility !== undefined) {
     patchSettings({ profileVisibility: d.visibility === "everyone" ? "everyone" : "friends" });
   } else if (Object.hasOwn(actions, d.action)) {
@@ -154,19 +189,60 @@ function onSettingChange(ev, deps) {
   const { store, ui, render, patchSettings } = deps;
   const el = ev.target;
   switch (el.id) {
-    case "set-muted": setPrefs({ muted: el.checked }); render(); play("click"); break;
-    case "set-volume": setPrefs({ volume: Number(el.value) / 100 }); render(); play("mark"); break;
-    case "set-motion": setPrefs({ reduceMotion: el.checked }); render(); play("click"); break;
-    case "set-billboard": setPrefs({ billboardAuto: el.checked }); render(); play("click"); break;
-    case "set-hover": setPrefs({ hoverPreview: el.checked }); render(); play("click"); break;
-    case "set-tips": setPrefs(el.checked ? { tips: true, tipsSeen: {} } : { tips: false }); render(); play("click"); break; // on again = every tip shows again
-    case "set-keys": setPrefs({ shortcuts: el.checked }); render(); play("click"); break;
+    case "set-muted":
+      setPrefs({ muted: el.checked });
+      render();
+      play("click");
+      break;
+    case "set-volume":
+      setPrefs({ volume: Number(el.value) / 100 });
+      render();
+      play("mark");
+      break;
+    case "set-motion":
+      setPrefs({ reduceMotion: el.checked });
+      render();
+      play("click");
+      break;
+    case "set-billboard":
+      setPrefs({ billboardAuto: el.checked });
+      render();
+      play("click");
+      break;
+    case "set-hover":
+      setPrefs({ hoverPreview: el.checked });
+      render();
+      play("click");
+      break;
+    case "set-tips":
+      setPrefs(el.checked ? { tips: true, tipsSeen: {} } : { tips: false });
+      render();
+      play("click");
+      break; // on again = every tip shows again
+    case "set-keys":
+      setPrefs({ shortcuts: el.checked });
+      render();
+      play("click");
+      break;
     // Turning "remember" off also forgets the order it kept.
-    case "set-sort": setPrefs(el.checked ? { rememberSort: true, sorts: { watched: ui.sorts?.watched, want: ui.sorts?.want } } : { rememberSort: false, sorts: {} }); render(); play("click"); break;
-    case "set-unrated": patchSettings({ hideUnrated: el.checked }); break;
-    case "set-insearch": patchSettings({ excludeInSearch: el.checked }); break;
-    case "set-findable": patchSettings({ findable: el.checked }); play("click"); break;
-    case "exclude-input": excludeTyped(el, deps); break;
+    case "set-sort":
+      setPrefs(el.checked ? { rememberSort: true, sorts: { watched: ui.sorts?.watched, want: ui.sorts?.want } } : { rememberSort: false, sorts: {} });
+      render();
+      play("click");
+      break;
+    case "set-unrated":
+      patchSettings({ hideUnrated: el.checked });
+      break;
+    case "set-insearch":
+      patchSettings({ excludeInSearch: el.checked });
+      break;
+    case "set-findable":
+      patchSettings({ findable: el.checked });
+      play("click");
+      break;
+    case "exclude-input":
+      excludeTyped(el, deps);
+      break;
     default: {
       // Notifications: one switch per kind of bell line (logic/inbox.js BELL_GROUPS).
       const g = el.id.startsWith("set-bell-") ? el.id.slice(9) : "";
@@ -189,12 +265,23 @@ function suggest(input, movies) {
   const list = document.querySelector("#exclude-list");
   if (!list) return;
   const t = input.value.trim().toLowerCase();
-  if (t.length < 2) { list.replaceChildren(); return; }
+  if (t.length < 2) {
+    list.replaceChildren();
+    return;
+  }
   const out = [];
-  const add = (value, kind) => { if (out.length < 40 && value.toLowerCase().includes(t)) out.push([value, kind]); };
+  const add = (value, kind) => {
+    if (out.length < 40 && value.toLowerCase().includes(t)) out.push([value, kind]);
+  };
   for (const g of GENRES) add(g, "Genre");
-  for (const p of peopleIndex(movies)) { if (out.length >= 40) break; add(p.name, "Actor or director"); }
-  for (const m of movies) { if (out.length >= 40) break; add(`${m.title} (${m.year || "?"})`, "Movie"); }
+  for (const p of peopleIndex(movies)) {
+    if (out.length >= 40) break;
+    add(p.name, "Actor or director");
+  }
+  for (const m of movies) {
+    if (out.length >= 40) break;
+    add(`${m.title} (${m.year || "?"})`, "Movie");
+  }
   list.replaceChildren(...out.map(([value, kind]) => Object.assign(document.createElement("option"), { value, textContent: kind })));
 }
 
@@ -210,7 +297,8 @@ function jumpTo(id, ui) {
   if (!panel || !sec) return;
   const nav = panel.querySelector(".set-nav");
   const phoneNav = nav && getComputedStyle(nav).position === "sticky" && nav.offsetWidth > panel.clientWidth * 0.8 ? nav.offsetHeight : 0;
-  const top = sec.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop - phoneNav - (panel.querySelector(".set-top")?.offsetHeight || 0) - 16; // land below the sticky title bar
+  // land below the sticky title bar
+  const top = sec.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop - phoneNav - (panel.querySelector(".set-top")?.offsetHeight || 0) - 16;
   panel.scrollTo?.({ top, behavior: motionOff() ? "auto" : "smooth" });
   light(id, ui);
   sec.querySelector("h3")?.focus?.({ preventScroll: true });
@@ -233,7 +321,8 @@ function light(id, ui) {
 function onPanelScroll(ev, ui) {
   const panel = ev.target;
   if (!(panel instanceof Element) || panel.id !== "settings-panel") return;
-  const edge = panel.getBoundingClientRect().top + (panel.querySelector(".set-top")?.offsetHeight || 0) + (panel.querySelector(".set-nav")?.offsetWidth > panel.clientWidth * 0.8 ? panel.querySelector(".set-nav").offsetHeight : 0) + 48;
+  const edge = panel.getBoundingClientRect().top + (panel.querySelector(".set-top")?.offsetHeight
+    || 0) + (panel.querySelector(".set-nav")?.offsetWidth > panel.clientWidth * 0.8 ? panel.querySelector(".set-nav").offsetHeight : 0) + 48;
   let on = null;
   for (const sec of panel.querySelectorAll(".set-sec")) if (sec.getBoundingClientRect().top <= edge) on = sec.id.slice(4);
   if (panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 4) on = panel.querySelector(".set-sec:last-of-type")?.id.slice(4) || on;
@@ -259,7 +348,10 @@ export function bindSettingsEvents({ store, ui, render, toast, getCtx, did }) {
 
   // The volume label follows the slider while dragging.
   document.addEventListener("input", (ev) => {
-    if (ev.target.id === "exclude-input") { suggest(ev.target, getCtx().allMovies); return; }
+    if (ev.target.id === "exclude-input") {
+      suggest(ev.target, getCtx().allMovies);
+      return;
+    }
     if (ev.target.id !== "set-volume") return;
     const label = ev.target.nextElementSibling;
     if (label) label.textContent = `${ev.target.value}%`;

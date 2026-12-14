@@ -57,7 +57,8 @@ export function badgeDefs() {
     const [a, b, c, d] = METALS[t];
     const stops = `<stop offset="0" stop-color="${a}"/><stop offset=".45" stop-color="${b}"/><stop offset=".8" stop-color="${c}"/><stop offset="1" stop-color="${d}"/>`;
     return `<linearGradient id="bm-${t}" x1="0" y1="0" x2="1" y2="1">${stops}</linearGradient>
-      <linearGradient id="bm-i-${t}" gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="22" y2="22"><stop offset="0" stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${d}"/></linearGradient>`;
+      <linearGradient id="bm-i-${t}" gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="22" y2="22"><stop offset="0" stop-color="${a}"/><stop offset=".55"
+        stop-color="${b}"/><stop offset="1" stop-color="${d}"/></linearGradient>`;
   }).join("");
   return `<svg id="${DEFS_ID}" aria-hidden="true" focusable="false" class="sr"><defs>${grads}
     <radialGradient id="bm-enamel" cx=".5" cy=".38" r=".7"><stop offset="0" stop-color="#2c2a30"/><stop offset="1" stop-color="#08080a"/></radialGradient>
@@ -184,15 +185,18 @@ export const ICONS = {
   epic: `<path d="M6 3h12M6 21h12M7.5 3c0 6 9 6 9 9s-9 3-9 9M16.5 3c0 6-9 6-9 9s9 3 9 9"/>`,
   short: F('<path d="M13.5 2 4 14h7l-1 8 9.5-12h-7z"/>'),
   "hidden-gem": `<path d="M7 4h10l4 5-9 12L3 9zM3 9h18M9.5 4 8 9l4 12 4-12-1.5-5"/>`,
-  "same-day": `<rect x="2.5" y="6" width="14" height="9" rx="1.5" transform="rotate(-12 9.5 10.5)"/><rect x="7.5" y="10" width="14" height="9" rx="1.5"/><path d="M12 10v9" stroke-dasharray="1.5 1.5"/>`,
+  "same-day": `<rect x="2.5" y="6" width="14" height="9" rx="1.5" transform="rotate(-12 9.5 10.5)"/><rect x="7.5" y="10" width="14" height="9"
+    rx="1.5"/><path d="M12 10v9" stroke-dasharray="1.5 1.5"/>`,
   streak: F('<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 1.5-5 3-6 0 2 1 3.5 2.5 3.5C11 8 10.5 5 12 2z"/>'),
   weekend: `<path d="M5 10.5l2 10.5h10l2-10.5zM9.5 10.5l.5 10.5M14.5 10.5 14 21"/>${F('<circle cx="7.5" cy="8" r="2.6"/><circle cx="12" cy="6.3" r="3"/><circle cx="16.5" cy="8" r="2.6"/>')}`,
   friends: `<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.8 3-6 7-6s7 2.2 7 6"/><circle cx="17" cy="8.5" r="2.8"/><path d="M17.5 13.5c2.7.3 4.5 2.4 4.5 5.5"/>`,
   match: `<circle cx="9" cy="12" r="6.3"/><circle cx="15" cy="12" r="6.3"/>`,
   bio: `<path d="M3.5 4.5h17v11.5H10L5 20v-4H3.5z"/><path d="M7.5 8.5h9M7.5 12h6"/>`,
-  favs: `<rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/>`,
+  favs: `<rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7"
+    rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/>`,
   // a ticket stub with OG on it (Certified Original)
-  original: `<path d="M2 6.5h20v3.6a2.2 2.2 0 0 0 0 4.4v3H2v-3a2.2 2.2 0 0 0 0-4.4z"/><text x="12" y="15.2" text-anchor="middle" font-size="7.6" font-weight="900" stroke="none" fill="url(#I)">OG</text>`,
+  original: `<path d="M2 6.5h20v3.6a2.2 2.2 0 0 0 0 4.4v3H2v-3a2.2 2.2 0 0 0 0-4.4z"/><text x="12" y="15.2" text-anchor="middle" font-size="7.6"
+    font-weight="900" stroke="none" fill="url(#I)">OG</text>`,
   showcase: `<path d="M7 3.5h10V9a5 5 0 0 1-10 0zM7 5.5H4V7a3.5 3.5 0 0 0 3.5 3.5M17 5.5h3V7a3.5 3.5 0 0 1-3.5 3.5M12 14v4M8 21h8M9.5 18h5"/>`,
 };
 ICONS.trophy = ICONS.showcase;

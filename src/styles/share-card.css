@@ -28,7 +28,8 @@
 
 /* The switches: one row each, the whole row is the tap target. */
 .sc-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}
-.sc-part{position:relative;display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--surface);cursor:pointer;transition:border-color .15s,background .15s}
+.sc-part{position:relative;display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;border-radius:var(--r-lg);border:1px solid var(--line);
+  background:var(--surface);cursor:pointer;transition:border-color .15s,background .15s}
 .sc-part:hover{border-color:color-mix(in srgb,var(--muted) 30%,var(--line))}
 .sc-part input{position:absolute;opacity:0;width:1px;height:1px}
 .sc-box{flex:none;width:44px;height:26px;border-radius:var(--r-lg);background:color-mix(in srgb,var(--ink) 8%,var(--line));position:relative;transition:background .15s}
@@ -58,7 +59,8 @@
 }
 /* Phones: Save and Share stay within thumb reach, above the tab bar. */
 @media (max-width:759px){
-  .sc-actions{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:5;margin:0 -8px;padding:10px 8px;border-radius:var(--r-lg);background:color-mix(in srgb,var(--bg) 95%,transparent);backdrop-filter:blur(8px);border:1px solid var(--line)}
+  .sc-actions{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:5;margin:0 -8px;padding:10px 8px;border-radius:var(--r-lg);
+    background:color-mix(in srgb,var(--bg) 95%,transparent);backdrop-filter:blur(8px);border:1px solid var(--line)}
   .sc-story .sc-canvas{max-height:62vh}
 }
 @media (forced-colors:active){.sc-box,.sc-dot{border:1px solid ButtonText}}

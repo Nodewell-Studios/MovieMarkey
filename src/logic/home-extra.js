@@ -76,7 +76,9 @@ export function freshGenre({ ranked, counts = new Map(), skip = [], used = new S
 // Returns [{ key, title, items }] in the order Home shows them.
 export function pickRows({ ranked, taste, fame = new Map(), skip = [], used = new Set(), now = Date.now(), per = 14, min = 6 }) {
   const out = [];
-  const push = (row) => { if (row) out.push(row); };
+  const push = (row) => {
+    if (row) out.push(row);
+  };
   push(actorRow({ actors: taste.actors, ranked, used, per, min }));
   const pool = () => ranked.slice(0, LOOK_AT).filter((r) => !used.has(r.movie.id));
   const since = YEAR(now) - (RECENT_YEARS - 1);

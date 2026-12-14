@@ -39,7 +39,8 @@ export function profileEditView(ctx, draft) {
     <p class="meta"><span id="pe-bio-count">${draft.bio.length}</span> / ${BIO_MAX}</p>
 
     <h3>Accent colour</h3>
-    <div class="swatches">${ACCENTS.map((a) => `<button class="swatch${draft.accent === a ? " on" : ""}" data-action="pe-accent" data-id="${a}" style="--c:${ACCENT_COLOURS[a]}" aria-label="${a}" aria-pressed="${draft.accent === a}"></button>`).join("")}</div>
+    <div class="swatches">${ACCENTS.map((a) => `<button class="swatch${draft.accent === a ? " on" : ""}" data-action="pe-accent" data-id="${a}"
+      style="--c:${ACCENT_COLOURS[a]}" aria-label="${a}" aria-pressed="${draft.accent === a}"></button>`).join("")}</div>
 
     <h3>Favourite four</h3>
     ${favs.length ? `<ol class="fav-picked">${favs.map((m, i) => `<li><span>${esc(m.title)} <span class="meta">${esc(m.year || "")}</span></span>
@@ -74,7 +75,8 @@ function nameAndPicture(ctx, draft) {
   const name = draft.name ?? (ctx.nameOf(ctx.state.meId) === "Someone" ? "" : mine.name);
   const pic = draft.pic ?? mine.avatarUrl;
   const photo = draft.photo || (!presetOf(mine.avatarUrl) && mine.avatarUrl) || "";
-  const choice = (url, label, inner) => `<button class="mp-pic${pic === url ? " on" : ""}" data-mp-pic="${esc(url)}" aria-pressed="${pic === url}" aria-label="${esc(label)}" title="${esc(label)}">${inner}</button>`;
+  const choice = (url, label, inner) => `<button class="mp-pic${pic === url ? " on" : ""}" data-mp-pic="${esc(url)}" aria-pressed="${pic === url}"
+    aria-label="${esc(label)}" title="${esc(label)}">${inner}</button>`;
   return `<div class="mp-head">${avatar({ name: name || "?", avatarUrl: pic }, true)}
       <div class="mp-name"><label class="h3" for="pe-name">Display name</label>
       <input id="pe-name" maxlength="${NAME_MAX}" value="${esc(name)}" placeholder="What friends call you" autocomplete="nickname"></div></div>

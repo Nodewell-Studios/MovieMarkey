@@ -20,7 +20,11 @@ export async function fetchProfile(handle, fetcher = fetch) {
 }
 
 export function handleFromHash(hash) {
-  try { return cleanHandle(decodeURIComponent(String(hash || "").replace(/^#\/?/, ""))); } catch { return ""; }
+  try {
+    return cleanHandle(decodeURIComponent(String(hash || "").replace(/^#\/?/, "")));
+  } catch {
+    return "";
+  }
 }
 
 export async function show(doc = document, fetcher = fetch) {
@@ -31,14 +35,23 @@ export async function show(doc = document, fetcher = fetch) {
     main.removeAttribute("aria-busy");
     doc.title = title;
   };
-  if (!handle) { put(stateHtml("nohandle"), "A movie taste on MovieMarkey"); return "nohandle"; }
+  if (!handle) {
+    put(stateHtml("nohandle"), "A movie taste on MovieMarkey");
+    return "nohandle";
+  }
   try {
     const p = await fetchProfile(handle, fetcher);
-    if (!p) { put(stateHtml("missing"), "Profile not found · MovieMarkey"); return "missing"; }
+    if (!p) {
+      put(stateHtml("missing"), "Profile not found · MovieMarkey");
+      return "missing";
+    }
     put(profileHtml(p), titleFor(p));
     // A poster that fails to load shows its drawn card instead of a broken picture.
     for (const img of main.querySelectorAll(".pp-poster img")) {
-      img.addEventListener("error", () => { img.parentElement.classList.add("none"); img.remove(); }, { once: true });
+      img.addEventListener("error", () => {
+        img.parentElement.classList.add("none");
+        img.remove();
+      }, { once: true });
     }
     return "found";
   } catch {

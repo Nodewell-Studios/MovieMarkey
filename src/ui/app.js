@@ -6,12 +6,12 @@
 //   Derived data    -> ui/derive.js
 //   Taps and forms  -> ui/events.js
 //   Each tab        -> ui/views/
+//   Starting up     -> ui/app-start.js (the built-in movies, friends' names, the first answer)
 import { createStore } from "../store/store.js";
 import { chooseAdapter } from "../store/connect.js";
-import { auth } from "../store/auth.js";
 import { buildCtx, thinkSteps, thinkNeeded } from "./derive.js";
 import { takePaintFirst } from "./snappy.js";
-import { loadCatalog, BUILT_IN_POSTERS } from "../data/movies.js";
+import { BUILT_IN_POSTERS } from "../data/movies.js";
 import { homeParts } from "./views/home.js";
 import { sameDrawing } from "./parts.js";
 import { createPosterWatcher } from "./near-posters.js";
@@ -48,58 +48,24 @@ import { newUi } from "./ui-state.js";
 import { VIEWS, NAV_TAB, makeRoute, forgetRetired } from "./routes.js";
 import { toast } from "./toast.js";
 import { bindScreens } from "./bind-screens.js";
+import { createCatalog, createNameLookup, startStore } from "./app-start.js";
 
 forgetRetired();
 const store = createStore(chooseAdapter);
 
-// The built-in movies. On the website they download next to the page (data/movies-v2.js);
-// nothing after sign-in is drawn until they're here, so no screen ever shows an empty catalog.
-// If you do this: draw the tabs before the movies arrive
-// Then this happens: Home flashes empty rows, and anything worked out from them is wrong.
-let catalogReady = false;
-let catalogFailed = false;
-let catalogAsked = false;
-function getMovies() {
-  catalogAsked = true;
-  if (catalogFailed) $("#note").hidden = true; // trying again: the old "couldn't load" note goes
-  catalogFailed = false;
-  // Only a failed download counts as failed: a drawing problem afterwards is not the movies' fault.
-  loadCatalog().then(() => { catalogReady = true; }, () => {
-    catalogFailed = true;
-    // Try again when the internet comes back (the "online" handler below reloads offline copies).
-    window.addEventListener("online", getMovies, { once: true });
-  }).then(render);
-}
-// The tabs aren't drawn yet, so the note is put up here directly.
-function moviesNote() {
-  $("#note-text").textContent = "MovieMarkey couldn't load its movies. Check your internet, then reload.";
-  $("#note-reload").hidden = false;
-  $("#note").hidden = false;
-}
-// Asked for right away when someone is signed in (the page's head already started it);
-// a new visitor on the sign-in screen only downloads them after signing in (draw below).
-if (window.mmMovies) getMovies();
+// The built-in movies (ui/app-start.js): nothing after sign-in is drawn until they're here.
+const catalog = createCatalog(() => render());
 
 // Everything about the screen that isn't saved data (ui/ui-state.js).
 const ui = newUi();
 
-// ---- friends' names: looked up from sign-in each time, never saved --------
-const profiles = new Map();
-const asking = new Set();
-function lookUpNames(ids) {
-  const missing = ids.filter((id) => !profiles.has(id) && !asking.has(id));
-  if (!missing.length) return;
-  missing.forEach((id) => asking.add(id));
-  store.names(missing)
-    .then((ps) => { for (const id of missing) profiles.set(id, ps?.[id] || {}); render(); })
-    .catch(() => {})
-    .finally(() => missing.forEach((id) => asking.delete(id)));
-}
+// ---- friends' names: looked up from sign-in each time, never saved (ui/app-start.js) ----
+const { profiles, lookUpNames } = createNameLookup(store, () => render());
 
 // ---- drawing ------------------------------------------------------------
 const $ = (s) => document.querySelector(s);
 const getCtx = () => buildCtx({ store, ui, profiles });
-const warmSearchSoon = createSearchWarmer({ ui, getCtx, ready: () => catalogReady && !ui.signIn });
+const warmSearchSoon = createSearchWarmer({ ui, getCtx, ready: () => catalog.ready && !ui.signIn });
 let queued = false;
 let postersAsked = false;
 usePosters(store.state.posters);
@@ -113,20 +79,34 @@ function render() {
   // done in steps too, not inside the draw (at most 3 rounds, so it can't hold the draw back for ever).
   let rounds = 3;
   const run = () => {
-    if (rounds-- > 0 && shouldThink()) { think(frame); return; }
+    if (rounds-- > 0 && shouldThink()) {
+      think(frame);
+      return;
+    }
     queued = false;
     draw();
   };
   // After a tap that lit its button (ui/snappy.js), the screen shows that first, then redraws.
-  const frame = () => requestAnimationFrame(() => { if (takePaintFirst()) setTimeout(run, 0); else run(); });
+  const frame = () => requestAnimationFrame(() => {
+    if (takePaintFirst()) setTimeout(run, 0);
+    else run();
+  });
   think(frame);
 }
 
 // Think first, then draw (ui/in-steps.js).
 const thinkArgs = { store, ui, profiles };
-const drawsTabs = () => !ui.signIn && catalogReady && !(store.state.mode === "loading" && !store.state.note); // draw() shows the sign-in or loading screen otherwise
+const drawsTabs = () => !ui.signIn && catalog.ready && !(store.state.mode === "loading" && !store.state.note); // draw() shows the sign-in or loading screen otherwise
 // tabParts.stale(): a tab drawn in parts has its HTML written in a step of its own, ahead of the draw, on a tap or a typed letter too.
-const shouldThink = () => { try { return canWait() && drawsTabs() && (postersWaiting() || thinkNeeded(thinkArgs) || tabParts.stale()); } catch (e) { console.error(e); return false; } }; // a slip here must never stop the redraws
+const shouldThink = () => {
+  // a slip here must never stop the redraws
+  try {
+    return canWait() && drawsTabs() && (postersWaiting() || thinkNeeded(thinkArgs) || tabParts.stale());
+  } catch (e) {
+    console.error(e);
+    return false;
+  }
+};
 const think = (then) => (shouldThink()
   ? thinkFirst({ steps: [takeBuiltInPosters, ...thinkSteps(thinkArgs), () => tabParts.ahead()], rev: () => store.state.rev, go: drawsTabs, then })
   : then());
@@ -179,8 +159,16 @@ const tabParts = createTabParts({
   fresh: (key) => { if (key !== lastViewKey) startOver(); }, // a fresh visit: Home's lower rows wait again
   dress: (html, key) => glassSelects(withInfo(html, `v-${key}-`), `${key}-`),
   // A later frame put more parts on the page: wire up what a draw wires up.
-  wired: (view) => { updateRails(); watchLaterRows(view); watchPosters(); mainHeading(view, tabName()); },
-  broke: () => { lastMain = null; render(); },
+  wired: (view) => {
+    updateRails();
+    watchLaterRows(view);
+    watchPosters();
+    mainHeading(view, tabName());
+  },
+  broke: () => {
+    lastMain = null;
+    render();
+  },
 });
 
 function drawView(ctx, key) {
@@ -188,7 +176,10 @@ function drawView(ctx, key) {
   let main = null;
   let list = partsOf ? tabParts.take(ctx, key) : null;
   if (!list && key !== lastViewKey) startOver(); // a fresh visit to a tab: Home's lower rows wait again
-  try { if (partsOf) list ??= partsOf(ctx); if (!list) main = VIEWS[ui.tab](ctx); } catch (e) {
+  try {
+    if (partsOf) list ??= partsOf(ctx);
+    if (!list) main = VIEWS[ui.tab](ctx);
+  } catch (e) {
     console.error(e);
     list = null;
     main = oopsPage({ title: "This tab tripped over something", text: "Your movies are safe. Reloading usually fixes it.",
@@ -197,7 +188,10 @@ function drawView(ctx, key) {
   const view = $("#view");
   view.dataset.tab = ui.tab; // the page width and layout follow the tab (base.css)
   // A tab in parts: only the pieces that changed are swapped, a few per frame (ui/parts.js).
-  if (list && !tabParts.draw(view, list)) { main = list.map((p) => p.html).join(""); list = null; }
+  if (list && !tabParts.draw(view, list)) {
+    main = list.map((p) => p.html).join("");
+    list = null;
+  }
   if (list) lastMain = lastFirst = null; // the plain way starts afresh when another tab is drawn
   else {
     tabParts.stop();
@@ -212,7 +206,11 @@ function drawView(ctx, key) {
   if (ui.focusSearch && ui.tab === "search") {
     ui.focusSearch = false;
     const q = $("#q");
-    if (q) { q.focus(); q.select(); } // select: typing replaces the old search
+    if (q) {
+      // select: typing replaces the old search
+      q.focus();
+      q.select();
+    }
   }
   updateRails();
   watchLaterRows(view);
@@ -254,16 +252,32 @@ function panelHtml(ctx) {
     if (ui.profileEdit) return profileEditView(ctx, ui.profileEdit);
     if (ui.badgeCase) return badgeCaseView(ctx, ui.badgeCase);
     return ui.sheet ? sheetView(ctx, ui.sheet) : "";
-  } catch (e) { console.error(e); ui.sheet = null; ui.settings = false; return ""; }
+  } catch (e) {
+    console.error(e);
+    ui.sheet = null;
+    ui.settings = false;
+    return "";
+  }
 }
 
 function draw() {
   if (document.title !== pageTitle(ui)) document.title = pageTitle(ui); // the browser tab's name follows the tab you're on
-  if (ui.signIn) { drawSignIn(); return; }
-  if (!catalogReady) { if (!catalogAsked) getMovies(); else if (catalogFailed) moviesNote(); return; } // the loading picture stays until the movies arrive (getMovies above)
+  if (ui.signIn) {
+    drawSignIn();
+    return;
+  }
+  // The loading picture stays until the movies arrive (ui/app-start.js).
+  if (!catalog.ready) {
+    if (!catalog.asked) catalog.load();
+    else if (catalog.failed) catalog.note();
+    return;
+  }
   // Your saved movies are still on their way: keep the loading picture instead of working
   // out a whole Home for an empty account, only to throw it away a moment later.
-  if (store.state.mode === "loading" && !store.state.note) { $("#mode").textContent = "Loading…"; return; }
+  if (store.state.mode === "loading" && !store.state.note) {
+    $("#mode").textContent = "Loading…";
+    return;
+  }
   const ctx = getCtx();
   takeBuiltInPosters(); // usually done already, in the think-first steps above
   const { state } = ctx;
@@ -304,7 +318,11 @@ function draw() {
   if (ui.justOpened && sheet) {
     const panel = slot.querySelector(".sheet, .side");
     if (panel && ui.sheetOrigin && ui.sheet) panel.style.transformOrigin = `${ui.sheetOrigin.x}% ${ui.sheetOrigin.y}%`;
-    if (samePanel) { slot.classList.remove("in"); void slot.offsetWidth; } // only a panel that was already there needs measuring to slide again: a new one slides by itself
+    // Only a panel that was already there needs measuring to slide again: a new one slides by itself.
+    if (samePanel) {
+      slot.classList.remove("in");
+      void slot.offsetWidth;
+    }
     slot.classList.add("in");
   }
   ui.justOpened = false;
@@ -324,12 +342,29 @@ function draw() {
 // If you do this: leave this out
 // Then this happens: they only hear about redraws that replaced #view, and a redraw that
 // changed nothing there (draw() skips those) leaves the bell's number and the tab name stale.
-const drawn = () => { document.dispatchEvent(new CustomEvent("mm-drawn")); tabParts.landed(); }; // "mm-landed": the whole tab is on the page (ui/tab-parts.js)
+const drawn = () => {
+  // "mm-landed": the whole tab is on the page (ui/tab-parts.js)
+  document.dispatchEvent(new CustomEvent("mm-drawn"));
+  tabParts.landed();
+};
 
 // ---- posters (v2): only the ones you can see (ui/near-posters.js) ----------
 const watchPosters = createPosterWatcher({ ask: (batch) => store.askPosters(batch) });
-const fillSheetLater = createSheetFiller({ ui, getCtx, slot: () => $("#sheet"), drawing: () => lastSheet, put: (html) => { lastSheet = html; }, redraw: () => render(),
-  dress: (html) => withInfo(html, "sl"), wired: (rows) => { updateRails(); rows.forEach((row) => watchPosters.more(row)); } });
+const fillSheetLater = createSheetFiller({
+  ui,
+  getCtx,
+  slot: () => $("#sheet"),
+  drawing: () => lastSheet,
+  put: (html) => {
+    lastSheet = html;
+  },
+  redraw: () => render(),
+  dress: (html) => withInfo(html, "sl"),
+  wired: (rows) => {
+    updateRails();
+    rows.forEach((row) => watchPosters.more(row));
+  },
+});
 
 const route = makeRoute({ ui, render });
 
@@ -340,28 +375,16 @@ const { syncTutorial, syncTips } = bindScreens({ store, ui, render, toast, getCt
 window.addEventListener("hashchange", route);
 // Search draws differently on a phone-sized screen (ui/dom.js isPhone), so redraw when the
 // screen crosses that width: turning a tablet, or dragging a window narrower.
-try { window.matchMedia("(max-width:759px)").addEventListener("change", () => render()); } catch { /* no matchMedia here */ }
+try {
+  window.matchMedia("(max-width:759px)").addEventListener("change", () => render());
+} catch { /* no matchMedia here */ }
 store.subscribe(render);
 route();
 // Offline mode (store/offline.js): opened from the copy on this device? When the internet
 // comes back, load the page again so it connects for real and sends the offline marks.
-window.addEventListener("online", () => { if (store.state.mode === "offline") setTimeout(() => location.reload(), 800); else store.retrySave(); });
-registerOffline();
-store.start().then(() => {
-  // Signed in again to delete your account (ui/settings-events.js "delete-sign-in", NOD-487):
-  // open Settings at "Delete your account?" so the next tap finishes it.
-  try {
-    if (!auth.takeDeleteAgain()) return;
-    Object.assign(ui, { settings: true, setSection: "account", confirmDelete: true, deleteAgain: "back" });
-    render();
-    // Scroll down to the delete box.
-    requestAnimationFrame(() => document.querySelector("#settings-panel .set-danger")?.scrollIntoView({ block: "center" }));
-  } catch (e) { console.error(e); } // the app is already running: a hiccup here mustn't stop it
-}, (e) => {
-  if (e?.code === "not_signed_in") { ui.signIn = true; render(); return; }
-  // Signed in, but 2FA's code or a new password (after a reset link) comes first (ui/signin-events.js).
-  if (e?.code === "needs_code" || e?.code === "new_password") { ui.signIn = true; ui.authStep = e.code === "needs_code" ? "code" : "new-password"; render(); return; }
-  console.error(e);
-  store.state.note = "MovieMarkey couldn't start. Reload the page.";
-  render();
+window.addEventListener("online", () => {
+  if (store.state.mode === "offline") setTimeout(() => location.reload(), 800);
+  else store.retrySave();
 });
+registerOffline();
+startStore({ store, ui, render });

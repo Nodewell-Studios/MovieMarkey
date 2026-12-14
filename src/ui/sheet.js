@@ -31,7 +31,10 @@ import { castRow } from "./cast-awards.js";
 
 
 // "today", "3 days ago", or "on Mar 3, 2026" for anything older than a month.
-const whenText = (ms) => { const t = timeAgo(ms); return /^\d|^today|^yesterday/.test(t) ? t : `on ${t}`; };
+const whenText = (ms) => {
+  const t = timeAgo(ms);
+  return /^\d|^today|^yesterday/.test(t) ? t : `on ${t}`;
+};
 
 // People with at least two movies here get a link to their own page (views/person.js).
 // With only one (this movie), the page would show just the movie you are already on.
@@ -63,7 +66,8 @@ export function sheetView(ctx, id) {
   return `<div class="sheet-bg" data-action="close"></div>
   <div id="movie-sheet" tabindex="-1" class="sheet t-${titleStyle(m.genres)}${look ? " themed" : ""}"${lookStyle} role="dialog" aria-modal="true" aria-labelledby="sheet-title">
     <div class="sh-bg" aria-hidden="true" style="--a:${genreColour(m.genres[0])};--b:${genreColour(m.genres[1] || m.genres[0])}">${posterUrl(id) ? `<img src="${posterUrl(id)}" alt="">` : ""}</div>
-    <div class="sh-tools${notInterestedButton(ctx, id) ? " trio" : ""}">${notInterestedButton(ctx, id)}<button class="x" data-sheet="share" data-id="${esc(id)}" aria-label="Share this movie" title="Share this movie: a link that opens MovieMarkey on it">${ICONS.share}</button>
+    <div class="sh-tools${notInterestedButton(ctx, id) ? " trio" : ""}">${notInterestedButton(ctx, id)}<button class="x" data-sheet="share" data-id="${esc(id)}"
+      aria-label="Share this movie" title="Share this movie: a link that opens MovieMarkey on it">${ICONS.share}</button>
     <button class="x" data-action="close" aria-label="Close" title="Close (Esc)">${ICONS.close}</button></div>
     ${ctx.ui.triggers?.id === id ? triggersView(ctx, m) : movieView(ctx, m)}
   </div>`;
@@ -71,7 +75,9 @@ export function sheetView(ctx, id) {
 
 // The slim bar that stays at the top once you scroll down: the title and your status.
 function titleBar(m, status, e) {
-  return `<div class="sh-bar" aria-hidden="true"><button class="sh-bar-in" data-sheet="top" tabindex="-1" title="Back to the top"><b>${esc(m.title)}</b><span>${status === "watched" ? `✓ Watched${e.r ? ` · ${esc(starText(e.r))}` : ""}` : status === "want" ? "✓ Marked" : esc(m.year || "")}</span></button></div>`;
+  const what = status === "watched" ? `✓ Watched${e.r ? ` · ${esc(starText(e.r))}` : ""}` : status === "want" ? "✓ Marked" : esc(m.year || "");
+  return `<div class="sh-bar" aria-hidden="true"><button class="sh-bar-in" data-sheet="top" tabindex="-1"
+    title="Back to the top"><b>${esc(m.title)}</b><span>${what}</span></button></div>`;
 }
 
 // Beside the poster: title, year and length, director, genre tags, and the small lines.
@@ -80,7 +86,8 @@ function headInfo(ctx, m, details, guess) {
   const decade = m.year ? decadeOf(m.year) : "";
   return `<div class="sh-info">
         <h2 id="sheet-title">${esc(m.title)}</h2>
-        <p class="meta">${decade ? `<button class="plink" data-sheet="decade" data-v="${esc(decade)}" title="See movies from the ${esc(decade)} in Search">${esc(m.year)}</button>` : ""}${m.runtime ? ` · <span title="${m.runtime} minutes">${runtimeText(m.runtime)}</span>` : ""}</p>
+        <p class="meta">${decade ? `<button class="plink" data-sheet="decade" data-v="${esc(decade)}"
+          title="See movies from the ${esc(decade)} in Search">${esc(m.year)}</button>` : ""}${m.runtime ? ` · <span title="${m.runtime} minutes">${runtimeText(m.runtime)}</span>` : ""}</p>
         <p class="meta">Directed by ${directorLinks(ctx, m.director)}</p>
         <div class="tags">
           ${m.genres.map((g) => `<button class="tag" data-sheet="genre" data-v="${esc(g)}" title="See ${esc(g)} movies in Search" style="--c:${genreColour(g)}">${esc(g)}</button>`).join("")}
@@ -101,9 +108,13 @@ function statusButtons(ctx, m, status, trailer) {
   const id = m.id;
   const { ui } = ctx;
   return `<div class="status${trailer ? " duo" : ""}">
-      <button class="btn ${status === "watched" ? "pri" : ""}" data-status="watched" data-id="${esc(id)}" aria-pressed="${status === "watched"}" aria-keyshortcuts="W" title="${status === "watched" ? "Tap to take it off Watched" : "Tap once you've seen it. Shortcut: W"}">${status === "watched" ? "✓ Watched" : "I've seen it"}</button>
-      ${status === "watched" ? "" : `<button class="btn ${status === "want" ? "pri" : ""} ${ui.flip === id ? "flip" : ""}" data-status="want" data-id="${esc(id)}" aria-pressed="${status === "want"}" aria-keyshortcuts="M" title="${status === "want" ? "Tap to unmark it" : "Shortcut: M"}">${status === "want" ? "✓ Marked" : "Mark it"}</button>`}
-      ${trailer ? `<a class="btn ghost" href="https://www.youtube.com/watch?v=${esc(trailer)}" target="_blank" rel="noopener noreferrer" data-sheet="trailer" data-v="${esc(trailer)}" data-name="${esc(m.title)}" aria-keyshortcuts="T" title="Plays right here. Shortcut: T">${ICONS.play}<span>Watch trailer</span></a>` : ""}
+      <button class="btn ${status === "watched" ? "pri" : ""}" data-status="watched" data-id="${esc(id)}" aria-pressed="${status === "watched"}"
+        aria-keyshortcuts="W" title="${status === "watched" ? "Tap to take it off Watched" : "Tap once you've seen it. Shortcut: W"}">${status === "watched" ? "✓ Watched" : "I've seen it"}</button>
+      ${status === "watched" ? "" : `<button class="btn ${status === "want" ? "pri" : ""} ${ui.flip === id ? "flip" : ""}" data-status="want"
+        data-id="${esc(id)}" aria-pressed="${status === "want"}" aria-keyshortcuts="M"
+        title="${status === "want" ? "Tap to unmark it" : "Shortcut: M"}">${status === "want" ? "✓ Marked" : "Mark it"}</button>`}
+      ${trailer ? `<a class="btn ghost" href="https://www.youtube.com/watch?v=${esc(trailer)}" target="_blank" rel="noopener noreferrer" data-sheet="trailer"
+        data-v="${esc(trailer)}" data-name="${esc(m.title)}" aria-keyshortcuts="T" title="Plays right here. Shortcut: T">${ICONS.play}<span>Watch trailer</span></a>` : ""}
       ${listButton(ctx, id)}
     </div>`;
 }
@@ -115,15 +126,19 @@ function ratingBlock(ctx, id, e) {
   const saved = state.myReviews[id]?.text ?? "";
   const fr = friendRatings(ctx, id);
   const vs = vsFriendsText(e.r, fr.avg, fr.n);
+  const savedAt = state.myReviews[id] ? `Saved ${esc(timeAgo(state.myReviews[id].at))}` : "";
   return `<div class="blk">
       <h3>Your rating</h3>
       ${starInput(e.r, id, ui.pop?.id === id ? ui.pop.r : 0)}
       ${vs ? `<p class="meta vs">${esc(vs)}</p>` : ""}
       <p class="meta keys">On a keyboard, press 1 to 5 to rate it.</p>
       <label for="review-${esc(id)}" class="h3">Your review</label>
-      <textarea id="review-${esc(id)}" data-draft="${esc(id)}" data-saved="${esc(saved)}" rows="4" maxlength="4000" aria-keyshortcuts="Control+Enter Meta+Enter" placeholder="What did you think? Your friends can read this.">${esc(review)}</textarea>
-      <div class="btns"><button class="btn sm see-through" id="rv-save" data-action="save-review" data-id="${esc(id)}" ${review === saved ? "disabled " : ""}title="Shortcut: Ctrl+Enter (⌘+Enter on a Mac)">${saved ? "Update review" : "Save review"}</button>
-      <span class="meta" id="rv-state" aria-live="polite" data-when="${state.myReviews[id] ? `Saved ${esc(timeAgo(state.myReviews[id].at))}` : ""}">${review !== saved ? "Not saved yet" : state.myReviews[id] ? `Saved ${esc(timeAgo(state.myReviews[id].at))}` : ""}</span>
+      <textarea id="review-${esc(id)}" data-draft="${esc(id)}" data-saved="${esc(saved)}" rows="4" maxlength="4000" aria-keyshortcuts="Control+Enter Meta+Enter"
+        placeholder="What did you think? Your friends can read this.">${esc(review)}</textarea>
+      <div class="btns"><button class="btn sm see-through" id="rv-save" data-action="save-review"
+        data-id="${esc(id)}" ${review === saved ? "disabled " : ""}title="Shortcut: Ctrl+Enter (⌘+Enter on a Mac)">${saved ? "Update review" : "Save review"}</button>
+      <span class="meta" id="rv-state" aria-live="polite"
+        data-when="${savedAt}">${review !== saved ? "Not saved yet" : savedAt}</span>
       <span class="meta rv-count${review.length >= 3600 ? " near" : ""}" id="rv-count">${review.length} / 4000</span></div>
     </div>`;
 }
@@ -181,13 +196,15 @@ function watchBlock(ctx, m) {
       ? `<img src="${tmdbImage(p.logo, "w92")}" alt="" width="56" height="56" loading="lazy" decoding="async">`
       : `<span class="wt-none" aria-hidden="true">${esc(p.name.slice(0, 1))}</span>`;
     const how = opensSearch(p.name) ? `Search ${p.name} for ${m.title}` : `See ${m.title} on ${p.name} (through TMDB)`;
-    return `<li><a class="wt-go" href="${esc(serviceLink(p.name, m, fallback))}" target="_blank" rel="noopener noreferrer" title="${esc(how)}" aria-label="${esc(`${p.name} (opens in a new tab)`)}">${img}<span>${esc(p.name)}</span></a></li>`;
+    return `<li><a class="wt-go" href="${esc(serviceLink(p.name, m, fallback))}" target="_blank" rel="noopener noreferrer" title="${esc(how)}"
+      aria-label="${esc(`${p.name} (opens in a new tab)`)}">${img}<span>${esc(p.name)}</span></a></li>`;
   };
   const rows = (pick) => groups.filter((g) => pick(g).length).map((g) => `<div class="wt-row"><span class="wt-kind">${g.label}</span>
       <ul class="wt-list" aria-label="${g.label}">${pick(g).map(tile).join("")}</ul></div>`).join("");
   const more = groups.reduce((n, g) => n + g.more.length, 0);
   return `<div class="blk watch" id="watch-here">
-    <h3 class="wt-head">Where to watch <a class="wt-jw" href="${esc(w.link || "https://www.justwatch.com/")}" target="_blank" rel="noopener noreferrer" title="Streaming data from JustWatch (opens in a new tab)">${JUSTWATCH_LOGO}</a></h3>
+    <h3 class="wt-head">Where to watch <a class="wt-jw" href="${esc(w.link || "https://www.justwatch.com/")}" target="_blank" rel="noopener noreferrer"
+      title="Streaming data from JustWatch (opens in a new tab)">${JUSTWATCH_LOGO}</a></h3>
     ${rows((g) => g.top)}
     ${more ? `<details class="wt-more"><summary><span>View more</span> <span class="meta">${more}</span><span class="wt-arrow" aria-hidden="true"></span></summary>
       ${rows((g) => g.more)}</details>` : ""}
@@ -199,7 +216,8 @@ function watchBlock(ctx, m) {
 function notInterestedButton(ctx, id) {
   if (ctx.state.me.entries[id]?.s) return "";
   const on = Boolean(ctx.state.me.hidden?.[id]);
-  return `<button class="x sh-nope${on ? " on" : ""}" data-action="${on ? "unhide" : "hide"}" data-id="${esc(id)}" data-stay="1" aria-pressed="${on}" aria-label="Not interested" title="${on ? "Marked Not interested. Tap to undo" : "Not interested: Markey shows fewer like this"}">${ICONS.thumbDown}</button>`;
+  return `<button class="x sh-nope${on ? " on" : ""}" data-action="${on ? "unhide" : "hide"}" data-id="${esc(id)}" data-stay="1" aria-pressed="${on}"
+    aria-label="Not interested" title="${on ? "Marked Not interested. Tap to undo" : "Not interested: Markey shows fewer like this"}">${ICONS.thumbDown}</button>`;
 }
 
 // Un-watching also wipes the rating and review, and there's no undo. Tapping the lit
@@ -235,15 +253,27 @@ const moreCache = new WeakMap();
 let fullFor = null;   // the movie whose page already has its bottom rows
 let laterFor = null;  // the movie waiting for them
 export const LATER_SPOT = `<div class="sh-later" aria-hidden="true"></div>`; // where the rows will go
-function later(id) { laterFor = id; return LATER_SPOT; }
+function later(id) {
+  laterFor = id;
+  return LATER_SPOT;
+}
 // The movie whose bottom rows still need drawing (once), or null.
-export function sheetLater() { const id = laterFor; laterFor = null; return id; }
-export function sheetFull(id) { fullFor = id; }
+export function sheetLater() {
+  const id = laterFor;
+  laterFor = null;
+  return id;
+}
+export function sheetFull(id) {
+  fullFor = id;
+}
 // The two rows by themselves: exactly what a page drawn with them has where LATER_SPOT was,
 // so they can be put into the page that's already showing (ui/sheet-later.js).
 // The slow half of the rows, by itself: finding the movies closest to this one (kept for
 // sheetRows, which then only writes them out).
-export function sheetWarm(ctx, id) { const m = ctx.byId.get(id); if (m) similarTo(ctx, m); }
+export function sheetWarm(ctx, id) {
+  const m = ctx.byId.get(id);
+  if (m) similarTo(ctx, m);
+}
 export function sheetRows(ctx, id) {
   const m = ctx.byId.get(id);
   return m ? `${moreBlock(ctx, m)}${directorBlock(ctx, m)}` : "";
@@ -292,7 +322,8 @@ function directorBlock(ctx, m) {
 // The way into the Triggers view, a small button under Markey's guess. The warning
 // comes first, inside it.
 function triggersButton(ctx, id) {
-  return `<button class="btn sm sh-trig" data-action="triggers-open" data-id="${esc(id)}" title="Check for things like animal deaths or self-harm before you watch">${ICONS.alert}<span>Triggers</span></button>`;
+  return `<button class="btn sm sh-trig" data-action="triggers-open" data-id="${esc(id)}"
+    title="Check for things like animal deaths or self-harm before you watch">${ICONS.alert}<span>Triggers</span></button>`;
 }
 
 function detailsBlock(ctx, id, d) {

@@ -53,7 +53,9 @@ function newState() {
 
 // A save that failed because the internet blinked is tried once more, a moment later.
 async function retryOnce(fn) {
-  try { return await fn(); } catch (e) {
+  try {
+    return await fn();
+  } catch (e) {
     if (e?.code !== "unavailable") throw e;
     await new Promise((r) => setTimeout(r, 400 + Math.random() * 600));
     return fn();
@@ -76,6 +78,45 @@ function noteFor(state, e) {
   }
 }
 
+// ---- offline copy (v2 website, store/offline.js) ---------------------------
+// A second after things settle, your movies are copied to this device so the app can
+// open with no internet. Only the website's adapter has keepCopy; v1 never copies.
+function copier(state, adapterNow) {
+  let copyTimer = null;
+  return function copySoon() {
+    const adapter = adapterNow();
+    if (!adapter?.keepCopy || state.mode !== "shared") return;
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => adapter.keepCopy(state), 1000);
+  };
+}
+
+// Someone not in a confirmed read any more is emptied out (see onPeople in createStore).
+function emptyGone(state, rows) {
+  const here = new Set(rows.map((r) => r.id));
+  for (const [id, p] of state.people) if (!here.has(id) && p.doc.joinedAt) p.doc = emptyMe();
+}
+
+// The first read after loading: the page now knows where data is saved. Answers true when
+// your record changed and needs saving.
+function firstLoad(state, adapter, iExist) {
+  let changed = false;
+  state.mode = adapter.kind;
+  // Marks made while offline go on top of the record that just loaded, then save.
+  const pending = adapter.pendingFor?.(state.meId) || {};
+  if (iExist && Object.keys(pending).length) {
+    // The diary follows along: offline only keeps marks, so a rating changed offline on
+    // a rewatched movie would otherwise disagree with the diary's newest watch.
+    state.me = { ...state.me, entries: mergePending(state.me.entries, pending), diary: diaryAfterPending(state.me.diary, state.me.entries, pending) };
+    changed = true;
+  }
+  if (!iExist && state.canWrite && adapter.kind === "shared") {
+    state.me = { ...state.me, joinedAt: Date.now() }; // join, so friends can see you
+    changed = true;
+  }
+  return changed;
+}
+
 export function createStore(chooseAdapter) {
   const state = newState();
   const listeners = new Set();
@@ -85,7 +126,11 @@ export function createStore(chooseAdapter) {
   // If you do this: change state somewhere without calling emit()
   // Then this happens: the screens keep showing the old data until something else changes.
   state.rev = 0;
-  const emit = () => { state.rev += 1; listeners.forEach((fn) => fn(state)); copySoon(); };
+  const emit = () => {
+    state.rev += 1;
+    listeners.forEach((fn) => fn(state));
+    copySoon();
+  };
   // Posters arriving change only pictures, not your taste or picks: the screens redraw but
   // keep everything they worked out (rev stays). posterRev counts these instead.
   //
@@ -93,21 +138,17 @@ export function createStore(chooseAdapter) {
   // Then this happens: every 20 posters looked up while scrolling re-ran the For You maths
   // over ~10,000 movies; on an iPhone 8 that froze the page for about a second each time.
   state.posterRev = 0;
-  const emitPosters = () => { state.posterRev += 1; listeners.forEach((fn) => fn(state)); copySoon(); };
+  const emitPosters = () => {
+    state.posterRev += 1;
+    listeners.forEach((fn) => fn(state));
+    copySoon();
+  };
   let adapter = null;
   // A movie's name for phone pop-ups ("Sam sent you Heat"). The page sets it (setTitles);
   // the store itself doesn't hold the catalog.
   let titleOf = () => "";
 
-  // ---- offline copy (v2 website, store/offline.js) ---------------------------
-  // A second after things settle, your movies are copied to this device so the app can
-  // open with no internet. Only the website's adapter has keepCopy; v1 never copies.
-  let copyTimer = null;
-  function copySoon() {
-    if (!adapter?.keepCopy || state.mode !== "shared") return;
-    clearTimeout(copyTimer);
-    copyTimer = setTimeout(() => adapter.keepCopy(state), 1000);
-  }
+  const copySoon = copier(state, () => adapter);
 
   // ---- saving my record: one write at a time, coalesced --------------------
   let dirty = false;
@@ -193,7 +234,10 @@ export function createStore(chooseAdapter) {
       if (!isSafeId(id)) continue;
       if (id === state.meId) {
         iExist = true;
-        if (!dirty && !saving) { state.me = validatePerson(data); serverMe = state.me; }
+        if (!dirty && !saving) {
+          state.me = validatePerson(data);
+          serverMe = state.me;
+        }
       } else {
         person(id).doc = validatePerson(data);
       }
@@ -205,32 +249,18 @@ export function createStore(chooseAdapter) {
     // If you do this: only ever add and update people, never take one away
     // Then this happens: their old record stays until you reload, still saying "I added
     // you", so someone who just removed you shows up as a brand-new friend request.
-    if (confirmed) {
-      const here = new Set(rows.map((r) => r.id));
-      for (const [id, p] of state.people) if (!here.has(id) && p.doc.joinedAt) p.doc = emptyMe();
-    }
-    if (state.mode === "loading") {
-      state.mode = adapter.kind;
-      // Marks made while offline go on top of the record that just loaded, then save.
-      const pending = adapter.pendingFor?.(state.meId) || {};
-      if (iExist && Object.keys(pending).length) {
-        // The diary follows along: offline only keeps marks, so a rating changed offline on
-        // a rewatched movie would otherwise disagree with the diary's newest watch.
-        state.me = { ...state.me, entries: mergePending(state.me.entries, pending), diary: diaryAfterPending(state.me.diary, state.me.entries, pending) };
-        scheduleSave();
-      }
-      if (!iExist && state.canWrite && adapter.kind === "shared") {
-        state.me = { ...state.me, joinedAt: Date.now() }; // join, so friends can see you
-        scheduleSave();
-      }
-    }
+    if (confirmed) emptyGone(state, rows);
+    if (state.mode === "loading" && firstLoad(state, adapter, iExist)) scheduleSave();
     if (confirmed && state.note.startsWith("Can't reach")) state.note = "";
     emit();
   }
 
   return {
     state,
-    subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    subscribe(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
 
     async start() {
       adapter = await chooseAdapter();
@@ -252,6 +282,9 @@ export function createStore(chooseAdapter) {
 
     // Back online after a save failed: try it again now instead of waiting for the next tap.
     retrySave() { if (dirty) scheduleSave(); },
-    clearNote() { state.note = ""; emit(); },
+    clearNote() {
+      state.note = "";
+      emit();
+    },
   };
 }

@@ -106,9 +106,15 @@ export function checkWave(list, existing) {
   list.forEach((raw, index) => {
     const { movie, errors, warnings } = checkMovie(raw);
     const title = raw?.title || `(movie ${index + 1})`;
-    if (!movie) { report.problems.push({ index, title, errors }); return; }
+    if (!movie) {
+      report.problems.push({ index, title, errors });
+      return;
+    }
     const dupe = findDuplicate(movie, existing) || findDuplicate(movie, seen);
-    if (dupe) { report.problems.push({ index, title, errors: [`Already in the list as "${dupe.title}" (${dupe.year}).`] }); return; }
+    if (dupe) {
+      report.problems.push({ index, title, errors: [`Already in the list as "${dupe.title}" (${dupe.year}).`] });
+      return;
+    }
     seen.push(movie);
     report.ok.push({ movie, warnings });
   });

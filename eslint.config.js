@@ -51,6 +51,20 @@ export default [
     },
   },
   {
+    // STANDARDS Code 1: no line over 200 characters, and one statement per line, so every line
+    // can be read without scrolling sideways. The movie lists in src/data are made by scripts.
+    //
+    // If you do this: put `if (a) b(); else c();` on one line, or write a 300-character line
+    // Then this happens: `npm run lint` fails. Break it where nothing changes: after a comma,
+    // before ? or :, or between two attributes inside an HTML tag (never inside the words).
+    files: ["src/**/*.js"],
+    ignores: ["src/data/**"],
+    rules: {
+      "max-len": ["error", { code: 200 }],
+      "max-statements-per-line": ["error", { max: 1 }],
+    },
+  },
+  {
     // Offline mode's service worker runs in the browser's background.
     files: ["site/**/*.js"],
     languageOptions: { globals: { ...globals.serviceworker, __ASSETS__: "readonly" } }, // build.mjs fills in __ASSETS__
