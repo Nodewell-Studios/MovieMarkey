@@ -70,7 +70,7 @@ Phone test setup for every speed number: Playwright phone (375 x 812), 4x slower
 2. **A small set of sizes:** at most 6 corner radii, 8 font sizes, 6 layers (z-index) and 4
    screen-width breakpoints, all as variables. No text under 12 px.
 3. **One red button per screen.** Red means "the main thing to do here"; everything else uses the
-   quieter glass or outline style.
+   quieter glass or outline style (`.btn.see-through`). (guarded: tests/one-red.test.js)
 4. **No neon.** A coloured glow is only allowed inside the Neon look's own theme block.
 5. **One glass style:** pop-outs join `glass.css`, dropdowns use `ui/glass-select.js`, tiles match
    each other (`tiles.css`). No gradient tiles, no lonely tiles, no gaps in a row.

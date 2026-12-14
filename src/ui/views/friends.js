@@ -85,7 +85,7 @@ function meCard(ctx, web) {
       <span class="fr-me-stats"><span><b>${n}</b> friend${n === 1 ? "" : "s"}</span><span><b>${watched}</b> watched</span></span></div>
     <span class="btns fr-me-btns">
       ${edit ? `<button class="btn sm" data-action="profile-edit">${ICONS.pen}<span>Edit profile</span></button>` : ""}
-      ${web ? `<button class="btn sm pri" data-action="copy-friend-link">${ICONS.plus}<span>${shareWord()} my friend link</span></button>${qrButton(ctx, "top", "btn sm")}` : ""}
+      ${web ? `<button class="btn sm ${inviteAsks(ctx) ? "see-through" : "pri"}" data-action="copy-friend-link">${ICONS.plus}<span>${shareWord()} my friend link</span></button>${qrButton(ctx, "top", "btn sm")}` : ""}
     </span>
   </div>`;
 }
@@ -131,7 +131,7 @@ function foundByName(ctx) {
     <ul class="people fr-found">${list.map((p) => `<li class="prow">
       ${avatar(p)}
       <span class="hit-b"><strong>${esc(p.name || "Someone")}</strong></span>
-      <span class="btns tight"><button class="btn sm pri" data-action="friend-add" data-id="${esc(p.id)}">${ICONS.plus}<span>Add</span></button></span>
+      <span class="btns tight"><button class="btn sm see-through" data-action="friend-add" data-id="${esc(p.id)}">${ICONS.plus}<span>Add</span></button></span>
     </li>`).join("")}</ul>`;
 }
 
@@ -147,6 +147,14 @@ const shareWord = () => (typeof navigator !== "undefined" && navigator.share ? "
 // If you do this: forget this filter on one of the lists (requests, waiting, add friends)
 // Then this happens: the same person shows twice on the page, on the card and in that list.
 const notOnCard = (ctx) => (id) => id !== invitedBy() || ctx.ui.inviteHidden;
+
+// True when the invited card shows its red Add/Accept button. Then your own friend-link button
+// steps down to clear glass, so the screen keeps one red button (NOD-492).
+function inviteAsks(ctx) {
+  const id = invitedBy();
+  const { rel } = ctx;
+  return Boolean(id) && !ctx.ui.inviteHidden && id !== ctx.state.meId && !rel.friends.includes(id) && !rel.outgoing.includes(id);
+}
 
 // You opened someone's friend link: show them first, with one button.
 function invitedCard(ctx) {
@@ -172,9 +180,9 @@ function requests(ctx) {
   const list = incoming.filter(notOnCard(ctx));
   if (!list.length) return "";
   return `<div class="sec-h sub-h"><h3 class="h3">Friend requests</h3>
-    ${list.length > 1 ? `<button class="btn sm pri" data-action="friend-accept-all">Accept all ${list.length}</button>` : ""}</div>
+    ${list.length > 1 ? `<button class="btn sm see-through" data-action="friend-accept-all">Accept all ${list.length}</button>` : ""}</div>
     <ul class="people">${list.map((id) => ctx.ui.blockAsk === id ? `<li>${blockConfirm(ctx, id)}</li>` : personRow(ctx, id, `
-      <button class="btn sm pri" data-action="friend-add" data-id="${esc(id)}">Accept</button>
+      <button class="btn sm see-through" data-action="friend-add" data-id="${esc(id)}">Accept</button>
       <button class="btn sm" data-action="friend-ignore" data-id="${esc(id)}">Ignore</button>
       ${ctx.store?.canBlock?.() ? `<button class="btn sm fr-block-b" data-action="block-ask" data-id="${esc(id)}">Block</button>` : ""}`, "wants to be friends")).join("")}</ul>`;
 }
