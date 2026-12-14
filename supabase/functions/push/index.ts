@@ -17,6 +17,7 @@ import { SUPABASE_URL, publishableKey, secretKey } from "../_lib/keys.ts";
 import { SITE, withSite } from "../_lib/site.ts";
 import { checkAsk, plan, deliver } from "../_shared/src/v2/push-server.js";
 import { twoStepOk } from "../_shared/src/v2/two-step.js";
+import { readJson } from "../_shared/src/v2/rate.js";
 
 const cors = {
   "Access-Control-Allow-Origin": SITE,
@@ -58,7 +59,6 @@ Deno.serve(async (req) => withSite(req, await handle(req)));
 async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return reply(405, { error: "POST only" });
-  if (Number(req.headers.get("content-length") ?? 0) > 4_000) return reply(413, { error: "Too big" });
 
   const asUser = createClient(SUPABASE_URL, publishableKey(), {
     global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
@@ -68,7 +68,9 @@ async function handle(req: Request): Promise<Response> {
   if (!twoStepOk(auth.user, req.headers.get("Authorization"))) return reply(403, { error: "Type your 2FA code first." });
 
   let body: Record<string, unknown>;
-  try { body = await req.json(); } catch { return reply(400, { error: "Bad request" }); }
+  // Counted in real bytes, not the sender's Content-Length (rate.js readJson, NOD-487).
+  try { body = await readJson(req, 4_000); }
+  catch (e) { return (e as { status?: number })?.status === 413 ? reply(413, { error: "Too big" }) : reply(400, { error: "Bad request" }); }
   const srv = await appServer();
   if (body?.key === true) return srv ? reply(200, { key: srv.publicKey }) : reply(503, { error: "Pop-ups aren't set up yet." });
   if (!srv) return reply(200, { sent: 0 });

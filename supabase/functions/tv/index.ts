@@ -18,7 +18,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { SUPABASE_URL, publishableKey, secretKey } from "../_lib/keys.ts";
 import { SITE, withSite } from "../_lib/site.ts";
 import { twoStepOk } from "../_shared/src/v2/two-step.js";
-import { makeLimiter } from "../_shared/src/v2/rate.js";
+import { lastingLimiter, clientAddress, readJson } from "../_shared/src/v2/rate.js";
 import { tvHome, tvLibrary, tvSearch, tvTaste, tvFriends, markFromTv, makeCode, cleanCode } from "./logic.js";
 
 const CATALOG_URL = Deno.env.get("TV_CATALOG_URL") ?? "https://moviemarkey.com/catalog.json";
@@ -30,9 +30,13 @@ const CODE_MINUTES = 15;
 // Then this happens: a TV you sold or gave away years ago can still read your movies.
 const TV_IDLE_DAYS = 90;
 // "Give me a code" is open to anyone (a TV can't sign in), so it gets two brakes:
-// 10 codes per 10 minutes from one internet address, and 300 codes waiting at once.
-const startOk = makeLimiter(10, 10 * 60_000);
-const CODES_WAITING_MAX = 300;
+// 10 codes per 10 minutes from one internet address, and 2,000 codes waiting at once.
+// The address is the one Supabase's front door saw (rate.js clientAddress), not one the
+// sender wrote, and the 10 are counted in the database (0031), so a restart doesn't reset
+// them. Together that means one person can hold about 15 codes, nowhere near 2,000, so
+// nobody can fill the waiting list and lock every other TV out (NOD-487).
+const startOk = lastingLimiter((name, args) => admin().rpc(name, args), "tv-start", 10, 10 * 60_000);
+const CODES_WAITING_MAX = 2000;
 const ID = /^[a-z0-9][a-z0-9:_-]{0,119}$/;
 
 const cors = {
@@ -150,16 +154,16 @@ Deno.serve(async (req) => withSite(req, await handle(req)));
 async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return reply(405, { error: "POST only" });
-  if (Number(req.headers.get("content-length") ?? 0) > 5_000) return reply(413, { error: "Too big" });
   let body: any;
-  try { body = await req.json(); } catch { return reply(400, { error: "Bad request" }); }
+  // Counted in real bytes, not the sender's Content-Length (rate.js readJson, NOD-487).
+  try { body = await readJson(req, 5_000); }
+  catch (e) { return (e as { status?: number })?.status === 413 ? reply(413, { error: "Too big" }) : reply(400, { error: "Bad request" }); }
   const db = admin();
   try {
     switch (body?.action) {
       // ---- the TV, before it's linked ----
       case "start": {
-        const from = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
-        if (!startOk(from, Date.now())) return reply(429, { error: "Try again in a few minutes" });
+        if (!(await startOk(clientAddress(req.headers)))) return reply(429, { error: "Try again in a few minutes" });
         await db.from("tv_links").delete().lt("created_at", new Date(Date.now() - CODE_MINUTES * 60_000).toISOString());
         const { count, error: countError } = await db.from("tv_links").select("code", { count: "exact", head: true });
         // Can't count: say no, so a database hiccup never switches the cap off.

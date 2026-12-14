@@ -11,12 +11,34 @@
 // The "aal" a sign-in token says it has: "aal1" (password only) or "aal2" (code typed).
 // The token was already checked by Supabase (auth.getUser) before this reads it.
 export function tokenLevel(authorization) {
+  const claims = tokenClaims(authorization);
+  return typeof claims?.aal === "string" ? claims.aal : "";
+}
+
+// What a sign-in token says about itself, or null. Only trust it AFTER Supabase checked the
+// token (auth.getUser), which proves nobody edited it.
+export function tokenClaims(authorization) {
   try {
     const part = String(authorization ?? "").replace(/^Bearer\s+/i, "").split(".")[1] || "";
     const b64 = part.replace(/-/g, "+").replace(/_/g, "/");
-    const claims = JSON.parse(atob(b64.padEnd(Math.ceil(b64.length / 4) * 4, "=")));
-    return typeof claims?.aal === "string" ? claims.aal : "";
-  } catch { return ""; }
+    return JSON.parse(atob(b64.padEnd(Math.ceil(b64.length / 4) * 4, "=")));
+  } catch { return null; }
+}
+
+// Did this person really sign in (Google, password, email link or 2FA code) in the last
+// `minutes`? The token's "amr" list holds when each sign-in step happened, and staying
+// signed in (token refreshes) doesn't change it. Deleting an account asks this (NOD-487).
+//
+// If you do this: let account deletion skip this check
+// Then this happens: anyone who finds a phone or laptop left signed in, or steals the sign-in
+// token, can wipe the account for good with one request.
+export const SIGN_IN_AGAIN_MINUTES = 10;
+export function signedInRecently(authorization, nowMs = Date.now(), minutes = SIGN_IN_AGAIN_MINUTES) {
+  const amr = tokenClaims(authorization)?.amr;
+  if (!Array.isArray(amr)) return false;
+  const latest = Math.max(0, ...amr.map((a) => Number(a?.timestamp) || 0));
+  const now = nowMs / 1000;
+  return latest > 0 && latest <= now + 60 && now - latest <= minutes * 60;
 }
 
 // true when this request may go ahead: 2FA is off for this person, or they typed the code.

@@ -44,8 +44,15 @@ export function bindSettingsEvents({ store, ui, render, toast, getCtx, did }) {
     "delete-account": async () => {
       ui.confirmDelete = false;
       try { await auth.deleteAccount(); clearRecent(); forgetBell(); forgetCopy(); location.reload(); }
-      catch { toast("Your account wasn't deleted. Try again."); render(); }
+      catch (e) {
+        // Last sign-in too long ago (NOD-487): offer "Sign in again" in the same box.
+        if (e?.code === "sign_in_again") Object.assign(ui, { confirmDelete: true, deleteAgain: "ask" });
+        else toast("Your account wasn't deleted. Try again.");
+        render();
+      }
     },
+    // Sign out, sign back in, land on "Delete your account?" again (ui/app.js reads the flag).
+    "delete-sign-in": () => { auth.deleteAgain(); clearRecent(); forgetBell(); forgetCopy(); return forgetPush(store).then(() => auth.signOut()); },
 
     // The TV app: link a TV by the code it shows, or unlink every TV.
     "tv-link": async () => {
@@ -97,7 +104,7 @@ export function bindSettingsEvents({ store, ui, render, toast, getCtx, did }) {
     "recent-clear": () => { clearRecent(); toast("Recent searches forgotten"); render(); },
 
     "delete-ask": () => { ui.confirmDelete = true; render(); },
-    "delete-cancel": () => { ui.confirmDelete = false; render(); },
+    "delete-cancel": () => { ui.confirmDelete = false; ui.deleteAgain = ""; render(); },
     "delete-mine": async () => {
       ui.confirmDelete = false;
       if (await store.deleteMine()) { clearRecent(); forgetBell(); toast("Your data is deleted"); ui.settings = false; }

@@ -202,7 +202,7 @@ test("the helper checks can't be called directly to snoop", async () => {
   // The one function there on purpose: public_profile, the public profile link's only way
   // in (0014). It answers one handle with the safe fields, nothing else. And
   // my_original_number (0017): your own place among the first 100 members, nothing else.
-  const ON_PURPOSE = new Set(["public_profile", "my_original_number", "find_people", "profile_cards", "spend_budget"]);
+  const ON_PURPOSE = new Set(["public_profile", "my_original_number", "find_people", "profile_cards", "spend_budget", "take_turn"]);
   const { rows } = await db.query("select proname from pg_proc join pg_namespace n on n.oid = pronamespace where nspname = 'public'");
   assert.deepEqual(rows.filter((r) => !ON_PURPOSE.has(r.proname)), []);
 });
@@ -702,6 +702,22 @@ test("limits: the daily budget counts for the whole site and only the server can
   await fails(as(db, TITUS, "select public.spend_budget('triggers', 2)"));
   await fails(as(db, TITUS, "select * from fn_budget"));
   await fails(as(db, null, "select public.spend_budget('triggers', 2)", [], "anon"));
+});
+
+test("limits that last: counted in a table, keyed by a hash, only the server can count (0031)", async () => {
+  const db = await setup();
+  const turn = async (k) => (await db.query("select public.take_turn($1, 2, 300) as ok", [k])).rows[0].ok;
+  assert.deepEqual([await turn("movies:titus"), await turn("movies:titus"), await turn("movies:titus")], [true, true, false]);
+  assert.equal(await turn("movies:sam"), true, "one person's loop never slows anyone else");
+  // The id itself is never saved, only its hash.
+  const { rows } = await db.query("select key from fn_rate");
+  assert.ok(rows.every((r) => /^[0-9a-f]{64}$/.test(r.key)));
+  // A window that ended starts again at 1.
+  await db.query("update fn_rate set started = now() - interval '10 minutes'");
+  assert.equal(await turn("movies:titus"), true);
+  await fails(as(db, TITUS, "select public.take_turn('movies:sam', 2, 300)"));
+  await fails(as(db, TITUS, "select * from fn_rate"));
+  await fails(as(db, null, "select public.take_turn('tv-start:1.2.3.4', 2, 300)", [], "anon"));
 });
 
 // ---- the last loose ends from the hack test (0024_tighten.sql, NOD-470) ----

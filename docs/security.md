@@ -25,14 +25,18 @@ Anything we didn't write ourselves is untrusted:
 | A stolen password skipping 2FA through a server function (v2) | `movies`, `push` and `tv` ask `twoStepOk()` (`src/v2/two-step.js`) after checking who you are, the same question the database rules ask | `tests/two-step-server.test.js` |
 | Someone saving a wrong poster for everyone (v2) | The `movies` function only looks up posters for movies in the movies table, by their saved title (`posterJobs` in `src/v2/tmdb.js`) | `tests/two-step-server.test.js` |
 | One person filling the free database with rows (v2) | A most-per-person on every table people add to (`private.row_limit` in `supabase/migrations/0023_limits.sql`) | `tests/sql.test.js` |
-| One person using up the free outside lookups (v2) | The `movies` function slows each person down (`makeLimiter` in `src/v2/rate.js`) and counts a site-wide daily budget in the database (`spend_budget`, 0023). The count holds nothing about who asked | `tests/rate.test.js`, `tests/sql.test.js` |
+| One person using up the free outside lookups (v2) | The `movies` function slows each person down to 300 asks per 5 minutes, counted in the database so a restart doesn't reset it (`lastingLimiter` in `src/v2/rate.js`, `take_turn` in `supabase/migrations/0031_lasting_limits.sql`, which keeps only a hashed key and a count for a day), and counts a site-wide daily budget (`spend_budget`, 0023) | `tests/security-hardening.test.js`, `tests/rate.test.js`, `tests/sql.test.js` |
+| A huge request filling a server function's memory (v2) | `movies`, `push` and `tv` read the body with `readJson()` (`src/v2/rate.js`), which counts the real bytes and stops past the limit. The sender's Content-Length header is never trusted | `tests/security-hardening.test.js` |
+| Someone else's script running on the site (v2) | A Content-Security-Policy `<meta>` tag (built in `build.mjs`): scripts only from our own files or the page's own inline scripts by their sha256 fingerprint; images, fonts, connections and frames only from the few websites listed there. No `onclick=`/`onerror=` in HTML | `tests/security-hardening.test.js` |
+| The site shown inside another site's frame to trick taps (clickjacking) (v2) | A frame-buster script in `build.mjs`: inside a frame the page hides itself and tries to open on its own. GitHub Pages can't send a `frame-ancestors` header | `tests/security-hardening.test.js` |
+| Someone at an unlocked device, or with a stolen sign-in token, deleting the account (v2) | The `movies` function deletes only within 10 minutes of a real sign-in (`signedInRecently` in `src/v2/two-step.js`, from the token's `amr` times). Otherwise Settings offers "Sign in again" and comes back to the delete box | `tests/security-hardening.test.js` |
 | A big library that won't save (v2) | A record may be up to 1 MB, room for the 5,000 movies the site allows (0023) | `tests/sql.test.js` |
 | A blocked person still in your movie nights, or their sent movies staying (v2) | A block also deletes sent movies and takes each of you out of the other's nights; guests at a third person's night stop seeing each other's chat lines (`private.after_block`, `supabase/migrations/0024_tighten.sql`) | `tests/block-find-sql.test.js` |
 | Made-up words as a "favourite" on a public page (v2) | `public_profile()` only returns a favourite that is a real movie whose title matches its id (`private.movie_slug`, 0024) | `tests/sql.test.js` |
 | A stranger's made-up name popping up on your phone (v2) | A friend request pop-up says "Someone" unless you share a friend (`plan` in `src/v2/push-server.js`) | `tests/push.test.js` |
 | Our server made to send requests to any website (v2) | A pop-up device must be a Google, Apple, Mozilla or Microsoft push address: database check `push_subs_real_service` (0024) and `PUSH_HOST` in `src/v2/push-server.js` | `tests/push.test.js`, `tests/sql.test.js` |
 | Lookups answering before the 2FA code (v2) | `find_people` and `my_original_number` ask `two_step_ok()` too (0024) | `tests/two-step-sql.test.js` |
-| A TV key that works forever, or endless link codes (v2) | The `tv` function unlinks a TV not opened for 90 days, allows 10 codes per 10 minutes per internet address and 300 waiting at once | read the code: `supabase/functions/tv/index.ts` |
+| A TV key that works forever, or endless link codes (v2) | The `tv` function unlinks a TV not opened for 90 days, allows 10 codes per 10 minutes per internet address (counted in the database, `take_turn`) and 2,000 waiting at once. The address is the one Supabase's front door saw (`clientAddress` in `src/v2/rate.js`), never the first `x-forwarded-for` entry, which the sender can make up, so one person can't fill the list and lock every other TV out | `tests/security-hardening.test.js` |
 | `catalog-fill` open to the internet (v2) | Live it is the "off" version (`supabase/functions/catalog-fill/off.ts`) except during a fill run | `docs/adding-movies.md` |
 | Writing into someone else's record | Database rule: each person writes only under `people/<their id>` | Set when the page is published (`people/{self}` rule) |
 | Movie titles steering Claude (prompt injection) | Titles go into prompts quoted, as data. Every answer is checked before use | `tests/validate.test.js` |
@@ -41,6 +45,37 @@ Anything we didn't write ourselves is untrusted:
 | A change lost while loading | Changes are refused until saved data has loaded | `tests/store.test.js` |
 | A compromised build tool or Action | Exact versions, `npm audit` in CI, Actions pinned to commits, Dependabot | `.github/` |
 | Secrets in the code | There are none. The page never holds an API key; v2 keeps the AI key on a server | |
+
+## Special database functions (SECURITY DEFINER)
+
+A SECURITY DEFINER function runs with its owner's rights, so it skips the table rules. Each
+one below is there on purpose, sets `search_path = ''`, and checks what it must itself.
+`tests/sql.test.js` fails if a new function appears in `public` without being on this list.
+
+**Callable from the website (`public` schema):**
+
+| Function | Who may call it | Why it skips the rules, and what it checks itself |
+| --- | --- | --- |
+| `public_profile(handle)` (0014, 0024) | Anyone, even signed out | The public profile link (`u.html`). Answers one handle with only the fields the person turned on, and only real movie titles as favourites |
+| `find_people(q)` (0018, 0024) | Signed in, 2FA done | Search by name. Only finds people who turned on "find me by name", never blocked people |
+| `my_original_number()` (0017, 0024) | Signed in, 2FA done | Your own place among the first 100 members, nothing about anyone else |
+| `profile_cards(ids)` (0022) | Signed in, 2FA done | Names and pictures for up to 200 ids you already hold (friends, requests), block-aware. Replaces reading the profiles table |
+| `spend_budget(kind, cap)` (0023) | Server functions only (service_role) | Counts the site-wide daily lookups. No person in it |
+| `take_turn(key, cap, secs)` (0031) | Server functions only (service_role) | Counts per-person (or per-address) asks. Saves only a sha256 of the key and a count, erased within a day |
+
+**Helpers the rules use (`private` schema, not reachable from the website):**
+`can_see_person`, `is_friend`, `has_watched`, `has_blocked`, `blocked_either`, `in_night`,
+`night_host`, `in_challenge`, `challenge_host`, `challenges_hosted`, `can_react`, `can_reply`,
+`on_rec`, `list_owner`, `two_step_ok`: answer one yes/no question about the signed-in person,
+so a rule can ask it without being able to read the table behind it.
+Triggers: `handle_new_user` (makes your profile when you sign up), `after_block` (a block
+clears shared nights and sent movies), `drop_review_reactions`, `row_limit`, `lists_limit`,
+`push_subs_limit`, `feedback_limit` (most-per-person counts).
+
+If you do this: add a SECURITY DEFINER function to `public`
+Then this happens: anyone with the website's public key can call it, skipping every table
+rule. Add it to the table above (and to `ON_PURPOSE` in `tests/sql.test.js`) only after
+deciding who may call it, and check that inside the function.
 
 ## Known limits of v1 (fixed in v2)
 
