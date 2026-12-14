@@ -35,8 +35,11 @@ export function homeView(ctx) {
   const why = (r) => { const b = bestReason(r.reasons); return b ? reasonText(b, title, ctx.nameOf) : ""; };
 
   // Onboarding: welcome, rate 3, then a tip about friends. Each step disappears once done.
-  if (!me.welcomed && !me.blankCanvas) parts.push(welcome());
-  if (rating) parts.push(quickStart(ctx, !me.welcomed));
+  // Someone who just did (or skipped) Markey's tutorial has heard his hello already, so the
+  // welcome card doesn't say it all again: they go straight to rating (cold review M1).
+  const welcoming = !me.welcomed && !me.toured && !me.blankCanvas;
+  if (welcoming) parts.push(welcome());
+  if (rating) parts.push(quickStart(ctx, welcoming));
 
   // The billboard takes the first 5 picks; the "Top picks" row carries on from the 6th,
   // so no movie shows twice.
@@ -61,7 +64,7 @@ export function homeView(ctx) {
       <button class="link" data-action="friend-tip-done">Hide this</button></section>`);
   }
   if (ctx.inbox.length) parts.push(inboxSection(ctx));
-  if (ready) parts.push(tileShelf({ title: "Play and plan", ids: ["tonight", "series", "diary"], state: { watched: ctx.taste.watchedCount, shared: ctx.state.mode === "shared" }, id: "play-plan", pics: tilePics(ctx) }));
+  if (ready) parts.push(tileShelf({ title: "Play and plan", ids: ["tonight", "series", "diary"], state: { watched: ctx.taste.watchedCount, shared: ctx.state.mode === "shared" }, id: "play-plan", pics: tilePics(ctx), level: 2 }));
   if (ctx.notes?.length) parts.push(notesSection(ctx));
 
   const rows = ctx.homeRows();
@@ -201,12 +204,14 @@ function rateCard(ctx, m) {
     const on = mine === QUICK_RATINGS[kind];
     return `<button class="rbtn ${kind}${on ? " on" : ""}" data-quick="${kind}" data-id="${esc(m.id)}" aria-pressed="${on}" aria-label="${label}: ${esc(m.title)}" title="${label}">${icon}</button>`;
   };
-  // The buttons sit on the poster and only show on hover, keyboard focus, or (phone) after a first tap.
+  // The buttons sit along the bottom of the poster: on a computer they show on hover or keyboard
+  // focus; on a touch screen they always show, 44px each, so one tap rates (NOD-490).
+  // Exact stars: tap the poster itself, it opens the movie.
   // Once rated, a small badge on the poster shows which one you picked.
   const picked = Object.keys(QUICK_RATINGS).find((k) => mine === QUICK_RATINGS[k]);
   const mark = picked ? `<span class="rmark ${picked}" role="img" aria-label="${picked === "love" ? "Loved it" : picked === "like" ? "Liked it" : "Not for me"}">${picked === "love" ? ICONS.heart : picked === "like" ? ICONS.like : ICONS.nope}</span>` : "";
   return `<div class="rate-card">${poster(m, { badge: ctx.badge(m.id) })}${mark}
-    <div class="rbtns">${btn("love", "Loved it", ICONS.heart)}${btn("like", "Liked it", ICONS.like)}${btn("nope", "Not for me", ICONS.nope)}<button class="rbtn stars" data-open="${esc(m.id)}" aria-label="Give exact stars: ${esc(m.title)}" title="Exact stars">★</button></div></div>`;
+    <div class="rbtns">${btn("love", "Loved it", ICONS.heart)}${btn("like", "Liked it", ICONS.like)}${btn("nope", "Not for me", ICONS.nope)}</div></div>`;
 }
 
 function quickStart(ctx, quiet) {
@@ -214,7 +219,7 @@ function quickStart(ctx, quiet) {
   const all = QUICK_START_IDS.map((id) => ctx.byId.get(id)).filter((m) => m && !ctx.isExcluded(m));
   const movies = all.slice(0, ctx.ui.quickShown);
   const line = n === 0
-    ? "Hi, I'm Markey! Tell me about 3 movies you've seen and I'll start finding movies for you."
+    ? `${ctx.state.me.toured ? "" : "Hi, I'm Markey! "}Tell me about 3 movies you've seen and I'll start finding movies for you.`
     : n === 1 ? "Nice one! Two more and I can get to work."
     : n === 2 ? "One more! Then I'll have picks ready."
     : "Your first picks are below. Keep going: every movie you rate makes them sharper.";
@@ -222,7 +227,7 @@ function quickStart(ctx, quiet) {
     ${quiet ? "" : markeySays(esc(line), n ? "wow" : "happy", 68)}
     <div class="sec-h"><h2>Rate movies you've seen</h2><span class="count">${n} of ${QUICK_START_GOAL}</span></div>
     <div class="meter" role="progressbar" aria-label="Movies rated" aria-valuemin="0" aria-valuemax="${QUICK_START_GOAL}" aria-valuenow="${Math.min(n, QUICK_START_GOAL)}" aria-valuetext="${n} of ${QUICK_START_GOAL} movies rated"><span style="width:${Math.min(100, (n / QUICK_START_GOAL) * 100)}%"></span></div>
-    <p class="sub">One tap each: ${ICONS.heart} loved it, ${ICONS.like} liked it, ${ICONS.nope} not for me. Haven't seen it? Skip it. Point at a poster (or tap it on a phone) to rate it.</p>
+    <p class="sub">One tap each: ${ICONS.heart} loved it, ${ICONS.like} liked it, ${ICONS.nope} not for me. Haven't seen it? Skip it. Tap a poster for exact stars.</p>
     ${ctx.state.me.starter ? "" : `<button class="link" data-action="starter-open">Or give Markey a head start with your favourite genres</button>`}
     <div class="grid rate">${movies.map((m) => rateCard(ctx, m)).join("")}</div>
     ${blankAsk(ctx.ui.blankAsk)}

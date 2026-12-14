@@ -29,6 +29,9 @@ test("tipFor: one tip per main tab, until you put it away", () => {
   assert.equal(tipFor({ tab: "home", prefs: on, me, signedIn: false }), null, "not on the sign-in screen");
   assert.equal(tipFor({ tab: "stats", prefs: on, me, signedIn: true }), null, "only the five main tabs");
   assert.equal(tipFor({ tab: "home", prefs: on, me: { joinedAt: 1 }, signedIn: true }), null, "a brand-new account gets the tutorial first");
+  assert.equal(tipFor({ tab: "search", prefs: on, me, signedIn: true, visitTip: "home" }), null, "one tip per visit");
+  assert.equal(tipFor({ tab: "home", prefs: on, me, signedIn: true, visitTip: "home" })?.tab, "home", "the visit's tip can come back after a panel closes");
+  assert.doesNotMatch(TIPS.home.text, /big title/, "a brand-new account has no big title yet");
 });
 
 function fakeClaude() {
@@ -46,9 +49,10 @@ test("the built page: Home's tip shows once, Got it saves it on this device, Set
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
-  const dom = new JSDOM(html, { url: "https://moviemarkey.test/#home", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
-    beforeParse(w) { w.claude = fakeClaude(); } });
-  const { window } = dom; const doc = window.document;
+  // A new visit = a fresh page that keeps this device's saved prefs.
+  const visit = (hash, device) => new JSDOM(html, { url: `https://moviemarkey.test/${hash}`, runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
+    beforeParse(w) { w.claude = fakeClaude(); if (device) w.localStorage.setItem("moviemarkey:device", device); } });
+  let { window } = visit("#home"); let doc = window.document;
   assert.ok(await until(() => doc.querySelector("#tip:not([hidden]) [data-tip-done=home]")), "Home's tip is showing");
   assert.match(doc.querySelector("#tip").textContent, /This is Home/);
 
@@ -58,12 +62,19 @@ test("the built page: Home's tip shows once, Got it saves it on this device, Set
   assert.equal(saved.tipsSeen.home, true, "remembered on this device");
 
   window.location.hash = "#search";
+  await wait(300);
+  assert.ok(doc.querySelector("#tip").hidden, "one tip per visit: Search waits for the next visit");
+
+  // Next visit: Search's tip shows; Home's stays away.
+  const device = window.localStorage.getItem("moviemarkey:device");
+  window.close();
+  ({ window } = visit("#search", device)); doc = window.document;
   assert.ok(await until(() => doc.querySelector("#tip:not([hidden]) [data-tip-done=search]")), "Search has its own tip");
   window.location.hash = "#home";
   assert.ok(await until(() => doc.querySelector("#tip").hidden), "Home's tip stays away");
 
   doc.querySelector("#tip [data-tip-off]")?.click(); // nothing showing: no-op
-  window.location.hash = "#library";
+  window.location.hash = "#search";
   assert.ok(await until(() => doc.querySelector("#tip:not([hidden]) [data-tip-off]")));
   doc.querySelector("#tip [data-tip-off]").click();
   assert.equal(JSON.parse(window.localStorage.getItem("moviemarkey:device")).tips, false, "Turn off tips turns them all off");

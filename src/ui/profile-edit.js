@@ -24,10 +24,10 @@ export function profileEditView(ctx, draft) {
   const choices = favouriteChoices(ctx, draft);
   const favs = draft.favs.map((id) => ctx.byId.get(id)).filter(Boolean);
   return `<div class="sheet-bg" data-action="close"></div>
-  <article class="sheet pe" role="dialog" aria-modal="true" aria-labelledby="pe-title" style="--accent:${ACCENT_COLOURS[draft.accent]}">
+  <div class="sheet pe" role="dialog" aria-modal="true" aria-labelledby="pe-title" style="--accent:${ACCENT_COLOURS[draft.accent]}">
     <button class="x" data-action="close" aria-label="Close">${ICONS.close}</button>
     <h2 id="pe-title">Edit your profile</h2>
-    <p class="sub">Friends see this. So does everyone, if you've made your profile public in Settings.</p>
+    <p class="sub">${ctx.state.platform === "web" ? "Friends see this. Your name and picture also show to people you're linked to by a request." : "Friends see this. So does everyone, if you've made your profile public in Settings."}</p>
     ${nameAndPicture(ctx, draft)}
 
     <label class="h3" for="pe-tagline">Your line</label>
@@ -62,7 +62,7 @@ export function profileEditView(ctx, draft) {
 
     <div class="btns"><button class="btn pri" data-action="pe-save">Save</button>
       <button class="btn" data-action="close">Cancel</button></div>
-  </article>`;
+  </div>`;
 }
 
 // Your display name and picture (NOD-461), website only. draft.name / draft.pic stay

@@ -3,7 +3,7 @@ import { ICONS, markey, esc } from "./dom.js";
 
 export function privacyView(ui, web = false) {
   return `<div class="sheet-bg" data-action="close"></div>
-  <article class="sheet" role="dialog" aria-modal="true" aria-labelledby="privacy-title">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="privacy-title">
     <button class="x" data-action="close" aria-label="Close">${ICONS.close}</button>
     <div class="says">${markey("happy", 56)}<h2 id="privacy-title">What we store</h2></div>
     <p>MovieMarkey only keeps things to do with movies.</p>
@@ -32,6 +32,7 @@ export function privacyView(ui, web = false) {
       ${web ? "<li>Phone pop-ups, only on devices you turn them on for: each device's push address and its public lock keys, and when you turned it on. Nothing about you or your movies is in them. Turning pop-ups off, signing out on that device or deleting your data removes it.</li>" : ""}
       ${web ? "<li>Feedback you send the MovieMarkey team, only if you send it: your stars for MovieMarkey, what you wrote, and when. Messages from Contact us, only if you send them: the type you picked (Bug, Suggestion, Question or Other), what you wrote, and when. Only the team reads it, to decide what to build or fix next.</li>" : ""}
       ${web ? "<li>Roku TVs you link: a scrambled copy of each TV's key, and when it was linked and last used</li>" : ""}
+      ${web ? "<li>To stop anyone flooding the site: a count of how many asks your account (or a TV asking for a link code, its internet address) made in the last few minutes, saved under a scrambled key that can't be turned back into the account or address. Erased within about an hour</li>" : ""}
     </ul>
     <h3>Shared, not tied to you</h3>
     <ul class="plain"><li>${web ? "Movies people add, and posters, overviews and cast from TMDB" : "Movies people add, and overviews and cast that Markey looks up"}</li></ul>
@@ -55,7 +56,7 @@ export function privacyView(ui, web = false) {
       ${web ? `<li>Friends (people you've both added) see your taste page (what you write there too), your badges, your ratings, what you've watched and your diary (the days you watched and rewatched). People you're linked to by a request or a friend link see your name and photo.</li>
       <li>People can find you by searching your name on the Friends tab only if you turn on "Let people find me by name" in Settings. It's off unless you do, and the search shows only your name and photo.</li>
       <li>Someone you block sees nothing of you, not even your name, can't find you or send you a request, and isn't told.</li>
-      <li>Your reviews show to all your friends, whether or not they've watched that movie. If your profile is set to Everyone, other people see a review only once they've watched that movie too. The database itself enforces this, so nobody can dig around it.</li>
+      <li>Your reviews show to all your friends, whether or not they've watched that movie. People who aren't your friends never see your movies, ratings or reviews, whatever your settings. The database itself enforces this, not just the page.</li>
       <li>Your lists show to your friends, and to nobody else.</li>
       <li>Your public profile link is off unless you turn it on. Then anyone with the link, even without an account, sees your first name, favourite four, top 3 genres, equipped badges and how many movies you've watched. Never your ratings, reviews, Library, friends, full name, photo or email. Nobody can list or search public profiles.</li>
       <li>A movie night, its guest list and its chat show only to the host and the friends invited to it. Nights you host are erased a day after they happen, the next time you open MovieMarkey.</li>
@@ -72,5 +73,5 @@ export function privacyView(ui, web = false) {
     <button class="btn sm" data-action="export">Copy my data</button>
     ${ui.exportText ? `<label class="h3" for="export-text">Couldn't copy automatically. Select it all and copy:</label>
       <textarea id="export-text" rows="8" readonly>${esc(ui.exportText)}</textarea>` : ""}
-  </article>`;
+  </div>`;
 }
