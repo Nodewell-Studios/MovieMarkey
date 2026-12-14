@@ -27,7 +27,7 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "@electric-sql/pglite": "0.5.17",
+    "@electric-sql/pglite": "0.6.3",
     "@eslint/js": "9.39.5",
     "acorn": "8.19.2",
     "axe-core": "4.14.1",
