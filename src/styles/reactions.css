@@ -6,8 +6,8 @@
    If you do this: write a colour straight in (background:#3a1220)
    Then this happens: the buttons stay plum in every theme. Only variables here. */
 .rct{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:2px 0 0}
-.rct-b{position:relative;width:36px;height:36px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--ink);cursor:pointer;transition:transform .12s ease,background .15s,border-color .15s,box-shadow .15s}
-.rct-b .rct-e{font-size:17px;line-height:1;filter:grayscale(.55);opacity:.8;transition:filter .15s,opacity .15s}
+.rct-b{position:relative;width:36px;height:36px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:var(--r-round);background:var(--surface);color:var(--ink);cursor:pointer;transition:transform .12s ease,background .15s,border-color .15s,box-shadow .15s}
+.rct-b .rct-e{font-size:var(--fs-6);line-height:1;filter:grayscale(.55);opacity:.8;transition:filter .15s,opacity .15s}
 .rct-b:hover{background:var(--raised);border-color:var(--muted);transform:translateY(-1px)}
 .rct-b:hover .rct-e,.rct-b:focus-visible .rct-e{filter:none;opacity:1}
 .rct-b:active{transform:scale(.92)}
@@ -15,7 +15,7 @@
 .rct-b.on .rct-e{filter:none;opacity:1}
 .rct-b.pop .rct-e{animation:rct-pop .38s cubic-bezier(.3,1.6,.5,1)}
 @keyframes rct-pop{0%{transform:scale(.6)}60%{transform:scale(1.35)}100%{transform:scale(1)}}
-.rct-you{margin-left:4px;color:var(--muted);font-size:12px;letter-spacing:.02em}
+.rct-you{margin-left:4px;color:var(--muted);font-size:var(--fs-1);letter-spacing:.02em}
 :root.calm .rct-b,:root.calm .rct-b .rct-e{transition:none}
 @media (prefers-reduced-motion:reduce){.rct-b,.rct-b .rct-e{transition:none}.rct-b.pop .rct-e{animation:none}}
 
@@ -29,10 +29,10 @@
 
 /* Your own movie: who reacted. */
 .rct-mine{margin:8px 0 0}
-.rct-got{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:4px 0;color:var(--ink);font-size:14px}
-.rct-who{display:inline-flex;align-items:center;gap:5px;padding:3px 10px 3px 3px;border:1px solid var(--line);border-radius:999px;background:var(--surface)}
-.rct-who .av{width:22px;height:22px;font-size:11px}
-.rct-who .rct-e{font-size:15px;line-height:1}
+.rct-got{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:4px 0;color:var(--ink);font-size:var(--fs-3)}
+.rct-who{display:inline-flex;align-items:center;gap:5px;padding:3px 10px 3px 3px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--surface)}
+.rct-who .av{width:22px;height:22px;font-size:var(--fs-1)}
+.rct-who .rct-e{font-size:var(--fs-4);line-height:1}
 .rct-who b{max-width:11em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rct-on{color:var(--muted)}
 

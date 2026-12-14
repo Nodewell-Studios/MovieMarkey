@@ -14,11 +14,11 @@
 .dy-title{margin:0;font:900 clamp(38px,3.4vw,56px)/.9 var(--disp);text-transform:uppercase;letter-spacing:.005em}
 .dy-sub{margin:8px 0 0;max-width:52ch}
 .dy-tiles{display:flex;gap:8px;flex-wrap:wrap}
-.dy-tile{min-width:96px;padding:10px 14px;border-radius:12px;background:linear-gradient(160deg,var(--raised),var(--surface) 70%);border:1px solid var(--line)}
+.dy-tile{min-width:96px;padding:10px 14px;border-radius:var(--r-lg);background:linear-gradient(160deg,var(--raised),var(--surface) 70%);border:1px solid var(--line)}
 .dy-tile b{display:block;font:800 34px/.95 var(--disp);color:var(--gold);font-variant-numeric:tabular-nums}
-.dy-tile span{display:block;margin-top:2px;font-size:13px;color:var(--muted)}
+.dy-tile span{display:block;margin-top:2px;font-size:var(--fs-2);color:var(--muted)}
 
-.dy-off{margin:14px 0 0;padding:10px 14px;border-radius:12px;border:1px solid var(--line);border-left:4px solid var(--gold);background:var(--surface)}
+.dy-off{margin:14px 0 0;padding:10px 14px;border-radius:var(--r-lg);border:1px solid var(--line);border-left:4px solid var(--gold);background:var(--surface)}
 .dy-tools{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-top:18px}
 .dy-find{flex:1 1 280px;max-width:460px}
 .dy-tools select{flex:0 0 auto;width:auto;max-width:100%}
@@ -32,40 +32,40 @@
 .dy-list{list-style:none;margin:0;padding:0}
 
 /* One line: day · poster · title · stars · buttons */
-.dy-row{display:grid;grid-template-columns:52px 54px minmax(0,1fr) auto auto;gap:4px 14px;align-items:center;padding:10px 8px;border-bottom:1px solid var(--line);border-radius:10px;transition:background .15s}
+.dy-row{display:grid;grid-template-columns:52px 54px minmax(0,1fr) auto auto;gap:4px 14px;align-items:center;padding:10px 8px;border-bottom:1px solid var(--line);border-radius:var(--r-lg);transition:background .15s}
 .dy-row:hover,.dy-row:focus-within,.dy-row.editing{background:var(--surface)}
 .dy-row.editing{border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom-color:transparent}
 .dy-row .poster.sm{width:54px}
 .dy-day{text-align:center;line-height:1}
 .dy-day b{display:block;font:800 30px/1 var(--disp);font-variant-numeric:tabular-nums}
-.dy-day span{display:block;margin-top:3px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.dy-day span{display:block;margin-top:3px;font-size:var(--fs-1);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .dy-day.same{visibility:hidden}
 .dy-main{display:flex;flex-direction:column;gap:2px;min-width:0}
-.dy-t{font-size:17px;line-height:1.2;overflow-wrap:anywhere}
-.dy-meta{font-size:14px}
+.dy-t{font-size:var(--fs-6);line-height:1.2;overflow-wrap:anywhere}
+.dy-meta{font-size:var(--fs-3)}
 .dy-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
 .dy-tags:empty{display:none}
-.dy-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--muted)}
+.dy-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:var(--r-pill);border:1px solid var(--line);font-size:var(--fs-1);font-weight:700;color:var(--muted)}
 .dy-tag svg{width:13px;height:13px}
 .dy-tag.re{border-color:var(--red);color:var(--ink);background:color-mix(in srgb,var(--red) 18%,transparent)}
 .dy-tag.pen{color:var(--gold)}
 .dy-r{white-space:nowrap;text-align:right;min-width:6.2em}
-.dy-gold{color:var(--gold);font-size:18px;letter-spacing:.04em}
+.dy-gold{color:var(--gold);font-size:var(--fs-6);letter-spacing:.04em}
 .dy-acts{display:flex;gap:6px;justify-content:flex-end}
-.dy-acts .btn{min-height:40px;padding:6px 12px;font-size:14px}
+.dy-acts .btn{min-height:40px;padding:6px 12px;font-size:var(--fs-3)}
 .dy-acts .btn[disabled]{opacity:.45;cursor:not-allowed}
 /* A rewatch hangs off a gold thread on the left */
 .dy-row.re{box-shadow:inset 3px 0 0 var(--gold)}
 
 /* The form under a line */
-.dy-edit{padding:4px 14px 16px;margin-bottom:6px;background:var(--surface);border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px}
+.dy-edit{padding:4px 14px 16px;margin-bottom:6px;background:var(--surface);border:1px solid var(--line);border-top:0;border-radius:0 0 var(--r-lg) var(--r-lg)}
 .dy-edit-h{margin:8px 0 10px;font:800 22px/1.1 var(--disp);overflow-wrap:anywhere}
 .dy-fields{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-start}
-.dy-field{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px}
-.dy-field input[type=date]{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:500;color-scheme:dark}
+.dy-field{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:var(--fs-3)}
+.dy-field input[type=date]{min-height:44px;padding:8px 12px;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:500;color-scheme:dark}
 .dy-field input[type=date]:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .dy-stars-in .star{width:36px;height:42px;font-size:32px}
-.dy-nostars{margin-left:8px;font-size:14px;font-weight:500}
+.dy-nostars{margin-left:8px;font-size:var(--fs-3);font-weight:500}
 .dy-hint{margin:0;max-width:44ch;font-weight:400}
 .dy-err{margin:8px 0 0;color:var(--ink);font-weight:700}
 .dy-err:empty{display:none}
@@ -74,13 +74,13 @@
 
 /* Loading: grey lines that shimmer, the same as Home's */
 .dy-skel{display:grid;gap:10px;margin-top:24px}
-.dy-skel i{height:74px;border-radius:10px;background:linear-gradient(100deg,var(--t-sk1,#21131b) 40%,var(--t-sk2,#33202b) 50%,var(--t-sk1,#21131b) 60%) 100% 0/300% 100%;animation:shimmer 1.4s linear infinite}
+.dy-skel i{height:74px;border-radius:var(--r-lg);background:linear-gradient(100deg,var(--t-sk1,#21131b) 40%,var(--t-sk2,#33202b) 50%,var(--t-sk1,#21131b) 60%) 100% 0/300% 100%;animation:shimmer 1.4s linear infinite}
 
 /* Phone: the stars and buttons go under the title */
-@media (max-width:639px){
+@media (max-width:759px){
   .dy-row{grid-template-columns:40px 46px minmax(0,1fr);padding:10px 4px}
   .dy-row .poster.sm{width:46px}
-  .dy-day b{font-size:24px}
+  .dy-day b{font-size:var(--fs-7)}
   .dy-r{grid-column:3;text-align:left;min-width:0}
   .dy-acts{grid-column:1/-1;justify-content:flex-start;margin-top:4px}
   .dy-acts .btn{flex:1 1 0;min-width:0;padding:6px 8px}

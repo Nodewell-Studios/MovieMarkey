@@ -312,7 +312,10 @@ test("Swipe mode: the decks and the genre menu change the cards, and S opens it 
 
 test("Swipe mode: its styles are in the built page, below an open movie", async () => {
   const css = await readFile(new URL("../src/styles/swipe.css", import.meta.url), "utf8");
-  const z = (sel, text) => Number(text.match(new RegExp(`${sel}\\{[^}]*z-index:(\\d+)`))[1]);
+  // Layers are named in themes.css (--z-pop, --z-sheet...); read the number behind the name.
+  const themes = await readFile(new URL("../src/styles/themes.css", import.meta.url), "utf8");
+  const layer = (v) => /^\d+$/.test(v) ? Number(v) : Number(themes.match(new RegExp(`${v.slice(4, -1)}:(\\d+)`))[1]);
+  const z = (sel, text) => layer(text.match(new RegExp(`${sel}\\{[^}]*z-index:([^;}]+)`))[1]);
   const components = await readFile(new URL("../src/styles/components.css", import.meta.url), "utf8");
   assert.ok(z("\\.swipe", css) < z("\\.sheet-bg", components), "a movie opened from a card shows on top of swipe mode");
   for (const file of ["../dist/index.html", "../dist/v2/index.html"]) {

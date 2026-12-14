@@ -60,6 +60,30 @@
   --spot:#fff3c8;       /* the warm light that follows the mouse over a poster */
 }
 
+/* ---------- Sizes: the same in every look ----------
+   A small set on purpose (STANDARDS.md, Visual design 2). tests/design-rules.test.js fails
+   on a corner, text size or page layer that isn't one of these.
+
+   If you do this: write font-size:17px
+   Then this happens: the test fails. Pick the nearest step: var(--fs-6) (18px).
+   If you do this: write font-size:11px
+   Then this happens: the test fails too. Nothing smaller than 12px, so everyone can read it.
+   Screen widths can't be variables (CSS doesn't allow var() in @media), so the test checks
+   the four allowed widths instead: 380, 560, 760 and 980 (min-width) and one less (max-width). */
+:root{
+  /* Corners: small chips and bars, buttons, cards, big panels, pills, circles. */
+  --r-sm:4px;--r-md:8px;--r-lg:12px;--r-xl:16px;--r-pill:999px;--r-round:50%;
+  /* Text, smallest to biggest. Big headlines in the display font (var(--disp)) size with the screen and aren't on this list. */
+  --fs-1:12px;--fs-2:13px;--fs-3:14px;--fs-4:15px;--fs-5:16px;--fs-6:18px;--fs-7:22px;--fs-8:28px;
+  /* Page layers, bottom to top. Inside one card, plain 1 to 6 (or -1) is fine. */
+  --z-bar:30;     /* header, phone tab bar, back-to-top */
+  --z-pop:45;     /* pop-outs: bell, tips, hover preview, dropdown lists, Swipe */
+  --z-sheet:55;   /* full-screen panels: movie sheet, side panel, tutorial, Letterboxd, feedback */
+  --z-over:60;    /* things on top of a panel: confirm boxes, tooltips, the series celebration */
+  --z-toast:70;   /* toasts and confetti */
+  --z-skip:90;    /* the "skip to content" link */
+}
+
 /* ---------- Midnight: pure black, one bold red ---------- */
 :root[data-skin=midnight]{
   --bg:#0b0b0b;--surface:#161616;--raised:#232323;--line:#383838;--ink:#f5f5f5;--muted:#b9b9b9;
@@ -153,7 +177,7 @@
 /* Neon: the tube breathes slowly, and every 6 seconds a wave of hot light runs along it. */
 :root[data-skin=neon] .top::after{animation:mm-hum 5s ease-in-out infinite}
 @keyframes mm-hum{0%,100%{filter:none}50%{filter:brightness(1.3) saturate(1.15)}}
-:root[data-skin=neon] .top::before{width:180px;background:linear-gradient(90deg,transparent,#ff9bd8 30%,#fff 50%,#9ff6ff 70%,transparent);box-shadow:0 0 10px #fff,0 0 18px #41e8f5,0 0 30px #ff2fa6;border-radius:3px;animation-duration:6s;animation-timing-function:cubic-bezier(.5,.1,.5,.9)}
+:root[data-skin=neon] .top::before{width:180px;background:linear-gradient(90deg,transparent,#ff9bd8 30%,#fff 50%,#9ff6ff 70%,transparent);box-shadow:0 0 10px #fff,0 0 18px #41e8f5,0 0 30px #ff2fa6;border-radius:var(--r-sm);animation-duration:6s;animation-timing-function:cubic-bezier(.5,.1,.5,.9)}
 
 /* Emerald City: a warm chase of light runs along the brass bulbs, like a picture palace
    sign lighting up, every 11 seconds. It lights the bulbs it passes; it never covers them. */
@@ -172,21 +196,21 @@
    own --p... variables (set from logic/themes.js), NOT the page's, so every card keeps
    its own look whichever theme is on. */
 .themes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
-.theme{position:relative;display:flex;flex-direction:column;gap:6px;padding:6px 6px 8px;border:2px solid var(--line);border-radius:14px;background:var(--raised);text-align:left;cursor:pointer;transition:border-color .15s,transform .12s}
+.theme{position:relative;display:flex;flex-direction:column;gap:6px;padding:6px 6px 8px;border:2px solid var(--line);border-radius:var(--r-lg);background:var(--raised);text-align:left;cursor:pointer;transition:border-color .15s,transform .12s}
 .theme:first-child{grid-column:1/-1}
 .theme:hover{border-color:var(--t-edge,#6b3d4f);transform:translateY(-2px)}
 .theme:active{transform:scale(.98)}
 .theme[aria-checked=true]{border-color:var(--gold);box-shadow:0 0 0 3px var(--t-g-soft,#ffd23f1f)}
-.theme-name{display:flex;align-items:center;gap:6px;padding:0 4px;font-weight:700;font-size:15px;line-height:1.2}
-.theme-name small{font-weight:500;font-size:12px;color:var(--muted)}
-.theme-on{display:none;margin-left:auto;width:20px;height:20px;border-radius:50%;background:var(--gold);color:#1b0b10;place-items:center;flex:none}
+.theme-name{display:flex;align-items:center;gap:6px;padding:0 4px;font-weight:700;font-size:var(--fs-4);line-height:1.2}
+.theme-name small{font-weight:500;font-size:var(--fs-1);color:var(--muted)}
+.theme-on{display:none;margin-left:auto;width:20px;height:20px;border-radius:var(--r-round);background:var(--gold);color:#1b0b10;place-items:center;flex:none}
 .theme-on svg{width:13px;height:13px;stroke-width:3.5}
 .theme[aria-checked=true] .theme-on{display:grid}
 .theme-say{margin:10px 0 0;min-height:2.9em}
 /* The tiny drawing: a header with its strip, a billboard line and button, a row of posters. */
-.tp{display:block;border-radius:9px;overflow:hidden;background:var(--pg);box-shadow:0 0 0 1px #ffffff14}
+.tp{display:block;border-radius:var(--r-md);overflow:hidden;background:var(--pg);box-shadow:0 0 0 1px #ffffff14}
 .tp-bar{display:flex;align-items:center;gap:4px;height:15px;padding:0 7px;background:linear-gradient(180deg,var(--pb),var(--pb2))}
-.tp-bar i{width:14px;height:3px;border-radius:2px;background:#fff;opacity:.55}
+.tp-bar i{width:14px;height:3px;border-radius:var(--r-sm);background:#fff;opacity:.55}
 .tp-bar i:first-child{width:24px;height:5px;opacity:1;background:var(--pn)}
 .tp-strip{display:block;height:4px}
 .tp-strip.bulbs{background:radial-gradient(circle,var(--ps) 0 1.1px,transparent 1.6px) 0 50%/7px 4px repeat-x,var(--pb2)}
@@ -194,13 +218,13 @@
 .tp-strip.film{background:linear-gradient(90deg,transparent 0 2px,var(--ps) 2px 5px,transparent 5px) 0 50%/7px 2px repeat-x,#000}
 .tp-strip.glow{height:2px;background:linear-gradient(90deg,var(--ps),#ff5fc0,var(--ps));box-shadow:0 0 6px var(--ps)}
 .tp-body{display:grid;gap:5px;padding:8px 7px 7px}
-.tp-t{width:46%;height:7px;border-radius:2px;background:var(--pi)}
+.tp-t{width:46%;height:7px;border-radius:var(--r-sm);background:var(--pi)}
 .tp-m{display:flex;align-items:center;gap:4px}
-.tp-m b{width:26px;height:9px;border-radius:3px;background:var(--pa)}
-.tp-m u{width:16px;height:9px;border-radius:3px;background:var(--pc)}
-.tp-m s{margin-left:2px;width:30px;height:5px;border-radius:3px;background:linear-gradient(90deg,var(--ps) 70%,var(--pc) 70%)}
+.tp-m b{width:26px;height:9px;border-radius:var(--r-sm);background:var(--pa)}
+.tp-m u{width:16px;height:9px;border-radius:var(--r-sm);background:var(--pc)}
+.tp-m s{margin-left:2px;width:30px;height:5px;border-radius:var(--r-sm);background:linear-gradient(90deg,var(--ps) 70%,var(--pc) 70%)}
 .tp-row{display:flex;gap:4px;margin-top:2px}
-.tp-row i{flex:1;aspect-ratio:2/3;border-radius:2.5px;background:var(--pc)}
+.tp-row i{flex:1;aspect-ratio:2/3;border-radius:var(--r-sm);background:var(--pc)}
 .tp-row i:nth-child(1){background:linear-gradient(160deg,#c0563a,#3d1a2e)}
 .tp-row i:nth-child(2){background:linear-gradient(160deg,#3a7ac0,#161d3f)}
 .tp-row i:nth-child(3){background:linear-gradient(160deg,#d9a03a,#4a2414)}

@@ -5,46 +5,46 @@
    If you do this: give .fb a lower z-index than the movie sheet (51)
    Then this happens: opened from Settings, it shows under Settings while that slides shut. */
 body.fb-on{overflow:hidden}
-.fb{position:fixed;inset:0;z-index:56;display:grid;align-items:end;justify-items:center}
+.fb{position:fixed;inset:0;z-index:var(--z-sheet);display:grid;align-items:end;justify-items:center}
 .fb-bg{position:absolute;inset:0;background:color-mix(in srgb,var(--shade) 60%,transparent);backdrop-filter:blur(5px);animation:fb-fade .2s ease-out}
 .fb-card{position:relative;width:100%;max-height:92vh;overflow-y:auto;overscroll-behavior:contain;padding:22px max(20px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));
-  background:radial-gradient(110% 70% at 100% -20%,color-mix(in srgb,var(--red) 22%,transparent),transparent 62%),var(--raised);border-top:1px solid var(--line);border-radius:20px 20px 0 0;box-shadow:0 -20px 60px var(--k-67);animation:fb-up .28s cubic-bezier(.2,.9,.25,1)}
-.fb-x{position:absolute;top:10px;right:10px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:0;background:transparent;color:var(--muted);cursor:pointer}
+  background:radial-gradient(110% 70% at 100% -20%,color-mix(in srgb,var(--red) 22%,transparent),transparent 62%),var(--raised);border-top:1px solid var(--line);border-radius:var(--r-xl) var(--r-xl) 0 0;box-shadow:0 -20px 60px var(--k-67);animation:fb-up .28s cubic-bezier(.2,.9,.25,1)}
+.fb-x{position:absolute;top:10px;right:10px;width:44px;height:44px;display:grid;place-items:center;border-radius:var(--r-round);border:0;background:transparent;color:var(--muted);cursor:pointer}
 .fb-x:hover,.fb-x:focus-visible{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
 .fb-head{display:flex;align-items:center;gap:14px;padding-right:40px}
 .fb-head .markey{flex:none;filter:drop-shadow(0 6px 12px var(--k-50))}
-.fb-kicker{margin:0 0 4px;font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--t-red-ink,#ff5f68)}
+.fb-kicker{margin:0 0 4px;font-size:var(--fs-1);font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--t-red-ink,#ff5f68)}
 .fb-head h2{margin:0;font:900 clamp(26px,5.4vw,36px)/1 var(--disp);letter-spacing:-.01em;text-wrap:balance}
 .fb-head h2:focus{outline:none}
-.fb-lede{margin:14px 0 6px;color:var(--muted);font-size:16px;line-height:1.45}
+.fb-lede{margin:14px 0 6px;color:var(--muted);font-size:var(--fs-5);line-height:1.45}
 .fb-stars{display:flex;gap:4px;margin:10px 0 0}
-.fb-star{width:52px;height:52px;display:grid;place-items:center;border:0;border-radius:12px;background:transparent;color:color-mix(in srgb,var(--ink) 26%,transparent);font-size:40px;line-height:1;cursor:pointer;transition:transform .12s,color .12s}
+.fb-star{width:52px;height:52px;display:grid;place-items:center;border:0;border-radius:var(--r-lg);background:transparent;color:color-mix(in srgb,var(--ink) 26%,transparent);font-size:40px;line-height:1;cursor:pointer;transition:transform .12s,color .12s}
 .fb-star.on{color:var(--gold)}
 .fb-star:hover{transform:scale(1.12)}
 .fb-star:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
 .fb-word{margin:2px 0 14px 4px;min-height:1.3em;font-weight:700;color:var(--ink)}
 .fb-label{display:block;margin:0 0 6px;font-weight:800}
-.fb-card textarea{width:100%;min-height:104px;resize:vertical;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;line-height:1.45}
+.fb-card textarea{width:100%;min-height:104px;resize:vertical;padding:12px 14px;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;line-height:1.45}
 .fb-card textarea:focus{outline:2px solid var(--gold);outline-offset:1px;border-color:transparent}
-.fb-count{min-height:1.2em;margin:4px 0 0;text-align:right;font-size:13px}
+.fb-count{min-height:1.2em;margin:4px 0 0;text-align:right;font-size:var(--fs-2)}
 .fb-card .err{margin:6px 0 0}
-.fb-fine{margin:8px 0 0;font-size:13px}
+.fb-fine{margin:8px 0 0;font-size:var(--fs-2)}
 .fb-btns{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px}
 .fb-btns .btn{min-height:44px;padding-left:22px;padding-right:22px}
 .fb-btns .link{margin-left:auto;min-height:44px}
-.fb-done .fb-lede{font-size:17px}
+.fb-done .fb-lede{font-size:var(--fs-6)}
 @keyframes fb-fade{from{opacity:0}}
 @keyframes fb-up{from{opacity:0;transform:translateY(40px)}}
 .calm .fb-card,.calm .fb-bg{animation:none}
 @media (min-width:760px){
   .fb{align-items:center}
-  .fb-card{width:min(520px,calc(var(--vw100,100vw) - 48px));padding:28px 30px 26px;border:1px solid var(--line);border-radius:20px;box-shadow:0 30px 90px var(--k-80);animation-name:fb-pop}
+  .fb-card{width:min(520px,calc(var(--vw100,100vw) - 48px));padding:28px 30px 26px;border:1px solid var(--line);border-radius:var(--r-xl);box-shadow:0 30px 90px var(--k-80);animation-name:fb-pop}
   @keyframes fb-pop{from{opacity:0;transform:translateY(14px) scale(.97)}}
 }
 
 /* Contact us (ui/contact.js, NOD-468): the type picker. Four big chips, 44px tall at least. */
 .ct-kinds{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
-.ct-kind{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.ct-kind{min-height:44px;padding:0 18px;border-radius:var(--r-pill);border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
 .ct-kind:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .ct-kind.on{background:var(--red);border-color:var(--red);color:var(--white)}
 .ct-kind:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
