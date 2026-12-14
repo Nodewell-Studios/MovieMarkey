@@ -31,7 +31,12 @@ export async function websitePage() {
   const src = html.match(/<script src="(assets\/app\.[0-9a-f]+\.js)" defer><\/script>/)?.[1];
   if (!src) throw new Error("dist/v2/index.html has no assets/app.*.js script: run npm run build");
   const js = (await readFile(new URL(`dist/v2/${src}`, root), "utf8")).replace(/<\/script/gi, "<\\/script");
-  return html.replace(`<script src="${src}" defer></script>`, () => `<script>\n${js}</script>`);
+  // The last line names the file the code came from. jsdom runs it from inside the page, and
+  // without the name the coverage count (scripts/src-coverage.mjs) can't tell it's our code.
+  //
+  // If you do this: put anything before ${js} inside the <script> tag (even a line break)
+  // Then this happens: every position in the code shifts, and coverage lands on wrong lines.
+  return html.replace(`<script src="${src}" defer></script>`, () => `<script>${js}\n//# sourceURL=${new URL(`dist/v2/${src}`, root).href}</script>`);
 }
 
 let cached = null;

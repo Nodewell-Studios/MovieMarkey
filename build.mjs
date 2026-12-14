@@ -69,7 +69,7 @@ const { POSTERS } = await import("./src/data/posters.js");
 const catalogFile = catalogText(packCatalog(CATALOG, POSTERS)); // one row per line: read a stretch at a time
 const catalogUrl = `assets/movies.${createHash("sha256").update(catalogFile).digest("hex").slice(0, 12)}.json`;
 
-const result = await build({
+const appBuild = {
   entryPoints: ["src/ui/app.js"],
   plugins: [moviesFromFile],
   define: { __CATALOG_URL__: JSON.stringify(catalogUrl) },
@@ -80,9 +80,21 @@ const result = await build({
   write: false,
   legalComments: "none",
   minify: true, // smaller page, faster load
-});
+  // A map from the packed code back to the files under src. It is NOT published: it goes to
+  // .cache/ so the coverage count (scripts/src-coverage.mjs) can tell which lines of which
+  // file the page tests ran. The packed code is the same with or without it.
+  sourcemap: "external",
+  outfile: "app.js",
+};
+const result = await build(appBuild);
+// A second map, never run: the same code with nothing left out. esbuild drops code that no
+// file uses; this map still lists it, so the coverage count shows it as "no test ran this"
+// instead of not seeing it at all.
+const whole = await build({ ...appBuild, treeShaking: false });
+const packed = result.outputFiles.find((f) => f.path.endsWith(".js"));
+const packedMap = result.outputFiles.find((f) => f.path.endsWith(".map"));
 // "</script" inside the code would end the <script> tag early, so it's escaped.
-const js = result.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
+const js = packed.text.replace(/<\/script/gi, "<\\/script");
 
 const css = (await Promise.all(["src/styles/base.css", "src/styles/components.css", "src/styles/screens.css", "src/styles/screens-more.css", "src/styles/sheet.css", "src/styles/person.css", "src/styles/series.css", "src/styles/marathon.css", "src/styles/letterboxd.css", "src/styles/hover-preview.css", "src/styles/settings.css", "src/styles/themes.css", "src/styles/bell.css", "src/styles/lists.css", "src/styles/reactions.css", "src/styles/signin-options.css", "src/styles/tutorial.css", "src/styles/feedback.css", "src/styles/friends-social.css", "src/styles/easy-use.css", "src/styles/tiles.css", "src/styles/snappy.css", "src/styles/glass.css"].map((f) => readFile(f, "utf8")))).join("\n");
 
@@ -127,6 +139,9 @@ await rm(`${out}/assets`, { recursive: true, force: true }); // old fingerprints
 await mkdir(`${out}/assets`, { recursive: true });
 await writeFile(`${out}/${jsFile}`, js.replace(/<\\\/script/gi, "</script"));
 await writeFile(`${out}/${catalogUrl}`, catalogFile);
+await mkdir(".cache/coverage", { recursive: true });
+await writeFile(".cache/coverage/app.js.map", packedMap.text);
+await writeFile(".cache/coverage/app-whole.js.map", whole.outputFiles.find((f) => f.path.endsWith(".map")).text);
 console.log(`Built ${out}/${jsFile} (${Math.round(js.length / 1024)} KB) and ${out}/${catalogUrl} (${Math.round(catalogFile.length / 1024)} KB)`);
 
 // The built-in movie list for the tv server function (Roku app), which reads it once

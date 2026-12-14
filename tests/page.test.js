@@ -8,7 +8,7 @@
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM as RealJSDOM, VirtualConsole } from "jsdom";
-import { testPage } from "./built-page.js";
+import { testPage, homeReady } from "./built-page.js";
 
 // Every page a test opens is closed when that test ends, pass or fail.
 // If you do this: let a failed test leave its page open
@@ -176,7 +176,7 @@ test("on your own, marking and rating a movie saves it", async () => {
   const dom = new JSDOM(html, { url: "https://moviemarkey.test/", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc });
   const { window } = dom;
   const doc = window.document;
-  await wait(200);
+  await homeReady(doc, '[data-action="welcome-done"]');
   assert.equal(doc.querySelector('[data-action="ask-markey"]'), null, "AI is off on the website: no AI buttons");
   doc.querySelector('[data-action="welcome-done"]').click();
   doc.querySelector('[data-open="the-dark-knight-2008"]').click();
@@ -202,7 +202,7 @@ test("settings: excluding an actor removes their movies from For You", async () 
   const dom = new JSDOM(html, { url: "https://moviemarkey.test/", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc });
   const { window } = dom;
   const doc = window.document;
-  await wait(200);
+  await homeReady(doc, '[data-action="welcome-done"]');
   const shown = async (sel) => {
     for (const end = Date.now() + 5000; Date.now() < end; await wait(10)) {
       const el = doc.querySelector(sel);
@@ -261,7 +261,7 @@ test("taste page: badges unlock with a toast, get equipped, and the page can be 
   const doc = window.document;
   const $ = (s) => doc.querySelector(s);
   const ATTACK = '<img src=x onerror="window.__pwned=1">';
-  await wait(200);
+  await homeReady(doc, '[data-action="welcome-done"]');
   $('[data-action="welcome-done"]').click();
   await wait(50);
 

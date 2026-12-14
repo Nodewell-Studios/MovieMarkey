@@ -4,7 +4,7 @@ import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { JSDOM as RealJSDOM, VirtualConsole } from "jsdom";
-import { testPage } from "./built-page.js";
+import { testPage, homeReady } from "./built-page.js";
 
 // Every page a test opens is closed when that test ends, pass or fail (see page.test.js).
 const openPages = [];
@@ -23,7 +23,7 @@ async function openPage() {
   vc.on("jsdomError", (e) => { if (!/Could not parse CSS|Not implemented/.test(e.message)) errors.push(e.message); });
   const dom = new JSDOM(html, { url: "https://moviemarkey.test/#home", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc });
   const doc = dom.window.document;
-  await wait(200);
+  await homeReady(doc, '[data-action="welcome-done"]');
   doc.querySelector('[data-action="welcome-done"]')?.click();
   await wait(50);
   const shown = async (sel) => {
