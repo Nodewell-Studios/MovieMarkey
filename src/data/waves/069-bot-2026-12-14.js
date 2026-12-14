@@ -32,7 +32,7 @@ export default {
     {"id":"ihostage-2025","title":"iHostage","year":2025,"genres":["Thriller","Crime","Drama"],"director":"Bobby Boermans","runtime":100,"cast":["Soufiane Moussouli","Admir Šehović","Emmanuel Ohene Boafo"],"rating":"R"},
     {"id":"the-home-2025","title":"The Home","year":2025,"genres":["Horror","Mystery","Thriller"],"director":"James DeMonaco","runtime":95,"cast":["Pete Davidson","John Glover","Mugga"],"rating":"R"},
     {"id":"love-me-love-me-2026","title":"Love Me Love Me","year":2026,"genres":["Romance","Drama"],"director":"Roger Kumble","runtime":99,"cast":["Pepe Barroso","Mia Jenkins","Luca Melucci"],"rating":"NR"},
-    {"id":"la-bola-negra-2026","title":"LA BOLA NEGRA","year":2026,"genres":["Drama","War"],"director":"Javier Ambrossi & Javier Calvo","runtime":159,"cast":["Guitarricadelafuente","Miguel Bernardeau","Carlos González"],"rating":"R"},
+    {"id":"la-bola-negra-2026","title":"La Bola Negra","year":2026,"genres":["Drama","War"],"director":"Javier Ambrossi & Javier Calvo","runtime":159,"cast":["Guitarricadelafuente","Miguel Bernardeau","Carlos González"],"rating":"R"},
     {"id":"kinda-pregnant-2025","title":"Kinda Pregnant","year":2025,"genres":["Comedy","Romance"],"director":"Tyler Spindel","runtime":98,"cast":["Amy Schumer","Jillian Bell","Brianne Howey"],"rating":"R"},
     {"id":"shelby-oaks-2025","title":"Shelby Oaks","year":2025,"genres":["Horror","Mystery"],"director":"Chris Stuckmann","runtime":91,"cast":["Camille Sullivan","Sarah Durn","Brendan Sexton III"],"rating":"R"},
     {"id":"steve-2025","title":"Steve","year":2025,"genres":["Drama"],"director":"Tim Mielants","runtime":92,"cast":["Cillian Murphy","Tracey Ullman","Jay Lycurgo"],"rating":"R"},
