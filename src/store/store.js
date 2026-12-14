@@ -6,7 +6,7 @@
 // Every piece of data that comes back from an adapter goes through logic/validate.js.
 import { validateTriggers } from "../v2/triggers.js";
 import { cleanWatch } from "../v2/tmdb.js";
-import { validatePerson, validateMovie, validateReview, validateRec, validateReply, validateDetails, validateNight, isSafeId, validRating, text as cleanText } from "../logic/validate.js";
+import { validatePerson, validateMovie, validateReview, validateRec, validateReply, validateDetails, validateNight, isSafeId, validRating, MAX_ENTRIES, text as cleanText } from "../logic/validate.js";
 import { checkNight } from "../logic/nights.js";
 import { validateList, checkName, cleanName, listsOf, MAX_LISTS, MAX_MOVIES } from "../logic/lists.js";
 import { mergePending, diaryAfterPending } from "./offline.js";
@@ -20,7 +20,7 @@ import { rerate, forget, dayOf, setWatchDay, addRewatch, setWatchStars, removeRe
 // The diary's changes (logic/diary.js), by name, for store.diaryEdit().
 const DIARY_EDITS = { day: setWatchDay, again: addRewatch, stars: setWatchStars, remove: removeRewatch };
 
-const MAX_PEOPLE = 30;  // each person costs two live subscriptions; a page may hold 64
+import { MAX_PEOPLE } from "../logic/friends.js"; // people whose reviews this page reads (two live subscriptions each)
 const SAVE_DELAY = 500; // ms to wait so a burst of taps becomes one save
 
 const emptyMe = () => validatePerson({});
@@ -162,7 +162,7 @@ export function createStore(chooseAdapter) {
     return state.mode !== "loading" && state.canWrite;
   }
   function changeMe(patch) {
-    if (!canChange()) return false;
+    if (!canChange() || Object.keys(patch.entries || {}).length > MAX_ENTRIES) return false; // full Library: ui/refused.js says so
     state.me = { ...state.me, ...patch };
     scheduleSave();
     emit();

@@ -75,3 +75,6 @@
 .fr-switch b{margin-left:6px;font-weight:700;color:var(--gold)}
 .fr-pane[hidden]{display:none}
 .feed li.feed-you .feed-t > b:first-child{color:var(--gold)}
+/* The note under Your friends when there are more friends than one page reads reviews for (logic/friends.js MAX_PEOPLE). */
+.fr-cap{display:flex;gap:8px;align-items:flex-start;margin:12px 0 0;color:var(--muted);font-size:var(--fs-3)}
+.fr-cap svg{flex:none;width:18px;height:18px;margin-top:1px}
