@@ -182,7 +182,7 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
       return { meId, canWrite: true };
     },
 
-    // Everyone I can see (the database decides: me, friends, open profiles), plus anyone
+    // Everyone I can see (the database decides: me and my friends), plus anyone
     // I'm linked to by a request, plus friend-link visitors. Records I can't read yet
     // become an empty "joined" record so requests still show.
     watchPeople(cb, onError) {

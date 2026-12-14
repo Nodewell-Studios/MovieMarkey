@@ -120,7 +120,7 @@ export function settingsView(ctx) {
       <p class="meta set-foot">Age ratings are a guide, not a guarantee.</p>`)}
 
     ${section("privacy", "Privacy", "", `
-      ${row("Who can see your taste profile", "Reviews only show to people who've watched that movie.", `
+      ${row("Who can see your taste profile", web ? "Friends see your taste and all your reviews. Strangers never see your movies or reviews; your public profile link is how to show them your taste." : "Friends see all your reviews, whether or not they've watched that movie.", `
         <div class="seg small" role="group" aria-label="Who sees your taste profile">
           <button data-visibility="friends" aria-pressed="${s.profileVisibility === "friends"}">Friends only</button>
           <button data-visibility="everyone" aria-pressed="${s.profileVisibility === "everyone"}">${web ? "Everyone on MovieMarkey" : "Everyone on the page"}</button>

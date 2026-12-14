@@ -85,17 +85,21 @@ test("strangers see names only; friends see movies after a request is accepted",
   assert.equal((await as(db, STRANGER, "select id from people")).rows.length, 1);
 });
 
-test("reviews are a database rule: friends read all of them, strangers none (NOD-479)", async () => {
+test("reviews are a database rule: friends read all of them, strangers none (NOD-479, NOD-484)", async () => {
   const db = await setup();
   await db.query("insert into friendships values ($1, $2, 'accepted')", [TITUS, SAM]);
   const visible = (await as(db, TITUS, "select movie_id from reviews where person_id = $1 order by movie_id", [SAM])).rows.map((r) => r.movie_id);
   assert.deepEqual(visible, ["heat-1995", "nope-2022"]); // Nope too, though Titus hasn't watched it
   assert.equal((await as(db, STRANGER, "select movie_id from reviews where person_id = $1", [SAM])).rows.length, 0);
-  // Sam's profile open to everyone: a stranger still only reads reviews of movies they watched.
+  // 0026: Sam's profile set to Everyone still gives a stranger nothing, even after the
+  // stranger writes "watched" for every movie into their own record (NOD-484).
   await db.query("update profiles set profile_visibility = 'everyone' where id = $1", [SAM]);
-  await db.query("update people set doc = $2 where id = $1", [STRANGER, { entries: { "heat-1995": { s: "watched", r: 3 } } }]);
-  const stranger = (await as(db, STRANGER, "select movie_id from reviews where person_id = $1", [SAM])).rows.map((r) => r.movie_id);
-  assert.deepEqual(stranger, ["heat-1995"]);
+  await as(db, STRANGER, "update people set doc = $2 where id = $1",
+    [STRANGER, { entries: { "heat-1995": { s: "watched", r: 3 }, "nope-2022": { s: "watched", r: 3 }, "up-2009": { s: "watched", r: 3 } } }]);
+  assert.equal((await as(db, STRANGER, "select movie_id from reviews where person_id <> $1", [STRANGER])).rows.length, 0, "no one else's reviews");
+  assert.deepEqual((await as(db, STRANGER, "select id from people")).rows, [{ id: STRANGER }], "no one else's record, and no list of open profiles");
+  // Titus is still Sam's friend: still all of them.
+  assert.equal((await as(db, TITUS, "select movie_id from reviews where person_id = $1", [SAM])).rows.length, 2);
   // Sam blocks Titus: no reviews at all, not even of a movie Titus watched.
   await db.query("insert into blocks (blocker, blocked) values ($1, $2)", [SAM, TITUS]);
   assert.equal((await as(db, TITUS, "select movie_id from reviews where person_id = $1", [SAM])).rows.length, 0);
