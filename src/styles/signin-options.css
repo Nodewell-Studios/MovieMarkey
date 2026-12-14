@@ -9,7 +9,7 @@
 /* An email step takes the showcase's place, so the card stays one screen tall. */
 .signin-card:has(.si-form) .si-show{display:none}
 .si-form{display:grid;gap:12px;width:100%;text-align:left}
-.si-form h2{margin:0;font:800 26px/1.1 var(--disp);text-transform:uppercase;text-align:center}
+.si-form h2{margin:0;font:800 var(--fs-8)/1.1 var(--disp);text-transform:uppercase;text-align:center}
 .si-form p{margin:0}
 .si-form .btn.big{width:100%}
 .si-field{display:grid;gap:4px;font-size:var(--fs-3);font-weight:600;color:var(--muted)}

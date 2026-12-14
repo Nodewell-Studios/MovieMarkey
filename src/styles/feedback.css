@@ -14,7 +14,7 @@ body.fb-on{overflow:hidden}
 .fb-head{display:flex;align-items:center;gap:14px;padding-right:40px}
 .fb-head .markey{flex:none;filter:drop-shadow(0 6px 12px var(--k-50))}
 .fb-kicker{margin:0 0 4px;font-size:var(--fs-1);font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--t-red-ink,#ff5f68)}
-.fb-head h2{margin:0;font:900 clamp(26px,5.4vw,36px)/1 var(--disp);letter-spacing:-.01em;text-wrap:balance}
+.fb-head h2{margin:0;font:900 var(--fs-h4)/1 var(--disp);letter-spacing:-.01em;text-wrap:balance}
 .fb-head h2:focus{outline:none}
 .fb-lede{margin:14px 0 6px;color:var(--muted);font-size:var(--fs-5);line-height:1.45}
 .fb-stars{display:flex;gap:4px;margin:10px 0 0}
