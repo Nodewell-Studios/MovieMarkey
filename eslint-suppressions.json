@@ -57,14 +57,6 @@
       "count": 1
     }
   },
-  "src/ui/events.js": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/ui/feedback.js": {
     "max-lines-per-function": {
       "count": 1

@@ -138,12 +138,14 @@ The movie waves in `src/data/waves/` are left out.
 ## src/ui/
 
 - `achievement-sync.js`: Saves achievements as you earn them, and celebrates each new one.
+- `actions.js`: The taps that carry data-action="..." (buttons all over the site), one function each: opening Settings, your taste page and the badge case, the quick start, friends and...
 - `app.js`: START HERE.
 - `avatars.js`: Drawn profile pictures (NOD-461).
 - `awards.js`: Cast awards: asks Wikidata (straight from this browser) which major acting awards the cast won for a movie, and keeps the answer on this device so a movie opened again shows...
 - `badge-art.js`: Badge art: every badge is a little metal pin, drawn here as SVG (no image files).
 - `bell.js`: The notification bell in the header: one place for everything friends did that involves you.
 - `billboard.js`: Home's billboard: the big pick at the top moves through Markey's top 5 picks, a new one fading in every 8 seconds.
+- `bind-screens.js`: Every screen's own taps and forms, wired up once at start-up.
 - `cast-awards.js`: One "Key cast" row on the movie page, with any major acting award the person won for this role underneath (NOD-448; the awards come from Wikidata, see ui/awards.js).
 - `chrome.js`: The parts of the page every tab shares: the browser tab's title, the "you're offline" strip, Reload buttons, tapping the tab you're already on, the header that slides away on...
 - `closing.js`: Two phone ways to close what's open (a movie, Settings, What we store...), besides ✕: Back the phone's Back button, or a Back swipe from the screen's edge swipe down drag a...
@@ -185,6 +187,7 @@ The movie waves in `src/data/waves/` are left out.
 - `reactions.js`: Reactions (NOD-399): 🍿, 😂 or 😱 on a friend's movie news, and who reacted to yours.
 - `recent-searches.js`: Recent searches: your last 5, shown under the Search box while it's empty.
 - `refused.js`: What a toast says when the store refuses a change (setStatus or setRating returned false).
+- `routes.js`: The pages and their addresses: #home, #search, #library, #friends, #taste and the pages opened from them (#stats, #series/<name>, #person/<name>, #friends/<id>, ...).
 - `search-events.js`: The Search tab's own taps and keys (the older ones live in ui/events.js): ✕ in the search box empties it and keeps the cursor there Esc in the search box empties it; Esc again...
 - `search-warm.js`: Gets Search ready ahead of the tap (ui/app.js calls this after each draw of a tab).
 - `series-events.js`: The Series page's own clicks and typing (NOD-432).
@@ -209,12 +212,16 @@ The movie waves in `src/data/waves/` are left out.
 - `starter.js`: The optional taste starter: tell Markey which genres you love or skip, and whether you lean newer or classic.
 - `stats-events.js`: The Stats page's own taps (the page is ui/views/stats.js): the "All time / 2026 / 2025" buttons, the Movies / Hours switch on the month chart, and the small label that shows...
 - `tab-parts.js`: A tab drawn a part at a time: the wiring between the app's draw (ui/app.js) and the part patcher (ui/parts.js).
+- `tap-events.js`: Taps on buttons that carry a data-* word other than data-action: open a movie, mark it, rate it, Search's filters, a friend's page, the quick start.
 - `theme-picker.js`: The theme picker at the top of Settings: one card per look (logic/themes.js), each a tiny drawing of the site in that look.
 - `tips.js`: Starter tips: the first time you open each main tab, Markey says in a line or two what the tab is for and the one thing to try there.
+- `toast.js`: The gold pill at the bottom ("Saved", "Marked it!"), and the same words for screen readers.
 - `tonight.js`: The "Pick for tonight" panel at the top of the Library tab.
 - `triggers.js`: The Triggers view: opens inside a movie's sheet (v2).
 - `tutorial.js`: Markey's tutorial: the first thing a brand-new account sees (NOD-457).
 - `two-step.js`: Settings → Account → "Two-step sign-in (2FA)", website only (NOD-459).
+- `typing-events.js`: Forms and typing outside a screen's own file: a reply under a sent movie, recommending a movie to one friend, Search's box (redrawn once you pause), Find by name, typing in the...
+- `ui-state.js`: Everything about the screen that isn't saved data: which tab, what's typed, which panel is open.
 
 ## src/ui/views/
 
