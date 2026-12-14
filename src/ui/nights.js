@@ -10,6 +10,7 @@
 import { esc, avatar, poster, ICONS, whoLink, emptyState } from "./dom.js";
 import { upcomingNights, defaultNightTime, fromLocalInput, toLocalInput, whenText, checkNight, MAX_GUESTS, NOTE_MAX, COMMENT_MAX } from "../logic/nights.js";
 import { play } from "./sound.js";
+import { wordProblem } from "../logic/words.js";
 
 const on = (ctx) => ctx.state.nightsOn && ctx.state.mode === "shared";
 const mine = (ctx) => upcomingNights(ctx.state.nights, ctx.state.meId);
@@ -208,6 +209,7 @@ export function bindNights({ store, ui, render, toast, getCtx }) {
       const nightId = form.dataset.nightSay;
       const words = (ui.nightDrafts?.[nightId] ?? form.querySelector("input")?.value ?? "").trim();
       if (!words) return;
+      if (wordProblem(words)) { toast(wordProblem(words)); return; } // the block list (NOD-497)
       ui.nightDrafts = { ...ui.nightDrafts, [nightId]: "" };
       render();
       if (!(await store.sayInNight(nightId, words))) {

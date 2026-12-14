@@ -13,6 +13,7 @@ import { mergePending, diaryAfterPending } from "./offline.js";
 import { validateReaction, kindOf, tapResult, myReaction } from "../logic/reactions.js";
 import { validFeedback, validContact } from "../logic/feedback.js";
 import { validProfileLook } from "../logic/profile-look.js";
+import { WORDS_MSG, wordProblem } from "../logic/words.js";
 import { rerate, forget, dayOf, setWatchDay, addRewatch, setWatchStars, removeRewatch, newRewatchId } from "../logic/diary.js";
 
 // The diary's changes (logic/diary.js), by name, for store.diaryEdit().
@@ -93,7 +94,7 @@ export function createStore(chooseAdapter) {
       adapter.clearPending?.(state.meId); // marks made offline are on the server now
       if (state.note.startsWith("A change didn't save")) state.note = "";
     } catch (e) {
-      dirty = e?.code !== "invalid_argument"; // try again with the next change
+      dirty = e?.code !== "invalid_argument" && e?.code !== "words"; // try again with the next change
       problem(e);
     } finally {
       saving = false;
@@ -108,7 +109,9 @@ export function createStore(chooseAdapter) {
     }
   }
   function problem(e) {
-    if (e?.code === "invalid_argument") {
+    if (e?.code === "words") {
+      state.note = WORDS_MSG; // the database refused a blocked word (NOD-497); everything else still saves
+    } else if (e?.code === "invalid_argument") {
       state.canWrite = false;
       state.note = state.platform === "web"
         ? "MovieMarkey isn't letting you save right now. Sign out and back in, then try again."
@@ -426,7 +429,13 @@ export function createStore(chooseAdapter) {
     setReview: (movieId, text) => saveMyReview(movieId, text),
 
     setSeen(recId, value) { return changeMe({ seen: { ...state.me.seen, [recId]: value } }); },
-    patchMe(patch) { return changeMe(patch); },
+    patchMe(patch) {
+      // A Taste tagline or bio with a blocked word (NOD-497) is never kept: the database would
+      // refuse every save of your record after it, marks included.
+      const pr = patch?.profile;
+      if (pr && (wordProblem(pr.tagline, true) || wordProblem(pr.bio))) return false;
+      return changeMe(patch);
+    },
 
     async sendRec(to, movieId, note) {
       if (!canChange() || state.mode !== "shared" || !isSafeId(movieId) || !state.people.has(to)) return false;
@@ -498,13 +507,14 @@ export function createStore(chooseAdapter) {
       if (!isSafeId(movieId)) return "That movie can't be planned.";
       const friends = (state.me.friends || []).filter((id) => state.people.get(id)?.doc.friends?.includes(state.meId));
       const list = [...new Set(invite || [])];
-      const wrong = checkNight({ at, invite: list, friends });
+      const wrong = checkNight({ at, invite: list, friends }) || wordProblem(note);
       if (wrong) return wrong;
       const night = { id: crypto.randomUUID(), movieId, at, note: cleanText(String(note || ""), 280).trim(), invite: list };
       try {
         await retryOnce(() => adapter.planNight(state.meId, night, { title: titleOf(movieId) }));
         return "";
       } catch (e) {
+        if (e?.code === "words") return WORDS_MSG;
         if (e?.code === "invalid_argument") return "That night couldn't be saved. Check everyone you picked is still your friend.";
         problem(e);
         return "That night didn't save. Check your connection and try again.";

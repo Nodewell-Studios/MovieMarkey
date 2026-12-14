@@ -10,6 +10,7 @@
 // Then this happens: the database refuses every save (it only accepts the fields above),
 // so the copy stops updating. Change the migration, the privacy policy, "What we store"
 // and SEES (below) together.
+import { wordProblem } from "./words.js";
 import { GENRES } from "../data/genres.js";
 
 // The end of the link: 3 to 30 lower-case letters, numbers or dashes, no dash at either end.
@@ -37,7 +38,7 @@ export function handleProblem(h) {
   if (h.length < 3) return "Use at least 3 letters or numbers.";
   if (h.length > 30) return "Keep it to 30 characters or fewer.";
   if (!HANDLE.test(h)) return "Use only letters, numbers and dashes.";
-  return "";
+  return wordProblem(h, true);
 }
 
 // A first guess at a handle from your name. Strangers see your first name anyway, so it

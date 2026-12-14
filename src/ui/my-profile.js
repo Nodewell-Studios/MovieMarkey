@@ -2,6 +2,7 @@
 // (line, about, favourite four...) is saved by "pe-save" in ui/events.js; this file
 // adds the name and picture, which live in the profiles table instead of your movies.
 import { validProfileLook } from "../logic/profile-look.js";
+import { wordProblem, WORDS_MSG } from "../logic/words.js";
 
 export function bindMyProfile({ store, ui, render, toast, profiles }) {
   // Pick a picture: only the draft changes until Save.
@@ -43,9 +44,14 @@ export function bindMyProfile({ store, ui, render, toast, profiles }) {
       toast("Your display name can't be empty.");
       return;
     }
+    if (wordProblem(want.name, true)) {
+      ev.stopPropagation(); // keep the editor open so the name can be fixed
+      toast(wordProblem(want.name, true));
+      return;
+    }
     store.saveProfile(want).then((r) => {
       if (r.ok) { profiles.set(store.state.meId, { ...now, id: store.state.meId, ...r.profile }); render(); }
-      else toast("Couldn't save your name and picture. Try again.");
+      else toast(r.code === "words" ? WORDS_MSG : "Couldn't save your name and picture. Try again.");
     });
   }, true);
 }
