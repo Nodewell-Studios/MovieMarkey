@@ -35,24 +35,19 @@ export function friendsParts(ctx) {
 export function friendsView(ctx) {
   const open = openPerson(ctx);
   if (open) return friendProfile(ctx, open);
-  if (ctx.state.mode === "local") {
-    return `<section class="sec"><div class="sec-h"><h2>Friends</h2></div>
-      ${emptyState({ title: "Friends need the real site", text: "Friends work on the published page when you're signed in. Right now your movies are saved on this device only.", mood: "think" })}</section>`;
-  }
   const { rel } = ctx;
-  const web = ctx.state.platform === "web";
   const waiting = rel.outgoing.filter(notOnCard(ctx));
   const nights = nightsSection(ctx);
   // Typing in the find box only makes sense on the Friends side, so a search keeps you there.
   const onFeed = ctx.ui.friendsView !== "list" && !(ctx.ui.peopleQ || "").trim();
   return `<section class="sec">
     <div class="sec-h"><h2>Friends</h2></div>
-    ${meCard(ctx, web)}
+    ${meCard(ctx)}
     ${qrCard(ctx, "top")}
     ${ctx.ui.friendLink ? `<input class="field" readonly value="${esc(ctx.ui.friendLink)}" aria-label="Your friend link">` : ""}
     ${invitedCard(ctx)}
     ${requests(ctx)}
-    ${friendsRow(ctx, web)}
+    ${friendsRow(ctx)}
     ${viewSwitch(ctx, onFeed)}
     <div class="fr-pane" id="fr-feed" role="region" aria-label="Feed"${onFeed ? "" : " hidden"}>${activity(ctx)}</div>
     <div class="fr-pane" id="fr-list" role="region" aria-label="Friends"${onFeed ? " hidden" : ""}>
@@ -63,7 +58,6 @@ export function friendsView(ctx) {
     ${waiting.length ? `<h3 class="h3">Waiting for them to accept</h3><ul class="people">${waiting.map((id) => personRow(ctx, id, `
       <button class="btn sm" data-action="friend-remove" data-id="${esc(id)}">Cancel</button>`, "request sent")).join("")}</ul>` : ""}
     ${addFriends(ctx)}
-    ${web ? "" : invite()}
     </div>
   </section>`;
 }
@@ -84,7 +78,7 @@ function viewSwitch(ctx, onFeed) {
 // You, at the top, the way a social app shows your own profile: picture, name, counts,
 // and the buttons to change it or bring people in. The friend link and QR code live here
 // only (they used to show twice: here and again in an Invite box at the bottom).
-function meCard(ctx, web) {
+function meCard(ctx) {
   const me = ctx.profileOf(ctx.state.meId);
   const named = me.name && me.name !== "Someone";
   const watched = Object.values(ctx.state.me.entries || {}).filter((e) => e?.s === "watched").length;
@@ -96,16 +90,16 @@ function meCard(ctx, web) {
       <span class="fr-me-stats"><span><b>${n}</b> friend${n === 1 ? "" : "s"}</span><span><b>${watched}</b> watched</span></span></div>
     <span class="btns fr-me-btns">
       ${edit ? `<button class="btn sm" data-action="profile-edit">${ICONS.pen}<span>Edit profile</span></button>` : ""}
-      ${web ? `<button class="btn sm ${inviteAsks(ctx) ? "see-through" : "pri"}" data-action="copy-friend-link">${ICONS.plus}<span>${shareWord()} my friend link</span></button>${qrButton(ctx, "top", "btn sm")}` : ""}
+      <button class="btn sm ${inviteAsks(ctx) ? "see-through" : "pri"}" data-action="copy-friend-link">${ICONS.plus}<span>${shareWord()} my friend link</span></button>${qrButton(ctx, "top", "btn sm")}
     </span>
   </div>`;
 }
 
 // Every friend's picture in one row you can swipe, newest-active first. A gold ring means
 // they've been active in the last 3 days. One tap opens their profile.
-function friendsRow(ctx, web) {
+function friendsRow(ctx) {
   if (!ctx.friends.length) {
-    return web ? emptyState({ cls: "fr-none", small: true, mood: "happy", title: "No friends yet", text: "Share your friend link, or show your QR code to someone next to you." }) : "";
+    return emptyState({ cls: "fr-none", small: true, mood: "happy", title: "No friends yet", text: "Share your friend link, or show your QR code to someone next to you." });
   }
   const now = Date.now();
   const list = sortFriends(ctx.friends, "active", ctx.nameOf);
@@ -117,9 +111,9 @@ function friendsRow(ctx, web) {
   }).join("")}</ul>`;
 }
 
-// One box for both: your friends and people you could add. On the website it also looks
-// up names in the database (ui.peopleFound), so it always shows there.
-const canFind = (ctx) => ctx.state.platform === "web" && Boolean(ctx.store?.canBlock?.());
+// One box for both: your friends and people you could add. It also looks up names in the
+// database (ui.peopleFound), so it shows whenever that can be asked.
+const canFind = (ctx) => Boolean(ctx.store?.canBlock?.());
 function findBox(ctx) {
   const others = ctx.rel.others.filter(notOnCard(ctx));
   if (!canFind(ctx) && ctx.friends.length + others.length < 2) return "";
@@ -221,15 +215,6 @@ const noOne = (q, ctx) => {
   const why = ctx && canFind(ctx) ? " Only people who turned on “Let people find me by name” show up." : "";
   return emptyState({ cls: "fr-noone", small: true, mood: "think", title: `No one called “${esc(q)}” here yet.`, text: `${why} Send them your friend link instead.`.trim() });
 };
-
-// Only the Claude version (v1) needs this: the website's friend link sits in your card at the top.
-function invite() {
-  return `<div class="invite">
-      <h3>Invite people</h3>
-      <p class="sub">Open the Share menu on this page and invite friends by email as <b>Editor</b>. Editor is the level that lets them save their own movies. They need a free Claude account to sign in. Once they're here, they show up under <b>Add friends</b>.</p>
-      <p class="sub">Editors can also change the page itself, so only invite people you trust.</p>
-    </div>`;
-}
 
 // Your friend link as a QR code, for adding someone who is standing next to you.
 // One "QR code" button, in your card at the top; the code opens under it.

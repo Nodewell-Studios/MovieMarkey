@@ -33,9 +33,9 @@ function walk(dir, keep) {
 const KNOWN_GAPS = {
   // Code 1: files over 400 lines, with the most lines each may have until it's split.
   longFiles: {
-    "src/store/adapters/supabase.js": 1023,
-    "src/store/store.js": 874,
-    "src/ui/events.js": 606,
+    "src/store/adapters/supabase.js": 1017,
+    "src/store/store.js": 855,
+    "src/ui/events.js": 577,
     "src/ui/app.js": 547,
   },
   // Visual 2: how many font sizes under 12 px each CSS file may still hold (clamp() minimums count).
@@ -58,18 +58,17 @@ const KNOWN_GAPS = {
   bigImages: [],
   // Code 1: lines over 200 characters in src (most allowed, total). A file kept under 400 lines by
   // joining lines is no easier to read, so the count can only go down.
-  longLines: { total: 414 },
+  longLines: { total: 402 },
   // Code 8: functions still over the limits, per rule: complexity (more than 30 paths) and
   // max-lines-per-function (more than 120 lines). These are the totals of eslint-suppressions.json,
   // so adding a line there to hide a new long function fails here.
-  bigFunctions: { complexity: 23, "max-lines-per-function": 11 },
+  bigFunctions: { complexity: 22, "max-lines-per-function": 11 },
   // Code 1: files over 30 KB, with the most KB each may weigh until it's split.
   bigFiles: {
     "src/store/adapters/supabase.js": 54,
     "src/store/store.js": 43,
     "src/styles/components.css": 32,
-    "src/ui/app.js": 32,
-    "src/ui/events.js": 31
+    "src/ui/app.js": 32
   },
   // Tests 6 and 10: `todo` tests per file (each is a written-down bug waiting for its fix).
   todoTests: { "tests/for-you-personas.test.js": 5 },

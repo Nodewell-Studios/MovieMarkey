@@ -258,7 +258,7 @@ export function bindTutorial({ store, ui, render }) {
   // Called at the end of every draw of the page (ui/app.js).
   return function syncTutorial(c) {
     ctx = c;
-    const ready = c.state.mode === "shared" || c.state.mode === "local";
+    const ready = c.state.mode === "shared";
     if (!st && ui.tutorialAsk) { ui.tutorialAsk = false; open(true); return; }
     if (!st && !offered && ready && needsTutorial(c.state.me)) { offered = true; open(false); return; }
     // Real posters arrive after the first paint: draw them in, unless it's mid-word.

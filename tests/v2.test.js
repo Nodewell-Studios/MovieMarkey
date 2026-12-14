@@ -147,7 +147,6 @@ test("supabase adapter: friends come from the friendships table, not old records
   assert.deepEqual(store.state.people.get(SAM).doc.friends, [ME]);
   // Ali's record isn't readable yet (not friends), but the request still shows.
   assert.deepEqual(store.state.people.get(ALI).doc.friends, [ME]);
-  assert.equal(store.state.platform, "web");
 });
 
 test("supabase adapter: adding a friend becomes a request; record and visibility save separately", async (t) => {
@@ -596,5 +595,4 @@ test("Find it on TMDB: the server adds the movie; the page never writes to the m
   assert.ok(store.state.added.has("some-film-2021"));
   assert.equal(store.state.posters.get("some-film-2021"), "/sf.jpg");
   assert.equal(sb.writes.filter((w) => w.table === "movies").length, 0, "nothing written to movies from the page");
-  await assert.rejects((await createSupabaseAdapter(sb)).saveMovie({ id: "x-2000" }));
 });

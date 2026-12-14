@@ -24,7 +24,7 @@ let pending = false;
 
 export function checkAchievements({ store, ctx, toast }) {
   const state = store.state;
-  if (pending || (state.mode !== "shared" && state.mode !== "local") || !state.canWrite) return;
+  if (pending || state.mode !== "shared" || !state.canWrite) return;
   const fresh = newlyEarned(ctx.achievements, state.me.badges);
   const firstTime = !state.me.badgesSince;
   if (!fresh.length && !firstTime) return;

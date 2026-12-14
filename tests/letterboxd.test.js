@@ -345,11 +345,9 @@ test("privacy: the import saves nothing that What we store doesn't already list"
   const p = plan();
   for (const e of Object.values(p.entries)) assert.deepEqual(Object.keys(e).filter((k) => !["s", "r", "at", "l"].includes(k)), []);
   for (const r of p.addReviews) assert.deepEqual(Object.keys(r.review).sort(), ["at", "text"]);
-  for (const web of [true, false]) {
-    const html = privacyView({}, web);
-    assert.ok(html.includes("Movies you mark Watched or Marked, and when"));
-    assert.ok(html.includes("Your ratings and reviews"));
-  }
+  const html = privacyView({});
+  assert.ok(html.includes("Movies you mark Watched or Marked, and when"));
+  assert.ok(html.includes("Your ratings and reviews"));
 });
 
 // ---- the real page ----

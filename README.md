@@ -133,7 +133,7 @@ scripts/
   for-you-lab.mjs         grades For You on real MovieLens ratings (npm run lab; runs on GitHub as "For You lab")
   src-coverage.mjs        how much of src the tests ran, screens included, and the coverage gates (npm run test:coverage; on GitHub each test machine saves its count and the gate job adds them up)
   suite-time.mjs          the clock on GitHub's Tests run: over 6 minutes fails a pull request
-  mutation-check.mjs      a new test can fail: plants small bugs in what a new or changed test runs (npm run test:mutants; on GitHub as "Mutation check")
+  mutation-check.mjs      a new test can fail: plants small bugs in what a new test runs (npm run test:mutants; on GitHub as "Mutation check")
   mutation-reporter.mjs   tells the mutation check how each test failed (an assert, or a crash)
   visible-check.mjs       did anything you can see change? main's screens against this branch's (npm run test:visible; on GitHub as "Visible change check")
 waves/                    wave files waiting to be checked and added (TEMPLATE.json shows the format)
@@ -205,8 +205,9 @@ npm run test:browser   # the built site in a real browser (tests/browser): tap s
                  # first time on your machine: npx playwright install chromium
 npm run test:coverage  # every test, then how much of src the tests ran (scripts/src-coverage.mjs). GitHub runs the
                        # same thing dealt over 4 machines (.github/workflows/test.yml) and adds their counts up.
-npm run test:mutants  # a new test can fail: plants small bugs in what this branch's new and changed test files
-                      # run, and checks each file catches one (GitHub runs it on pull requests that touch tests/)
+npm run test:mutants  # a new test can fail: plants small bugs in what this branch's new tests run (new files, and
+                      # tests with a name main doesn't have), and checks each file catches one (GitHub runs it on
+                      # pull requests that touch tests/)
 npm run test:visible  # did anything you can see change? opens ~40 screens with main's code and this branch's,
                       # under fake time, and lists the ones that differ (GitHub runs it on pull requests that change src/)
 npm run lint     # the code checker (eslint.config.js). In src no function may pass 120 lines or 30 paths;

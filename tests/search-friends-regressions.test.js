@@ -121,7 +121,7 @@ const INVITER = "0b6b9c1e-6a8d-4a37-9a51-8c1b2a3d4e5f"; // whose friend link you
 function friendsDoc({ me, people, names = {}, ui = {} }) {
   const person = (doc) => ({ doc: validatePerson({ joinedAt: 1, ...doc }), reviews: {}, sentToMe: [] });
   const state = {
-    rev: 1, mode: "shared", platform: "web", meId: "u_me",
+    rev: 1, mode: "shared", meId: "u_me",
     me: validatePerson({ joinedAt: 1, ...me }), myReviews: {},
     people: new Map(Object.entries(people).map(([id, doc]) => [id, person(doc)])),
     added: new Map(),

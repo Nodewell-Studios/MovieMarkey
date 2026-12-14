@@ -47,7 +47,7 @@ test("replies are checked as they arrive: trimmed, capped at 280, empty ones dro
 function fakeAdapter(extra = {}) {
   const a = {
     sent: [], deleted: [],
-    kind: "shared", platform: "web",
+    kind: "shared",
     async connect() { return { meId: "u_me", canWrite: true }; },
     watchPeople(cb) { a.push = (rows) => cb(rows, { confirmed: true }); },
     watchReviews() {}, watchSentTo() {}, watchMovies() {},
@@ -93,7 +93,7 @@ test("store: replies are grouped per sent movie, oldest first, and you can only 
   assert.deepEqual(store.state.replies.get("rec-1").map((r) => r.id), ["a"]);
 });
 
-test("store: where movie notes don't exist (the old Claude version), nothing is sent", async () => {
+test("store: where movie notes can't be read, nothing is sent", async () => {
   const a = fakeAdapter({ watchReplies: undefined, watchMySent: undefined, sendReply: undefined, deleteReply: undefined });
   const store = await started(a);
   assert.equal(store.state.canReply, false);

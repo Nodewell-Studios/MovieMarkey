@@ -1,9 +1,8 @@
 // What a browser tab and a pasted link show for MovieMarkey: the tab icon, and the
 // card (picture, name, one line) that iMessage, Discord, X and the rest draw.
 // Also what a phone needs to put MovieMarkey on its home screen like an app.
-// build.mjs puts these tags into the website's <head> (v2 only; the Claude artifact
-// has no address to share). The pictures live in site/ and are drawn by
-// scripts/share-art.mjs.
+// build.mjs puts these tags into the website's <head>. The pictures live in site/ and
+// are drawn by scripts/share-art.mjs.
 
 // The site's public address. Chat apps fetch the preview picture from their own
 // servers, so that ONE link must be a full address; a relative path shows a blank card.

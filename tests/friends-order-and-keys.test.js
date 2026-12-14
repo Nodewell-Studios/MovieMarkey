@@ -63,7 +63,7 @@ function friendsCtx(ui = {}) {
   const me = { entries: { seen: { s: "watched", r: 3, at: 1 } }, hidden: {} };
   return {
     ui: { peopleQ: "", feedAll: true, ...ui },
-    state: { mode: "shared", platform: "web", meId: "me", me, people: new Map([["sam", { doc: { entries }, reviews }]]) },
+    state: { mode: "shared", meId: "me", me, people: new Map([["sam", { doc: { entries }, reviews }]]) },
     rel: { friends: ["sam"], incoming: [], outgoing: [], others: [] },
     friends: [{ id: "sam", entries, match: { score: null, shared: 1 }, taste: { watchedCount: 2, genres: [] } }],
     publicPeople: [],

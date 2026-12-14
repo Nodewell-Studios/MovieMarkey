@@ -63,7 +63,7 @@ export function sheetView(ctx, id) {
   return `<div class="sheet-bg" data-action="close"></div>
   <div id="movie-sheet" tabindex="-1" class="sheet t-${titleStyle(m.genres)}${look ? " themed" : ""}"${lookStyle} role="dialog" aria-modal="true" aria-labelledby="sheet-title">
     <div class="sh-bg" aria-hidden="true" style="--a:${genreColour(m.genres[0])};--b:${genreColour(m.genres[1] || m.genres[0])}">${posterUrl(id) ? `<img src="${posterUrl(id)}" alt="">` : ""}</div>
-    <div class="sh-tools${notInterestedButton(ctx, id) ? " trio" : ""}">${notInterestedButton(ctx, id)}${ctx.state.platform === "web" ? `<button class="x" data-sheet="share" data-id="${esc(id)}" aria-label="Share this movie" title="Share this movie: a link that opens MovieMarkey on it">${ICONS.share}</button>` : ""}
+    <div class="sh-tools${notInterestedButton(ctx, id) ? " trio" : ""}">${notInterestedButton(ctx, id)}<button class="x" data-sheet="share" data-id="${esc(id)}" aria-label="Share this movie" title="Share this movie: a link that opens MovieMarkey on it">${ICONS.share}</button>
     <button class="x" data-action="close" aria-label="Close" title="Close (Esc)">${ICONS.close}</button></div>
     ${ctx.ui.triggers?.id === id ? triggersView(ctx, m) : movieView(ctx, m)}
   </div>`;
@@ -265,26 +265,25 @@ function directorBlock(ctx, m) {
     cards: theirs.map((x) => card(ctx, x, esc(x.year || ""), { quick: "mark", badge: ctx.badge(x.id) })) });
 }
 
-// v2: the way into the Triggers view, a small button under Markey's guess. The warning
+// The way into the Triggers view, a small button under Markey's guess. The warning
 // comes first, inside it.
 function triggersButton(ctx, id) {
-  if (ctx.state.platform !== "web") return "";
   return `<button class="btn sm sh-trig" data-action="triggers-open" data-id="${esc(id)}" title="Check for things like animal deaths or self-harm before you watch">${ICONS.alert}<span>Triggers</span></button>`;
 }
 
 function detailsBlock(ctx, id, d) {
   // Cast awards (Wikidata): asked for the first time this movie is drawn with its cast;
   // the page redraws when they arrive (events.js listens with onAwards).
-  const wins = ctx.state.platform === "web" && d.cast?.length ? wantAwards(ctx.state.tmdbIds.get(id)) : undefined;
+  const wins = d.cast?.length ? wantAwards(ctx.state.tmdbIds.get(id)) : undefined;
   return `<h3>About this movie</h3>
     ${d.overview ? `<p>${esc(d.overview)}</p>` : `<p class="sub">Markey doesn't know this one well enough to describe it.</p>`}
     ${d.cast?.length ? `<h3>Key cast</h3><ul class="cast">${d.cast.map((c) => castRow(c, wins, personLink(ctx, c.name))).join("")}</ul>` : ""}
-    <p class="meta">${ctx.state.platform === "web" ? "From TMDB." : "Written by AI. It can get details wrong."}</p>`;
+    <p class="meta">From TMDB.</p>`;
 }
 
-// v2: the TMDB logo, linking to this movie's page on themoviedb.org.
+// The TMDB logo, linking to this movie's page on themoviedb.org.
 function tmdbLink(ctx, id) {
-  const url = ctx.state.platform === "web" ? tmdbPage(ctx.state.tmdbIds.get(id)) : null;
+  const url = tmdbPage(ctx.state.tmdbIds.get(id));
   return url ? `<a class="tmdb-link" href="${esc(url)}" target="_blank" rel="noopener" aria-label="See this movie on TMDB">${TMDB_LOGO}</a>` : "";
 }
 

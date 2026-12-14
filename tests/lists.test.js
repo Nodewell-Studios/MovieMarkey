@@ -215,7 +215,7 @@ test("lists on a movie: one button (Add to list or Create a list), its picker, a
   assert.match(typing, /aria-invalid="true"/);
   assert.match(typing, /role="alert"/);
   assert.match(typing, /Make it and add this/, "a new list starts with this movie");
-  assert.equal(listButton(ctxWith({ listsOn: false }), HEAT.id), "", "the old Claude version has no lists");
+  assert.equal(listButton(ctxWith({ listsOn: false }), HEAT.id), "", "where lists can't be read");
   assert.equal(listButton(ctxWith({ mode: "offline" }), HEAT.id), "", "offline: lists need the internet");
 });
 
@@ -264,9 +264,8 @@ test("the list page: loading, gone and empty each say so", () => {
 });
 
 test("lists: What we store and the Privacy Policy both list them", async () => {
-  const panel = privacyView({}, true);
+  const panel = privacyView({});
   for (const words of ["Your lists: each list's name", "Your lists show to your friends"]) assert.ok(panel.includes(words), words);
-  assert.equal(privacyView({}, false).includes("Your lists"), false, "the old Claude version has no lists");
   const policy = await readFile(new URL("../site/privacy.html", import.meta.url), "utf8");
   for (const words of ["<td>Your lists</td>", "which movies are on it", "your lists, and recent activity", "reviews, lists, friends"]) assert.ok(policy.includes(words), words);
 });

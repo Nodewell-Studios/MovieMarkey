@@ -282,7 +282,7 @@ const tabParts = createTabParts({
   fresh: (key) => { if (key !== lastViewKey) startOver(); }, // a fresh visit: Home's lower rows wait again
   dress: (html, key) => glassSelects(withInfo(html, `v-${key}-`), `${key}-`),
   // A later frame put more parts on the page: wire up what a draw wires up.
-  wired: (view) => { updateRails(); watchLaterRows(view); if (store.state.platform === "web") watchPosters(); mainHeading(view, tabName()); },
+  wired: (view) => { updateRails(); watchLaterRows(view); watchPosters(); mainHeading(view, tabName()); },
   broke: () => { lastMain = null; render(); },
 });
 
@@ -353,7 +353,7 @@ function draw() {
   // You too: your own name and picture head the Friends tab (NOD-461).
   lookUpNames([...new Set([state.meId, ...state.people.keys(), ...inNights])].filter(Boolean));
 
-  $("#mode").textContent = state.mode === "local" ? "Saved on this device only" : state.mode === "offline" ? "Offline copy" : state.mode === "loading" ? "Loading…" : "";
+  $("#mode").textContent = state.mode === "offline" ? "Offline copy" : state.mode === "loading" ? "Loading…" : "";
   $("#note").hidden = !state.note;
   $("#note-text").textContent = state.note;
   $("#note-reload").hidden = !/reload/i.test(state.note); // when the fix is "reload", the button is right there
@@ -378,7 +378,7 @@ function draw() {
 
   let sheet = "";
   try {
-    sheet = ui.settings ? settingsView(ctx) : ui.privacy ? privacyView(ui, ctx.state.platform === "web") : ui.starter ? starterView(ui.starter) : ui.profileEdit ? profileEditView(ctx, ui.profileEdit) : ui.badgeCase ? badgeCaseView(ctx, ui.badgeCase) : ui.sheet ? sheetView(ctx, ui.sheet) : "";
+    sheet = ui.settings ? settingsView(ctx) : ui.privacy ? privacyView(ui) : ui.starter ? starterView(ui.starter) : ui.profileEdit ? profileEditView(ctx, ui.profileEdit) : ui.badgeCase ? badgeCaseView(ctx, ui.badgeCase) : ui.sheet ? sheetView(ctx, ui.sheet) : "";
   } catch (e) { console.error(e); ui.sheet = null; ui.settings = false; }
   const slot = $("#sheet");
   if (!ui.justOpened) slot.classList.remove("in"); // the open animation plays once, not on every redraw
@@ -396,7 +396,7 @@ function draw() {
   }
   ui.justOpened = false;
   syncBack(() => panelOpen(ui)); // the phone's Back button closes an open panel (ui/closing.js)
-  if (store.state.platform === "web") watchPosters();
+  watchPosters();
   checkAchievements({ store, ctx, toast });
   syncTutorial(ctx); // opens Markey's tutorial for a brand-new account, or a replay from Settings
   syncTips(ctx); // after the tutorial: a tip waits until it's finished (ui/tips.js)
@@ -416,7 +416,7 @@ const drawn = () => { document.dispatchEvent(new CustomEvent("mm-drawn")); tabPa
 // ---- posters (v2): only the ones you can see (ui/near-posters.js) ----------
 const watchPosters = createPosterWatcher({ ask: (batch) => store.askPosters(batch) });
 const fillSheetLater = createSheetFiller({ ui, getCtx, slot: () => $("#sheet"), drawing: () => lastSheet, put: (html) => { lastSheet = html; }, redraw: () => render(),
-  dress: (html) => withInfo(html, "sl"), wired: (rows) => { updateRails(); if (store.state.platform === "web") rows.forEach((row) => watchPosters.more(row)); } });
+  dress: (html) => withInfo(html, "sl"), wired: (rows) => { updateRails(); rows.forEach((row) => watchPosters.more(row)); } });
 
 // ---- routing ------------------------------------------------------------
 let routed = false;

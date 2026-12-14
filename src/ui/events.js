@@ -6,7 +6,6 @@ import { watchPosters } from "./dom.js";
 import { loadLook } from "./look.js";
 import { onAwards } from "./awards.js";
 import { auth } from "../store/auth.js";
-import { checkMovie, findDuplicate } from "../logic/movie-check.js";
 import { wordProblem } from "../logic/words.js";
 import { EMPTY_FILTERS, peopleIndex } from "../logic/filter.js";
 import { bindSheetEvents } from "./sheet-events.js";
@@ -24,7 +23,7 @@ import { QUICK_RATINGS, QUICK_START_GOAL } from "../data/movies.js";
 import { showPick } from "./billboard.js";
 import { bindBack, bindSwipeClose, panelOpen } from "./closing.js";
 
-const RESET_ADD = () => ({ loading: false, manual: false, error: "", errors: [], dupe: null, genres: [], draft: null, found: null });
+const RESET_ADD = () => ({ loading: false, error: "", found: null });
 const toggle = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
 export function bindEvents({ store, ui, render, toast, getCtx }) {
@@ -57,12 +56,10 @@ export function bindEvents({ store, ui, render, toast, getCtx }) {
     const r = from?.getBoundingClientRect?.();
     ui.sheetOrigin = r ? { x: Math.round(((r.left + r.width / 2) / window.innerWidth) * 100), y: Math.round(((r.top + r.height / 2) / window.innerHeight) * 100) } : null;
     Object.assign(ui, { sheet: id, privacy: false, starter: null, settings: false, exportText: "", justOpened: true, triggers: null, profileEdit: null, badgeCase: null });
-    // v2: overview and cast are already saved for every catalog movie, so just read them.
-    if (store.state.platform === "web") {
-      store.getDetails(id).then((d) => { if (d) render(); });
-      loadLook(id, store.state.posters.get(id), render); // colour the card from its poster
-      store.getWatch?.(id).then((w) => { if (w && ui.sheet === id) render(); }); // where to watch, shown on the page
-    }
+    // Overview and cast are already saved for every catalog movie, so just read them.
+    store.getDetails(id).then((d) => { if (d) render(); });
+    loadLook(id, store.state.posters.get(id), render); // colour the card from its poster
+    store.getWatch?.(id).then((w) => { if (w && ui.sheet === id) render(); }); // where to watch, shown on the page
     play("whoosh");
     render();
   };
@@ -126,8 +123,7 @@ export function bindEvents({ store, ui, render, toast, getCtx }) {
     "inbox-add": (d) => { if (did(store.setStatus(d.id, "want"), "Marked it!")) { store.setSeen(d.rec, "added"); play("mark"); hop(); } },
     "inbox-dismiss": (d) => did(store.setSeen(d.rec, "dismissed")),
     "reply-delete": async (d) => { if (await store.deleteReply(d.id)) toast("Reply deleted"); },
-    "add-manual": () => { ui.add = { ...RESET_ADD(), manual: true }; render(); },
-    // v2: "Find it on TMDB" (the shared movie list only takes movies the server finds there).
+    // "Find it on TMDB" (the shared movie list only takes movies the server finds there).
     "add-find": async () => {
       const q = ui.q.trim();
       if (!q) return;
@@ -345,21 +341,12 @@ export function bindEvents({ store, ui, render, toast, getCtx }) {
 
   document.addEventListener("click", (ev) => {
     if (ev.target.closest(".side")) return; // the settings sidebar has its own handler
-    const t = ev.target.closest("[data-scroll],[data-bb],[data-addgenre],[data-quick],[data-open],[data-status],[data-rate],[data-action],[data-lib],[data-friend],[data-ftab],[data-sgenre],[data-era],[data-fgenre],[data-fperson],[data-gmode],[data-fdecade],[data-fstatus],[data-fremove]");
+    const t = ev.target.closest("[data-scroll],[data-bb],[data-quick],[data-open],[data-status],[data-rate],[data-action],[data-lib],[data-friend],[data-ftab],[data-sgenre],[data-era],[data-fgenre],[data-fperson],[data-gmode],[data-fdecade],[data-fstatus],[data-fremove]");
     if (!t) return;
     const d = t.dataset;
 
     if (d.scroll !== undefined) { scrollRail(d.row, Number(d.scroll) || 1); return; }
     if (d.bb !== undefined) { showPick(Number(d.bb)); return; } // a dot on Home's billboard
-    if (d.addgenre !== undefined) {
-      const g = ui.add.genres;
-      ui.add = { ...ui.add, genres: g.includes(d.addgenre) ? g.filter((x) => x !== d.addgenre) : g.length < 3 ? [...g, d.addgenre] : g };
-      // keep what's typed so far
-      ui.add.draft = { ...(ui.add.draft || {}), title: $("#add-title")?.value, year: $("#add-year")?.value, runtime: $("#add-runtime")?.value, director: $("#add-director")?.value,
-        cast: [0, 1, 2].map((i) => $(`#add-cast-${i}`)?.value || "") };
-      render();
-      return;
-    }
     if (d.open !== undefined) { ev.preventDefault(); open(d.open, t); return; }
     if (d.status !== undefined) {
       // Tapping a lit button un-does it: Marked unmarks at once; Watched asks first, because
@@ -470,22 +457,6 @@ export function bindEvents({ store, ui, render, toast, getCtx }) {
   document.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const form = ev.target;
-    if (form.dataset.form === "add-manual") {
-      // The same checker the wave files use (logic/movie-check.js), at "form" level.
-      const num = (id) => ($(id).value === "" ? null : Number($(id).value));
-      const draft = {
-        title: $("#add-title").value,
-        year: num("#add-year"),
-        runtime: num("#add-runtime"),
-        genres: ui.add.genres,
-        director: $("#add-director").value,
-        cast: [0, 1, 2].map((i) => $(`#add-cast-${i}`).value.trim()).filter(Boolean),
-      };
-      const { movie, errors } = checkMovie(draft, { level: "form" });
-      const dupe = movie && findDuplicate(movie, getCtx().allMovies);
-      if (errors.length || dupe) { ui.add = { ...ui.add, errors, dupe: dupe?.id || null, draft }; render(); return; }
-      if (did(await store.addMovie(movie))) { ui.add = RESET_ADD(); open(movie.id); }
-    }
     // Movie notes: reply under a sent movie.
     if (form.dataset.form === "reply") {
       const rec = form.dataset.rec;

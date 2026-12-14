@@ -62,7 +62,7 @@ export function bindTwoStep({ store, ui, render, toast }) {
     render();
   }
   store.subscribe(() => {
-    if (!asked && auth.email && store.state.platform === "web" && store.state.mode === "shared") load();
+    if (!asked && auth.email && store.state.mode === "shared") load();
   });
 
   async function step(work, fallback) {

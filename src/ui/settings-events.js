@@ -105,12 +105,6 @@ export function bindSettingsEvents({ store, ui, render, toast, getCtx, did }) {
 
     "delete-ask": () => { ui.confirmDelete = true; render(); },
     "delete-cancel": () => { ui.confirmDelete = false; ui.deleteAgain = ""; render(); },
-    "delete-mine": async () => {
-      ui.confirmDelete = false;
-      if (await store.deleteMine()) { clearRecent(); forgetBell(); toast("Your data is deleted"); ui.settings = false; }
-      else did(false);
-      render();
-    },
   };
 
   // Enter in the TV code box links the TV.

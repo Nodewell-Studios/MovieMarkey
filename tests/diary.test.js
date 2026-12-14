@@ -186,11 +186,9 @@ test("store: no diary changes in offline mode (the offline copy only keeps marks
 
 // ---- privacy: what's saved is what the panel and the policy say ----------------------------
 test("privacy: What we store and the Privacy Policy list the diary, and who sees it", async () => {
-  for (const web of [true, false]) {
-    const html = privacyView({}, web);
-    assert.match(html, /Your diary: the day you watched each movie[^<]*rewatches/);
-    assert.match(html, /what you've watched and your diary/);
-  }
+  const html = privacyView({});
+  assert.match(html, /Your diary: the day you watched each movie[^<]*rewatches/);
+  assert.match(html, /what you've watched and your diary/);
   const policy = await readFile(new URL("../site/privacy.html", import.meta.url), "utf8");
   assert.match(policy, /<td>Your diary<\/td>/);
   assert.match(policy, /what you've watched and marked, your diary/);

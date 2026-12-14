@@ -298,7 +298,6 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
 
   return {
     kind: "shared",
-    platform: "web",
 
     async connect() {
       const { data, error } = await supabase.auth.getUser();
@@ -656,9 +655,7 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
     //
     // If you do this: insert into movies from the page again
     // Then this happens: "permission denied", and the movie isn't added.
-    async saveMovie() {
-      throw { code: "unavailable", message: "Find the movie on TMDB to add it." };
-    },
+    //
     // "Find it on TMDB": up to 10 matches, [{ tmdbId, title, year, posterPath }].
     async findMovies(query) {
       const { data, error } = await supabase.functions.invoke("movies", { body: { search: String(query).slice(0, 100) } });
@@ -957,9 +954,6 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
       }
       return data;
     },
-
-    // In v2 the server writes details (supabase/functions/movies), so this does nothing.
-    async saveDetails() {},
 
     // Your name and picture, the only columns of profiles you may change besides who
     // can see you (migration 0001 grants exactly those).

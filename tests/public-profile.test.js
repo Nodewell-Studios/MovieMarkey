@@ -162,10 +162,9 @@ test("Settings: off by default, and says exactly what strangers see and never se
 });
 
 test("What we store and the Privacy Policy both describe the public link", async () => {
-  const panel = privacyView({}, true);
+  const panel = privacyView({});
   assert.ok(panel.includes("public profile link"));
   assert.ok(panel.includes("first name, favourite four, top 3 genres, equipped badges"));
-  assert.ok(!privacyView({}, false).includes("public profile link")); // website only
   const policy = await readFile(new URL("../site/privacy.html", import.meta.url), "utf8");
   for (const words of ["Public profile link (only if you turn it on)", "Anyone with your public profile link", "Never your ratings, reviews", "Turn off your public profile link"]) {
     assert.ok(policy.includes(words), words);

@@ -119,7 +119,6 @@ export function createOfflineAdapter(copy, storage = box()) {
   const startPending = copy.pending || {};
   return {
     kind: "offline",
-    platform: "web",
     async connect() { return { meId: copy.meId, canWrite: true, note: "" }; },
     watchPeople(cb) {
       queueMicrotask(() => cb([{ id: copy.meId, data: { ...copy.me, joinedAt: copy.me.joinedAt || 1 } }], { confirmed: true }));
@@ -141,9 +140,7 @@ export function createOfflineAdapter(copy, storage = box()) {
     },
     async saveReview() { throw offlineNow(); },
     async sendRec() { throw offlineNow(); },
-    async saveMovie() { throw offlineNow(); },
     async getDetails() { return null; },
-    async saveDetails() {},
     async getPosters() { return { posters: copy.posters || {}, tmdbIds: {} }; },
     async names() { return {}; },
     async deleteAllMine() { throw offlineNow(); },

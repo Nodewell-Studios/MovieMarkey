@@ -1,16 +1,17 @@
 // A new test can fail (STANDARDS Tests 12). A test that passes whatever the code does proves
-// nothing, so this plants small bugs ("mutants") in the code a new or changed test file runs, one
-// at a time, and checks the test notices.
+// nothing, so this plants small bugs ("mutants") in the code the branch's new tests run, one at a
+// time, and checks they notice. A new test is a new test file, or a test whose name main doesn't
+// have (in a file the branch changed: only those tests run).
 //
-//   node scripts/mutation-check.mjs                      the test files this branch added or changed
-//   node scripts/mutation-check.mjs tests/x.test.js ...  these test files
+//   node scripts/mutation-check.mjs                      the new tests on this branch
+//   node scripts/mutation-check.mjs tests/x.test.js ...  these test files, all of them
 //   (--base <git ref>: what "changed" is measured against, origin/main by default)
 //
 // On GitHub it runs on every pull request that touches tests/ (.github/workflows/mutation.yml),
 // beside the Tests workflow and outside its 6 minutes.
 //
 // How, for each test file:
-// 1. It runs the file once as it is, counting which lines of src (and of scripts/, for a test of a
+// 1. It runs the file (or its new tests) once as it is, counting which lines of src (and of scripts/, for a test of a
 //    tool) it runs (src-coverage.mjs).
 //    If the file fails here, the check fails: fix the test first.
 // 2. It lists every small change those lines allow: === and !== swapped, < and >= (and the rest)
@@ -24,6 +25,10 @@
 //    the packed page exactly the same (it can't change what the test sees).
 // 4. Three bugs per file; if none is caught, three more. A file fails when it catches none of
 //    its bugs. The share caught across the whole run is reported (aim: 60%).
+//
+// If you do this: check every test file a branch touched, not only its new tests
+// Then this happens: a pull request that tidies code fails on old test files it only had to
+// change a word in (a removed setting, a renamed mode), while the new tests it is about wait.
 //
 // It works in a copy of the repo (in the system's temp folder), so your own files never change,
 // even if it stops halfway.
@@ -82,6 +87,35 @@ export function namedAlike(testFile, srcFile) {
   return base === name || name.split("-").includes(base) || base.split("-").includes(name);
 }
 
+// A test file's tests: { name, body } for every test("name", ...) at the top of the file whose
+// name is written out (a name built in a loop can't be told apart from main's). body is the
+// test's code with its spacing squeezed.
+export function testsIn(text) {
+  let tree;
+  try { tree = acorn.parse(text, PARSE); } catch { return []; }
+  return tree.body.flatMap((s) => {
+    const c = s.type === "ExpressionStatement" ? s.expression : null;
+    if (c?.type !== "CallExpression" || c.callee.type !== "Identifier" || c.callee.name !== "test") return [];
+    const [a, fn] = c.arguments;
+    const name = a?.type === "Literal" && typeof a.value === "string" ? a.value
+      : a?.type === "TemplateLiteral" && !a.expressions.length ? a.quasis[0].value.cooked : null;
+    return name === null ? [] : [{ name, body: fn ? text.slice(fn.start, fn.end).replace(/\s+/g, " ") : "" }];
+  });
+}
+export const testNames = (text) => testsIn(text).map((t) => t.name);
+
+// The names of the tests in `after` that are new: main (`before`) has no test of that name, and
+// none with that code either (a test only renamed isn't new).
+export function newTests(before, after) {
+  const was = testsIn(before), names = new Set(was.map((t) => t.name)), bodies = new Set(was.map((t) => t.body));
+  return testsIn(after).filter((t) => !names.has(t.name) && !bodies.has(t.body)).map((t) => t.name);
+}
+
+// Node's --test-name-pattern for exactly these names: null runs every test, [] none (the file
+// only loads). With "skip": --test-skip-pattern, every test but these.
+export const namePatterns = (names, kind = "name") => (names === null || (kind === "skip" && !names.length) ? []
+  : !names.length ? ["--test-name-pattern=(?!)"] : names.map((n) => `--test-${kind}-pattern=^${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
+
 // The lines of src the branch changed, from `git diff -U0`: Map file -> Set of lines (0 = first).
 export function changedLines(diff) {
   const out = new Map();
@@ -98,13 +132,14 @@ export function changedLines(diff) {
   return out;
 }
 
-// The order bugs are tried in: lines the branch changed first, then src files named after the
-// test's feature, then files the test imports itself (what a unit test is about), then the rest;
-// a fixed shuffle within each. A test that opens the whole page runs thousands of lines it
-// doesn't check (starting the app, drawing Home), so those come last.
-export function inOrder(bugs, testFile, changed = new Map(), imported = new Set()) {
+// The order bugs are tried in: lines only a changed file's new tests run (`own`), then lines the
+// branch changed, then src files named after the test's feature, then files the test imports
+// itself (what a unit test is about), then the rest; a fixed shuffle within each. A test that
+// opens the whole page runs thousands of lines it doesn't check (starting the app, drawing Home),
+// so those come last.
+export function inOrder(bugs, testFile, changed = new Map(), imported = new Set(), own = new Map()) {
   const key = (b) => createHash("sha256").update(`${testFile}|${b.file}|${b.start}|${b.to}`).digest("hex");
-  const tier = (b) => (changed.get(b.file)?.has(b.line) ? 0 : namedAlike(testFile, b.file) ? 1 : imported.has(b.file) ? 2 : 3);
+  const tier = (b) => (own.get(b.file)?.has(b.line) ? 0 : changed.get(b.file)?.has(b.line) ? 1 : namedAlike(testFile, b.file) ? 2 : imported.has(b.file) ? 3 : 4);
   return bugs.map((b) => ({ b, tier: tier(b), k: key(b) }))
     .sort((x, y) => x.tier - y.tier || (x.k < y.k ? -1 : x.k > y.k ? 1 : 0)).map((x) => x.b);
 }
@@ -142,17 +177,21 @@ export function runVerdict(files) {
 // --- running ----------------------------------------------------------------------------------
 const git = (args, cwd = ROOT) => spawnSync("git", args, { cwd, encoding: "utf8" }).stdout.split("\n").filter(Boolean);
 
-// The test files to check: the ones named, or the ones the branch added (first) or changed.
-// base: where the branch left main (git merge-base), compared with the files on disk.
+// What to check: [{ test, only }], only = the names of the new tests to run, or null for all of
+// them. The files named, or the files the branch added (first), then the changed files that have
+// new tests. base: where the branch left main (git merge-base), compared with the files on disk.
 function testsToCheck(names, base) {
   const isTest = (f) => /^tests\/[^/]+\.test\.js$/.test(f) && existsSync(join(ROOT, f));
-  if (names.length) return { tests: names.map((n) => n.replace(/^\.\//, "")).filter(isTest), left: [] };
+  if (names.length) return { tests: names.map((n) => ({ test: n.replace(/^\.\//, ""), only: null })).filter((t) => isTest(t.test)), left: [] };
   const hash = (f) => createHash("sha256").update(f).digest("hex");
   const byHash = (a, b) => (hash(a) < hash(b) ? -1 : 1);
-  const added = git(["diff", "--name-only", "--diff-filter=A", base, "--", "tests"]).filter(isTest).sort(byHash);
-  const changed = git(["diff", "--name-only", "--diff-filter=M", base, "--", "tests"]).filter(isTest).sort(byHash);
+  const added = git(["diff", "--name-only", "--diff-filter=A", base, "--", "tests"]).filter(isTest).sort(byHash)
+    .map((test) => ({ test, only: null }));
+  const changed = git(["diff", "--name-only", "--diff-filter=M", base, "--", "tests"]).filter(isTest).sort(byHash)
+    .map((test) => ({ test, only: newTests(spawnSync("git", ["show", `${base}:${test}`], { cwd: ROOT, encoding: "utf8" }).stdout, readFileSync(join(ROOT, test), "utf8")) }))
+    .filter((t) => t.only.length);
   const all = [...added, ...changed];
-  return { tests: all.slice(0, RULES.maxFiles), left: all.slice(RULES.maxFiles) };
+  return { tests: all.slice(0, RULES.maxFiles), left: all.slice(RULES.maxFiles).map((t) => t.test) };
 }
 
 // A copy of the repo (git's files, as they are on disk now) to plant bugs in.
@@ -173,24 +212,25 @@ function build(work) {
   return readdirSync(join(work, "dist/v2/assets")).find((n) => /^app\.[0-9a-f]+\.js$/.test(n));
 }
 
-function runTest(work, test, extra = {}) {
+function runTest(work, { test, only, skip = [] }, extra = {}) {
   const env = { ...process.env, ...extra };
   delete env.NODE_TEST_CONTEXT; // or the run thinks a test runner is its parent and prints nothing readable
   if (!extra.NODE_V8_COVERAGE) delete env.NODE_V8_COVERAGE; // counting lines only on the first run
-  const r = spawnSync(process.execPath, ["--test", "--test-force-exit", "--test-timeout=90000", `--test-reporter=${REPORTER}`, test],
+  const r = spawnSync(process.execPath, ["--test", "--test-force-exit", "--test-timeout=90000", `--test-reporter=${REPORTER}`, ...namePatterns(only), ...namePatterns(skip, "skip"), test],
     { cwd: work, encoding: "utf8", timeout: 180000, maxBuffer: 64 * 1024 * 1024, env });
   const rows = (r.stdout || "").split("\n").map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter((x) => x && "ok" in x && !x.skip);
   return { rows, timedOut: Boolean(r.error) || r.signal !== null };
 }
 
-// Checks one test file in the copy. Returns { test, verdict, outcomes, missed, dropped, note }.
-function checkFile(work, test, changed, deadline) {
-  const done = (verdict, extra = {}) => ({ test, verdict, outcomes: [], missed: [], dropped: 0, note: "", ...extra });
+// Checks one test file (or its new tests) in the copy. Returns { test, only, verdict, outcomes,
+// missed, dropped, note }.
+function checkFile(work, { test, only }, changed, deadline) {
+  const done = (verdict, extra = {}) => ({ test, only, verdict, outcomes: [], missed: [], dropped: 0, note: "", ...extra });
   const original = build(work);
   const v8 = join(work, ".cache/mutants-v8");
   rmSync(v8, { recursive: true, force: true });
   mkdirSync(v8, { recursive: true });
-  const first = runTest(work, test, { NODE_V8_COVERAGE: v8 });
+  const first = runTest(work, { test, only }, { NODE_V8_COVERAGE: v8 });
   if (outcome(first.rows, first.timedOut) !== "missed") return done("broken", { note: "fails before any bug is planted" });
   const packed = packedCode(work);
   const records = readdirSync(v8).flatMap((n) => JSON.parse(readFileSync(join(v8, n), "utf8")).result.map((s) => s.url));
@@ -200,6 +240,17 @@ function checkFile(work, test, changed, deadline) {
   const files = [...srcFiles(work), ...readdirSync(join(work, "scripts")).filter((n) => n.endsWith(".mjs")).map((n) => `scripts/${n}`)];
   const imported = new Set(files.filter((f) => records.includes(pathToFileURL(join(work, f)).href)));
   const { ran } = lineSets(v8, packed, files, work);
+  // A changed file's new tests: the lines only they run (not the file's other tests, nor the file
+  // just loading) are what they add, so bugs go there first.
+  const own = new Map();
+  if (only) {
+    const v8Others = join(work, ".cache/mutants-v8-others");
+    rmSync(v8Others, { recursive: true, force: true });
+    mkdirSync(v8Others, { recursive: true });
+    runTest(work, { test, only: null, skip: only }, { NODE_V8_COVERAGE: v8Others });
+    const others = lineSets(v8Others, packed, files, work).ran;
+    for (const [file, lines] of ran) own.set(file, new Set([...lines].filter((l) => !others.get(file)?.has(l))));
+  }
   const bugs = [];
   for (const [file, lines] of ran) {
     if (!lines.size) continue;
@@ -210,14 +261,14 @@ function checkFile(work, test, changed, deadline) {
 
   const outcomes = [], missed = [];
   let dropped = 0, want = RULES.first;
-  for (const bug of inOrder(bugs, test, changed, imported)) {
+  for (const bug of inOrder(bugs, test, changed, imported, own)) {
     if (outcomes.length >= want || Date.now() > deadline) break;
     const path = join(work, bug.file), text = readFileSync(path, "utf8"), changedText = plant(text, bug);
     if (!parses(changedText)) { dropped++; continue; }
     writeFileSync(path, changedText);
     try {
       if (opensPage && build(work) === original && !imported.has(bug.file)) { dropped++; continue; } // the page is the same
-      const run = runTest(work, test), o = outcome(run.rows, run.timedOut);
+      const run = runTest(work, { test, only }), o = outcome(run.rows, run.timedOut);
       if (o === "unsure") { dropped++; continue; }
       outcomes.push(o);
       if (o === "missed") missed.push(bug);
@@ -232,9 +283,9 @@ function checkFile(work, test, changed, deadline) {
 
 function report(files, verdict, left) {
   const lines = ["## Mutation check (STANDARDS Tests 12)", "",
-    "Small bugs planted in the code each new or changed test file runs, one at a time. A file must catch at least one.", "",
+    "Small bugs planted in the code each new test file (or a changed file's new tests) runs, one at a time. Each must catch at least one.", "",
     "| Test file | Bugs | Caught | Result |", "| --- | --- | --- | --- |",
-    ...files.map((f) => `| ${f.test} | ${f.outcomes.length} | ${f.outcomes.filter((o) => o === "caught").length} | ${f.verdict}${f.note ? ` (${f.note})` : ""} |`), ""];
+    ...files.map((f) => `| ${f.test}${f.only ? ` (${f.only.length} new ${f.only.length === 1 ? "test" : "tests"})` : ""} | ${f.outcomes.length} | ${f.outcomes.filter((o) => o === "caught").length} | ${f.verdict}${f.note ? ` (${f.note})` : ""} |`), ""];
   const missed = files.flatMap((f) => f.missed.map((b) => `- ${f.test} missed \`${b.from}\` → \`${b.to}\` at ${b.file}:${b.line + 1}`));
   if (missed.length) lines.push("Bugs no test caught:", ...missed, "");
   if (left.length) lines.push(`Not checked this time (at most ${RULES.maxFiles} files per run): ${left.join(", ")}`, "");
@@ -250,12 +301,12 @@ function main(args) {
   const base = git(["merge-base", against, "HEAD"])[0];
   if (!base) { console.error(`can't find where this branch left ${against} (git fetch it first)`); return 1; }
   const { tests, left } = testsToCheck(args, base);
-  if (!tests.length) { console.log("No new or changed test files: nothing to check."); return 0; }
+  if (!tests.length) { console.log("No new tests: nothing to check."); return 0; }
   const changed = changedLines(git(["diff", "-U0", base, "--", "src"]));
   const work = copyRepo(), deadline = Date.now() + RULES.minutes * 60000;
   console.log(`Checking ${tests.length} test file(s) in ${work}`);
   try {
-    const files = tests.map((t) => { const f = checkFile(work, t, changed, deadline); console.log(`${t}: ${f.verdict} ${f.outcomes.join(" ")} ${f.note}`); return f; });
+    const files = tests.map((t) => { const f = checkFile(work, t, changed, deadline); console.log(`${t.test}: ${f.verdict} ${f.outcomes.join(" ")} ${f.note}`); return f; });
     const verdict = runVerdict(files);
     report(files, verdict, left);
     return verdict.ok ? 0 : 1;

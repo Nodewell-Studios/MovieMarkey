@@ -61,7 +61,7 @@ export function bindLetterboxd({ store, ui, render, toast, getCtx }) {
     if (back && stepWas === lb.step) back.focus({ preventScroll: true });
     else (root.querySelector("[data-fk='go']:not([disabled]), [data-fk='to-library']") || root.querySelector(".lb-x"))?.focus({ preventScroll: true });
     // The website shows real posters: ask for the ones in the preview strip that aren't known yet.
-    if (lb.step === "preview" && store.state.platform === "web") {
+    if (lb.step === "preview") {
       const asks = [...root.querySelectorAll(".lb-strip .poster")].map((el) => posterAsk(el.dataset.open)).filter(Boolean);
       if (asks.length) store.askPosters(asks);
     }

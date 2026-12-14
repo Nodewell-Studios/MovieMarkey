@@ -27,8 +27,7 @@ const emptyMe = () => validatePerson({});
 
 export function createStore(chooseAdapter) {
   const state = {
-    mode: "loading", // "loading" | "shared" | "local"
-    platform: "claude", // "claude" (v1, a Claude artifact) | "web" (v2, our own website)
+    mode: "loading", // "loading" | "shared" (signed in) | "offline" (the copy on this device, store/offline.js)
     note: "",        // a problem to show the person, if any
     meId: null,
     canWrite: true,
@@ -139,9 +138,7 @@ export function createStore(chooseAdapter) {
       state.note = WORDS_MSG; // the database refused a blocked word (NOD-497); everything else still saves
     } else if (e?.code === "invalid_argument") {
       state.canWrite = false;
-      state.note = state.platform === "web"
-        ? "MovieMarkey isn't letting you save right now. Sign out and back in, then try again."
-        : "This page isn't letting you save. Ask the owner to share it with you as an Editor.";
+      state.note = "MovieMarkey isn't letting you save right now. Sign out and back in, then try again.";
     } else if (state.mode === "offline") {
       state.note = "You're offline, so that needs the internet. Marks still save, and send when you're back.";
     } else if (e?.code === "quota_exceeded") {
@@ -297,7 +294,6 @@ export function createStore(chooseAdapter) {
 
     async start() {
       adapter = await chooseAdapter();
-      state.platform = adapter.platform || "claude";
       const who = await adapter.connect();
       state.meId = who.meId;
       state.canWrite = who.canWrite;
@@ -650,14 +646,6 @@ export function createStore(chooseAdapter) {
         return true;
       } catch (e) { state.lists = before; problem(e); return false; }
     },
-    async addMovie(raw) {
-      const movie = validateMovie(raw);
-      if (!movie || !canChange()) return false;
-      state.added.set(movie.id, movie);
-      emit();
-      try { await retryOnce(() => adapter.saveMovie(movie)); return true; } catch (e) { problem(e); return false; }
-    },
-
     // v2: "Find it on TMDB". The server looks the movie up and adds it for everyone.
     async findMovies(query) {
       if (!adapter?.findMovies) throw { code: "unavailable" };
@@ -714,13 +702,6 @@ export function createStore(chooseAdapter) {
       state.triggers.set(movieId, found);
       return found;
     },
-    async saveDetails(movieId, raw) {
-      const d = validateDetails(raw);
-      if (!d) return;
-      state.details.set(movieId, d);
-      emit();
-      if (state.canWrite) { try { await adapter.saveDetails(movieId, d); } catch { /* still shown */ } }
-    },
 
     // Erases your record, reviews and sent recommendations. Friends' own records may
     // still list you as a friend; that's their data, and it means nothing once you're gone.
@@ -772,9 +753,9 @@ export function createStore(chooseAdapter) {
       try { await adapter.deletePublic(state.meId); return { ok: true }; } catch (e) { return { ok: false, code: e?.code || "unavailable" }; }
     },
 
-    // Your display name and picture (NOD-461), website only: the profiles table that
+    // Your display name and picture (NOD-461): the profiles table that
     // friends read your name from. Answers { ok, code }; code "invalid" = an empty name.
-    canEditProfile: () => Boolean(adapter?.saveProfile) && state.platform === "web",
+    canEditProfile: () => Boolean(adapter?.saveProfile),
     async saveProfile(raw) {
       const p = validProfileLook(raw);
       if (!p) return { ok: false, code: "invalid" };
@@ -786,9 +767,9 @@ export function createStore(chooseAdapter) {
       try { return (await adapter?.signInPhoto?.()) || ""; } catch { return ""; }
     },
 
-    // Feedback for the MovieMarkey team (NOD-458), website only. Answers { ok, code }:
+    // Feedback for the MovieMarkey team (NOD-458). Answers { ok, code }:
     // code "limit" = 5 already sent today, "invalid" = no stars picked.
-    canFeedback: () => Boolean(adapter?.sendFeedback) && state.platform === "web",
+    canFeedback: () => Boolean(adapter?.sendFeedback),
     setTitles(fn) { if (typeof fn === "function") titleOf = (id) => String(fn(id) || ""); },
 
     // ---- phone pop-ups on this device (ui/push.js, migration 0019) ----
@@ -813,7 +794,7 @@ export function createStore(chooseAdapter) {
     },
 
     // Contact us (NOD-468): a bug, suggestion or question for the team. Same answers as sendFeedback.
-    canContact: () => Boolean(adapter?.sendContact) && state.platform === "web",
+    canContact: () => Boolean(adapter?.sendContact),
     async sendContact(raw) {
       const c = validContact(raw);
       if (!c) return { ok: false, code: "invalid" };

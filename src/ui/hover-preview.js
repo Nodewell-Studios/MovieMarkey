@@ -182,9 +182,9 @@ export function bindHoverPreview({ store, ui, getCtx }) {
     // Grow out of the poster. With animations off it's simply there.
     if (motionOff()) el.classList.add("in");
     else { void el.offsetWidth; requestAnimationFrame(() => el.classList.add("in")); }
-    // v2: the trailer and the overview are saved per movie. Read them now (a movie is only
+    // The trailer and the overview are saved per movie. Read them now (a movie is only
     // read once, then remembered), and add them to the card when they arrive.
-    if (store.state.platform === "web" && !store.state.details.has(id)) {
+    if (!store.state.details.has(id)) {
       store.getDetails(id).then((d) => { if (d && showing?.id === id) refresh(); }).catch(() => {});
     }
   }
