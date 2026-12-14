@@ -97,10 +97,10 @@ const ageOf = (m) => (m.rating && m.rating !== "NR" ? [m.rating] : []);
 // direction) wins, scaled by the overlap: the same three genres = all of it, one shared
 // genre out of three = one ninth. recommend() asks once per mix, since thousands of movies share one.
 function mixScorer(mixAff) {
-  const rated = [...mixAff].map(([key, value]) => ({ genres: key.split("|"), value }));
+  const mixes = [...mixAff].map(([key, value]) => ({ genres: key.split("|"), value }));
   return (genres) => {
     let best = 0;
-    for (const r of rated) {
+    for (const r of mixes) {
       const shared = r.genres.filter((g) => genres.includes(g)).length;
       if (!shared) continue;
       const v = (shared / (r.genres.length + genres.length - shared)) ** 2 * r.value;

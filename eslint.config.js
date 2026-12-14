@@ -23,13 +23,17 @@ export default [
       "no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrors: "none", ignoreRestSiblings: true }],
       // We strip control characters (\x00-\x1f) out of names and links on purpose.
       "no-control-regex": "off",
-      "no-empty": ["error", { allowEmptyCatch: true }],
+      // A catch that swallows a problem says why in a comment (an empty one is an error).
+      "no-empty": ["error", { allowEmptyCatch: false }],
     },
   },
   {
     // The website's code runs in the browser. build.mjs fills in __CATALOG_URL__.
     files: ["src/**/*.js"],
     languageOptions: { globals: { ...globals.browser, __CATALOG_URL__: "readonly" } },
+    // If you do this: name an inner variable the same as one outside it (`open` inside a function that already has `open`)
+    // Then this happens: the inner one quietly wins, and the next edit changes the wrong thing. The checker stops it here.
+    rules: { "no-shadow": "error" },
   },
   {
     // Offline mode's service worker runs in the browser's background.

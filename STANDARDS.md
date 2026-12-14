@@ -156,7 +156,7 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 
 1. **No file over 400 lines** (movie data in `src/data` doesn't count), **no line over 200
    characters and no file over 30 KB**, so the line rule can't be met by joining lines.
-   (guarded: standards.test.js for the 400 lines) (audit for line length and file size)
+   (guarded: standards.test.js)
 2. **ESLint runs on every pull request with 0 warnings**, the server functions in
    `supabase/functions` included. (checked by `npm run lint` on every pull request) (audit for the
    server functions)
@@ -173,7 +173,7 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
    `max-lines-per-function` and `complexity`). If a function grows past that, split it by what it
    does, never by joining lines. (audit)
 9. **The strict checker set passes with 0 warnings**: no empty `catch`, no name that hides an
-   outer name (`no-shadow`), and no rule switched off with a comment. (audit)
+   outer name (`no-shadow`), and no rule switched off with a comment. (checked by `npm run lint` on every pull request)
 10. **No dead code.** No branch for a database older than the newest migration, no check for a
     platform that no longer exists, no code for a feature that is switched off for good, and no
     export that nothing imports. (audit)
@@ -191,19 +191,22 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 4. **Test files are named after the feature they check**, never the session that wrote them.
 5. **The full suite finishes in under 6 minutes on GitHub and runs once per commit** (publishing
    reuses the test result instead of running everything again). A commit on a pull request starts
-   one run, not two, and no workflow runs the tests a second time to get past a flaky one. (audit)
-6. **No `todo` test without a Linear issue**, and none older than 14 days. (audit)
+   one run, not two, and no workflow runs the tests a second time to get past a flaky one.
+   (guarded: standards.test.js for one run and no retry) (audit for the 6 minutes)
+6. **No `todo` test without a Linear issue**, and none older than 14 days.
+   (guarded: standards.test.js counts them) (audit for the issue and the age)
 
 **A+ rules for Tests**
 
 7. **Coverage is a gate, not a report.** The run fails under 95% of lines, 85% of branches and 90%
-   of functions in `src/logic`, `src/store` and `src/v2`, and no file there is under 80% of lines. (audit)
+   of functions in `src/logic`, `src/store` and `src/v2`, and no file there is under 80% of lines.
+   (guarded: standards.test.js for the gate) (audit for the lowest file)
 8. **The screens count too.** Everything under `src` except the movie data is in the coverage
    report: 90% of lines or more overall, and no file under 70%. (audit)
 9. **A test waits for a thing, never for a time.** No fixed wait over 100 ms outside the shared
-   wait helpers. (audit)
+   wait helpers. (guarded: standards.test.js)
 10. **Nothing is switched off.** No `todo` test, no skipped test, and no workflow that runs the
-    tests twice to get past a flaky one. (audit)
+    tests twice to get past a flaky one. (guarded: standards.test.js)
 11. **main stays green.** The last 30 runs of the Tests workflow on main all passed. (audit)
 
 ## 9. Docs

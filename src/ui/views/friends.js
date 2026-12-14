@@ -346,8 +346,8 @@ function activity(ctx) {
   return `${chips}<ul class="feed">${feed.map((e) => {
     const m = ctx.byId.get(e.movieId);
     const you = e.who === meId;
-    const mine = ctx.state.me.entries[e.movieId];
-    const extra = e.kind === "rated" ? ` <span class="gold">${esc(starText(e.rating))}</span>${!you && mine?.s === "watched" && mine.r ? ` <span class="meta">(you: ${esc(starText(mine.r))})</span>` : ""}`
+    const myEntry = ctx.state.me.entries[e.movieId];
+    const extra = e.kind === "rated" ? ` <span class="gold">${esc(starText(e.rating))}</span>${!you && myEntry?.s === "watched" && myEntry.r ? ` <span class="meta">(you: ${esc(starText(myEntry.r))})</span>` : ""}`
       : "";
     const words = readable(e);
     // Reactions: only on a friend's line (you don't react to yourself). On a review line

@@ -78,9 +78,9 @@ export function bindLetterboxd({ store, ui, render, toast, getCtx }) {
     try { waitingOn = Boolean(window.history.state?.mmPanel); } catch { /* no history here */ }
     if (!waitingOn) return then();
     let ran = false;
-    const go = () => { if (ran) return; ran = true; window.removeEventListener("popstate", go); then(); };
-    window.addEventListener("popstate", go);
-    setTimeout(go, 600);
+    const once = () => { if (ran) return; ran = true; window.removeEventListener("popstate", once); then(); };
+    window.addEventListener("popstate", once);
+    setTimeout(once, 600);
   };
 
   function open(from) {
@@ -116,10 +116,10 @@ export function bindLetterboxd({ store, ui, render, toast, getCtx }) {
     };
     if (!marked()) return after();
     let ran = false;
-    const go = () => { if (ran) return; ran = true; window.removeEventListener("popstate", go); after(); };
-    window.addEventListener("popstate", go);
-    setTimeout(go, 600);
-    try { window.history.back(); } catch { go(); }
+    const once = () => { if (ran) return; ran = true; window.removeEventListener("popstate", once); after(); };
+    window.addEventListener("popstate", once);
+    setTimeout(once, 600);
+    try { window.history.back(); } catch { once(); }
   }
   window.addEventListener("popstate", () => {
     if (!lb.open || marked() || settling) return;
