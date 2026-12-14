@@ -47,12 +47,13 @@ test("the lines a branch changed come first, then the files named after the test
   assert.deepEqual(inOrder([...bugs].reverse(), "tests/recap.test.js", changed, new Set(["src/logic/taste.js"])).map((b) => `${b.file}:${b.line}`), order, "the same bugs come in the same order every time");
 });
 
-test("a src file is named after a test when a word of one is the other", () => {
+test("a file is named after a test when a word of one is the other", () => {
   assert.equal(namedAlike("tests/home-in-steps.test.js", "src/ui/views/home.js"), true);
   assert.equal(namedAlike("tests/stats.test.js", "src/ui/stats-events.js"), true);
   assert.equal(namedAlike("tests/library.test.js", "src/logic/library.js"), true);
   assert.equal(namedAlike("tests/library.test.js", "src/ui/app.js"), false);
   assert.equal(namedAlike("tests/logic.test.js", "src/logic/recommend.js"), false, "a folder name doesn't count");
+  assert.equal(namedAlike("tests/visible-check.test.js", "scripts/visible-check.mjs"), true, "a test of a tool is about the tool");
 });
 
 test("the changed lines are read from git diff -U0", () => {

@@ -14,6 +14,7 @@
     "test:coverage": "node build.mjs && node scripts/src-coverage.mjs --test --test-force-exit --test-timeout=300000 tests/*.test.js",
     "lint": "eslint . --max-warnings 0",
     "test:mutants": "node scripts/mutation-check.mjs",
+    "test:visible": "node scripts/visible-check.mjs",
     "v2:shared": "node scripts/sync-shared.mjs",
     "lab": "node scripts/for-you-lab.mjs",
     "movies:check": "node scripts/add-wave.mjs check",

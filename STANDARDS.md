@@ -225,6 +225,11 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
     is caught). A crash or a time-out doesn't count as catching one. (checked by GitHub: the
     "Mutation check" workflow on pull requests that touch tests/) (guarded: mutation-check.test.js,
     standards.test.js for its shape)
+13. **Nothing changes on screen by accident.** On every pull request that changes the website's
+    code, about 40 screens are opened with main's code and with the branch's, under fake time,
+    and every screen that differs is listed on the pull request. A pull request meant only to tidy
+    code must list none. (checked by GitHub: the "Visible change check" workflow) (guarded:
+    visible-check.test.js, standards.test.js for its shape)
 
 ## 9. Docs
 

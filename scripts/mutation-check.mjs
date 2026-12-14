@@ -10,7 +10,8 @@
 // beside the Tests workflow and outside its 6 minutes.
 //
 // How, for each test file:
-// 1. It runs the file once as it is, counting which lines of src it runs (src-coverage.mjs).
+// 1. It runs the file once as it is, counting which lines of src (and of scripts/, for a test of a
+//    tool) it runs (src-coverage.mjs).
 //    If the file fails here, the check fails: fix the test first.
 // 2. It lists every small change those lines allow: === and !== swapped, < and >= (and the rest)
 //    turned around, && and || swapped, + and - swapped, true and false swapped, a whole number
@@ -77,7 +78,7 @@ export function parses(text) {
 // A src file named after the test's feature (STANDARDS Tests 4): tests/recap.test.js is about
 // src/ui/views/recap.js, tests/home-in-steps.test.js about src/ui/views/home.js.
 export function namedAlike(testFile, srcFile) {
-  const name = testFile.split("/").pop().replace(/\.test\.js$/, ""), base = srcFile.split("/").pop().replace(/\.js$/, "");
+  const name = testFile.split("/").pop().replace(/\.test\.js$/, ""), base = srcFile.split("/").pop().replace(/\.m?js$/, "");
   return base === name || name.split("-").includes(base) || base.split("-").includes(name);
 }
 
@@ -194,8 +195,11 @@ function checkFile(work, test, changed, deadline) {
   const packed = packedCode(work);
   const records = readdirSync(v8).flatMap((n) => JSON.parse(readFileSync(join(v8, n), "utf8")).result.map((s) => s.url));
   const opensPage = records.includes(packed.url);
-  const imported = new Set(srcFiles(work).filter((f) => records.includes(pathToFileURL(join(work, f)).href)));
-  const { ran } = lineSets(v8, packed, srcFiles(work), work);
+  // The code a test runs: src, and the scripts it imports (a test of a tool, like this one, is
+  // about the tool, not the page it happens to open).
+  const files = [...srcFiles(work), ...readdirSync(join(work, "scripts")).filter((n) => n.endsWith(".mjs")).map((n) => `scripts/${n}`)];
+  const imported = new Set(files.filter((f) => records.includes(pathToFileURL(join(work, f)).href)));
+  const { ran } = lineSets(v8, packed, files, work);
   const bugs = [];
   for (const [file, lines] of ran) {
     if (!lines.size) continue;
