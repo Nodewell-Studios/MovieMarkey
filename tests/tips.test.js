@@ -116,7 +116,7 @@ test("the built page: Home's tip shows once, Got it saves it on this device, Set
 });
 
 test("CSS: on touch screens buttons, menus and text links are at least 44px to tap", async () => {
-  const css = await readFile(new URL("../src/styles/components.css", import.meta.url), "utf8");
+  const css = await readFile(new URL("../src/styles/screens-more.css", import.meta.url), "utf8");
   const blocks = css.split("@media (pointer:coarse){").slice(1).join("");
   assert.match(blocks, /\.btn,\.btn\.sm,\.btn\.xs[^{]*select,\.link[^{]*\{min-height:44px\}/);
   assert.match(blocks, /\.link::after[^{]*\{content:"";position:absolute;inset:-12px -6px\}/);

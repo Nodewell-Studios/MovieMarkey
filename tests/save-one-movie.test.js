@@ -90,12 +90,14 @@ test("a private field (like Not interested) never goes in the people patch", () 
   assert.equal(publicPart({ set: { hidden: { a: 1 } } }, { toured: true }), null);
 });
 
+// 4,999 movies, so the tap fills the Library to its 5,000 cap (movie 5,001 is refused:
+// tests/silent-limits.test.js).
 test("one tap in a 5,000-movie library sends under 2 KB", async () => {
   const entries = {};
-  for (let i = 0; i < 5000; i += 1) entries[`movie-${i}-2000`] = seen(4, i);
+  for (let i = 0; i < 4999; i += 1) entries[`movie-${i}-2000`] = seen(4, i);
   const fake = fakeDb([{ id: "u_me", doc: { joinedAt: 1, entries } }]);
   const store = await device(fake);
-  assert.equal(Object.keys(store.state.me.entries).length, 5000);
+  assert.equal(Object.keys(store.state.me.entries).length, 4999);
   store.setStatus("up-2009", "want");
   await wait(700);
   const saves = fake.log.filter((w) => w.rpc === "patch_me" || (w.table === "people" && w.op === "update"));

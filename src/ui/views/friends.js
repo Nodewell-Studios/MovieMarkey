@@ -8,7 +8,7 @@
 //     Feed        your own and your friends' marks, ratings and reviews, newest first
 //     Friends     find box, movie nights, your friends, waiting, add friends
 import { esc, avatar, starText, timeAgo, ICONS, whoTap, emptyState } from "../dom.js";
-import { activityFeed, matchWord, watchTogether } from "../../logic/friends.js";
+import { activityFeed, matchWord, watchTogether, MAX_PEOPLE } from "../../logic/friends.js";
 import { friendView } from "../../logic/privacy.js";
 import { sortFriends, bestMatch, lastActive, feedOfKind, FEED_KINDS, snippet } from "../../logic/friend-lists.js";
 import { invitedBy } from "../../v2/friend-link.js";
@@ -268,7 +268,8 @@ function yourFriends(ctx) {
   const best = bestMatch(ctx.friends);
   return `<div class="sec-h sub-h"><h3 class="h3">Your friends</h3>
     ${ctx.friends.length >= SORT_FROM ? `<div class="seg small fr-sort" role="group" aria-label="Order of your friends">${SORTS.map(([k, v]) => `<button data-fr-sort="${k}" aria-pressed="${how === k}">${v}</button>`).join("")}</div>` : ""}</div>
-    <ul class="people">${list.map((f) => friendRow(ctx, f, f.id === best)).join("")}</ul>`;
+    <ul class="people">${list.map((f) => friendRow(ctx, f, f.id === best)).join("")}</ul>
+    ${ctx.friends.length >= MAX_PEOPLE ? `<p class="fr-cap">${ICONS.alert}<span>MovieMarkey reads reviews for up to ${MAX_PEOPLE - 1} friends at once, so some of your friends' reviews won't show here.</span></p>` : ""}`;
 }
 
 function friendRow(ctx, f, best = false) {

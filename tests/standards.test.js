@@ -33,13 +33,10 @@ function walk(dir, keep) {
 const KNOWN_GAPS = {
   // Code 1: files over 400 lines, with the most lines each may have until it's split.
   longFiles: {
-    "src/styles/components.css": 1024, // PR 130 (one red button) added 6 lines before this test landed
     "src/store/adapters/supabase.js": 1023,
     "src/store/store.js": 874,
     "src/ui/events.js": 623,
     "src/ui/app.js": 583,
-    "src/ui/share-card-draw.js": 522,
-    "src/ui/letterboxd.js": 481,
   },
   // Visual 2: how many font sizes under 12 px each CSS file may still hold (clamp() minimums count).
   tinyText: {},

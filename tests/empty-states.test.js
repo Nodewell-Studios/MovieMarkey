@@ -46,13 +46,13 @@ test("empty spots use the shared piece, not a grey line that folds behind an ⓘ
 });
 
 test("the shared empty state and oops page are styled once, with theme colours", async () => {
-  const css = await read("src/styles/components.css");
+  const css = `${await read("src/styles/components.css")}\n${await read("src/styles/screens.css")}`;
   const rule = css.match(/\.mm-empty\{[^}]+\}/)?.[0] || "";
   assert.match(rule, /var\(--surface\)/);
   assert.match(rule, /var\(--line\)/);
   assert.doesNotMatch(rule, /#[0-9a-f]{3,8}\b/i, "no fixed colour: every theme restyles it");
   assert.equal(css.match(/^\.btn\.big\{/gm).length, 1, ".btn.big is defined once");
-  for (const [file, old] of [["components.css", ".taste-empty{"], ["diary.css", ".dy-empty{"], ["friends-social.css", ".fr-none{"], ["lists.css", ".lst-empty{"]]) {
+  for (const [file, old] of [["components.css", ".taste-empty{"], ["screens.css", ".taste-empty{"], ["diary.css", ".dy-empty{"], ["friends-social.css", ".fr-none{"], ["lists.css", ".lst-empty{"]]) {
     assert.ok(!(await read(`src/styles/${file}`)).includes(old), `${old} went away: the shared .mm-empty styles it now`);
   }
 });
