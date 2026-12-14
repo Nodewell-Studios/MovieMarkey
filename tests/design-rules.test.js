@@ -79,3 +79,47 @@ test("no neon: coloured glows only inside the Neon look's own block", () => {
   }
   assert.deepEqual(bad, [], `a coloured glow outside the Neon look. Use a dark shadow or a sharp ring:\n${bad.join("\n")}`);
 });
+
+// ---------- Sizes (STANDARDS.md, Visual design 2) ----------
+const decls = (prop) => Object.entries(css).flatMap(([f, raw]) => {
+  const s = noComments(raw);
+  return [...s.matchAll(new RegExp(`(?<![\\w-])${prop}\\s*:\\s*([^;}]+)`, "g"))].map((m) => ({ f, line: lineOf(s, m.index), value: m[1].trim() }));
+});
+const report = (list) => list.map((d) => `${d.f}:${d.line} ${d.value}`).join("\n");
+
+test("corners: only the six --r- sizes (or none)", () => {
+  const bad = decls("border-radius").filter((d) => !d.value.split(/\s+/).every((v) => v === "0" || /^var\(--r-(sm|md|lg|xl|pill|round)\)$/.test(v)));
+  assert.deepEqual(report(bad), "", "use var(--r-sm|md|lg|xl|pill|round), from themes.css");
+});
+
+test("text: only the eight --fs- steps, and nothing under 12px", () => {
+  const px = (v) => [...v.matchAll(/(?<![\w.-])([\d.]+)px/g)].map((m) => +m[1]);
+  // Allowed: a step, a size relative to the parent (em, inherit), a big display size (30px and up),
+  // or a size that grows with the screen (clamp) whose smallest is 12px or more.
+  const ok = (v) => /^var\(--fs-[1-8]\)$|^inherit$|^[\d.]+em$/.test(v) || px(v).every((n) => n >= 30) ||
+    (/^clamp\(/.test(v) && px(v)[0] >= 12);
+  // The drawn posters' own title and year (.pt, .pm) are poster art that shrinks with the poster.
+  const art = (d) => d.f === "components.css" && /cqw/.test(d.value) && /^\.p[tm]\b|^\.poster\.(l|xl) \.pt/.test(css[d.f].split("\n")[d.line - 1].trim());
+  const bad = decls("font-size").filter((d) => !ok(d.value) && !art(d));
+  // In the font shorthand the size sits before the slash or the family; display-font headlines are left out.
+  const short = decls("font").filter((d) => !/var\(--disp\)/.test(d.value)).filter((d) => {
+    const size = d.value.match(/(var\(--fs-\d\)|clamp\([^)]*\)|[\d.]+(px|em|rem))(?=\/|\s)/)?.[1];
+    return size && !ok(size);
+  });
+  assert.deepEqual(report([...bad, ...short]), "", "use var(--fs-1) to var(--fs-8), from themes.css (12px is the smallest)");
+});
+
+test("layers: page layers are the six --z- names; inside a card only -1 to 6", () => {
+  const bad = decls("z-index").filter((d) => !/^var\(--z-(bar|pop|sheet|over|toast|skip)\)$/.test(d.value) && !(+d.value >= -1 && +d.value <= 6));
+  assert.deepEqual(report(bad), "", "use var(--z-bar|pop|sheet|over|toast|skip), from themes.css");
+});
+
+test("screen widths: only the four breakpoints (380, 560, 760, 980)", () => {
+  const allowed = new Set(["min-width:380px", "min-width:560px", "min-width:760px", "min-width:980px", "max-width:379px", "max-width:559px", "max-width:759px", "max-width:979px"]);
+  const bad = Object.entries(css).flatMap(([f, raw]) => {
+    const s = noComments(raw);
+    return [...s.matchAll(/@media[^{]*/g)].flatMap((m) => [...m[0].matchAll(/(min|max)-width:\s*(\d+)px/g)]
+      .filter((w) => !allowed.has(`${w[1]}-width:${w[2]}px`)).map((w) => `${f}:${lineOf(s, m.index)} ${w[0]}`));
+  });
+  assert.deepEqual(bad, [], "use one of the four widths");
+});

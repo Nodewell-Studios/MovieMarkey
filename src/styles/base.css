@@ -14,14 +14,14 @@
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:80px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs-5)/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 body.no-scroll{overflow:hidden;overscroll-behavior:none}
 html:has(body.no-scroll){overscroll-behavior:none} /* a panel is open: dragging it down closes it, it mustn't also pull the page down to refresh */
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:inherit}
 h2,h3{margin:0;line-height:1.1;text-wrap:balance}
 h2{font:800 34px/1.05 var(--disp);letter-spacing:-.01em}
-h3,.h3{font-size:17px;font-weight:700;margin:20px 0 8px;display:block}
+h3,.h3{font-size:var(--fs-6);font-weight:700;margin:20px 0 8px;display:block}
 p{margin:6px 0}
 img{max-width:100%}
 /* The page's own colours for dragging over text, and for scrollbars (instead of the browser's grey ones). */
@@ -41,13 +41,13 @@ html{touch-action:pan-x pan-y}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #view:focus{outline:none}
 /* "Skip to content": the first thing Tab lands on. Hidden until then; Enter jumps past the header. */
-.skip{position:fixed;z-index:90;top:8px;left:8px;padding:10px 16px;border-radius:10px;background:var(--gold);color:var(--ink-dark);font-weight:700;text-decoration:none;transform:translateY(-200%)}
+.skip{position:fixed;z-index:var(--z-skip);top:8px;left:8px;padding:10px 16px;border-radius:var(--r-lg);background:var(--gold);color:var(--ink-dark);font-weight:700;text-decoration:none;transform:translateY(-200%)}
 .skip:focus{transform:none}
-.noscript{margin:24px var(--g);padding:14px 16px;border-radius:12px;background:var(--danger-bg);border:1px solid var(--danger-line)}
+.noscript{margin:24px var(--g);padding:14px 16px;border-radius:var(--r-lg);background:var(--danger-bg);border:1px solid var(--danger-line)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* Header: a red marquee band with a row of bulbs along the bottom */
-.top{position:sticky;top:0;z-index:20;background:var(--t-head,var(--red-d) linear-gradient(180deg,var(--red),var(--red-d)));padding-top:env(safe-area-inset-top,0px);box-shadow:0 2px 0 var(--k-40)}
+.top{position:sticky;top:0;z-index:var(--z-bar);background:var(--t-head,var(--red-d) linear-gradient(180deg,var(--red),var(--red-d)));padding-top:env(safe-area-inset-top,0px);box-shadow:0 2px 0 var(--k-40)}
 .top::after{content:"";display:block;height:10px;background:radial-gradient(circle,var(--t-bulb,#ffe7a3) 0 2.6px,var(--t-g-mid,#ffd23f55) 3.4px,transparent 4.5px) 0 50%/18px 10px repeat-x,var(--t-strip,#7d1224)}
 /* Lighting: one bulb on the strip (the 7th) is on its way out and flickers every 9 seconds.
    A dark "dead bulb" sits on top of it, invisible until the flicker. Each theme swaps this
@@ -58,33 +58,33 @@ html{touch-action:pan-x pan-y}
    Then this happens: it can strobe (more than 3 flashes a second), which is a seizure risk.
    Reduce animations (.calm) and the device's reduce-motion setting switch it all off, and the
    resting state is invisible, so "off" means a steady, normal strip. */
-.top::before{content:"";position:absolute;bottom:0;left:112px;width:10px;height:10px;pointer-events:none;opacity:0;background:radial-gradient(circle,var(--bulb-off) 0 2.6px,var(--t-strip,#7d1224) 3.6px);border-radius:50%;animation:mm-bulb 9s linear infinite}
+.top::before{content:"";position:absolute;bottom:0;left:112px;width:10px;height:10px;pointer-events:none;opacity:0;background:radial-gradient(circle,var(--bulb-off) 0 2.6px,var(--t-strip,#7d1224) 3.6px);border-radius:var(--r-round);animation:mm-bulb 9s linear infinite}
 @keyframes mm-bulb{0%,84%{opacity:0}85.5%{opacity:.85}87%{opacity:.25}89%{opacity:1}92.5%{opacity:1}94%,100%{opacity:0}}
 .top .in{display:flex;align-items:center;gap:12px;padding:6px max(var(--g),env(safe-area-inset-right,0px)) 6px max(var(--g),env(safe-area-inset-left,0px))}
 .brand{display:flex;align-items:center;gap:8px;text-decoration:none}
 .brand span{font:900 28px/1 var(--disp);letter-spacing:.01em;color:var(--t-brand,#fff7e6)}
 .brand .markey{width:26px;height:32px;filter:drop-shadow(0 1px 0 var(--k-35))}
-.mode{font-size:13px;color:var(--t-head-ink,#ffe3e6);white-space:nowrap}
-.priv{margin-left:auto;color:var(--t-head-ink,#ffe3e6);font-size:14px}
+.mode{font-size:var(--fs-2);color:var(--t-head-ink,#ffe3e6);white-space:nowrap}
+.priv{margin-left:auto;color:var(--t-head-ink,#ffe3e6);font-size:var(--fs-3)}
 
 /* Tabs: a bar at the bottom on phones, in the header on wider screens */
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--t-bar,#1a0d14f2);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px))}
-.tabs a{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;min-height:52px;text-decoration:none;color:var(--muted);font-size:12px;font-weight:500;border-radius:10px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:var(--z-bar);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--t-bar,#1a0d14f2);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px))}
+.tabs a{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;min-height:52px;text-decoration:none;color:var(--muted);font-size:var(--fs-1);font-weight:500;border-radius:var(--r-lg)}
 .tabs a{transition:color .15s,background .15s,transform .1s}
 .tabs a:active{transform:scale(.94)}
 .tabs a[aria-current=page]{color:var(--gold)}
 /* Phones: a small lit strip on the top edge of the bar, above the tab you're on. */
-@media (max-width:759px){.tabs a[aria-current=page]::before{content:"";position:absolute;top:-5px;left:50%;width:28px;height:3px;margin-left:-14px;border-radius:0 0 3px 3px;background:var(--gold)}}
+@media (max-width:759px){.tabs a[aria-current=page]::before{content:"";position:absolute;top:-5px;left:50%;width:28px;height:3px;margin-left:-14px;border-radius:0 0 var(--r-sm) var(--r-sm);background:var(--gold)}}
 .tabs a[aria-current=page] svg{stroke:var(--gold)}
 @media (min-width:760px){
   body{padding-bottom:24px}
   .tabs{position:static;display:flex;gap:2px;background:none;border:0;backdrop-filter:none;padding:0;margin-left:12px}
-  .tabs a{flex-direction:row;gap:6px;min-height:40px;padding:8px 12px;font-size:15px;color:var(--t-head-ink,#ffe3e6)}
+  .tabs a{flex-direction:row;gap:6px;min-height:40px;padding:8px 12px;font-size:var(--fs-4);color:var(--t-head-ink,#ffe3e6)}
   .tabs a svg{width:18px;height:18px}
   .tabs a:hover{background:var(--t-tab-h,#0000001f);color:var(--white)}
   .tabs a[aria-current=page]{background:var(--t-tab-on,#0003);color:var(--white)}
 }
-@media (max-width:420px){.mode{display:none}}
+@media (max-width:559px){.mode{display:none}}
 /* Phones: the header slides away while you scroll down and comes back the moment you scroll
    up (ui/chrome.js adds "top-away"), so posters get the room. The tab bar always stays. */
 /* The header leaves by moving its sticking point above the screen, NOT with transform.
@@ -94,7 +94,7 @@ html{touch-action:pan-x pan-y}
 @media (max-width:759px){.top{transition:top .22s ease}body.top-away .top{top:-140px}}
 
 /* The small Privacy · Terms · FAQ line under every page (index.html). Plain HTML so Google's brand check finds it. */
-.mm-legal{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 10px;padding:8px var(--g) calc(24px + env(safe-area-inset-bottom,0px));font-size:.8rem;color:var(--muted)}
+.mm-legal{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 10px;padding:8px var(--g) calc(24px + env(safe-area-inset-bottom,0px));font-size:var(--fs-2);color:var(--muted)}
 .mm-legal a{color:var(--muted);text-decoration:none;padding:6px 2px}
 .mm-legal a:hover,.mm-legal a:focus-visible{color:var(--ink);text-decoration:underline}
 .wrap{margin:0 auto;padding:4px max(var(--g),env(safe-area-inset-right,0px)) 40px max(var(--g),env(safe-area-inset-left,0px))}
@@ -102,31 +102,31 @@ html{touch-action:pan-x pan-y}
 #view[data-tab=friends],#view[data-tab=taste]{max-width:1240px}
 .sec{padding:22px 0 8px}
 .sec-h{display:flex;align-items:baseline;gap:12px;justify-content:space-between;flex-wrap:wrap}
-.sub{color:var(--muted);font-size:15px}
-.meta{color:var(--muted);font-size:14px}
+.sub{color:var(--muted);font-size:var(--fs-4)}
+.meta{color:var(--muted);font-size:var(--fs-3)}
 .count{color:var(--gold);font-weight:700;white-space:nowrap}
 .more{color:var(--gold);font-weight:700;text-decoration:none;white-space:nowrap}
 .err{color:var(--err)}
 .empty{color:var(--muted);padding:24px 0}
 /* A short "nothing yet" line inside a card that already has a heading. Not .sub: a .sub line
    under a heading is folded behind an ⓘ (ui/info.js), and an empty card must say why it's empty. */
-.mm-none{margin:6px 0;color:var(--muted);font-size:15px;list-style:none}
+.mm-none{margin:6px 0;color:var(--muted);font-size:var(--fs-4);list-style:none}
 .gold{color:var(--gold);white-space:nowrap}
 .pulse{animation:pulse 1.4s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.5}}
 
-.note{max-width:1240px;width:calc(100% - 2*var(--g));margin:10px auto 0;display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--danger-bg);border:1px solid var(--danger-line);border-radius:12px;padding:10px 14px;font-size:15px}
+.note{max-width:1240px;width:calc(100% - 2*var(--g));margin:10px auto 0;display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--danger-bg);border:1px solid var(--danger-line);border-radius:var(--r-lg);padding:10px 14px;font-size:var(--fs-4)}
 .note[hidden]{display:none}
 .note-i{flex:none;display:grid;color:var(--gold)}
 #note-text{flex:1}
 .note-btns{display:flex;gap:14px;flex:none}
 .note-btns [hidden]{display:none}
 /* No internet: a slim strip inside the header until the connection is back. */
-.offline{padding:6px var(--g);background:var(--ink-dark);color:var(--gold);font-size:14px;font-weight:700;text-align:center}
+.offline{padding:6px var(--g);background:var(--ink-dark);color:var(--gold);font-size:var(--fs-3);font-weight:700;text-align:center}
 .offline[hidden]{display:none}
 /* The first second: grey shapes where the billboard and rows will be, instead of a line of text. */
 .skel{padding-top:8px}
-.skel-hero,.skel-h,.skel-row i{background:linear-gradient(100deg,var(--t-sk1,#21131b) 40%,var(--t-sk2,#33202b) 50%,var(--t-sk1,#21131b) 60%) 100% 0/300% 100%;animation:shimmer 1.4s linear infinite;border-radius:8px}
+.skel-hero,.skel-h,.skel-row i{background:linear-gradient(100deg,var(--t-sk1,#21131b) 40%,var(--t-sk2,#33202b) 50%,var(--t-sk1,#21131b) 60%) 100% 0/300% 100%;animation:shimmer 1.4s linear infinite;border-radius:var(--r-md)}
 .skel-hero{height:min(52vh,460px);margin:0 calc(-1 * var(--g));border-radius:0}
 .skel-h{width:min(240px,50%);height:24px;margin:28px 0 14px}
 .skel-row{display:flex;gap:clamp(8px,1vw,14px);overflow:hidden}
@@ -134,20 +134,20 @@ html{touch-action:pan-x pan-y}
 /* A tab that failed to draw */
 .oops{display:grid;justify-items:center;text-align:center;gap:6px;padding:48px 0}
 .oops .btns{justify-content:center}
-.oops-t{margin:0;color:var(--muted);font-size:15px;max-width:46ch}
-#toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:70;background:var(--gold);color:var(--ink-dark);font-weight:700;padding:10px 18px;border-radius:999px;box-shadow:0 6px 20px var(--k-50)}
+.oops-t{margin:0;color:var(--muted);font-size:var(--fs-4);max-width:46ch}
+#toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:var(--z-toast);background:var(--gold);color:var(--ink-dark);font-weight:700;padding:10px 18px;border-radius:var(--r-pill);box-shadow:0 6px 20px var(--k-50)}
 #toast[hidden]{display:none}
 /* A first moment (ui/achievement-sync.js): dark with a gold edge and a star, and one quick pop.
    The pop is 0.28 seconds, once. Reduce animations and the device's reduce-motion setting
    switch it off (the rules at the top of this file and in components.css), and the toast
    still shows, just without the pop. */
-#toast.toast-win{background:var(--raised);color:var(--ink);border:2px solid var(--gold);border-radius:16px;padding:12px 18px;line-height:1.35;animation:toast-win .28s ease-out}
+#toast.toast-win{background:var(--raised);color:var(--ink);border:2px solid var(--gold);border-radius:var(--r-xl);padding:12px 18px;line-height:1.35;animation:toast-win .28s ease-out}
 #toast.toast-win::before{content:"★ ";color:var(--gold)}
 @keyframes toast-win{from{opacity:0;transform:translateX(-50%) translateY(10px) scale(.94)}}
 @media (min-width:760px){#toast{bottom:28px}}
 
 /* "Back to top": shows once you're a few screens down. Phones: above the tab bar. Hidden while a panel is open. */
-.totop{position:fixed;z-index:25;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));width:46px;height:46px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:var(--t-bar,#1a0d14f2);color:var(--ink);cursor:pointer;box-shadow:0 6px 18px var(--k-50);animation:totop-in .18s ease}
+.totop{position:fixed;z-index:var(--z-bar);right:max(16px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));width:46px;height:46px;display:grid;place-items:center;border-radius:var(--r-round);border:1px solid var(--line);background:var(--t-bar,#1a0d14f2);color:var(--ink);cursor:pointer;box-shadow:0 6px 18px var(--k-50);animation:totop-in .18s ease}
 .totop[hidden],body.no-scroll .totop,body.signed-out .totop{display:none}
 .totop:hover{background:var(--raised);border-color:var(--gold);color:var(--gold)}
 @keyframes totop-in{from{opacity:0;transform:translateY(8px)}}
@@ -158,12 +158,12 @@ html{touch-action:pan-x pan-y}
 #toast{cursor:pointer;width:max-content;max-width:calc(var(--vw100,100vw) - 32px);text-align:center}
 /* Friends: the order buttons, Best match tag, kind-of-news chips and review lines in Lately */
 .fr-sort{margin-top:0}
-.best-tag{display:inline-block;vertical-align:middle;margin-left:4px;padding:1px 8px;border-radius:999px;background:var(--gold);color:var(--ink-dark);font-size:11px;font-weight:700;letter-spacing:.02em;text-transform:uppercase}
+.best-tag{display:inline-block;vertical-align:middle;margin-left:4px;padding:1px 8px;border-radius:var(--r-pill);background:var(--gold);color:var(--ink-dark);font-size:var(--fs-1);font-weight:700;letter-spacing:.02em;text-transform:uppercase}
 .fr-more{display:block}
 .fr-kinds{margin:0 0 6px}
 .feed-q{display:block;margin-top:2px;color:var(--muted);font-style:italic;font-weight:400}
 .their-sort{margin-left:8px}
-@media (max-width:520px){.their-sort{margin-left:0}}
+@media (max-width:559px){.their-sort{margin-left:0}}
 /* People who ask their device for more contrast: brighter quiet text, stronger lines and a thicker focus ring. */
 @media (prefers-contrast:more){
   :root{--muted:var(--hc-muted);--line:var(--hc-line)}
@@ -177,11 +177,11 @@ html{touch-action:pan-x pan-y}
    Point at it, or Tab into it, and it stretches into a pill with all five tabs (every tab stays focusable:
    collapsed tabs are squeezed to nothing, never display:none). Phones keep the bottom bar. */
 @media (min-width:760px){
-  .tabs{padding:3px;border-radius:999px;border:1px solid var(--w-55);background:transparent;
+  .tabs{padding:3px;border-radius:var(--r-pill);border:1px solid var(--w-55);background:transparent;
     box-shadow:inset 0 1px 0 var(--w-45),inset 0 0 12px var(--w-08);
     -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
     transition:box-shadow .3s}
-  .tabs a{border-radius:999px;overflow:hidden;white-space:nowrap;
+  .tabs a{border-radius:var(--r-pill);overflow:hidden;white-space:nowrap;
     transition:max-width .38s cubic-bezier(.3,1.25,.4,1),padding .38s cubic-bezier(.3,1.25,.4,1),opacity .25s,background .15s,color .15s}
   .tabs a>span{display:block;max-width:90px;transition:max-width .38s cubic-bezier(.3,1.25,.4,1),opacity .25s}
   /* at rest */
@@ -202,7 +202,7 @@ html{touch-action:pan-x pan-y}
    on touch screens it's always faintly there. Shut: it hides (but stays reachable by keyboard as "Show the menu"). */
 .tabs-toggle{display:none}
 @media (min-width:760px){
-  .tabs-toggle{display:grid;place-items:center;flex:none;width:34px;height:34px;align-self:center;margin-left:2px;padding:0;border-radius:50%;border:1px solid transparent;background:transparent;color:var(--t-head-ink,#ffe3e6);cursor:pointer;overflow:hidden;
+  .tabs-toggle{display:grid;place-items:center;flex:none;width:34px;height:34px;align-self:center;margin-left:2px;padding:0;border-radius:var(--r-round);border:1px solid transparent;background:transparent;color:var(--t-head-ink,#ffe3e6);cursor:pointer;overflow:hidden;
     transition:opacity .2s,max-width .38s cubic-bezier(.3,1.25,.4,1),margin .38s}
   .tabs-toggle:hover,.tabs-toggle:focus-visible{border-color:var(--w-55);background:var(--w-08)}
   .tabs-toggle:focus-visible{outline:2px solid var(--white);outline-offset:1px}

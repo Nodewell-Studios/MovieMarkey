@@ -6,7 +6,7 @@
 
    If you do this: raise .tut above 80
    Then this happens: the popcorn at "Start my MovieMarkey" bursts behind it, unseen. */
-.tut{position:fixed;inset:0;z-index:45;overflow-y:auto;overscroll-behavior:contain;outline:none;display:flex;justify-content:center;
+.tut{position:fixed;inset:0;z-index:var(--z-sheet);overflow-y:auto;overscroll-behavior:contain;outline:none;display:flex;justify-content:center;
   padding:calc(18px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
   background:radial-gradient(ellipse 80% 50% at 50% -10%,color-mix(in srgb,var(--red) 30%,transparent),transparent 70%),radial-gradient(ellipse 60% 40% at 50% 115%,color-mix(in srgb,var(--gold) 12%,transparent),transparent 70%),var(--bg);
   animation:tut-fade .3s ease}
@@ -17,12 +17,12 @@ html.tut-on body{overflow:hidden}
 .tut-in.enter .tut-bubble{animation:tut-pop .4s .12s cubic-bezier(.3,1.5,.5,1) both}
 .tut-in.enter .tut-stage{animation:tut-up .45s .2s ease-out both}
 /* Skip (first run) or Close (replay): a clear pill with a thin line, top right, 44px tall. */
-.tut-x{position:fixed;z-index:1;top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));min-width:44px;height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 60%,transparent);color:var(--ink);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.tut-x{position:fixed;z-index:1;top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));min-width:44px;height:44px;padding:0 18px;border-radius:var(--r-pill);border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 60%,transparent);color:var(--ink);font:inherit;font-weight:700;font-size:var(--fs-4);cursor:pointer}
 .tut-x:hover,.tut-x:focus-visible{border-color:var(--ink)}
 
 /* The progress bar: one pill per step, the current one long and lit. */
 .tut-dots{list-style:none;display:flex;justify-content:center;gap:6px;margin:0 0 8px;padding:0}
-.tut-dots li{width:10px;height:10px;border-radius:999px;background:var(--line);transition:width .3s,background .3s}
+.tut-dots li{width:10px;height:10px;border-radius:var(--r-pill);background:var(--line);transition:width .3s,background .3s}
 .tut-dots li.done{background:var(--gold)}
 .tut-dots li.now{width:34px;background:var(--red)}
 .tut-head{margin:0 0 6px;text-align:center;font:900 clamp(40px,9vw,72px)/.95 var(--disp);letter-spacing:.01em;text-transform:uppercase;color:var(--ink);text-shadow:0 4px 0 var(--red-d),0 10px 30px var(--k-67)}
@@ -33,25 +33,25 @@ html.tut-on body{overflow:hidden}
 .tut-says{display:flex;align-items:flex-end;gap:12px}
 .tut-markey{flex:none;transform-origin:50% 100%}
 .tut-markey .markey{display:block;animation:tut-bob 2.6s ease-in-out infinite}
-.tut-bubble{flex:1;margin:0 0 22px;font-size:17px;max-width:none;box-shadow:0 10px 30px var(--k-50)}
+.tut-bubble{flex:1;margin:0 0 22px;font-size:var(--fs-6);max-width:none;box-shadow:0 10px 30px var(--k-50)}
 .tut-in.big{text-align:center}
 .tut-in.big .tut-says{flex-direction:column;align-items:center;gap:4px}
-.tut-in.big .tut-bubble{margin:0 0 6px;font-size:19px;border-radius:18px;max-width:560px}
+.tut-in.big .tut-bubble{margin:0 0 6px;font-size:var(--fs-6);border-radius:var(--r-xl);max-width:560px}
 .tut-in.big .tut-bubble::before{left:50%;top:-12px;bottom:auto;transform:translateX(-50%);border-color:transparent;border-bottom-color:var(--ink)}
 .tut-in.big .tut-markey .markey{animation:tut-bob 1.6s ease-in-out infinite}
 
 /* The practice stage. */
 .tut-stage{display:flex;flex-direction:column;gap:14px}
 .tut-acts{display:flex;justify-content:center;margin-top:6px}
-.tut-big{min-height:54px;padding-inline:34px;font-size:17px;border-radius:999px}
-.tut-search input{width:100%;min-height:54px;padding:12px 20px;border-radius:999px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font-size:17px}
+.tut-big{min-height:54px;padding-inline:34px;font-size:var(--fs-6);border-radius:var(--r-pill)}
+.tut-search input{width:100%;min-height:54px;padding:12px 20px;border-radius:var(--r-pill);border:2px solid var(--line);background:var(--surface);color:var(--ink);font-size:var(--fs-6)}
 .tut-search input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 25%,transparent)}
 .tut-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
 .tut-card{animation:tut-up .35s calc(var(--i,0) * 70ms) ease-out both}
 .tut-card .poster:hover,.tut-card .poster:focus-visible{transform:translateY(-4px) scale(1.04)}
 .tut-tip{margin:0;text-align:center}
 
-.tut-movie{display:flex;gap:20px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 18px 40px var(--k-50)}
+.tut-movie{display:flex;gap:20px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-xl);padding:16px;box-shadow:0 18px 40px var(--k-50)}
 .tut-movie .poster{width:170px;flex:none;cursor:default}
 .tut-movie-in{flex:1;min-width:0}
 .tut-movie h3{margin:4px 0 2px;font:800 clamp(26px,4vw,38px)/1 var(--disp);letter-spacing:.01em}
@@ -66,15 +66,15 @@ html.tut-on body{overflow:hidden}
 .tut-glow{position:relative;animation:tut-glow 1.4s ease-in-out infinite}
 
 .tut-friends{display:grid;gap:10px}
-.tut-fr{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.tut-fr{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--line)}
 .tut-fr .av{display:grid;place-items:center;font-weight:800;background:var(--red);color:var(--white)}
 .tut-fr.locked .av{background:var(--raised);color:var(--ink)}
 .tut-fr .meta{margin-left:auto;text-align:right}
 
 @media (max-width:759px){
   .tut-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-  .tut-bubble{font-size:16px}
-  .tut-in.big .tut-bubble{font-size:17px}
+  .tut-bubble{font-size:var(--fs-5)}
+  .tut-in.big .tut-bubble{font-size:var(--fs-6)}
   .tut-says .markey{width:60px;height:75px}
   .tut-in.big .tut-says .markey{width:96px;height:120px}
   .tut-movie{flex-direction:column;align-items:center;text-align:center;padding:14px}

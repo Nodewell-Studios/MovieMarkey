@@ -4,7 +4,7 @@
 .si-choices .btn.big{width:100%;justify-content:center}
 .signin-card .si-mail:hover{border-color:var(--ink)}
 .signin-card .si-mail{background:transparent;border-color:var(--line);color:var(--ink)}
-.si-or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.08em}
+.si-or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:var(--fs-2);text-transform:uppercase;letter-spacing:.08em}
 .si-or::before,.si-or::after{content:"";flex:1;height:1px;background:var(--line)}
 /* An email step takes the showcase's place, so the card stays one screen tall. */
 .signin-card:has(.si-form) .si-show{display:none}
@@ -12,18 +12,18 @@
 .si-form h2{margin:0;font:800 26px/1.1 var(--disp);text-transform:uppercase;text-align:center}
 .si-form p{margin:0}
 .si-form .btn.big{width:100%}
-.si-field{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--muted)}
+.si-field{display:grid;gap:4px;font-size:var(--fs-3);font-weight:600;color:var(--muted)}
 .si-field input{color:var(--ink);font-weight:500}
-#si-code{font:700 26px/1 ui-monospace,Menlo,monospace;letter-spacing:.35em;text-align:center}
+#si-code{font:700 var(--fs-8)/1 ui-monospace,Menlo,monospace;letter-spacing:.35em;text-align:center}
 .si-links{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}
 .si-back{justify-self:center}
 .si-tip{border-left:3px solid var(--gold);padding-left:10px}
 /* Settings → Account → 2FA */
 .tfa h4{display:flex;align-items:center;gap:8px}
-.tfa-rec{font:700 11px/1 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;padding:4px 7px;border-radius:999px;background:var(--gold);color:var(--bg)}
+.tfa-rec{font:700 var(--fs-1)/1 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;padding:4px 7px;border-radius:var(--r-pill);background:var(--gold);color:var(--bg)}
 .tfa-steps{margin:10px 0;padding-left:20px;display:grid;gap:12px}
 .tfa-steps label{display:block;margin-bottom:6px}
-.tfa-steps input{max-width:220px;font:700 22px/1 ui-monospace,Menlo,monospace;letter-spacing:.3em;text-align:center}
-.tfa-qr{margin:8px 0;width:max-content;padding:10px;border-radius:12px;background:var(--white)}
+.tfa-steps input{max-width:220px;font:700 var(--fs-7)/1 ui-monospace,Menlo,monospace;letter-spacing:.3em;text-align:center}
+.tfa-qr{margin:8px 0;width:max-content;padding:10px;border-radius:var(--r-lg);background:var(--white)}
 .tfa-qr img{display:block}
-.tfa-key{display:inline-block;margin-top:6px;padding:6px 10px;border-radius:8px;background:var(--raised);word-break:break-all;user-select:all}
+.tfa-key{display:inline-block;margin-top:6px;padding:6px 10px;border-radius:var(--r-md);background:var(--raised);word-break:break-all;user-select:all}
