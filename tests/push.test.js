@@ -23,8 +23,6 @@ function fakeDb(over = {}) {
     latestRec: async (from, to, movieId) => (from === ME && to === SAM && movieId === "heat-1995" ? { id: "r1", note: "The diner scene!", at: NOW - 60000 } : null),
     night: async (id) => (id === NIGHT ? { host: ME, createdAt: NOW - 60000 } : null),
     nightInvited: async () => [SAM, KIT],
-    challenge: async (id) => (id === CHAL ? { host: ME, name: "Spooky month", createdAt: NOW - 60000 } : null),
-    challengeInvited: async () => [SAM],
     bellOff: async () => [],
     subs: async (id) => (id === SAM ? [{ endpoint: "https://fcm.googleapis.com/fcm/send/sam-phone", p256dh: "k", auth: "a" }, { endpoint: "https://fcm.googleapis.com/fcm/send/sam-old", p256dh: "k", auth: "a" }] : []),
     claim: async (key) => { if (sent.has(key)) return false; sent.add(key); return true; },
@@ -54,7 +52,6 @@ test("each kind pops up with the right words and opens the right page", async ()
   assert.deepEqual(await one({ kind: "sent", to: SAM, movieId: "heat-1995", title: "Heat" }), [[SAM, "Titus sent you Heat: “The diner scene!”", "/#home"]]);
   assert.deepEqual(await one({ kind: "invite", nightId: NIGHT, title: "Alien" }), [
     [SAM, "Titus invited you to watch Alien", "/#friends"], [KIT, "Titus invited you to watch Alien", "/#friends"]]);
-  assert.deepEqual(await one({ kind: "challenge", challengeId: CHAL }), [[SAM, "Titus challenged you: Spooky month", "/#challenges"]]);
 });
 
 test("SAFETY: nothing pops up unless the database shows it really happened, just now, from you", async () => {
@@ -64,7 +61,6 @@ test("SAFETY: nothing pops up unless the database shows it really happened, just
   await none({ kind: "request", to: SAM }, ME, NOW + FRESH_MS + 1);           // too old
   await none({ kind: "sent", to: SAM, movieId: "nope-2022", title: "Nope" }); // never sent
   await none({ kind: "invite", nightId: NIGHT, title: "Alien" }, SAM);        // Sam isn't the host
-  await none({ kind: "challenge", challengeId: CHAL }, SAM);                  // nor of this
   await none({ kind: "accepted", to: KIT });                                  // no request from Kit
 });
 
@@ -82,11 +78,12 @@ test("sending: once per thing, only to devices that turned pop-ups on, and switc
   const night = checkAsk({ kind: "invite", nightId: NIGHT, title: "Alien" });
   assert.equal(await deliver(night, await plan(night, ME, db, NOW), db, send), 1);
 
-  // Sam turned off "Friend requests and challenges" in Settings > Notifications.
+  // Sam turned off "Friend requests" in Settings > Notifications.
   const quiet = fakeDb({ bellOff: async () => ["friends"] });
-  const c = checkAsk({ kind: "challenge", challengeId: CHAL });
+  const c = checkAsk({ kind: "request", to: SAM });
   assert.equal(await deliver(c, await plan(c, ME, quiet.db, NOW), quiet.db, send), 0);
-  assert.deepEqual(Object.values(PUSH_KINDS).sort(), ["friends", "friends", "friends", "nights", "recs"]);
+  assert.equal(checkAsk({ kind: "challenge", challengeId: CHAL }), null); // removed kind: refused
+  assert.deepEqual(Object.values(PUSH_KINDS).sort(), ["friends", "friends", "nights", "recs"]);
 });
 
 test("the pieces are wired: table, service worker, privacy pages, and nothing secret in the repo", async () => {

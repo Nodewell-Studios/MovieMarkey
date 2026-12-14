@@ -46,3 +46,14 @@ test("website: v1's page carries no Supabase code, v2's carries no Claude databa
   assert.ok(v2.includes("bzrdmpwpobqgackirbao.supabase.co"));
   assert.equal(/sb_secret_[A-Za-z0-9_-]{10,}/.test(v2), false, "no secret key in the page");
 });
+
+test("website: the AI code and its prompts are not in the page while AI is off (NOD-493)", async () => {
+  const { readdir } = await import("node:fs/promises");
+  const dir = new URL("../dist/v2/assets/", import.meta.url);
+  const js = (await readdir(dir)).filter((f) => f.endsWith(".js"));
+  assert.ok(js.length > 0);
+  for (const f of js) {
+    const code = await readFile(new URL(f, dir), "utf8");
+    assert.ok(!code.includes("Reply with JSON only"), `${f} still carries the AI prompts`);
+  }
+});
