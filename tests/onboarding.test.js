@@ -6,7 +6,7 @@ import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { recommend, diversify, baseline, wellKnown } from "../src/logic/recommend.js";
 import { CATALOG, QUICK_START_IDS, QUICK_RATINGS, QUICK_START_GOAL } from "../src/data/movies.js";
-import { testPage } from "./built-page.js";
+import { testPage, homeReady } from "./built-page.js";
 
 const byId = new Map(CATALOG.map((m) => [m.id, m]));
 const w = (r) => ({ s: "watched", r, at: 1 });
@@ -89,9 +89,9 @@ test("the page: three one-tap ratings bring picks, and the quick start stays unt
   const { window } = new JSDOM(html, { url: "https://moviemarkey.test/", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc });
   const doc = window.document;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  await wait(200);
+  await homeReady(doc, '[data-action="welcome-done"]');
   doc.querySelector('[data-action="welcome-done"]').click();
-  await wait(50);
+  await homeReady(doc, ".rate-card");
   assert.equal(doc.querySelectorAll(".rate-card").length, 12, "12 posters at a time");
   doc.querySelector('[data-action="quick-more"]').click();
   await wait(50);
@@ -136,9 +136,9 @@ test("quick start: three 44px buttons sit on the poster (always on touch screens
   const { window } = new JSDOM(html, { url: "https://moviemarkey.test/", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc });
   const doc = window.document;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  await wait(200);
+  await homeReady(doc, '[data-action="welcome-done"]');
   doc.querySelector('[data-action="welcome-done"]').click();
-  await wait(50);
+  await homeReady(doc, ".rate-card");
   const card = doc.querySelector(".rate-card");
   assert.ok(card.querySelector(".poster + .rbtns, .poster ~ .rbtns"), "buttons are in the card after the poster (CSS lays them over it)");
   assert.equal(card.querySelectorAll(".rbtns button[aria-label]").length, 3, "heart, like and nope stay labelled buttons (the poster itself opens exact stars)");
