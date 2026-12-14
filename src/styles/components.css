@@ -32,9 +32,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0
 .poster.p2::before{background:radial-gradient(circle at var(--x) var(--y),color-mix(in srgb,var(--spot) 67%,transparent) 0,color-mix(in srgb,var(--spot) 13%,transparent) 22%,transparent 42%)}
 .poster::after{background:linear-gradient(180deg,transparent 35%,var(--k-50) 100%)}
 .pt{position:relative;z-index:1;font:800 clamp(9px,15cqw,30px)/.95 var(--disp);text-transform:uppercase;letter-spacing:.01em;overflow-wrap:anywhere;text-shadow:0 2px 6px var(--k-50)}
-.poster.l .pt{font-size:clamp(8px,12cqw,24px)}
-.poster.xl .pt{font-size:clamp(7px,9.5cqw,19px)}
-.pm{position:relative;z-index:1;font-size:clamp(8px,9cqw,13px);opacity:.85;margin-top:3%}
+.poster.l .pt{font-size:clamp(12px,12cqw,24px)}
+.poster.xl .pt{font-size:clamp(12px,9.5cqw,19px)}
+.pm{position:relative;z-index:1;font-size:clamp(12px,9cqw,13px);opacity:.85;margin-top:3%}
 .pb{position:absolute;z-index:2;top:6px;right:6px;background:color-mix(in srgb,var(--shade) 85%,transparent);color:var(--gold);font-size:clamp(12px,10cqw,13px);font-weight:700;padding:2px 7px;border-radius:var(--r-pill);white-space:nowrap}
 /* v2: a real TMDB poster covers the drawn one. The title is already on the poster art,
    so the drawn title hides (screen readers still get the button's label). */
@@ -89,6 +89,9 @@ body.signed-out .tabs,body.signed-out .gear{display:none}
 .si-act{display:grid;justify-items:center;gap:8px;width:100%}
 .signin-card .btn.google{width:100%;justify-content:center;box-shadow:0 8px 24px var(--k-40)}
 .signin-card .meta{font-size:var(--fs-2);color:var(--muted)}
+.signin-card .meta a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
+/* Short screens (laptops): the sign-in button comes right under the title so it never sits below the fold. */
+@media (max-height:820px){.signin-card .sub{order:1}.si-act{order:2}.si-show{order:3}.signin-card .meta{order:4}}
 @media (max-width:559px){
   .signin{padding:16px 0 24px}
   .si-wall{left:-40%;right:-40%;gap:10px}.si-col img{margin-bottom:10px;border-radius:var(--r-md)}

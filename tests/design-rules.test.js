@@ -98,9 +98,7 @@ test("text: only the eight --fs- steps, and nothing under 12px", () => {
   // or a size that grows with the screen (clamp) whose smallest is 12px or more.
   const ok = (v) => /^var\(--fs-[1-8]\)$|^inherit$|^[\d.]+em$/.test(v) || px(v).every((n) => n >= 30) ||
     (/^clamp\(/.test(v) && px(v)[0] >= 12);
-  // The drawn posters' own title and year (.pt, .pm) are poster art that shrinks with the poster.
-  const art = (d) => d.f === "components.css" && /cqw/.test(d.value) && /^\.p[tm]\b|^\.poster\.(l|xl) \.pt/.test(css[d.f].split("\n")[d.line - 1].trim());
-  const bad = decls("font-size").filter((d) => !ok(d.value) && !art(d));
+  const bad = decls("font-size").filter((d) => !ok(d.value));
   // In the font shorthand the size sits before the slash or the family; display-font headlines are left out.
   const short = decls("font").filter((d) => !/var\(--disp\)/.test(d.value)).filter((d) => {
     const size = d.value.match(/(var\(--fs-\d\)|clamp\([^)]*\)|[\d.]+(px|em|rem))(?=\/|\s)/)?.[1];

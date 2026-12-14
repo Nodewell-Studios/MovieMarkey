@@ -65,6 +65,7 @@ export function bindTips({ ui }) {
   document.body.appendChild(root);
   let showing = "";
   let visitTip = ""; // the one tab that gets a tip this visit
+  let tutorialVisit = false; // Markey's tutorial ran this visit, so no tip on top of the first picks
 
   root.addEventListener("click", (e) => {
     const done = e.target.closest("[data-tip-done]");
@@ -80,13 +81,14 @@ export function bindTips({ ui }) {
   });
 
   return function syncTips(ctx) {
+    if (ctx?.state?.me && needsTutorial(ctx.state.me)) tutorialVisit = true;
     const t = tipFor({
       tab: ui.tab,
       prefs: getPrefs(),
       me: ctx?.state?.me,
       signedIn: !document.body.classList.contains("signed-out") && Boolean(ctx?.state?.me),
       panelOpen: Boolean(ui.settings || ui.sheet || ui.privacy || ui.starter || ui.profileEdit || ui.badgeCase || document.querySelector("#tut:not([hidden])")),
-      visitTip,
+      visitTip: tutorialVisit ? "tutorial" : visitTip, // any other tab name blocks every tip
     });
     if (t) visitTip = t.tab;
     const key = t ? t.tab : "";
