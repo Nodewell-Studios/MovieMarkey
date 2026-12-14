@@ -28,12 +28,38 @@ function fail(error) {
 // "That table doesn't exist" (a migration that isn't applied to this database yet).
 const noTable = (error) => Boolean(error) && (error.code === "42P01" || error.code === "PGRST205");
 
+// Tables that are NOT in live updates (migration 0028). Supabase sends a deleted row's
+// key to every listener without checking the database rules (the row is already gone),
+// and these tables' keys say who did what: who unfriended whom, whose review went, who
+// left a movie night. So the page re-reads them instead: when the tab comes back into
+// view, and every 60 seconds while it's open.
+//
+// If you do this: put one of these tables back in live updates (supabase_realtime)
+// Then this happens: anyone signed in can watch other people's unfriends and deletions.
+export const QUIET_TABLES = ["friendships", "reviews", "reactions", "movie_night_invites", "list_movies", "challenges", "challenge_members"];
+export const QUIET_EVERY_MS = 60_000;
+const quietReads = new Set();
+let quietTimer = null;
+function rereadQuiet() {
+  if (globalThis.document?.visibilityState === "hidden") return; // nobody's looking: skip
+  for (const refresh of quietReads) refresh();
+}
+function startQuiet() {
+  if (quietTimer) return;
+  quietTimer = setInterval(rereadQuiet, QUIET_EVERY_MS);
+  quietTimer.unref?.(); // in tests (Node), don't keep the process alive
+  globalThis.document?.addEventListener?.("visibilitychange", rereadQuiet);
+  globalThis.addEventListener?.("focus", rereadQuiet);
+}
+
 // Re-reads a query whenever one of its tables changes (realtime), and once now.
+// Quiet tables get no live listener; they're re-read on focus and every 60 s instead.
 function live(supabase, name, tables, filter, read) {
   let timer = null;
   const refresh = () => { clearTimeout(timer); timer = setTimeout(read, 150); };
   read();
   for (const table of [].concat(tables)) {
+    if (QUIET_TABLES.includes(table)) { quietReads.add(refresh); startQuiet(); continue; }
     const opts = { event: "*", schema: "public", table, ...(filter ? { filter } : {}) };
     supabase.channel(`${name}:${table}`).on("postgres_changes", opts, refresh).subscribe();
   }
@@ -198,7 +224,7 @@ export function createSupabaseAdapter(supabase, { extraIds = [] } = {}) {
       return { meId, canWrite: true };
     },
 
-    // Everyone I can see (the database decides: me, friends, open profiles), plus anyone
+    // Everyone I can see (the database decides: me and my friends), plus anyone
     // I'm linked to by a request, plus friend-link visitors. Records I can't read yet
     // become an empty "joined" record so requests still show.
     watchPeople(cb, onError) {

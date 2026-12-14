@@ -8,71 +8,71 @@
 .bell-wrap{position:relative;flex:none;margin-left:auto}
 .bell-wrap[hidden],body.signed-out .bell-wrap{display:none}
 .bell-wrap:not([hidden])+.gear{margin-left:0}
-.bell{position:relative;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:#0002;color:#fff;cursor:pointer;transition:background .15s}
-.bell:hover,.bell[aria-expanded=true]{background:#0005}
+.bell{position:relative;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:var(--r-round);background:var(--k-13);color:var(--white);cursor:pointer;transition:background .15s}
+.bell:hover,.bell[aria-expanded=true]{background:var(--k-35)}
 .bell svg{transform-origin:50% 10%}
 .bell.ring svg{animation:bell-ring .9s ease-in-out}
 @keyframes bell-ring{0%,100%{transform:rotate(0)}15%{transform:rotate(17deg)}30%{transform:rotate(-14deg)}45%{transform:rotate(10deg)}60%{transform:rotate(-7deg)}78%{transform:rotate(3deg)}}
 /* Gold, not red: the header behind it is red. */
-.bell-n{position:absolute;top:1px;right:-2px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--gold);color:#1b0b10;font:700 11px/19px "DM Sans",system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px var(--red-d)}
+.bell-n{position:absolute;top:1px;right:-2px;min-width:19px;height:19px;padding:0 5px;border-radius:var(--r-lg);background:var(--gold);color:var(--ink-dark);font:700 var(--fs-1)/19px "DM Sans",system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px var(--red-d)}
 .bell-n[hidden]{display:none}
 
-.bell-panel{position:absolute;z-index:40;top:calc(100% + 15px);right:-56px;width:min(408px,calc(var(--vw100,100vw) - 16px));max-height:min(640px,calc(100svh - 104px));display:flex;flex-direction:column;background:#170b12f7;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);border-top:2px solid var(--ink);border-radius:3px 3px 14px 14px;box-shadow:0 26px 64px #000d;color:var(--ink);outline:none;transform-origin:calc(100% - 78px) 0;animation:bell-in .16s ease-out}
+.bell-panel{position:absolute;z-index:var(--z-pop);top:calc(100% + 15px);right:-56px;width:min(408px,calc(var(--vw100,100vw) - 16px));max-height:min(640px,calc(100svh - 104px));display:flex;flex-direction:column;background:var(--t-bar,#1a0d14f2);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);border-top:2px solid var(--ink);border-radius:var(--r-sm) var(--r-sm) var(--r-lg) var(--r-lg);box-shadow:0 26px 64px var(--k-80);color:var(--ink);outline:none;transform-origin:calc(100% - 78px) 0;animation:bell-in .16s ease-out}
 .bell-panel[hidden]{display:none}
 .bell-panel::before{content:"";position:absolute;top:-10px;right:70px;border:8px solid transparent;border-top:0;border-bottom-color:var(--ink)}
 @keyframes bell-in{from{opacity:0;transform:translateY(-6px) scale(.98)}}
 .bell-h{flex:none;display:flex;align-items:center;gap:10px;padding:12px 8px 8px 18px}
 .bell-h h2{font:800 25px/1 var(--disp);letter-spacing:.02em;text-transform:uppercase}
-.bell-count{padding:2px 9px;border-radius:999px;background:var(--gold);color:#1b0b10;font-size:12px;font-weight:700;white-space:nowrap}
-.bell-x{flex:none;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer}
-.bell-x:hover{background:#ffffff14;color:#fff}
+.bell-count{padding:2px 9px;border-radius:var(--r-pill);background:var(--gold);color:var(--ink-dark);font-size:var(--fs-1);font-weight:700;white-space:nowrap}
+.bell-x{flex:none;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:var(--r-round);background:none;color:var(--muted);cursor:pointer}
+.bell-x:hover{background:var(--w-08);color:var(--white)}
 /* "Mark all read": a quiet text button, but still a full 44px tap. */
-.bell-all{margin-left:auto;min-height:44px;padding:0 12px;border:0;border-radius:999px;background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}
-.bell-all:hover{background:#ffffff14;color:var(--ink)}
+.bell-all{margin-left:auto;min-height:44px;padding:0 12px;border:0;border-radius:var(--r-pill);background:none;color:var(--muted);font:inherit;font-size:var(--fs-2);font-weight:700;white-space:nowrap;cursor:pointer}
+.bell-all:hover{background:var(--w-08);color:var(--ink)}
 .bell-all:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
 .bell-count+.bell-x,.bell-h h2+.bell-x{margin-left:auto}
 .bell-x svg{width:18px;height:18px}
 .bell-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
-.bell-sec{margin:0;padding:10px 18px 7px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.bell-sec{margin:0;padding:10px 18px 7px;font-size:var(--fs-1);font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .bell-list{list-style:none;margin:0;padding:0}
 
 /* One line: picture, words, a red dot when it's new, then any buttons underneath. */
-.bell-i{position:relative;display:grid;grid-template-columns:48px minmax(0,1fr) 10px;column-gap:12px;align-items:start;padding:12px 14px 12px 18px;border-top:1px solid #ffffff12;transition:background .15s}
-.bell-i:hover,.bell-i:focus-within{background:#ffffff0d}
-.bell-i.new{background:linear-gradient(90deg,#e8343e2b,#e8343e0a 70%)}
-.bell-i.new:hover,.bell-i.new:focus-within{background:linear-gradient(90deg,#e8343e3d,#e8343e17 70%)}
+.bell-i{position:relative;display:grid;grid-template-columns:48px minmax(0,1fr) 10px;column-gap:12px;align-items:start;padding:12px 14px 12px 18px;border-top:1px solid var(--w-08);transition:background .15s}
+.bell-i:hover,.bell-i:focus-within{background:var(--w-06)}
+.bell-i.new{background:linear-gradient(90deg,color-mix(in srgb,var(--red) 17%,transparent),color-mix(in srgb,var(--red) 4%,transparent) 70%)}
+.bell-i.new:hover,.bell-i.new:focus-within{background:linear-gradient(90deg,color-mix(in srgb,var(--red) 24%,transparent),color-mix(in srgb,var(--red) 9%,transparent) 70%)}
 .bell-i.new::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--red)}
 .bell-th{position:relative;z-index:1;grid-row:1 / span 2;display:block}
 .bell-th .av{width:48px;height:48px}
 .bell-th .av.initial svg{width:22px;height:22px}
-.bell-th .poster.xs{display:block;width:48px;box-shadow:0 4px 12px #0008}
-.bell-main{grid-column:2;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:0;border:0;background:none;text-align:left;font-size:14.5px;line-height:1.35;color:#f1dfe6;cursor:pointer}
+.bell-th .poster.xs{display:block;width:48px;box-shadow:0 4px 12px var(--k-50)}
+.bell-main{grid-column:2;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:0;border:0;background:none;text-align:left;font-size:var(--fs-4);line-height:1.35;color:var(--ink-soft);cursor:pointer}
 /* The whole line is the button, not only its words. */
 .bell-main::after{content:"";position:absolute;inset:0}
 .bell-main:focus-visible{outline:none}
 .bell-main:focus-visible::after{outline:3px solid var(--gold);outline-offset:-3px}
-.bell-t b{font-weight:700;color:#fff}
-.bell-q{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:13.5px;color:var(--muted)}
+.bell-t b{font-weight:700;color:var(--white)}
+.bell-q{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:var(--fs-3);color:var(--muted)}
 .bell-stars{color:var(--gold);white-space:nowrap}
 .bell-q .bell-stars{margin-right:5px}
-.bell-when{display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px;font-size:12.5px;color:#bfa1ad}
+.bell-when{display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px;font-size:var(--fs-2);color:var(--muted)}
 .bell-when .av{width:18px;height:18px}
-.bell-when .av.initial{font-size:10px}
+.bell-when .av.initial{font-size:var(--fs-1)}
 .bell-night{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--gold)}
 .bell-night svg{width:13px;height:13px}
-.bell-dot{grid-column:3;grid-row:1;width:9px;height:9px;margin-top:6px;border-radius:50%;background:var(--red);box-shadow:0 0 8px #e8343ecc}
+.bell-dot{grid-column:3;grid-row:1;width:9px;height:9px;margin-top:6px;border-radius:var(--r-round);background:var(--red)}
 .bell-acts{position:relative;z-index:1;grid-column:2;display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
 .bell-acts .btn.xs{min-height:44px;padding:4px 16px}
 /* This device's pop-ups switch (ui/push.js), just above the footer. */
-.bell-push{flex:none;display:flex;align-items:center;gap:12px;padding:10px 14px 10px 18px;border-top:1px solid #ffffff12;font-size:13px;line-height:1.35;color:var(--muted)}
+.bell-push{flex:none;display:flex;align-items:center;gap:12px;padding:10px 14px 10px 18px;border-top:1px solid var(--w-08);font-size:var(--fs-2);line-height:1.35;color:var(--muted)}
 .bell-push>span{flex:1;display:flex;align-items:center;gap:8px}
 .bell-push svg{flex:none;width:16px;height:16px;color:var(--gold)}
 .bell-push .btn.xs{flex:none;min-height:44px;padding:4px 16px}
-.bell-foot{flex:none;margin:0;padding:9px 18px 11px;border-top:1px solid #ffffff12;font-size:12px;text-align:center;color:#ac8d9a}
+.bell-foot{flex:none;margin:0;padding:9px 18px 11px;border-top:1px solid var(--w-08);font-size:var(--fs-1);text-align:center;color:var(--muted)}
 .bell-empty{padding:30px 26px 24px;text-align:center}
 .bell-empty .markey{margin-bottom:6px}
 .bell-empty p{margin:2px 0}
-.bell-empty b{font-size:17px}
+.bell-empty b{font-size:var(--fs-6)}
 
 /* Where a line took you: that spot on the page glows gold for a moment. */
 .bell-here{animation:bell-here 2.2s ease-out}
@@ -87,4 +87,4 @@
 }
 @media (forced-colors:active){.bell-panel{border:1px solid CanvasText}.bell-dot{background:Highlight}}
 /* Small phones: a smaller title so "8 new" and "Mark all read" fit beside it. */
-@media (max-width:420px){.bell-h{gap:6px;padding-left:14px}.bell-h h2{font-size:21px}.bell-all{padding:0 8px}}
+@media (max-width:559px){.bell-h{gap:6px;padding-left:14px}.bell-h h2{font-size:var(--fs-7)}.bell-all{padding:0 8px}}

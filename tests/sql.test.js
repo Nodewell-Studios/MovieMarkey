@@ -4,6 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 
 const TITUS = "00000000-0000-0000-0000-00000000000a";
@@ -85,17 +86,22 @@ test("strangers see names only; friends see movies after a request is accepted",
   assert.equal((await as(db, STRANGER, "select id from people")).rows.length, 1);
 });
 
-test("reviews are a database rule: friends read all of them, strangers none (NOD-479)", async () => {
+test("reviews are a database rule: friends read all of them, strangers none (NOD-479, NOD-484)", async () => {
   const db = await setup();
   await db.query("insert into friendships values ($1, $2, 'accepted')", [TITUS, SAM]);
   const visible = (await as(db, TITUS, "select movie_id from reviews where person_id = $1 order by movie_id", [SAM])).rows.map((r) => r.movie_id);
   assert.deepEqual(visible, ["heat-1995", "nope-2022"]); // Nope too, though Titus hasn't watched it
   assert.equal((await as(db, STRANGER, "select movie_id from reviews where person_id = $1", [SAM])).rows.length, 0);
-  // Sam's profile open to everyone: a stranger still only reads reviews of movies they watched.
+  // 0026: Sam's profile set to Everyone still gives a stranger nothing, even after the
+  // stranger writes "watched" for every movie into their own record (NOD-484).
   await db.query("update profiles set profile_visibility = 'everyone' where id = $1", [SAM]);
-  await db.query("update people set doc = $2 where id = $1", [STRANGER, { entries: { "heat-1995": { s: "watched", r: 3 } } }]);
-  const stranger = (await as(db, STRANGER, "select movie_id from reviews where person_id = $1", [SAM])).rows.map((r) => r.movie_id);
-  assert.deepEqual(stranger, ["heat-1995"]);
+  const wrote = await as(db, STRANGER, "update people set doc = $2 where id = $1",
+    [STRANGER, { entries: { "heat-1995": { s: "watched", r: 3 }, "nope-2022": { s: "watched", r: 3 }, "up-2009": { s: "watched", r: 3 } } }]);
+  assert.equal(wrote.affectedRows, 1, "the stranger really did mark them all watched");
+  assert.equal((await as(db, STRANGER, "select movie_id from reviews where person_id <> $1", [STRANGER])).rows.length, 0, "no one else's reviews");
+  assert.deepEqual((await as(db, STRANGER, "select id from people")).rows, [{ id: STRANGER }], "no one else's record, and no list of open profiles");
+  // Titus is still Sam's friend: still all of them.
+  assert.equal((await as(db, TITUS, "select movie_id from reviews where person_id = $1", [SAM])).rows.length, 2);
   // Sam blocks Titus: no reviews at all, not even of a movie Titus watched.
   await db.query("insert into blocks (blocker, blocked) values ($1, $2)", [SAM, TITUS]);
   assert.equal((await as(db, TITUS, "select movie_id from reviews where person_id = $1", [SAM])).rows.length, 0);
@@ -202,7 +208,7 @@ test("the helper checks can't be called directly to snoop", async () => {
   // The one function there on purpose: public_profile, the public profile link's only way
   // in (0014). It answers one handle with the safe fields, nothing else. And
   // my_original_number (0017): your own place among the first 100 members, nothing else.
-  const ON_PURPOSE = new Set(["public_profile", "my_original_number", "find_people", "profile_cards", "spend_budget"]);
+  const ON_PURPOSE = new Set(["public_profile", "my_original_number", "find_people", "profile_cards", "spend_budget", "take_turn"]);
   const { rows } = await db.query("select proname from pg_proc join pg_namespace n on n.oid = pronamespace where nspname = 'public'");
   assert.deepEqual(rows.filter((r) => !ON_PURPOSE.has(r.proname)), []);
 });
@@ -702,6 +708,30 @@ test("limits: the daily budget counts for the whole site and only the server can
   await fails(as(db, TITUS, "select public.spend_budget('triggers', 2)"));
   await fails(as(db, TITUS, "select * from fn_budget"));
   await fails(as(db, null, "select public.spend_budget('triggers', 2)", [], "anon"));
+});
+
+test("limits that last: counted in a table, keyed by a hash, only the server can count (0031)", async () => {
+  const db = await setup();
+  const turn = async (k) => (await db.query("select public.take_turn($1, 2, 300) as ok", [k])).rows[0].ok;
+  assert.deepEqual([await turn("movies:titus"), await turn("movies:titus"), await turn("movies:titus")], [true, true, false]);
+  assert.equal(await turn("movies:sam"), true, "one person's loop never slows anyone else");
+  // The id itself is never saved, only its hash.
+  const { rows } = await db.query("select key from fn_rate");
+  assert.ok(rows.every((r) => /^[0-9a-f]{64}$/.test(r.key)));
+  // Salted: a plain sha256 of the key (easy to reverse for an internet address) isn't what's saved.
+  const plain = createHash("sha256").update("movies:titus").digest("hex");
+  assert.ok(!rows.some((r) => r.key === plain), "keys are salted");
+  await fails(as(db, TITUS, "select * from private.rate_salt"));
+  // Old rows go on the next count, not "some day".
+  await db.query("update fn_rate set started = now() - interval '2 hours'");
+  await turn("movies:sam");
+  assert.equal((await db.query("select count(*)::int as n from fn_rate where started < now() - interval '1 hour'")).rows[0].n, 0, "old counts are erased");
+  // A window that ended starts again at 1.
+  await db.query("update fn_rate set started = now() - interval '10 minutes'");
+  assert.equal(await turn("movies:titus"), true);
+  await fails(as(db, TITUS, "select public.take_turn('movies:sam', 2, 300)"));
+  await fails(as(db, TITUS, "select * from fn_rate"));
+  await fails(as(db, null, "select public.take_turn('tv-start:1.2.3.4', 2, 300)", [], "anon"));
 });
 
 // ---- the last loose ends from the hack test (0024_tighten.sql, NOD-470) ----

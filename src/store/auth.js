@@ -5,6 +5,8 @@ export const auth = {
   signIn: async () => {},
   signOut: async () => {},
   deleteAccount: async () => {},
+  deleteAgain: () => {}, // v2 only: signing in again before deleting your account
+  takeDeleteAgain: () => false,
   // The TV app needs an account to link to, so it's v2 only.
   tv: async () => { throw new Error("TV linking needs the MovieMarkey website."); },
 };

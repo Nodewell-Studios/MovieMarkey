@@ -9,40 +9,40 @@
    attributes instead the picture is wiped and saved blurry at the small size. */
 #view[data-tab=share]{max-width:1240px}
 .sc-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;margin-top:14px;align-items:start}
-.sc-stage{display:flex;justify-content:center;align-items:center;padding:clamp(12px,3vw,28px);border-radius:18px;border:1px solid var(--line);
-  background:repeating-linear-gradient(-28deg,#ffffff06 0 8px,transparent 8px 22px),radial-gradient(120% 90% at 50% 0,color-mix(in srgb,var(--red) 22%,var(--bg)),var(--surface) 70%)}
-.sc-canvas{display:block;width:auto;height:auto;max-width:100%;border-radius:clamp(8px,1.6vw,16px);box-shadow:0 18px 50px #000a,0 0 0 1px #ffffff1a;background:var(--bg)}
+.sc-stage{display:flex;justify-content:center;align-items:center;padding:clamp(12px,3vw,28px);border-radius:var(--r-xl);border:1px solid var(--line);
+  background:repeating-linear-gradient(-28deg,var(--w-03) 0 8px,transparent 8px 22px),radial-gradient(120% 90% at 50% 0,color-mix(in srgb,var(--red) 22%,var(--bg)),var(--surface) 70%)}
+.sc-canvas{display:block;width:auto;height:auto;max-width:100%;border-radius:var(--r-lg);box-shadow:0 18px 50px var(--k-67),0 0 0 1px var(--w-12);background:var(--bg)}
 .sc-story .sc-canvas{max-height:min(74vh,760px)}
 .sc-square .sc-canvas{max-height:min(70vh,620px)}
 .sc-wide .sc-canvas{max-height:min(60vh,520px)}
 .sc-none{max-width:440px;padding:24px 0}
 
 .sc-side{display:grid;gap:18px}
-.sc-group h3{margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.sc-group h3{margin:0 0 8px;font-size:var(--fs-2);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .sc-group .meta{margin:6px 0 0}
 .sc-group .seg{margin-top:0}
 .sc-years{padding:0;flex-wrap:wrap}
 .sc-years .chip{flex:none}
-.sc-name{width:100%;min-height:46px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:16px}
+.sc-name{width:100%;min-height:46px;padding:10px 14px;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--surface);font-size:var(--fs-5)}
 .sc-name:focus-visible{border-color:var(--gold)}
 
 /* The switches: one row each, the whole row is the tap target. */
 .sc-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}
-.sc-part{position:relative;display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:pointer;transition:border-color .15s,background .15s}
+.sc-part{position:relative;display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--surface);cursor:pointer;transition:border-color .15s,background .15s}
 .sc-part:hover{border-color:color-mix(in srgb,var(--muted) 30%,var(--line))}
 .sc-part input{position:absolute;opacity:0;width:1px;height:1px}
-.sc-box{flex:none;width:44px;height:26px;border-radius:13px;background:color-mix(in srgb,var(--ink) 8%,var(--line));position:relative;transition:background .15s}
-.sc-box::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--ink);transition:transform .15s}
+.sc-box{flex:none;width:44px;height:26px;border-radius:var(--r-lg);background:color-mix(in srgb,var(--ink) 8%,var(--line));position:relative;transition:background .15s}
+.sc-box::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:var(--r-round);background:var(--ink);transition:transform .15s}
 .sc-part input:checked+.sc-box{background:var(--red)}
 .sc-part input:checked+.sc-box::after{transform:translateX(18px)}
 .sc-part input:focus-visible+.sc-box{outline:3px solid var(--gold);outline-offset:2px}
 .sc-part:has(input:checked){border-color:color-mix(in srgb,var(--red) 45%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--red) 15%,var(--bg)),var(--surface))}
 .sc-part-t{display:grid;line-height:1.25}
 .sc-part-t b{font-weight:700}
-.sc-part-t i{font-style:normal;font-size:13px;color:var(--muted)}
+.sc-part-t i{font-style:normal;font-size:var(--fs-2);color:var(--muted)}
 
 .sc-dots{display:flex;flex-wrap:wrap;gap:10px}
-.sc-dot{width:40px;height:40px;border-radius:50%;border:3px solid var(--bg);background:var(--c);box-shadow:0 0 0 1px var(--line);cursor:pointer;transition:transform .12s}
+.sc-dot{width:40px;height:40px;border-radius:var(--r-round);border:3px solid var(--bg);background:var(--c);box-shadow:0 0 0 1px var(--line);cursor:pointer;transition:transform .12s}
 .sc-dot:hover{transform:scale(1.08)}
 .sc-dot.on{box-shadow:0 0 0 3px var(--gold)}
 
@@ -51,14 +51,14 @@
 .sc-actions .btn[disabled]{opacity:.5;cursor:not-allowed}
 
 /* Laptops: the picture stays in view on the left while you flip switches on the right. */
-@media (min-width:900px){
+@media (min-width:980px){
   .sc-wrap{grid-template-columns:minmax(0,1.1fr) minmax(340px,.9fr);gap:32px}
   .sc-stage{position:sticky;top:96px}
   .sc-parts{grid-template-columns:1fr 1fr}
 }
 /* Phones: Save and Share stay within thumb reach, above the tab bar. */
 @media (max-width:759px){
-  .sc-actions{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:5;margin:0 -8px;padding:10px 8px;border-radius:14px;background:color-mix(in srgb,var(--bg) 95%,transparent);backdrop-filter:blur(8px);border:1px solid var(--line)}
+  .sc-actions{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:5;margin:0 -8px;padding:10px 8px;border-radius:var(--r-lg);background:color-mix(in srgb,var(--bg) 95%,transparent);backdrop-filter:blur(8px);border:1px solid var(--line)}
   .sc-story .sc-canvas{max-height:62vh}
 }
 @media (forced-colors:active){.sc-box,.sc-dot{border:1px solid ButtonText}}

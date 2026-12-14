@@ -7,7 +7,7 @@
 /* Names that open a person's page, wherever they sit (billboard, under posters). They look
    like the text around them until you point at them, so rows don't fill with underlines. */
 .pname{color:inherit;text-decoration:none}
-.pname:hover,.pname:focus-visible{color:#fff;text-decoration:underline;text-underline-offset:3px}
+.pname:hover,.pname:focus-visible{color:var(--white);text-decoration:underline;text-underline-offset:3px}
 a.bl-go{display:block}
 
 .pp-hero{position:relative;isolation:isolate;margin:-4px calc(-1 * var(--g)) 0;padding:18px var(--g) 34px;min-height:min(60vh,540px);display:flex;align-items:flex-end;overflow:hidden;
@@ -18,13 +18,13 @@ a.bl-go{display:block}
    the left and at the bottom so the name stays readable over any poster. */
 .pp-wall{position:absolute;inset:0;z-index:-1;overflow:hidden}
 .pp-wall-in{position:absolute;top:-12%;right:-6%;width:min(72%,980px);display:grid;grid-template-columns:repeat(5,1fr);gap:14px;transform:rotate(-8deg) skewX(-4deg);transform-origin:top right;opacity:.62}
-.pp-wall i{display:block;aspect-ratio:2/3;border-radius:10px;overflow:hidden;background:linear-gradient(155deg,var(--a),var(--b));box-shadow:0 10px 30px #0009}
+.pp-wall i{display:block;aspect-ratio:2/3;border-radius:var(--r-lg);overflow:hidden;background:linear-gradient(155deg,var(--a),var(--b));box-shadow:0 10px 30px var(--k-60)}
 .pp-wall i:nth-child(n+6){transform:translateX(-18%)}
 .pp-wall img{width:100%;height:100%;object-fit:cover;display:block}
 .pp-wall::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--bg) 0%,color-mix(in oklab,var(--bg) 88%,transparent) 34%,color-mix(in oklab,var(--bg) 35%,transparent) 68%,color-mix(in oklab,var(--bg) 10%,transparent) 100%),linear-gradient(0deg,var(--bg) 0%,transparent 42%)}
 
-.pp-back{display:inline-flex;align-items:center;gap:4px;min-height:40px;margin:0 0 22px -8px;padding:6px 14px 6px 8px;border:0;border-radius:999px;background:#0000004d;color:#fff;font-weight:700;font-size:15px;cursor:pointer;backdrop-filter:blur(8px)}
-.pp-back:hover{background:#00000080}
+.pp-back{display:inline-flex;align-items:center;gap:4px;min-height:40px;margin:0 0 22px -8px;padding:6px 14px 6px 8px;border:0;border-radius:var(--r-pill);background:var(--k-27);color:var(--white);font-weight:700;font-size:var(--fs-4);cursor:pointer;backdrop-filter:blur(8px)}
+.pp-back:hover{background:var(--k-50)}
 .pp-back svg{width:18px;height:18px}
 
 .pp-id{display:flex;align-items:center;gap:clamp(14px,2vw,26px)}
@@ -33,71 +33,71 @@ a.bl-go{display:block}
 .pp-name.m,.pp-name.s{max-width:18ch}
 .pp-id .hero-meta{margin-top:14px}
 /* Their initials on a ticket-red disc with a bulb-gold rim: stands in for a photo. */
-.pp-mono{flex:none;display:grid;place-items:center;width:clamp(84px,9vw,132px);aspect-ratio:1;border-radius:50%;font:900 clamp(34px,3.8vw,56px)/1 var(--disp);letter-spacing:.02em;color:#fff;
-  background:radial-gradient(120% 120% at 28% 20%,var(--red),var(--red-d) 62%,#5e0f20);box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--gold),0 14px 40px #000a}
-.pp-mono.sm{width:46px;font-size:19px;box-shadow:0 0 0 2px var(--surface),0 0 0 3px #ffd23f99}
+.pp-mono{flex:none;display:grid;place-items:center;width:clamp(84px,9vw,132px);aspect-ratio:1;border-radius:var(--r-round);font:900 clamp(34px,3.8vw,56px)/1 var(--disp);letter-spacing:.02em;color:var(--white);
+  background:radial-gradient(120% 120% at 28% 20%,var(--red),var(--red-d) 62%,var(--wine-2));box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--gold),0 14px 40px var(--k-67)}
+.pp-mono.sm{width:46px;font-size:var(--fs-6);box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--t-g-glow,#ffd23f99)}
 
 /* The ring and the three facts beside it. */
 .pp-score{display:flex;align-items:center;gap:clamp(16px,2.4vw,30px);margin-top:26px}
 .pp-ring{position:relative;flex:none;width:clamp(104px,10vw,132px);aspect-ratio:1}
 .pp-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.pp-ring circle{fill:none;stroke:#ffffff24;stroke-width:9}
+.pp-ring circle{fill:none;stroke:var(--w-12);stroke-width:9}
 .pp-ring circle.on{stroke:var(--gold);stroke-linecap:round;transition:stroke-dasharray .5s ease}
-.pp-ring.done circle.on{stroke:#5fd38d}
+.pp-ring.done circle.on{stroke:var(--ok-ink)}
 .pp-ring-in{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
-.pp-ring-in b{font:900 clamp(30px,3vw,40px)/1 var(--disp);color:#fff}
+.pp-ring-in b{font:900 clamp(30px,3vw,40px)/1 var(--disp);color:var(--white)}
 .pp-ring-in i{font-style:normal;font-size:.55em;color:var(--muted);margin-left:1px}
-.pp-ring-in span{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:2px}
+.pp-ring-in span{font-size:var(--fs-1);font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:2px}
 .pp-facts{flex:1}
-.pp-line{margin:0 0 10px;font-size:18px;font-weight:700;color:#fff}
+.pp-line{margin:0 0 10px;font-size:var(--fs-6);font-weight:700;color:var(--white)}
 .pp-facts dl{display:flex;flex-wrap:wrap;gap:10px;margin:0}
-.pp-facts dl div{min-width:138px;padding:10px 14px;border-radius:12px;background:#00000059;border:1px solid #ffffff1a;backdrop-filter:blur(8px)}
-.pp-facts dt{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.pp-facts dl div{min-width:138px;padding:10px 14px;border-radius:var(--r-lg);background:var(--k-35);border:1px solid var(--w-12);backdrop-filter:blur(8px)}
+.pp-facts dt{font-size:var(--fs-1);font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .pp-facts dd{margin:4px 0 0}
 .pp-facts dd b{display:block;font:800 28px/1 var(--disp);color:var(--gold)}
 .pp-facts dd b.none{color:var(--muted)}
-.pp-facts dd span{display:block;font-size:13px;color:var(--muted);margin-top:3px}
+.pp-facts dd span{display:block;font-size:var(--fs-2);color:var(--muted);margin-top:3px}
 .pp-btns{margin-top:24px}
 
 /* Watch next / Your favourite: two wide cards under the top. */
 .pp-spot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:22px}
 .pp-spot.one{grid-template-columns:minmax(0,640px)}
-.pp-feat{display:flex;gap:18px;align-items:center;padding:16px;border-radius:16px;border:1px solid var(--line);
+.pp-feat{display:flex;gap:18px;align-items:center;padding:16px;border-radius:var(--r-xl);border:1px solid var(--line);
   background:linear-gradient(120deg,color-mix(in oklab,var(--a) 26%,var(--surface)),var(--surface) 62%)}
 .pp-feat .poster.md{width:clamp(96px,10vw,132px)}
 .pp-feat-txt{flex:1}
-.pp-feat .eyebrow{margin-bottom:6px;font-size:12.5px}
+.pp-feat .eyebrow{margin-bottom:6px;font-size:var(--fs-2)}
 .pp-feat h3{margin:0;font:800 clamp(24px,2.2vw,32px)/1.02 var(--disp);letter-spacing:.005em}
-.pp-feat-line{margin:8px 0 0;font-size:15px;color:#f1dfe6;max-width:46ch}
+.pp-feat-line{margin:8px 0 0;font-size:var(--fs-4);color:var(--ink-soft);max-width:46ch}
 .pp-feat .btns{margin-top:12px}
 
 /* The movies: tools on one line, then a timeline by decade. */
-.pp .h-n{font:700 14px/1 "DM Sans",system-ui,sans-serif;letter-spacing:0;color:var(--muted);background:var(--raised);border-radius:999px;padding:4px 10px;margin-left:8px;vertical-align:middle}
+.pp .h-n{font:700 var(--fs-3)/1 "DM Sans",system-ui,sans-serif;letter-spacing:0;color:var(--muted);background:var(--raised);border-radius:var(--r-pill);padding:4px 10px;margin-left:8px;vertical-align:middle}
 .pp-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:12px}
 .pp-tools .seg{margin-top:0}
 .pp-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .pp-sort{margin-left:auto}
 .pp-decade{margin-top:26px}
 .pp-decade h3{display:flex;align-items:center;gap:12px;margin:0;font:900 clamp(30px,3vw,44px)/1 var(--disp);color:var(--gold);letter-spacing:.01em}
-.pp-decade h3 i{font:700 13px/1 "DM Sans",system-ui,sans-serif;font-style:normal;color:var(--muted);background:var(--raised);border-radius:999px;padding:4px 10px}
+.pp-decade h3 i{font:700 var(--fs-2)/1 "DM Sans",system-ui,sans-serif;font-style:normal;color:var(--muted);background:var(--raised);border-radius:var(--r-pill);padding:4px 10px}
 .pp-decade h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
-.pp-job{margin-left:6px;font-size:12px;opacity:.85}
+.pp-job{margin-left:6px;font-size:var(--fs-1);opacity:.85}
 .pp .cap .fit + span{margin-left:6px}
 
 /* Often works with: a card per person. */
 .pp-people{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
-.pp-person{display:flex;align-items:center;gap:14px;min-height:68px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);text-decoration:none;transition:background .15s ease,border-color .15s ease,transform .15s ease}
-.pp-person:hover,.pp-person:focus-visible{background:var(--raised);border-color:#6b4254;transform:translateY(-2px)}
+.pp-person{display:flex;align-items:center;gap:14px;min-height:68px;padding:10px 14px;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--surface);text-decoration:none;transition:background .15s ease,border-color .15s ease,transform .15s ease}
+.pp-person:hover,.pp-person:focus-visible{background:var(--raised);border-color:var(--t-edge,#6b3d4f);transform:translateY(-2px)}
 .pp-person b{display:block;line-height:1.2}
-.pp-person .meta{display:block;font-size:13px}
+.pp-person .meta{display:block;font-size:var(--fs-2)}
 
 /* Your friends: a bar for how much of this person's work each one has seen. */
 .pp-flist{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px;max-width:760px}
-.pp-flist li{display:flex;align-items:center;gap:14px;padding:10px 14px;border-radius:14px;background:var(--surface)}
+.pp-flist li{display:flex;align-items:center;gap:14px;padding:10px 14px;border-radius:var(--r-lg);background:var(--surface)}
 .pp-fname{flex:1}
 .pp-fname b,.pp-fname .meta{display:block;line-height:1.3}
-.pp-fbar{flex:none;width:min(34%,220px);height:8px;border-radius:999px;background:var(--raised);overflow:hidden}
-.pp-fbar i{display:block;height:100%;border-radius:999px;background:var(--gold)}
+.pp-fbar{flex:none;width:min(34%,220px);height:8px;border-radius:var(--r-pill);background:var(--raised);overflow:hidden}
+.pp-fbar i{display:block;height:100%;border-radius:var(--r-pill);background:var(--gold)}
 
 /* Phones: everything in one column, centred like Home's billboard. */
 @media (max-width:759px){
@@ -108,15 +108,15 @@ a.bl-go{display:block}
   .pp-id{flex-direction:column;text-align:center;gap:12px}
   .pp-name{max-width:none;font-size:clamp(40px,12vw,58px)}
   .pp-name.s{font-size:clamp(32px,9.4vw,46px)}
-  .pp-id .hero-meta{font-size:14px;margin-top:10px}
+  .pp-id .hero-meta{font-size:var(--fs-3);margin-top:10px}
   .pp-score{flex-direction:column;margin-top:18px}
   .pp-line{text-align:center}
   .pp-facts{width:100%}
   .pp-facts dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   .pp-facts dl div{min-width:0;padding:10px 8px;text-align:center}
-  .pp-facts dt{font-size:10.5px;letter-spacing:.06em}
-  .pp-facts dd b{font-size:24px}
-  .pp-facts dd span{font-size:12px}
+  .pp-facts dt{font-size:var(--fs-1);letter-spacing:.06em}
+  .pp-facts dd b{font-size:var(--fs-7)}
+  .pp-facts dd span{font-size:var(--fs-1)}
   .pp-btns .btn{flex:1}
   .pp-spot{grid-template-columns:minmax(0,1fr)}
   .pp-feat{padding:12px;gap:14px}

@@ -17,7 +17,7 @@
 .person:active,.hit:active,.gear:active,.bell:active,.x:active,.info-i:active{scale:.94}
 .calm :is(.person,.hit,.gear,.bell,.x,.info-i):active{scale:none}
 @media (prefers-reduced-motion:reduce){:is(.person,.hit,.gear,.bell,.x,.info-i):active{scale:none}}
-.btn.snap-on,.qbtn.snap-on,.hp-btn.snap-on,.rbtn.snap-on{background:var(--red);border-color:var(--red);color:#fff}
+.btn.snap-on,.qbtn.snap-on,.hp-btn.snap-on,.rbtn.snap-on{background:var(--red);border-color:var(--red);color:var(--white)}
 
 /* Home's (and Search's) rows further down the page aren't laid out or painted until you scroll near them.
    contain-intrinsic-size is a stand-in height (about one row) so the scrollbar stays right,

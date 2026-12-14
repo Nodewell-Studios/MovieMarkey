@@ -6,14 +6,14 @@
 
    If you do this: give it z-index over 50
    Then this happens: it covers an open movie, and its "Got it" eats taps meant for the movie. */
-.tip{position:fixed;z-index:40;left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));bottom:calc(74px + env(safe-area-inset-bottom,0px))}
+.tip{position:fixed;z-index:var(--z-pop);left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));bottom:calc(74px + env(safe-area-inset-bottom,0px))}
 .tip[hidden]{display:none}
-.tip-card{display:flex;gap:12px;align-items:flex-start;padding:14px 14px 14px 10px;border-radius:16px;background:var(--raised);border:1px solid var(--gold);color:var(--ink);box-shadow:0 10px 30px #000a;animation:tip-up .35s cubic-bezier(.3,1.4,.5,1) both}
+.tip-card{display:flex;gap:12px;align-items:flex-start;padding:14px 14px 14px 10px;border-radius:var(--r-xl);background:var(--raised);border:1px solid var(--gold);color:var(--ink);box-shadow:0 10px 30px var(--k-67);animation:tip-up .35s cubic-bezier(.3,1.4,.5,1) both}
 .tip-markey{flex:none;width:52px;height:52px}
 .tip-markey svg{display:block;width:100%;height:100%}
 .tip-body{flex:1;min-width:0}
 .tip-h{margin:0 0 4px;font:800 20px/1.1 var(--disp);letter-spacing:.01em;color:var(--gold)}
-.tip-p{margin:0;font-size:15px;line-height:1.4}
+.tip-p{margin:0;font-size:var(--fs-4);line-height:1.4}
 .tip-p b{color:var(--ink)}
 .tip-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .tip-btns .btn{min-height:44px}
@@ -26,13 +26,13 @@ html.calm .tip-card{animation:none}
 /* Info icons (ui/info.js): the grey line under a heading folds into an ⓘ at the end of the
    heading. Pointing at it (computer) or tapping it (phone) shows the line as a bubble.
    The icon looks small (24px) but answers to a 44px thumb, like the chips. */
-.info-i{position:relative;display:inline-grid;place-items:center;width:34px;height:34px;margin:-4px 0 -4px 8px;padding:0;border:1px solid var(--line);border-radius:50%;background:none;color:var(--muted);vertical-align:middle;cursor:pointer;transition:color .15s,border-color .15s}
+.info-i{position:relative;display:inline-grid;place-items:center;width:34px;height:34px;margin:-4px 0 -4px 8px;padding:0;border:1px solid var(--line);border-radius:var(--r-round);background:none;color:var(--muted);vertical-align:middle;cursor:pointer;transition:color .15s,border-color .15s}
 .info-i svg{width:22px;height:22px}
 .info-i::after{content:"";position:absolute;inset:-6px}
 .info-i:hover,.info-i:focus-visible,.info-i[aria-expanded=true]{border-color:var(--gold)}
 .info-i:hover,.info-i:focus-visible,.info-i[aria-expanded=true]{color:var(--gold)}
 .info-say.info-shut:not(.info-peek){display:none}
-.info-say{display:block;width:fit-content;max-width:min(100%,520px);margin-top:6px;padding:8px 12px;border-radius:12px;background:var(--raised);border:1px solid var(--line);color:var(--ink)}
+.info-say{display:block;width:fit-content;max-width:min(100%,520px);margin-top:6px;padding:8px 12px;border-radius:var(--r-lg);background:var(--raised);border:1px solid var(--line);color:var(--ink)}
 
 /* Text size (Settings → Appearance; ui/prefs.js puts data-textsize on <html>).
    The whole page is drawn bigger with zoom, so words, buttons and spacing all grow together

@@ -9,12 +9,12 @@
    If you do this: set --glass-tint to transparent
    Then this happens: pop-outs look prettier but text over a bright poster gets hard to read, and a11y checks can fail. */
 :root{
-  --glass-tint:#0b0b0ba8;      /* plain fallback for browsers without color-mix() */
-  --glass-tint-text:#0b0b0bc7; /* panels that are mostly words */
-  --glass-line:#ffffff59;
-  --glass-hi:#ffffff59;
+  --glass-tint:var(--glass-plain); /* plain fallback for browsers without color-mix() */
+  --glass-tint-text:var(--glass-plain-text); /* panels that are mostly words */
+  --glass-line:var(--w-35);
+  --glass-hi:var(--w-35);
   --glass-blur:blur(16px) saturate(150%);
-  --glass-shadow:0 18px 48px #0009;
+  --glass-shadow:0 18px 48px var(--k-60);
 }
 @supports (color:color-mix(in srgb,red 50%,blue)){
   :root{--glass-tint:color-mix(in srgb,var(--bg) 66%,transparent);--glass-tint-text:color-mix(in srgb,var(--bg) 78%,transparent)}
@@ -27,12 +27,12 @@
   color:var(--ink);
 }
 .fpanel,.bell-panel,.tip-card,.hp,.info-say,.lst-pick{background:var(--glass-tint-text)}
-.bell-panel{border-top:1px solid var(--glass-line);border-radius:14px}
+.bell-panel{border-top:1px solid var(--glass-line);border-radius:var(--r-lg)}
 .bell-panel::before{display:none} /* the little arrow had a solid edge; glass has none */
-#toast{font-weight:700;border-radius:999px}
-#toast.toast-win{border-radius:16px}
+#toast{font-weight:700;border-radius:var(--r-pill)}
+#toast.toast-win{border-radius:var(--r-xl)}
 #toast.toast-win::before{color:var(--gold)}
-.hp,.info-say,.lst-pick{border-radius:12px}
+.hp,.info-say,.lst-pick{border-radius:var(--r-lg)}
 /* If the device asks for less transparency, or can't blur, go solid so nothing gets hard to read. */
 @media (prefers-reduced-transparency:reduce){
   .glass,.fpanel,.bell-panel,.tip-card,#toast,#toast.toast-win,.hp,.info-say,.lst-pick{background:var(--raised);-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -42,31 +42,31 @@
 }
 /* "View more" under Where to watch: the clear kind of glass (like the nav bubble), since it's a button, not a panel */
 .sheet .wt-more > summary{background:transparent;border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.sheet .wt-more > summary:hover,.sheet .wt-more > summary:focus-visible{background:#ffffff14;border-color:#ffffffb3}
+.sheet .wt-more > summary:hover,.sheet .wt-more > summary:focus-visible{background:var(--w-08);border-color:var(--w-70)}
 
 /* Glass dropdown (ui/glass-select.js): replaces the browser's own <select> list. The real <select> stays
    in the page, hidden, to hold the value. */
 .gsel{position:relative;display:inline-block;max-width:100%;vertical-align:middle}
 label>.gsel{display:block}
 .gsel-native{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;margin:0}
-.gsel-btn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;padding:6px 12px 6px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;text-align:left;cursor:pointer;transition:border-color .15s}
+.gsel-btn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;padding:6px 12px 6px 14px;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:var(--fs-5);text-align:left;cursor:pointer;transition:border-color .15s}
 .gsel-btn>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gsel-btn:hover,.gsel-btn[aria-expanded=true]{border-color:var(--glass-line)}
 .gsel-btn:focus-visible{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px var(--t-g-mid,#ffd23f55)}
 .gsel-chev{flex:none;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);rotate:45deg;translate:0 -2px;transition:rotate .2s}
 .gsel-btn[aria-expanded=true] .gsel-chev{rotate:225deg;translate:0 2px}
-.gsel-list{position:absolute;z-index:45;top:calc(100% + 6px);left:0;min-width:100%;width:max-content;max-width:min(320px,calc(var(--vw100,100vw) - 24px));max-height:min(320px,50svh);overflow-y:auto;margin:0;padding:6px;list-style:none;border-radius:14px;animation:gsel-in .14s ease-out;overscroll-behavior:contain}
+.gsel-list{position:absolute;z-index:var(--z-pop);top:calc(100% + 6px);left:0;min-width:100%;width:max-content;max-width:min(320px,calc(var(--vw100,100vw) - 24px));max-height:min(320px,50svh);overflow-y:auto;margin:0;padding:6px;list-style:none;border-radius:var(--r-lg);animation:gsel-in .14s ease-out;overscroll-behavior:contain}
 .gsel-list[hidden]{display:none}
 .gsel-up .gsel-list{top:auto;bottom:calc(100% + 6px)}
-.gsel-list li{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 10px;border-radius:9px;cursor:pointer;font-size:15px;outline:none}
-.gsel-list li:hover,.gsel-list li:focus{background:#ffffff1f}
-.gsel-list li:focus-visible{box-shadow:inset 0 0 0 2px #ffffff8c}
+.gsel-list li{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 10px;border-radius:var(--r-md);cursor:pointer;font-size:var(--fs-4);outline:none}
+.gsel-list li:hover,.gsel-list li:focus{background:var(--w-12)}
+.gsel-list li:focus-visible{box-shadow:inset 0 0 0 2px var(--w-55)}
 .gsel-list li[aria-selected=true]{font-weight:700}
 .gsel-tick{flex:none;width:16px;color:var(--gold);font-weight:800}
 @keyframes gsel-in{from{opacity:0;transform:translateY(-4px) scale(.98)}}
 @media (prefers-reduced-motion:reduce){.gsel-list{animation:none}.gsel-chev{transition:none}}
 .lib-tools .gsel{flex:none}
-@media (max-width:600px){.lib-tools .gsel{flex:1 1 40%;min-width:0}}
+@media (max-width:759px){.lib-tools .gsel{flex:1 1 40%;min-width:0}}
 .lbar .ftools .gsel{margin-left:auto}
 .ftools .gsel-btn{min-height:40px}
 .glass.gsel-list,.gsel-list.glass{background:var(--glass-tint-text)}
