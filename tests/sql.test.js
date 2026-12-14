@@ -886,6 +886,8 @@ test("patch_me: odd entries and shapes are refused, and nothing is saved", async
   const db = await setup();
   const bad = [
     { entries: { "x-2000": { s: "loved", r: null, at: 1 } } },
+    { entries: { "x-2000": {} } }, // no status at all (0030)
+    { entries: { "x-2000": { r: 4, at: 1 } } },
     { entries: { "x-2000": { s: "watched", r: 7, at: 1 } } },
     { entries: { "x-2000": { s: "watched", r: 3.3, at: 1 } } },
     { entries: { "x-2000": { s: "watched", r: "5", at: 1 } } },
