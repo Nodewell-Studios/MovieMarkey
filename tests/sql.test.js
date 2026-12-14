@@ -94,8 +94,9 @@ test("reviews are a database rule: friends read all of them, strangers none (NOD
   // 0026: Sam's profile set to Everyone still gives a stranger nothing, even after the
   // stranger writes "watched" for every movie into their own record (NOD-484).
   await db.query("update profiles set profile_visibility = 'everyone' where id = $1", [SAM]);
-  await as(db, STRANGER, "update people set doc = $2 where id = $1",
+  const wrote = await as(db, STRANGER, "update people set doc = $2 where id = $1",
     [STRANGER, { entries: { "heat-1995": { s: "watched", r: 3 }, "nope-2022": { s: "watched", r: 3 }, "up-2009": { s: "watched", r: 3 } } }]);
+  assert.equal(wrote.affectedRows, 1, "the stranger really did mark them all watched");
   assert.equal((await as(db, STRANGER, "select movie_id from reviews where person_id <> $1", [STRANGER])).rows.length, 0, "no one else's reviews");
   assert.deepEqual((await as(db, STRANGER, "select id from people")).rows, [{ id: STRANGER }], "no one else's record, and no list of open profiles");
   // Titus is still Sam's friend: still all of them.
