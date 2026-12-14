@@ -85,8 +85,8 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 
 1. **Every colour comes from a theme variable.** A raw hex code outside themes.css is only allowed
    as the fallback inside `var()`. (guarded: standards.test.js)
-2. **A small set of sizes.** 8 text sizes (`--fs-1` to `--fs-8`) and 8 display sizes (4 headlines,
-   2 drawn-poster titles, 2 stars), 6 corner radii, 6 layers and 4 breakpoints, all as variables in
+2. **A small set of sizes.** 8 text sizes (`--fs-1` to `--fs-8`) and 8 display sizes (6 headlines,
+   1 drawn-poster title, 1 star), 6 corner radii, 6 layers and 4 breakpoints, all as variables in
    themes.css, including the size inside a `font:` shorthand. **No text under 12 px anywhere**, including the smallest end of a `clamp()` and the
    titles on drawn posters. (guarded: standards.test.js)
 3. **One red button per screen.** Everything else uses the quieter see-through style

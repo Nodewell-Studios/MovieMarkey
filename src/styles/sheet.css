@@ -73,7 +73,7 @@
 .sheet > .sh-tools.sh-tools{position:sticky;z-index:3}
 .sheet .sh-bar-in{position:absolute;top:0;left:-18px;right:-18px;display:flex;align-items:baseline;gap:10px;padding:19px 64px 17px 18px;border:0;border-bottom:1px solid var(--line);background:var(--mm-bg,var(--surface));color:var(--ink);font:inherit;text-align:left;cursor:pointer;opacity:0;pointer-events:none;transform:translateY(-8px);transition:opacity .18s,transform .18s}
 .sheet.scrolled .sh-bar-in{opacity:1;pointer-events:auto;transform:none}
-.sheet .sh-bar-in b{font:800 20px/1.1 var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sheet .sh-bar-in b{font:800 var(--fs-6)/1.1 var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .sheet .sh-bar-in span{flex:none;font-size:var(--fs-2);color:var(--muted)}
 .sheet .tag.extra{background:none;box-shadow:inset 0 0 0 1px var(--gold);color:var(--gold)}
 .sheet .sent{display:flex;align-items:center;gap:8px;color:var(--ink)}

@@ -33,7 +33,7 @@ a.bl-go{display:block}
 .pp-name.m,.pp-name.s{max-width:18ch}
 .pp-id .hero-meta{margin-top:14px}
 /* Their initials on a ticket-red disc with a bulb-gold rim: stands in for a photo. */
-.pp-mono{flex:none;display:grid;place-items:center;width:clamp(84px,9vw,132px);aspect-ratio:1;border-radius:var(--r-round);font:900 clamp(34px,3.8vw,56px)/1 var(--disp);letter-spacing:.02em;color:var(--white);
+.pp-mono{flex:none;display:grid;place-items:center;width:clamp(84px,9vw,132px);aspect-ratio:1;border-radius:var(--r-round);font:900 var(--fs-h2)/1 var(--disp);letter-spacing:.02em;color:var(--white);
   background:radial-gradient(120% 120% at 28% 20%,var(--red),var(--red-d) 62%,var(--wine-2));box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--gold),0 14px 40px var(--k-67)}
 .pp-mono.sm{width:46px;font-size:var(--fs-6);box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--t-g-glow,#ffd23f99)}
 
@@ -45,7 +45,7 @@ a.bl-go{display:block}
 .pp-ring circle.on{stroke:var(--gold);stroke-linecap:round;transition:stroke-dasharray .5s ease}
 .pp-ring.done circle.on{stroke:var(--ok-ink)}
 .pp-ring-in{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
-.pp-ring-in b{font:900 clamp(30px,3vw,40px)/1 var(--disp);color:var(--white)}
+.pp-ring-in b{font:900 var(--fs-h3)/1 var(--disp);color:var(--white)}
 .pp-ring-in i{font-style:normal;font-size:var(--fs-6);color:var(--muted);margin-left:1px}
 .pp-ring-in span{font-size:var(--fs-1);font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:2px}
 .pp-facts{flex:1}
@@ -54,7 +54,7 @@ a.bl-go{display:block}
 .pp-facts dl div{min-width:138px;padding:10px 14px;border-radius:var(--r-lg);background:var(--k-35);border:1px solid var(--w-12);backdrop-filter:blur(8px)}
 .pp-facts dt{font-size:var(--fs-1);font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .pp-facts dd{margin:4px 0 0}
-.pp-facts dd b{display:block;font:800 28px/1 var(--disp);color:var(--gold)}
+.pp-facts dd b{display:block;font:800 var(--fs-8)/1 var(--disp);color:var(--gold)}
 .pp-facts dd b.none{color:var(--muted)}
 .pp-facts dd span{display:block;font-size:var(--fs-2);color:var(--muted);margin-top:3px}
 .pp-btns{margin-top:24px}
@@ -67,7 +67,7 @@ a.bl-go{display:block}
 .pp-feat .poster.md{width:clamp(96px,10vw,132px)}
 .pp-feat-txt{flex:1}
 .pp-feat .eyebrow{margin-bottom:6px;font-size:var(--fs-2)}
-.pp-feat h2{margin:0;font:800 clamp(24px,2.2vw,32px)/1.02 var(--disp);letter-spacing:.005em}
+.pp-feat h2{margin:0;font:800 var(--fs-h4)/1.02 var(--disp);letter-spacing:.005em}
 .pp-feat-line{margin:8px 0 0;font-size:var(--fs-4);color:var(--ink-soft);max-width:46ch}
 .pp-feat .btns{margin-top:12px}
 
@@ -78,7 +78,7 @@ a.bl-go{display:block}
 .pp-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .pp-sort{margin-left:auto}
 .pp-decade{margin-top:26px}
-.pp-decade h3{display:flex;align-items:center;gap:12px;margin:0;font:900 clamp(30px,3vw,44px)/1 var(--disp);color:var(--gold);letter-spacing:.01em}
+.pp-decade h3{display:flex;align-items:center;gap:12px;margin:0;font:900 var(--fs-h3)/1 var(--disp);color:var(--gold);letter-spacing:.01em}
 .pp-decade h3 i{font:700 var(--fs-2)/1 "DM Sans",system-ui,sans-serif;font-style:normal;color:var(--muted);background:var(--raised);border-radius:var(--r-pill);padding:4px 10px}
 .pp-decade h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
 .pp-job{margin-left:6px;font-size:var(--fs-1);opacity:.85}

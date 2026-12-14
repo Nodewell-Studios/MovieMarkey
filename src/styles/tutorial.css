@@ -25,9 +25,9 @@ html.tut-on body{overflow:hidden}
 .tut-dots li{width:10px;height:10px;border-radius:var(--r-pill);background:var(--line);transition:width .3s,background .3s}
 .tut-dots li.done{background:var(--gold)}
 .tut-dots li.now{width:34px;background:var(--red)}
-.tut-head{margin:0 0 6px;text-align:center;font:900 clamp(40px,9vw,72px)/.95 var(--disp);letter-spacing:.01em;text-transform:uppercase;color:var(--ink);text-shadow:0 4px 0 var(--red-d),0 10px 30px var(--k-67)}
+.tut-head{margin:0 0 6px;text-align:center;font:900 var(--fs-h1)/.95 var(--disp);letter-spacing:.01em;text-transform:uppercase;color:var(--ink);text-shadow:0 4px 0 var(--red-d),0 10px 30px var(--k-67)}
 .tut-in.enter .tut-head{animation:tut-slam .5s cubic-bezier(.2,1.6,.4,1) both}
-.tut-tag{margin:0 0 8px;text-align:center;font:700 13px/1 var(--disp);letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+.tut-tag{margin:0 0 8px;text-align:center;font:700 var(--fs-2)/1 var(--disp);letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
 
 /* Markey and his speech bubble. He bobs gently the whole time. */
 .tut-says{display:flex;align-items:flex-end;gap:12px}
@@ -54,7 +54,7 @@ html.tut-on body{overflow:hidden}
 .tut-movie{display:flex;gap:20px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-xl);padding:16px;box-shadow:0 18px 40px var(--k-50)}
 .tut-movie .poster{width:170px;flex:none;cursor:default}
 .tut-movie-in{flex:1;min-width:0}
-.tut-movie h3{margin:4px 0 2px;font:800 clamp(26px,4vw,38px)/1 var(--disp);letter-spacing:.01em}
+.tut-movie h3{margin:4px 0 2px;font:800 var(--fs-h4)/1 var(--disp);letter-spacing:.01em}
 .tut-status{margin-top:16px}
 .tut-status .btn[disabled]{opacity:.45;cursor:default}
 .tut-status .btn.pri[disabled]{opacity:1} /* done steps stay lit, like the real movie page */

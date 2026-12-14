@@ -40,7 +40,7 @@
 .taste-page{--accent:var(--red)}
 .taste-page .sec-h .btn svg{width:16px;height:16px}
 .about{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:var(--r-lg);padding:14px 16px;margin:12px 0}
-.about .tagline{font:800 20px/1.25 var(--disp);color:var(--accent);margin:0 0 8px}
+.about .tagline{font:800 var(--fs-6)/1.25 var(--disp);color:var(--accent);margin:0 0 8px}
 .about p{margin:0 0 8px;line-height:1.5}
 .about .tags{margin-top:8px}
 .hint-card{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;background:var(--surface);border:1px dashed var(--accent);border-radius:var(--r-lg);padding:14px 16px;margin:12px 0;cursor:pointer}
@@ -63,23 +63,23 @@
 .recap::before,.recap::after{content:"";display:block;height:14px;background:radial-gradient(circle,var(--t-bulb,#ffe7a3) 0 2.8px,var(--t-g-mid,#ffd23f55) 3.8px,transparent 5px) 0 50%/20px 14px repeat-x,var(--t-strip,#7d1224)}
 .recap-h{padding:14px clamp(14px,3vw,36px) 0}
 .recap-eyebrow{margin:0 0 6px;font-size:var(--fs-1);font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
-.recap-t{margin:0;font:900 clamp(38px,6.2vw,84px)/.88 var(--disp);text-transform:uppercase;letter-spacing:.005em;text-shadow:0 4px 24px var(--k-50)}
+.recap-t{margin:0;font:900 var(--fs-xl)/.88 var(--disp);text-transform:uppercase;letter-spacing:.005em;text-shadow:0 4px 24px var(--k-50)}
 .recap-t b{color:var(--gold)}
 .recap-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px clamp(12px,3vw,36px) 2px}
 .recap-card{display:flex;flex-direction:column;justify-content:center;gap:4px;background:var(--t-rc-card,#1f1119d9);border:1px solid var(--w-12);border-radius:var(--r-xl);padding:12px 14px;container-type:inline-size}
 .recap-col{display:flex;flex-direction:column;align-items:flex-start;gap:3px;flex:1}
 .recap-k{font-size:var(--fs-1);font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .recap-s{font-size:var(--fs-3);line-height:1.35;color:var(--muted)}
-.recap-big{font:900 clamp(64px,13vw,150px)/.8 var(--disp);color:var(--gold);margin-bottom:6px}
+.recap-big{font:900 var(--fs-xl)/.8 var(--disp);color:var(--gold);margin-bottom:6px}
 .recap-count .recap-col{flex:none}
 .recap-genre{background:linear-gradient(155deg,color-mix(in oklab,var(--gc) 88%,var(--black)),color-mix(in oklab,var(--gc) 32%,var(--t-deep,#12070c)));border-color:var(--w-22)}
 .recap-genre .recap-k,.recap-genre .recap-s{color:var(--w-85)}
 /* The genre name always fits on one line: --n is how many letters it has. */
-.recap-word{font:900 min(88px,calc(100cqw / (var(--n,8) * .54)))/.95 var(--disp);text-transform:uppercase;white-space:nowrap;text-shadow:0 3px 14px var(--k-50)}
+.recap-word{font:900 min(var(--fs-xl),calc(100cqw / (var(--n,8) * .54)))/.95 var(--disp);text-transform:uppercase;white-space:nowrap;text-shadow:0 3px 14px var(--k-50)}
 .recap-best,.recap-vs{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px}
 .recap-poster{flex:none;width:64px}
 .recap-poster .poster{width:100%;border-radius:var(--r-md)}
-.recap-title{font:800 clamp(21px,2.6vw,34px)/1.02 var(--disp);text-transform:uppercase;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.recap-title{font:800 var(--fs-h4)/1.02 var(--disp);text-transform:uppercase;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .recap-stars{font-size:var(--fs-7);line-height:1.1;color:var(--gold);letter-spacing:.04em}
 .recap-duel{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 12px;margin:2px 0 4px}
 .recap-duel dt{max-width:11ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-1);font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
@@ -87,7 +87,7 @@
 .recap-gap{padding:2px 10px;border-radius:var(--r-pill);background:var(--red);color:var(--white);font-size:var(--fs-2);font-weight:700}
 .recap-f{display:flex;align-items:center;gap:7px;margin:0;padding:8px clamp(14px,3vw,36px) 10px;font-size:var(--fs-2);color:var(--muted)}
 .recap-f .markey{flex:none;width:16px;height:20px}
-.recap-f b{font:900 19px/1 var(--disp);letter-spacing:.01em;color:var(--t-brand,#fff7e6)}
+.recap-f b{font:900 var(--fs-6)/1 var(--disp);letter-spacing:.01em;color:var(--t-brand,#fff7e6)}
 .recap-f span{margin-left:auto;text-align:right}
 .recap-tip{margin:0 0 14px}
 .recap-wait{margin-bottom:18px}
@@ -176,7 +176,7 @@ button.bdg-pick:hover .bdg-medal,button.bdg-pick:focus-visible .bdg-medal{transf
 /* Settings: Watch on your TV (Roku) */
 .side .tvlabel{display:block;margin-top:14px;font-weight:700}
 .side .tvcode{display:flex;gap:8px;margin-top:6px}
-.side .tvcode input{flex:1;min-width:0;font:700 22px/1 var(--disp);letter-spacing:.18em;text-transform:uppercase}
+.side .tvcode input{flex:1;min-width:0;font:700 var(--fs-7)/1 var(--disp);letter-spacing:.18em;text-transform:uppercase}
 .side a.btn{text-decoration:none}
 
 /* Touch screens: a bigger place to tap, without changing how anything looks. The invisible
@@ -218,7 +218,7 @@ button.bdg-pick:hover .bdg-medal,button.bdg-pick:focus-visible .bdg-medal{transf
 .you-gave{margin-left:6px;white-space:nowrap}
 .unfriend{margin-top:14px;padding:12px 14px;border:1px solid var(--danger-edge);background:var(--danger-bg);border-radius:var(--r-lg)}
 .unfriend .sub{margin:0}
-.fav-slot{aspect-ratio:2/3;width:100%;display:grid;place-items:center;background:none;border:2px dashed var(--line);border-radius:var(--r-lg);color:var(--muted);font:800 30px/1 var(--disp);cursor:pointer;transition:border-color .15s,color .15s}
+.fav-slot{aspect-ratio:2/3;width:100%;display:grid;place-items:center;background:none;border:2px dashed var(--line);border-radius:var(--r-lg);color:var(--muted);font:800 var(--fs-8)/1 var(--disp);cursor:pointer;transition:border-color .15s,color .15s}
 .fav-slot:hover,.fav-slot:focus-visible{border-color:var(--accent,var(--gold));color:var(--accent,var(--gold))}
 .hcol.most span{background:var(--accent,var(--red))}
 .histo-top{margin:8px 0 0}

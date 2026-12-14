@@ -17,7 +17,7 @@
 .hp-open img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 18%;animation:hp-art .5s ease both}
 @keyframes hp-art{from{opacity:0;transform:scale(1.06)}}
 .hp-shade{position:absolute;inset:0;background:linear-gradient(180deg,transparent 38%,var(--k-67) 82%,var(--k-80));pointer-events:none}
-.hp-title{position:absolute;left:14px;right:96px;bottom:11px;font:800 26px/.98 var(--disp);text-transform:uppercase;letter-spacing:.01em;text-shadow:0 2px 10px var(--k-80);overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.hp-title{position:absolute;left:14px;right:96px;bottom:11px;font:800 var(--fs-8)/.98 var(--disp);text-transform:uppercase;letter-spacing:.01em;text-shadow:0 2px 10px var(--k-80);overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .hp-title.l{font-size:var(--fs-7)}
 .hp-title.xl{font-size:var(--fs-6)}
 .hp-open:focus-visible{outline-offset:-3px}

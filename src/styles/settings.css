@@ -23,7 +23,7 @@
 .set-body{display:grid;gap:12px;min-width:0}
 .set-sec{background:var(--raised);border:1px solid var(--line);border-radius:var(--r-xl);padding:14px 18px;scroll-margin-top:96px}
 .set-sec header{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:0 0 8px;padding-bottom:10px;border-bottom:1px solid var(--line)}
-.side .set-sec h3{margin:0;font:700 26px/1 var(--disp);letter-spacing:.03em;text-transform:uppercase}
+.side .set-sec h3{margin:0;font:700 var(--fs-8)/1 var(--disp);letter-spacing:.03em;text-transform:uppercase}
 .set-sec h3:focus{outline:none}
 .set-note{font-size:var(--fs-1);color:var(--muted)}
 .set-sec h4{margin:0 0 4px;font-size:var(--fs-5);font-weight:700}

@@ -31,11 +31,11 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0
 .poster.p1::before{background:repeating-linear-gradient(-28deg,var(--w-08) 0 7px,transparent 7px 20px)}
 .poster.p2::before{background:radial-gradient(circle at var(--x) var(--y),color-mix(in srgb,var(--spot) 67%,transparent) 0,color-mix(in srgb,var(--spot) 13%,transparent) 22%,transparent 42%)}
 .poster::after{background:linear-gradient(180deg,transparent 35%,var(--k-50) 100%)}
-.pt{position:relative;z-index:1;font:800 clamp(12px,15cqw,30px)/.95 var(--disp);text-transform:uppercase;letter-spacing:.01em;overflow-wrap:anywhere;text-shadow:0 2px 6px var(--k-50)}
+.pt{position:relative;z-index:1;font:800 var(--fs-pt)/.95 var(--disp);text-transform:uppercase;letter-spacing:.01em;overflow-wrap:anywhere;text-shadow:0 2px 6px var(--k-50)}
 .poster.l .pt{font-size:var(--fs-pt)}
 .poster.xl .pt{font-size:var(--fs-pt)}
-.pm{position:relative;z-index:1;font-size:var(--fs-pt-s);opacity:.85;margin-top:3%}
-.pb{position:absolute;z-index:2;top:6px;right:6px;background:color-mix(in srgb,var(--shade) 85%,transparent);color:var(--gold);font-size:var(--fs-pt-s);font-weight:700;padding:2px 7px;border-radius:var(--r-pill);white-space:nowrap}
+.pm{position:relative;z-index:1;font-size:var(--fs-pt);opacity:.85;margin-top:3%}
+.pb{position:absolute;z-index:2;top:6px;right:6px;background:color-mix(in srgb,var(--shade) 85%,transparent);color:var(--gold);font-size:var(--fs-pt);font-weight:700;padding:2px 7px;border-radius:var(--r-pill);white-space:nowrap}
 /* v2: a real TMDB poster covers the drawn one. The title is already on the poster art,
    so the drawn title hides (screen readers still get the button's label). */
 .poster img{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;background:transparent}
@@ -45,7 +45,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0
 .poster.img:not(.ploaded)::before{display:none}
 @keyframes shimmer{to{background-position:0 0}}
 /* Pointing at a real poster shows its title and year along the bottom. */
-.po{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:30% 8% 7%;background:linear-gradient(180deg,transparent,var(--k-80));font-size:var(--fs-pt-s);line-height:1.25;opacity:0;transition:opacity .18s}
+.po{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:30% 8% 7%;background:linear-gradient(180deg,transparent,var(--k-80));font-size:var(--fs-pt);line-height:1.25;opacity:0;transition:opacity .18s}
 .po b{display:block;font-weight:700}
 .po span{opacity:.8}
 .poster:hover .po,.poster:focus-visible .po{opacity:1}
@@ -66,12 +66,12 @@ body.signed-out .tabs,body.signed-out .gear{display:none}
 @keyframes si-down{from{transform:translateY(-50%)}to{transform:none}}
 @keyframes si-pan{from{transform:rotate(-14deg) scale(1.05) translateX(-2%)}to{transform:rotate(-11deg) scale(1.15) translateX(2%)}}
 .signin-card{position:relative;width:min(440px,100%);text-align:center;display:grid;justify-items:center;gap:12px;padding:28px clamp(18px,5vw,36px) 24px;border-radius:var(--r-xl);background:color-mix(in srgb,var(--bg) 82%,transparent);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);box-shadow:0 30px 80px var(--k-67)}
-.signin-card h1{font:900 48px/1 var(--disp);text-transform:uppercase;margin:0;color:var(--t-red-ink,var(--red));letter-spacing:.01em;text-shadow:0 2px 0 var(--k-50)}
+.signin-card h1{font:900 var(--fs-hp)/1 var(--disp);text-transform:uppercase;margin:0;color:var(--t-red-ink,var(--red));letter-spacing:.01em;text-shadow:0 2px 0 var(--k-50)}
 .signin-card .sub{margin:0;color:var(--ink)}
 .si-show{width:100%;margin:4px 0 6px}
 .si-slides{list-style:none;margin:0;padding:0;display:grid}
 .si-slide{grid-area:1/1;display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;text-align:left;padding:12px;border-radius:var(--r-lg);background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--line);opacity:0;box-shadow:0 10px 30px var(--k-50);animation:si-slide calc(var(--n) * 4.5s) calc((var(--i) - var(--n)) * 4.5s) infinite}
-.si-slide b{display:block;font:800 22px/1.05 var(--disp);text-transform:uppercase;letter-spacing:.01em}
+.si-slide b{display:block;font:800 var(--fs-7)/1.05 var(--disp);text-transform:uppercase;letter-spacing:.01em}
 .si-slide span{display:block;margin-top:4px;font-size:var(--fs-3);line-height:1.4;color:var(--muted)}
 @keyframes si-slide{0%{opacity:0;transform:translateY(10px)}4%,21%{opacity:1;transform:none}25%,100%{opacity:0;transform:translateY(-10px)}}
 .si-show:hover .si-slide,.si-show:hover .si-dots i{animation-play-state:paused}
@@ -147,7 +147,7 @@ body.signed-out .tabs,body.signed-out .gear{display:none}
 .hero-txt{max-width:760px}
 .eyebrow{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:var(--fs-3);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
 .eyebrow .markey{width:22px;height:28px;flex:none}
-.hero-t{margin:0;font:900 clamp(46px,6.4vw,104px)/.88 var(--disp);text-transform:uppercase;letter-spacing:.005em;text-wrap:balance;text-shadow:0 4px 30px var(--k-60)}
+.hero-t{margin:0;font:900 var(--fs-xl)/.88 var(--disp);text-transform:uppercase;letter-spacing:.005em;text-wrap:balance;text-shadow:0 4px 30px var(--k-60)}
 .hero-t.m{font-size:var(--fs-h1)}
 .hero-t.s{font-size:var(--fs-h2);line-height:.95}
 .hero-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:16px 0 0;font-size:var(--fs-5);font-weight:500;color:var(--muted)}
@@ -219,7 +219,7 @@ body.signed-out .tabs,body.signed-out .gear{display:none}
 /* Shelves: a title and a row that runs off both edges of the screen. */
 .shelf{margin-top:clamp(18px,2.6vw,34px)}
 .shelf-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-.shelf-h h2{font:800 clamp(24px,2.1vw,32px)/1.05 var(--disp);letter-spacing:.005em}
+.shelf-h h2{font:800 var(--fs-h4)/1.05 var(--disp);letter-spacing:.005em}
 .shelf-h em{font-style:normal;color:var(--gold)}
 .shelf .card{--cw:clamp(118px,calc((var(--vw100,100vw) - 2 * var(--g)) / 7.4),212px);width:var(--cw)}
 .rail{position:relative;margin:0 calc(-1 * var(--g))}
@@ -310,7 +310,7 @@ body.signed-out .tabs,body.signed-out .gear{display:none}
 .bb-pause[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
 .home-end{margin-top:clamp(18px,2.6vw,34px);border-top:1px solid var(--line);padding-top:26px}
 .home-end .says{margin:0 0 14px}
-.unlock h2{font:800 22px/1.1 var(--disp);margin:0 0 8px}
+.unlock h2{font:800 var(--fs-7)/1.1 var(--disp);margin:0 0 8px}
 .unlock ul{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px}
 .unlock li{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
 .unlock li b::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:var(--r-sm);background:var(--gold)}

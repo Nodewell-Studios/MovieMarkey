@@ -20,7 +20,7 @@
 /* The summary card: the big "when does it end" answer. */
 .mt-plan{margin-top:clamp(20px,3vw,34px)}
 .mt-card{padding:clamp(18px,2.6vw,28px);border-radius:var(--r-xl);border:1px solid var(--line);background:linear-gradient(120deg,var(--raised),var(--surface) 70%)}
-.mt-name{margin:0;font:800 clamp(26px,2.6vw,38px)/1.05 var(--disp);text-wrap:balance}
+.mt-name{margin:0;font:800 var(--fs-h4)/1.05 var(--disp);text-wrap:balance}
 .mt-sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;margin:10px 0 0;font-size:var(--fs-5);color:var(--muted)}
 .mt-sum b{color:var(--ink)}
 .mt-sum span b{color:var(--gold)}
@@ -33,7 +33,7 @@
 .mt-row{display:grid;grid-template-columns:118px 58px minmax(0,1fr) auto;align-items:center;gap:14px;padding:10px 14px 10px 12px;border-radius:var(--r-lg);background:var(--surface);transition:background .15s}
 .mt-row:hover{background:var(--raised)}
 .mt-when{display:grid;gap:2px;font-size:var(--fs-2);color:var(--muted)}
-.mt-when b{font:800 20px/1.1 var(--disp);color:var(--gold)}
+.mt-when b{font:800 var(--fs-6)/1.1 var(--disp);color:var(--gold)}
 .mt-row .poster.sm{width:58px;padding:4px;border-radius:var(--r-md)}
 .mt-row .poster .pb,.mt-row .poster .po{display:none}
 .mt-row-txt{display:grid;gap:2px;min-width:0}
