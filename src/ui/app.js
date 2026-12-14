@@ -106,13 +106,14 @@ let catalogFailed = false;
 let catalogAsked = false;
 function getMovies() {
   catalogAsked = true;
+  if (catalogFailed) $("#note").hidden = true; // trying again: the old "couldn't load" note goes
   catalogFailed = false;
-  loadCatalog().then(() => { catalogReady = true; render(); }).catch(() => {
+  // Only a failed download counts as failed: a drawing problem afterwards is not the movies' fault.
+  loadCatalog().then(() => { catalogReady = true; }, () => {
     catalogFailed = true;
-    render();
     // Try again when the internet comes back (the "online" handler below reloads offline copies).
     window.addEventListener("online", getMovies, { once: true });
-  });
+  }).then(render);
 }
 // The tabs aren't drawn yet, so the note is put up here directly.
 function moviesNote() {
