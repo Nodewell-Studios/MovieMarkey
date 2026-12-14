@@ -7,6 +7,7 @@
 //   Each tab        -> ui/views/
 import { createStore } from "../store/store.js";
 import { chooseAdapter } from "../store/connect.js";
+import { auth } from "../store/auth.js";
 import { buildCtx } from "./derive.js";
 import { takePaintFirst } from "./snappy.js";
 import { bindEvents } from "./events.js";
@@ -504,7 +505,17 @@ aiAvailable().then((ok) => { ui.aiReady = ok; render(); }).catch(() => {});
 // comes back, load the page again so it connects for real and sends the offline marks.
 window.addEventListener("online", () => { if (store.state.mode === "offline") setTimeout(() => location.reload(), 800); else store.retrySave(); });
 registerOffline(__V2__);
-store.start().catch((e) => {
+store.start().then(() => {
+  // Signed in again to delete your account (ui/settings-events.js "delete-sign-in", NOD-487):
+  // open Settings at "Delete your account?" so the next tap finishes it.
+  try {
+    if (!auth.takeDeleteAgain()) return;
+    Object.assign(ui, { settings: true, setSection: "account", confirmDelete: true, deleteAgain: "back" });
+    render();
+    // Scroll down to the delete box.
+    requestAnimationFrame(() => document.querySelector("#settings-panel .set-danger")?.scrollIntoView({ block: "center" }));
+  } catch (e) { console.error(e); } // the app is already running: a hiccup here mustn't stop it
+}, (e) => {
   if (e?.code === "not_signed_in") { ui.signIn = true; render(); return; }
   // Signed in, but 2FA's code or a new password (after a reset link) comes first (ui/signin-events.js).
   if (e?.code === "needs_code" || e?.code === "new_password") { ui.signIn = true; ui.authStep = e.code === "needs_code" ? "code" : "new-password"; render(); return; }

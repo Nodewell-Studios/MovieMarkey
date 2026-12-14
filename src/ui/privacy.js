@@ -32,6 +32,7 @@ export function privacyView(ui, web = false) {
       ${web ? "<li>Phone pop-ups, only on devices you turn them on for: each device's push address and its public lock keys, and when you turned it on. Nothing about you or your movies is in them. Turning pop-ups off, signing out on that device or deleting your data removes it.</li>" : ""}
       ${web ? "<li>Feedback you send the MovieMarkey team, only if you send it: your stars for MovieMarkey, what you wrote, and when. Messages from Contact us, only if you send them: the type you picked (Bug, Suggestion, Question or Other), what you wrote, and when. Only the team reads it, to decide what to build or fix next.</li>" : ""}
       ${web ? "<li>Roku TVs you link: a scrambled copy of each TV's key, and when it was linked and last used</li>" : ""}
+      ${web ? "<li>To stop anyone flooding the site: a count of how many asks your account (or a TV asking for a link code, its internet address) made in the last few minutes, saved under a scrambled key that can't be turned back into the account or address. Erased within about an hour</li>" : ""}
     </ul>
     <h3>Shared, not tied to you</h3>
     <ul class="plain"><li>${web ? "Movies people add, and posters, overviews and cast from TMDB" : "Movies people add, and overviews and cast that Markey looks up"}</li></ul>

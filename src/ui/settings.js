@@ -192,10 +192,16 @@ function tvBlock(ui) {
     <button class="link" data-action="tv-unlink">Unlink all my TVs</button>`;
 }
 
-// v2: deleting removes your whole account, not just your movies.
+// v2: deleting removes your whole account, not just your movies. It asks you to sign in
+// again first (NOD-487): ui.deleteAgain is "ask" (the server wants a fresh sign-in) or
+// "back" (you just signed in again for this).
 function webDelete(ui) {
+  if (ui.confirmDelete && ui.deleteAgain === "ask") {
+    return `<div class="danger"><p><b>Sign in again to delete your account.</b> To keep your account safe if someone else picks up your device, MovieMarkey asks you to sign in once more. You'll come straight back here.</p>
+       <div class="btns"><button class="btn sm danger-btn" data-action="delete-sign-in">Sign in again</button><button class="btn sm" data-action="delete-cancel">Keep my account</button></div></div>`;
+  }
   return ui.confirmDelete
-    ? `<div class="danger"><p><b>Delete your account?</b> Your movies, ratings, reviews, friends and settings are erased, and you're signed out. This can't be undone. Copy your data first if you want a backup.</p>
+    ? `<div class="danger"><p>${ui.deleteAgain === "back" ? "You signed in again. " : ""}<b>Delete your account?</b> Your movies, ratings, reviews, friends and settings are erased, and you're signed out. This can't be undone. Copy your data first if you want a backup.</p>
        <div class="btns"><button class="btn sm danger-btn" data-action="delete-account">Yes, delete my account</button><button class="btn sm" data-action="delete-cancel">Keep my account</button></div></div>`
     : `<button class="link" data-action="delete-ask">Delete my account</button>`;
 }
