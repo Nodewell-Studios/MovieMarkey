@@ -124,6 +124,7 @@ const ui = {
   friend: null,
   friendTab: "all",
   feedAll: false,
+  friendsView: "feed",  // Friends: "feed" (you and your friends, newest first) or "list" (your friends)
   unfriend: null,       // a friend's page: the id you're being asked "Remove them?" about
   sheet: null,
   privacy: false,

@@ -4,10 +4,9 @@
 //   requests      Accept (or Accept all), straight away, or Block
 //   find box      near the top, like a social app's "Add friends" search (NOD-465)
 //   friends row   everyone's picture in a row you can swipe; tap one to open their profile
-//   movie nights
-//   Lately        friends' activity
-//   your friends  cards with taste match
-//   add friends   the first few people, "Show all"
+//   Feed | Friends  a switch (NOD-483). Both halves are drawn; the one not picked is hidden.
+//     Feed        your own and your friends' marks, ratings and reviews, newest first
+//     Friends     find box, movie nights, your friends, waiting, add friends
 import { esc, avatar, starText, timeAgo, ICONS, whoTap, emptyState } from "../dom.js";
 import { activityFeed, matchWord, watchTogether } from "../../logic/friends.js";
 import { friendView } from "../../logic/privacy.js";
@@ -18,7 +17,7 @@ import { friendProfile, blockConfirm } from "./friend-profile.js";
 import { nightsSection } from "../nights.js";
 import { reactBar } from "../reactions.js";
 
-const FEED_FIRST = 6;   // lines of Lately before "Show more"
+const FEED_FIRST = 8;   // lines of the Feed before "Show more"
 const FIRST_PEOPLE = 6; // people listed under Add friends before "Show all"
 const FRESH = 3 * 24 * 3600 * 1000; // active this recently: a gold ring round their picture
 
@@ -33,6 +32,8 @@ export function friendsView(ctx) {
   const web = ctx.state.platform === "web";
   const waiting = rel.outgoing.filter(notOnCard(ctx));
   const nights = nightsSection(ctx);
+  // Typing in the find box only makes sense on the Friends side, so a search keeps you there.
+  const onFeed = ctx.ui.friendsView !== "list" && !(ctx.ui.peopleQ || "").trim();
   return `<section class="sec">
     <div class="sec-h"><h2>Friends</h2></div>
     ${meCard(ctx, web)}
@@ -40,17 +41,33 @@ export function friendsView(ctx) {
     ${ctx.ui.friendLink ? `<input class="field" readonly value="${esc(ctx.ui.friendLink)}" aria-label="Your friend link">` : ""}
     ${invitedCard(ctx)}
     ${requests(ctx)}
+    ${friendsRow(ctx, web)}
+    ${viewSwitch(ctx, onFeed)}
+    <div class="fr-pane" id="fr-feed" role="region" aria-label="Feed"${onFeed ? "" : " hidden"}>${activity(ctx)}</div>
+    <div class="fr-pane" id="fr-list" role="region" aria-label="Friends"${onFeed ? " hidden" : ""}>
     ${findBox(ctx)}
     ${foundByName(ctx)}
-    ${friendsRow(ctx, web)}
     ${nights}
-    ${activity(ctx)}
     ${yourFriends(ctx)}
     ${waiting.length ? `<h3 class="h3">Waiting for them to accept</h3><ul class="people">${waiting.map((id) => personRow(ctx, id, `
       <button class="btn sm" data-action="friend-remove" data-id="${esc(id)}">Cancel</button>`, "request sent")).join("")}</ul>` : ""}
     ${addFriends(ctx)}
     ${web ? "" : invite()}
+    </div>
   </section>`;
+}
+
+// The Feed | Friends switch, in the same clear glass as the nav. Both halves are on the page;
+// a tap only swaps which one is hidden (friends-events.js), so nothing is fetched again.
+//
+// If you do this: draw only the picked half
+// Then this happens: the find box loses what you typed when you flip back and forth.
+function viewSwitch(ctx, onFeed) {
+  const n = ctx.friends.length;
+  return `<div class="fr-switch" role="group" aria-label="Feed or friends">
+    <button data-fr-view="feed" aria-pressed="${onFeed}" aria-controls="fr-feed">Feed</button>
+    <button data-fr-view="list" aria-pressed="${!onFeed}" aria-controls="fr-list">Friends${n ? `<b>${n}</b>` : ""}</button>
+  </div>`;
 }
 
 // You, at the top, the way a social app shows your own profile: picture, name, counts,
@@ -268,18 +285,28 @@ function friendRow(ctx, f, best = false) {
 
 const VERBS = { rated: "rated", watched: "watched", marked: "marked", reviewed: "reviewed" };
 
-const FILTER_FROM = 4; // lines of Lately before the kind buttons show
+const FILTER_FROM = 4; // lines of the feed before the kind buttons show
 
+// The Feed: you and your friends together, newest first. Only what is already saved:
+// marks, ratings and reviews (yours from state.myReviews, theirs through friendView).
 function activity(ctx) {
-  const people = ctx.friends.map((f) => ({ id: f.id, entries: f.entries, reviews: ctx.state.people.get(f.id)?.reviews }));
-  const everything = activityFeed(people, ctx.state.me.entries, { limit: 30 }).filter((e) => ctx.byId.has(e.movieId));
-  // Friends, but nothing from them in the last 30 days: say so instead of leaving a gap.
-  if (!everything.length) return ctx.friends.length ? `<h3 class="h3">Lately</h3>${emptyState({ small: true, title: "Quiet lately", text: "Nothing new from your friends in the last 30 days. Send one of them a movie to get things going." })}` : "";
+  const meId = ctx.state.meId;
+  const people = [
+    { id: meId, entries: ctx.state.me.entries, reviews: ctx.state.myReviews || {} },
+    ...ctx.friends.map((f) => ({ id: f.id, entries: f.entries, reviews: ctx.state.people.get(f.id)?.reviews })),
+  ];
+  const everything = activityFeed(people, ctx.state.me.entries, { limit: 40 }).filter((e) => ctx.byId.has(e.movieId));
+  // Nothing from anyone in the last 30 days: say so instead of leaving a gap.
+  if (!everything.length) {
+    return emptyState({ small: true, title: "Nothing in your feed yet", text: ctx.friends.length
+      ? "Rate, mark or review a movie and it shows up here, next to your friends' news from the last 30 days."
+      : "Rate, mark or review a movie and it shows up here. Add friends and their news joins it." });
+  }
   const kind = FEED_KINDS.some(([k]) => k === ctx.ui.feedKind) ? ctx.ui.feedKind : "all";
   const all = feedOfKind(everything, kind);
   const feed = ctx.ui.feedAll ? all : all.slice(0, FEED_FIRST);
-  // A friend's review shows its first lines right here (friends read all of each other's
-  // reviews, NOD-479). It goes through friendView like everywhere else.
+  // A review shows its first lines right here (friends read all of each other's
+  // reviews, NOD-479). A friend's goes through friendView like everywhere else.
   const gates = new Map();
   const readable = (e) => {
     if (e.kind !== "reviewed") return "";
@@ -291,21 +318,27 @@ function activity(ctx) {
     return row && row.review ? snippet(row.review) : "";
   };
   const chips = everything.length >= FILTER_FROM ? `<div class="fchips fr-kinds" role="group" aria-label="Kind of news">${FEED_KINDS.map(([k, v]) => `<button class="chip${kind === k ? " on" : ""}" data-fr-feed="${k}" aria-pressed="${kind === k}">${v}</button>`).join("")}</div>` : "";
-  if (!feed.length) return `<h3 class="h3">Lately</h3>${chips}${emptyState({ small: true, title: "Nothing of that kind in the last 30 days", actions: `<button class="btn sm" data-fr-feed="all">Show all news</button>` })}`;
-  return `<h3 class="h3">Lately</h3>${chips}<ul class="feed">${feed.map((e) => {
+  if (!feed.length) return `${chips}${emptyState({ small: true, title: "Nothing of that kind in the last 30 days", actions: `<button class="btn sm" data-fr-feed="all">Show all news</button>` })}`;
+  return `${chips}<ul class="feed">${feed.map((e) => {
     const m = ctx.byId.get(e.movieId);
+    const you = e.who === meId;
     const mine = ctx.state.me.entries[e.movieId];
-    const extra = e.kind === "rated" ? ` <span class="gold">${esc(starText(e.rating))}</span>${mine?.s === "watched" && mine.r ? ` <span class="meta">(you: ${esc(starText(mine.r))})</span>` : ""}`
+    const extra = e.kind === "rated" ? ` <span class="gold">${esc(starText(e.rating))}</span>${!you && mine?.s === "watched" && mine.r ? ` <span class="meta">(you: ${esc(starText(mine.r))})</span>` : ""}`
       : "";
     const words = readable(e);
-    // Reactions: on the review line only when you can read it; on the rest, the mark itself.
+    // Reactions: only on a friend's line (you don't react to yourself). On a review line
+    // only when you can read it; on the rest, the mark itself.
     const name = ctx.nameOf(e.who);
-    const bar = e.kind === "reviewed"
-      ? (words ? reactBar(ctx, { owner: e.who, movieId: m.id, target: "review", about: `${name}'s review of ${m.title}` }) : "")
-      : reactBar(ctx, { owner: e.who, movieId: m.id, target: "mark", about: `${name}'s ${e.kind === "rated" ? "rating" : e.kind === "marked" ? "mark" : "watch"} of ${m.title}` });
-    return `<li${bar ? ` class="has-rct"` : ""}><button class="feed-i" data-open="${esc(m.id)}">
-      ${whoTap(ctx, e.who, avatar(ctx.profileOf(e.who)))}
-      <span class="feed-t"><b>${whoTap(ctx, e.who, esc(ctx.nameOf(e.who)))}</b> ${VERBS[e.kind]} <b>${esc(m.title)}</b>${extra}${words ? `<span class="feed-q">“${esc(words)}”</span>` : ""}</span>
+    const bar = you ? ""
+      : e.kind === "reviewed"
+        ? (words ? reactBar(ctx, { owner: e.who, movieId: m.id, target: "review", about: `${name}'s review of ${m.title}` }) : "")
+        : reactBar(ctx, { owner: e.who, movieId: m.id, target: "mark", about: `${name}'s ${e.kind === "rated" ? "rating" : e.kind === "marked" ? "mark" : "watch"} of ${m.title}` });
+    const face = you ? avatar(ctx.profileOf(meId)) : whoTap(ctx, e.who, avatar(ctx.profileOf(e.who)));
+    const who = you ? "You" : whoTap(ctx, e.who, esc(name));
+    const cls = [bar ? "has-rct" : "", you ? "feed-you" : ""].filter(Boolean).join(" ");
+    return `<li${cls ? ` class="${cls}"` : ""}><button class="feed-i" data-open="${esc(m.id)}">
+      ${face}
+      <span class="feed-t"><b>${who}</b> ${VERBS[e.kind]} <b>${esc(m.title)}</b>${extra}${words ? `<span class="feed-q">“${esc(words)}”</span>` : ""}</span>
       <span class="meta">${esc(timeAgo(e.at))}</span></button>${bar}</li>`;
   }).join("")}</ul>${all.length > feed.length ? `<button class="link" data-action="feed-more">Show ${all.length - feed.length} more</button>`
     : ctx.ui.feedAll && all.length > FEED_FIRST ? `<button class="link" data-action="feed-less">Show fewer</button>` : ""}`;

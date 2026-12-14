@@ -180,3 +180,30 @@ test("the page-not-found page links to every tab and mends a broken friend link"
   assert.equal(plain.window.document.getElementById("lost-link").hidden, true, "any other wrong address: no friend hint");
   plain.window.close();
 });
+
+// NOD-483: Lately became the Feed, with your own news next to your friends'.
+test("the Feed mixes your news with your friends', newest first, and is the default side", () => {
+  const ctx = friendsCtx({ feedAll: true });
+  const now = Date.now();
+  ctx.state.me = { entries: { seen: { s: "watched", r: 3, at: now - 500 }, unseen: { s: "want", at: now - 1500 } }, hidden: {} };
+  ctx.state.myReviews = { seen: { text: "My own words", at: now - 400 } };
+  const html = friendsView(ctx);
+  const feed = html.slice(html.indexOf('id="fr-feed"'), html.indexOf('id="fr-list"'));
+  assert.match(html, /data-fr-view="feed" aria-pressed="true"/, "Feed is picked first");
+  assert.match(html, /id="fr-list"[^>]*hidden/, "the Friends side waits, hidden");
+  const lines = [...feed.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((m) => m[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " "));
+  assert.match(lines[0], /You reviewed Seen Movie.*My own words/, "your newest news on top");
+  assert.match(lines[1], /You rated Seen Movie/);
+  assert.ok(lines.some((l) => /You marked Unseen Movie/.test(l)), "your marks too");
+  assert.ok(lines.some((l) => /Sam rated Seen Movie/.test(l)), "and your friend's");
+  assert.ok(lines.filter((l) => /^ *You /.test(l)).every((l) => !/\(you: /.test(l)), "no 'you:' stars on your own lines");
+  assert.equal((feed.match(/class="feed-you"/g) || []).length, 3, "three of your own lines, none with reactions");
+});
+
+test("the Friends side shows your friends, and a search keeps you there", () => {
+  const list = friendsView(friendsCtx({ friendsView: "list" }));
+  assert.match(list, /data-fr-view="list" aria-pressed="true"/);
+  assert.match(list, /id="fr-feed"[^>]*hidden/);
+  const searching = friendsView(friendsCtx({ peopleQ: "sa" }));
+  assert.match(searching, /id="fr-feed"[^>]*hidden/, "typing a name never hides the box you typed in");
+});
