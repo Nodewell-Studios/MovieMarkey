@@ -80,6 +80,17 @@ Then this happens: nothing breaks, but Home's opening is one long freeze again.
 If you do this: raise `PER_FRAME` in `ui/parts.js` to 2000
 Then this happens: all of Home goes on the page in one frame, and that frame is the freeze.
 
+**Search works the same way (NOD-517).** `views/search.js searchParts` hands the app the search
+bar, the filters panel and each row as parts, its lower rows wait as grey stand-ins like Home's,
+and the parts are written in a step of their own before the draw, on a tap or a typed letter
+too (`ui/tab-parts.js stale`). The box you type in is never swapped while it shows what you
+typed. Tapping Search went from a 0.47 s freeze to about 0.12 s on the iPhone 8 test.
+
+**The grey poster shimmer only moves near the screen** (`ui/near-posters.js`, `styles/snappy.css`).
+A moving shimmer is re-styled and repainted on every frame, and pictures you can't see are never
+fetched, so before this every hidden poster shimmered for ever: over half of an old iPhone's
+power on Search, with nothing on screen moving. `tests/screens-in-steps.test.js` checks all of it.
+
 ## More like this (`logic/rows.js`)
 
 Every movie's page has a row of up to 12 movies close to it. No AI: each other movie gets points for how alike it is.

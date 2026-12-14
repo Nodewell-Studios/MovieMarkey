@@ -35,17 +35,30 @@ const WHOLE = 60;
 // data-end and the little page dashes beside a row's title (ui/rails.js), and the billboard's
 // filling dot (ui/billboard.js writes style="--p:..." on it twice a second). `rules` names
 // them, so they don't count as a change:
-//   loose  (el, attributeName) => true when that attribute may differ between the page and a new drawing
+//   loose  (el, attributeName, fresh) => true when that attribute may differ between the page's piece (el) and the new drawing's (fresh)
 //   own    a selector for pieces whose insides belong to other code: left as they are
+//   kept   (el, fresh) => optional: called for a piece that stays on the page though a loose attribute differed
 //
 // If you do this: count those marks as changes
 // Then this happens: a row you've scrolled sideways is rebuilt whole on every Mark it, and
 // the billboard (all five picks) is rebuilt from nothing on nearly every redraw.
+//
+// One more mark is the page's own: "ploaded" on a poster whose picture has arrived (ui/dom.js).
+// A drawing written a moment before the picture landed doesn't have it yet.
+//
+// If you do this: count "ploaded" as a change
+// Then this happens: a long part goes in over several frames, pictures land in between, and
+// each next frame swaps those posters for new ones whose pictures load again. Typing in Search
+// kept an old iPhone busy for seconds that way, and the results never finished (NOD-517).
 const NO_RULES = { loose: () => false, own: "" };
+// A class list with "ploaded" left out. The page's own copy has single spaces (the browser
+// tidies it when "ploaded" is added); a new drawing's may have more, so words are compared.
+const classWords = (v) => v.split(/\s+/).filter((w) => w && w !== "ploaded").join(" ");
+const sameValue = (name, a, b) => a === b || (name === "class" && a != null && b != null && classWords(a) === classWords(b));
 function sameAttributes(a, b, loose = NO_RULES.loose) {
-  const mine = [...a.attributes].filter((x) => !loose(a, x.name));
-  const theirs = [...b.attributes].filter((x) => !loose(a, x.name));
-  return mine.length === theirs.length && mine.every((x) => b.getAttribute(x.name) === x.value);
+  const mine = [...a.attributes].filter((x) => !loose(a, x.name, b));
+  const theirs = [...b.attributes].filter((x) => !loose(a, x.name, b));
+  return mine.length === theirs.length && mine.every((x) => sameValue(x.name, x.value, b.getAttribute(x.name)));
 }
 const sizeOf = (el) => 1 + el.querySelectorAll("*").length;
 const goesWhole = (size, room) => size <= WHOLE || room.most === Infinity;
@@ -93,6 +106,7 @@ export function match(old, fresh, room = { spent: 0, most: Infinity }, rules = N
     if (!o) { if (!put(old, f, null, room)) return false; continue; }
     if (o.isEqualNode(f)) continue;
     if (o.nodeType === 1 && f.nodeType === 1 && o.tagName === f.tagName && sameAttributes(o, f, rules.loose)) {
+      rules.kept?.(o, f);
       if (rules.own && o.matches(rules.own)) continue;
       if (!match(o, f, room, rules)) return false;
       continue;

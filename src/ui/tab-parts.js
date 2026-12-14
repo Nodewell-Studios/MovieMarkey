@@ -18,19 +18,38 @@ import { keeping } from "./keeping.js";
 // What other code writes on the page after a draw, which is not a change to the drawing
 // (ui/parts.js): the row arrows' marks and page dashes (ui/rails.js), and the billboard's
 // filling dot, a style on the billboard itself (ui/billboard.js).
-const ROW_MARKS = new Set(["data-start", "data-end", "data-at"]);
+const ROW_MARKS = new Set(["data-start", "data-end", "data-at", "data-near"]); // data-near: a poster near the screen (ui/app.js watchPosters)
+// A text box that already shows what the new drawing wants is left alone too (Search's box
+// while you type): its `value` in the HTML is only what it started with. A box left alone
+// has that `value` brought up to date (kept), so the next drawing is compared with this one.
+//
+// If you do this: swap the search box for a new one on every letter
+// Then this happens: the keyboard's box is pulled out from under your fingers on each letter;
+// a letter typed in that instant can be lost, and some phones close the keyboard.
+//
+// If you do this: leave `kept` out
+// Then this happens: type "dar", press the ✕, and the box still says "dar": its HTML value
+// was "" all along, so the empty box the new drawing asks for looks like no change.
+const wanted = (fresh) => fresh.getAttribute("value") ?? "";
+const boxShowsIt = (el, name, fresh) => name === "value" && el.tagName === "INPUT" && el.value === wanted(fresh);
 export const RULES = {
-  loose: (el, name) => ROW_MARKS.has(name) || (name === "style" && el.matches(".billboard")),
+  loose: (el, name, fresh) => ROW_MARKS.has(name) || (name === "style" && el.matches(".billboard")) || boxShowsIt(el, name, fresh),
   own: ".shelf-h > .pages",
+  kept: (el, fresh) => { if (el.tagName === "INPUT" && el.getAttribute("value") !== fresh.getAttribute("value")) el.setAttribute("value", wanted(fresh)); },
 };
 
 export function createTabParts({ parts, ui, getCtx, viewKey, asks, skip, fresh, dress, wired, broke }) {
   let patcher = null;
-  let broken = false; // a part couldn't go on the page by itself: the plain way from now on (until a reload)
+  const broken = new Set(); // tabs with a part that couldn't go on the page by itself: those are drawn the plain way from now on (until a reload)
   let ahead = null;   // { ctx, key, asks, look, list }: the tab's parts, written just ahead of the draw
-  // What the billboard changes by itself, without asking for a redraw (ui/billboard.js).
-  const look = () => `${ui.billboard}:${ui.bbPaused}`;
-  const of = (tab) => (broken ? null : parts[tab] || null);
+  // What changes without asking for a redraw: the billboard by itself (ui/billboard.js), and
+  // the search box, where a typed letter is put in ui.q at once but drawn a moment later.
+  //
+  // If you do this: leave ui.q out
+  // Then this happens: parts written for "d" are drawn after you've typed "da", the box is
+  // set back to "d", and the "a" is gone.
+  const look = () => `${ui.billboard}:${ui.bbPaused}:${ui.q}`;
+  const of = (tab) => (broken.has(tab) ? null : parts[tab] || null);
   return {
     of,
     // The last step of the thinking (ui/in-steps.js): the tab's parts, written out as HTML
@@ -46,6 +65,18 @@ export function createTabParts({ parts, ui, getCtx, viewKey, asks, skip, fresh, 
       const ctx = getCtx();
       ahead = { ctx, key, asks: asks(), look: look(), list: partsOf(ctx) };
       return 1;
+    },
+    // Would the draw have to write this tab's parts itself right now? Then the app writes
+    // them in a step of its own first (ui/app.js shouldThink), also when nothing was saved:
+    // a tap on a tab, a letter typed in Search.
+    //
+    // If you do this: leave this out
+    // Then this happens: on a tap, writing the tab's HTML and putting its first pieces on the
+    // page happen in one go again, which is most of the freeze on an old phone (NOD-517).
+    stale() {
+      const key = viewKey();
+      if (!of(ui.tab) || skip(key)) return false;
+      return !(ahead && ahead.key === key && ahead.asks === asks() && ahead.look === look() && ahead.ctx === getCtx());
     },
     // The parts written ahead, but only if nothing has happened since: no new redraw was
     // asked for (a tap, new data), the billboard hasn't moved, and the saved data is the same. Otherwise null, and the
@@ -63,10 +94,10 @@ export function createTabParts({ parts, ui, getCtx, viewKey, asks, skip, fresh, 
       patcher ??= createParts({
         view, dress, same: sameDrawing, keeping, rules: RULES,
         wrote: () => wired(view),
-        failed: (e) => { console.error(e); broken = true; broke(); },
+        failed: (e) => { console.error(e); broken.add(ui.tab); broke(); },
       });
       if (patcher.draw(list)) return true;
-      broken = true;
+      broken.add(ui.tab);
       return false;
     },
     // The view is being drawn some other way (another tab, the sign-in screen): let go.

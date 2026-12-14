@@ -37,7 +37,7 @@ const KNOWN_GAPS = {
     "src/store/adapters/supabase.js": 1023,
     "src/store/store.js": 874,
     "src/ui/events.js": 623,
-    "src/ui/app.js": 583,
+    "src/ui/app.js": 560,
     "src/ui/share-card-draw.js": 522,
     "src/ui/letterboxd.js": 481,
   },

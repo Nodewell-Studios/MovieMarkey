@@ -87,8 +87,9 @@ src/
     app.js                START HERE: screen state, drawing, routes
     derive.js             taste, friends, inbox and picks worked out for the screens, and the short steps they can be worked out in
     in-steps.js           long work done in short steps so an old phone doesn't freeze: think first, then draw (NOD-516)
-    parts.js              Home goes on the page a part at a time, and a redraw changes only the pieces that differ
-    tab-parts.js          the wiring between app.js and parts.js (which tabs are drawn in parts: Home)
+    parts.js              Home and Search go on the page a part at a time, and a redraw changes only the pieces that differ
+    tab-parts.js          the wiring between app.js and parts.js (which tabs are drawn in parts: Home, Search)
+    near-posters.js       posters near the screen: looked up when they have no picture, and only those shimmer (NOD-517)
     keeping.js            what a redraw would lose and gets back: the keyboard's cursor, a row's sideways scroll
     search-warm.js        gets Search ready ahead of the tap, a slice at a time
     events.js             every tap and form

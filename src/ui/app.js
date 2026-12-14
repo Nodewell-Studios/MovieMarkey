@@ -17,11 +17,12 @@ import { EMPTY_FILTERS } from "../logic/filter.js";
 import { loadCatalog, BUILT_IN_POSTERS } from "../data/movies.js";
 import { homeView, homeParts } from "./views/home.js";
 import { sameDrawing } from "./parts.js";
+import { createPosterWatcher } from "./near-posters.js";
 import { createTabParts, mainHeading } from "./tab-parts.js"; // Home goes on the page a part at a time (NOD-516)
 import { thinkFirst } from "./in-steps.js";
 import { createSearchWarmer } from "./search-warm.js";
 import { replaceKeeping } from "./keeping.js";
-import { searchView } from "./views/search.js";
+import { searchView, searchParts } from "./views/search.js";
 import { libraryView } from "./views/library.js";
 import { bindLibrary } from "./library-events.js";
 import { friendsView } from "./views/friends.js";
@@ -36,7 +37,7 @@ import { checkAchievements } from "./achievement-sync.js";
 import { settingsView } from "./settings.js";
 import { applyMotion, applyTheme, motionOff, getPrefs } from "./prefs.js";
 import { signInView, signInAction } from "./signin.js";
-import { usePosters, posterAsk, oopsPage } from "./dom.js";
+import { usePosters, oopsPage } from "./dom.js";
 import { bindRails, updateRails, markRow } from "./rails.js";
 import { startOver, watchLaterRows, bindLaterRows, bindLaterKeys, canWait } from "./later-rows.js";
 import { bindBillboard } from "./billboard.js";
@@ -235,7 +236,8 @@ function render() {
 // Think first, then draw (ui/in-steps.js).
 const thinkArgs = { store, ui, profiles };
 const drawsTabs = () => !ui.signIn && catalogReady && !(store.state.mode === "loading" && !store.state.note); // draw() shows the sign-in or loading screen otherwise
-const shouldThink = () => { try { return canWait() && drawsTabs() && (postersWaiting() || thinkNeeded(thinkArgs)); } catch (e) { console.error(e); return false; } }; // a slip here must never stop the redraws
+// tabParts.stale(): a tab drawn in parts has its HTML written in a step of its own, ahead of the draw, on a tap or a typed letter too.
+const shouldThink = () => { try { return canWait() && drawsTabs() && (postersWaiting() || thinkNeeded(thinkArgs) || tabParts.stale()); } catch (e) { console.error(e); return false; } }; // a slip here must never stop the redraws
 const think = (then) => (shouldThink()
   ? thinkFirst({ steps: [takeBuiltInPosters, ...thinkSteps(thinkArgs), () => tabParts.ahead()], rev: () => store.state.rev, go: drawsTabs, then })
   : then());
@@ -275,14 +277,14 @@ bindLaterRows({
   },
 });
 
-// Home is drawn a part at a time (ui/tab-parts.js); the other tabs have their whole HTML swapped at once.
+// Home and Search are drawn a part at a time (ui/tab-parts.js); the other tabs have their whole HTML swapped at once.
 // Which screen the tab shows: a different key means a fresh visit.
 const viewKey = () => `${ui.tab}:${ui.friend || ""}:${ui.tab === "person" ? ui.person?.slug : ui.tab === "series" ? ui.series || "" : ui.tab === "list" ? ui.list : ""}`;
 // A panel (a movie's page) covers the tab, so the tab isn't redrawn for now; Settings changes show beside it.
 const tabCovered = (key) => Boolean(ui.sheet) && !ui.settings && key === lastViewKey && !viewCatchUp;
 const tabName = () => pageTitle(ui).replace(/^\(\d+\) /, "").replace(/ · MovieMarkey$/, "") || "MovieMarkey";
 const tabParts = createTabParts({
-  parts: { home: homeParts }, ui, getCtx, viewKey,
+  parts: { home: homeParts, search: searchParts }, ui, getCtx, viewKey,
   asks: () => asks,
   skip: (key) => tabCovered(key),
   fresh: (key) => { if (key !== lastViewKey) startOver(); }, // a fresh visit: Home's lower rows wait again
@@ -424,33 +426,8 @@ function draw() {
 // changed nothing there (draw() skips those) leaves the bell's number and the tab name stale.
 const drawn = () => document.dispatchEvent(new CustomEvent("mm-drawn"));
 
-// ---- posters (v2): only the ones you can see ------------------------------
-// A poster is looked up only once it's on screen (or about to scroll on), so opening the
-// page asks for a screenful, not every movie. Once looked up it's saved for everyone.
-//
-// If you do this: ask for every poster drawn, instead of the visible ones
-// Then this happens: Search and Library draw hundreds of cards, and the first visit asks
-// TMDB for all of them at once, which is slow for that person.
-let posterSeen = null;
-let posterBatch = [];
-let posterTimer = null;
-function watchPosters() {
-  if (!("IntersectionObserver" in window)) return;
-  posterSeen?.disconnect();
-  posterSeen = new IntersectionObserver((hits) => {
-    for (const h of hits) {
-      if (!h.isIntersecting) continue;
-      posterSeen.unobserve(h.target);
-      const ask = posterAsk(h.target.dataset.open);
-      if (ask) posterBatch.push(ask);
-    }
-    clearTimeout(posterTimer);
-    posterTimer = setTimeout(() => { const b = posterBatch; posterBatch = []; if (b.length) store.askPosters(b); }, 150);
-  }, { rootMargin: "200px" }); // horizontal rows scroll too, and margin covers both ways
-  for (const el of document.querySelectorAll(".poster:not(.img)[data-open]")) {
-    if (posterAsk(el.dataset.open)) posterSeen.observe(el);
-  }
-}
+// ---- posters (v2): only the ones you can see (ui/near-posters.js) ----------
+const watchPosters = createPosterWatcher({ ask: (batch) => store.askPosters(batch) });
 
 // ---- routing ------------------------------------------------------------
 let routed = false;
