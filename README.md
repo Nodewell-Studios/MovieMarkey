@@ -57,6 +57,9 @@ src/
     privacy.js            shapes friends' reviews (friendView)
     recommend.js          the For You algorithm: genres, directors, actors, friends, Not interested, variety
     recommend-facts.js    each movie's facts as numbers, worked out once per movie list, so the picks are quick (NOD-516)
+    recommend-weights.js  how much each For You signal counts (tune here, check with npm run lab)
+    recommend-tilts.js    For You nudges sized to you: usual fame, what you watch, your era, a few hidden gems (NOD-529)
+    diversify.js          For You's row: variety, and one film per series (NOD-529)
     commas.js             1500 -> "1,500", written by hand because the browser's own way is slow at start-up
     rows.js               Home's extra rows ("Because you loved X", "Your top Thriller picks", directors you love, Hidden gems, Under 100 minutes, your best decade) and a movie's "More like this"
     filter.js             the Search tab's filters
@@ -180,6 +183,8 @@ tests/
   empty-states.test.js    one look for empty spots, and the first-moment toasts
   tonight.test.js         "Pick for tonight": the math, and the button in the real page
   letterboxd.test.js      Import from Letterboxd: the file reader, matching, the plan, the zip opener, and the real page
+  for-you-personas.test.js  made-up people and what their For You row must show (NOD-513, NOD-529)
+  diversify.test.js       one film of a series per row: title roots and shared actors
   rows.test.js            Home's "Because you loved" and genre rows, and how "More like this" picks
   more-like-this.test.js  the "More like this" row in the real page
   validate.test.js        the checkpoint, fed junk and attack text

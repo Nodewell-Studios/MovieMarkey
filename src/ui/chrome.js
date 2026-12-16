@@ -2,6 +2,7 @@
 // strip, Reload buttons, tapping the tab you're already on, the header that slides away
 // on phones, and "Skip to content" for keyboards.
 import { motionOff, getPrefs, setPrefs } from "./prefs.js";
+import { setAttr } from "./dom.js";
 import { isTyping } from "./shortcuts.js";
 import { panelOpen } from "./closing.js";
 import { bindPanelFocus } from "./panel-focus.js";
@@ -79,10 +80,13 @@ export function bindChrome({ ui, toast }) {
     if (!tabsNav || !fold) return;
     const open = getPrefs().navOpen !== false;
     tabsNav.classList.toggle("is-shut", !open);
-    fold.setAttribute("aria-expanded", String(open));
-    fold.setAttribute("aria-label", open ? "Fold the menu into a bubble" : "Show the menu");
-    fold.title = open ? "Fold the menu" : "Show the menu";
-    for (const a of tabsNav.querySelectorAll("[data-tab]")) a.inert = !open && a.getAttribute("aria-current") !== "page";
+    setAttr(fold, "aria-expanded", String(open));
+    setAttr(fold, "aria-label", open ? "Fold the menu into a bubble" : "Show the menu");
+    setAttr(fold, "title", open ? "Fold the menu" : "Show the menu");
+    for (const a of tabsNav.querySelectorAll("[data-tab]")) {
+      const shut = !open && a.getAttribute("aria-current") !== "page";
+      if (a.inert !== shut) a.inert = shut;
+    }
   };
   if (tabsNav && fold) {
     paintNav();
@@ -171,9 +175,13 @@ export function bindChrome({ ui, toast }) {
   });
 
   // ---- the browser tab's name: what's waiting, and whose page is open ---------
-  // app.js names the browser tab on every draw. Right after each draw this adds the
-  // bell's number (ui/bell.js) and the open friend's name. With a movie open the
-  // movie's own name is left alone.
+  // Right after each draw this names the browser tab: the tab you're on, the bell's number
+  // (ui/bell.js) and the open friend's name. With a movie open the movie's own name is left
+  // alone (ui/sheet-events.js), and app.js names only the sign-in page.
+  //
+  // If you do this: name the browser tab in app.js's draw() too, without the bell's number
+  // Then this happens: the name blinks on every redraw, "(3) Friends" to "Friends" and back
+  // (tests/app-idle.test.js "a tap inside a tab").
   const view = $("#view");
   const nameTab = () => {
     if (ui.sheet || ui.signIn) return;

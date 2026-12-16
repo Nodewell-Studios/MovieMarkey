@@ -4,12 +4,11 @@
 // change to the picking math, next to the lab (scripts/for-you-lab.mjs), which can't see these
 // cases: MovieLens people have no starter answers, and few rate like a harsh horror watcher.
 //
-// Some checks fail with TODAY's picker. They are marked { todo } on purpose: a todo that fails
-// doesn't fail the run, it just shows up as a known failure.
-// If you do this: fix one of them in recommend.js
-// Then this happens: the todo starts passing. Remove its `todo` so it can never break again.
-// If you do this: delete a todo because it's failing
-// Then this happens: nobody notices when a later change makes that person's row worse.
+// Five of them failed with the picker of early Dec 14 2026 and were marked { todo }. NOD-529
+// fixed them (logic/recommend-tilts.js, and the series rule in logic/diversify.js), so every
+// check here is a real one now: tests/standards.test.js allows no todo tests.
+// If you do this: mark a check { todo } because a change made it fail
+// Then this happens: the standards test fails. Fix the change instead.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { recommend, diversify } from "../src/logic/recommend.js";
@@ -88,38 +87,28 @@ test("speed: a full recompute for someone with 500 ratings stays under 250 ms", 
   assert.ok(ms < 250, `${ms.toFixed(0)} ms`);
 });
 
-// ---------- Known failures of today's picker (todo) ----------
-test("Pixar starter: mixes in hidden gems (at least 2 lesser-known picks)", {
-  todo: "Titus chose 'mix in hidden gems' for new people (Dec 14); today's row is all very famous films",
-}, () => {
+// ---------- Fixed by NOD-529 (they were todo until Dec 14 2026) ----------
+test("Pixar starter: mixes in hidden gems (at least 2 lesser-known picks)", () => {
   const picks = row({}, pixarStarter);
   assert.ok(picks.filter((m) => votes(m) < P75).length >= 2, list(picks));
 });
 
-test("newer-movies fan: at most 1 pick from before 2000", {
-  todo: "today's row has The Matrix, Terminator 2 and Akira",
-}, () => {
+test("newer-movies fan: at most 1 pick from before 2000", () => {
   const picks = row({}, newerFan);
   assert.ok(picks.filter((m) => m.year < 2000).length <= 1, list(picks));
 });
 
-test("harsh horror watcher: at least 2 horror films in the row", {
-  todo: "today's row has no horror: watching lots of a genre doesn't count as liking it",
-}, () => {
+test("harsh horror watcher: at least 2 horror films in the row", () => {
   const picks = row(harshHorror);
   assert.ok(picks.filter((m) => m.genres.includes("Horror")).length >= 2, list(picks));
 });
 
-test("arthouse fan: not dragged to blockbusters (middle pick under 3,000 votes)", {
-  todo: "today's middle pick has about 17,000 votes, for someone whose films have under 400",
-}, () => {
+test("arthouse fan: not dragged to blockbusters (middle pick under 3,000 votes)", () => {
   const picks = row(arthouse);
   assert.ok(median(picks.map(votes)) < 3000, list(picks));
 });
 
-test("Potter fan: at most 1 Harry Potter film in the row", {
-  todo: "today's row has two (no numbers in the titles, so the series isn't spotted)",
-}, () => {
+test("Potter fan: at most 1 Harry Potter film in the row", () => {
   const picks = row(potterFan);
   assert.ok(picks.filter((m) => m.title.startsWith("Harry Potter")).length <= 1, list(picks));
 });

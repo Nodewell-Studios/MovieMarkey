@@ -170,7 +170,11 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
    live-update entries, and (after Titus's yes) no tables. (guarded: standards.test.js)
 4. **One build.** Nothing is built or tested that nobody uses (the old v1 page included). (guarded: standards.test.js)
 5. **No silent limits**: when a cap is hit, the person is told in plain words.
-6. **Draw only what changed.**
+6. **An idle screen changes nothing, and one tap redraws only its own part.** Home's billboard is
+   the one thing that moves on its own (a new pick every 8 seconds), and it moves only its own
+   slides; with animations off it holds still. (guarded: app-idle.test.js leaves every screen the
+   visible-change check walks alone for 70 seconds and counts the page's changes, and checks that a
+   tap inside a tab leaves the header, the tabs and the bell alone)
 7. **Traps get an "If you do this / Then this happens" comment** where the trap is, and every
    trap comment has both lines. A machine checks the pair, not whether a trap was missed.
    (guarded: standards.test.js "Code 7" reads src, tests, scripts, supabase, site and the workflows)
