@@ -72,7 +72,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: node build.mjs && node scripts/src-coverage.mjs --shard-out shard-coverage/shard-${{ matrix.shard }}.json --test --test-shard=${{ matrix.shard }}/4 --test-force-exit --test-timeout=300000 tests/*.test.js
+      - run: node build.mjs && node scripts/src-coverage.mjs --shard-out shard-coverage/shard-${{ matrix.shard }}.json --test --test-shard=${{ matrix.shard }}/4 --test-force-exit --test-timeout=300000 "tests/!(browser)/*.test.js"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: coverage-shard-${{ matrix.shard }}

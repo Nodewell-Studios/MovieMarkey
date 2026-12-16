@@ -32,7 +32,7 @@ saved to Claude's database, was removed in Dec 2026 (NOD-519).
 Every adapter returns an object with at least these functions (the Supabase one adds more
 groups: movie nights, custom lists, Find by name and Block, and your account). `store/store.js` checks every
 piece of data that comes back, so an adapter only moves data and never needs its own checks.
-`tests/store.test.js` has a fake adapter you can copy as a starting point. The real one is
+`tests/store/store.test.js` has a fake adapter you can copy as a starting point. The real one is
 `store/adapters/supabase.js`, which gathers the method groups from the other files in that folder.
 
 | Function | Does |
@@ -68,7 +68,7 @@ guess = your baseline (your average rating; for a new person, pulled toward a ne
       + 0.5 if a friend sent it to you
 ```
 
-The nudges (NOD-529) each fix a person the old math got wrong (`tests/for-you-personas.test.js`):
+The nudges (NOD-529) each fix a person the old math got wrong (`tests/logic/for-you-personas.test.js`):
 
 - **Your usual fame.** A movie with 10 times more (or fewer) votes than the movies you rate is
   fine; past that it sinks a little. Someone who loves 200-vote dramas isn't handed blockbusters.
@@ -113,8 +113,8 @@ between them so the phone can scroll and show a tap:
 
 The rule that keeps this safe: the steps only get things ready early. They never decide what
 is drawn. Skip them all and the page comes out the same, just in one long go. The tests run
-both ways and compare (`tests/home-in-steps.test.js`), and the quick For You math is checked
-against the old plain math pick by pick (`tests/recommend-same.test.js`).
+both ways and compare (`tests/tabs/home-in-steps.test.js`), and the quick For You math is checked
+against the old plain math pick by pick (`tests/logic/recommend-same.test.js`).
 
 If you do this: call `buildCtx()` and draw without the steps
 Then this happens: nothing breaks, but Home's opening is one long freeze again.
@@ -168,7 +168,7 @@ draw, which was a quarter of the freeze on every tab switch.
 pick, Dec 14). It used to shimmer. A moving shimmer is re-styled and repainted on every frame,
 and pictures you can't see are never fetched, so every hidden poster shimmered for ever: over
 half of an old iPhone's power on Search, with nothing on screen moving. Posters near the screen
-are still the only ones looked up (`ui/near-posters.js`). `tests/posters.test.js` checks no
+are still the only ones looked up (`ui/near-posters.js`). `tests/app/posters.test.js` checks no
 poster rule brings the shimmer back.
 
 ## More like this (`logic/for-you/rows.js`)

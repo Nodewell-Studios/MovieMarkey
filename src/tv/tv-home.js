@@ -1,6 +1,6 @@
 // The TV app's Home, worked out on the server (supabase/functions/tv) with the SAME logic as
 // the website's Home (ui/derive.js + ui/views/home.js), so Markey picks the same movies on both.
-// Pure: no database, no network. Tested in tests/tv.test.js.
+// Pure: no database, no network. Tested in tests/server/tv.test.js.
 //
 // If you do this: change how the website picks movies (recommend.js, rows.js)
 // Then this happens: the TV follows automatically after `npm run functions:shared` and a redeploy of `tv`.

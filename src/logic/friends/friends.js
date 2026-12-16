@@ -1,5 +1,5 @@
 // Friend requests, Watch together, You vs them, and the activity feed. Pure functions,
-// tested in tests/friends.test.js.
+// tested in tests/logic/friends.test.js.
 //
 // How friend requests work in v1: each person's record lists the people THEY added
 // (`friends`). You're friends when you've both added each other. If someone added you

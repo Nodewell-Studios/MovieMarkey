@@ -8,7 +8,7 @@ import { esc, genreColour, markey } from "../ui/dom.js";
 import { byAchievementId, GROUPS } from "../logic/achievements.js";
 
 // The same eight accent colours as a Taste page (ui/views/profile.js ACCENT_COLOURS;
-// tests/public-profile.test.js checks they still match).
+// tests/app/public-profile.test.js checks they still match).
 export const ACCENT_COLOURS = {
   red: "#f2525e", gold: "#f5b83d", orange: "#ff8a3d", green: "#3ecf7a",
   teal: "#2bc4c4", blue: "#4f8cff", purple: "#9b6bff", pink: "#ff5fa2",

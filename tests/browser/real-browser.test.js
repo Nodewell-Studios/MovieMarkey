@@ -13,7 +13,7 @@
 //   - axe-core with real colours and sizes (Accessibility 1 and 2)
 //
 // KNOWN below lists the breaks the Dec 14 cold audit found. It is a ratchet, like KNOWN_GAPS
-// in tests/standards.test.js: it can only shrink.
+// in tests/checks/standards.test.js: it can only shrink.
 //
 // If you do this: add a 30 px tall button, or a row that is wider than a small phone
 // Then this happens: this test fails and names the screen and the control. Fix it there.

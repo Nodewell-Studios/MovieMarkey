@@ -6,7 +6,7 @@
 //
 // If you do this: put CATALOG back into the page (import the waves here)
 // Then this happens: every visit downloads ~2 MB of movies before anything shows,
-// sign-in screen included. On an old iPhone that was ~1 second frozen. tests/speed.test.js checks.
+// sign-in screen included. On an old iPhone that was ~1 second frozen. tests/checks/speed.test.js checks.
 import { unpackCatalog, catalogLines, rowsOnLines } from "./pack.js";
 export { QUICK_START_IDS, QUICK_RATINGS, QUICK_START_GOAL } from "./quick-start.js";
 

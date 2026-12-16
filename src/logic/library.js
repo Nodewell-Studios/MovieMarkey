@@ -1,6 +1,6 @@
 // The Library tab's thinking: which orders you can sort by, the quick filters, the find
 // box, and the "Did you watch it?" check-ins. Pure functions (no screen, nothing saved),
-// tested in tests/library-logic.test.js. views/library.js draws what these return.
+// tested in tests/logic/library-logic.test.js. views/library.js draws what these return.
 //
 // Every list here is [{ movie, e }]: the movie, and your saved entry for it
 // (e.s "watched" or "want", e.r your stars, e.at when you added it).

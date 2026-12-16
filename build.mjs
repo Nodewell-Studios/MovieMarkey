@@ -59,7 +59,7 @@ function withCsp(page) {
 // the frame check too (Security 4). The policy goes right after <meta charset>, before any script.
 //
 // If you do this: add a page to site/ and copy it straight into the published folder (pages.yml)
-// Then this happens: tests/security-hardening.test.js fails: every published page comes
+// Then this happens: tests/checks/security-hardening.test.js fails: every published page comes
 // from dist/, with the policy and the frame check in it. Add the page to SMALL_PAGES instead.
 const SMALL_PAGES = ["privacy.html", "terms.html", "faq.html", "roku.html", "404.html"];
 function withSmallCsp(page) {
@@ -187,7 +187,7 @@ console.log(`Built ${out}/roku/MovieMarkey-Roku.zip`);
 // Offline mode: the service worker, stamped with a fingerprint of this page. A new page
 // means a new fingerprint, so browsers swap in the new worker and drop the old copy.
 // If you do this: publish sw.js without the stamp (or with the same one every time)
-// Then this happens: phones can hold on to an old copy of the site. tests/offline.test.js checks.
+// Then this happens: phones can hold on to an old copy of the site. tests/store/offline.test.js checks.
 const version = createHash("sha256").update(html).digest("hex").slice(0, 12);
 const sw = (await readFile("site/sw.js", "utf8")).replace("__VERSION__", version).replace("__ASSETS__", JSON.stringify([jsFile, catalogUrl]));
 await writeFile(`${out}/sw.js`, sw);

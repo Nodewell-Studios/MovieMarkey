@@ -7,7 +7,7 @@
 //   "Your best decade: the 1990s" picks from the decade you rate best
 // and the row inside a movie's page:
 //   "More like this"              the movies closest to the one you're looking at
-// Pure functions: no page code, no AI, just counting. Tested in tests/rows.test.js.
+// Pure functions: no page code, no AI, just counting. Tested in tests/logic/rows.test.js.
 //
 // If you do this: let every row pick freely
 // Then this happens: the same few movies show up in three rows at once. So each row skips

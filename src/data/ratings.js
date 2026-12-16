@@ -1,6 +1,6 @@
 // US MPA age ratings for every starter-catalog movie, keyed by movie id. Written in by
 // hand (no AI). "NR" = not rated in the US (many older and foreign films).
-// Used by the "Highest age rating" setting. tests/settings.test.js checks every movie has one.
+// Used by the "Highest age rating" setting. tests/logic/settings.test.js checks every movie has one.
 export const RATING_ORDER = ["G", "PG", "PG-13", "R", "NC-17"];
 
 export const RATINGS = {

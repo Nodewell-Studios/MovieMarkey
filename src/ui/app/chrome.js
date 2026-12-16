@@ -181,7 +181,7 @@ export function bindChrome({ ui, toast }) {
   //
   // If you do this: name the browser tab in app.js's draw() too, without the bell's number
   // Then this happens: the name blinks on every redraw, "(3) Friends" to "Friends" and back
-  // (tests/app-idle.test.js "a tap inside a tab").
+  // (tests/app/app-idle.test.js "a tap inside a tab").
   const view = $("#view");
   const nameTab = () => {
     if (ui.sheet || ui.signIn) return;

@@ -1,6 +1,6 @@
 // Your exclude settings: actors, directors, genres, movies and an age-rating limit.
 // Excluded movies never appear in For You, Up next, Ask Markey picks or the quick start,
-// and also leave Search if you turn that on. Pure functions, tested in tests/settings.test.js.
+// and also leave Search if you turn that on. Pure functions, tested in tests/logic/settings.test.js.
 import { hasPerson } from "../filter.js";
 import { RATING_ORDER } from "../../data/ratings.js";
 

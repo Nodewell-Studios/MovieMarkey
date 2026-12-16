@@ -1,5 +1,5 @@
 // Writes docs/code-map.md: every code file under src/ with the first sentence of its own top
-// comment, grouped by folder. `npm run code-map` rewrites it; tests/code-map.test.js fails
+// comment, grouped by folder. `npm run code-map` rewrites it; tests/checks/code-map.test.js fails
 // when it's out of date, so the map can't drift from the code the way the README's did.
 // At the end it lists the features spread over many files (FEATURES below), which a test file
 // may be named after.
@@ -73,7 +73,7 @@ export function codeMap() {
   const dirOf = (f) => f.slice(0, f.lastIndexOf("/"));
   const files = walk("src").sort((a, b) => dirOf(a).localeCompare(dirOf(b)) || a.localeCompare(b));
   let out = "# Code map\n\nEvery code file under `src/`, with the first sentence of its own top comment. Made by\n"
-    + "`npm run code-map` (scripts/code-map.mjs); `tests/code-map.test.js` fails when it's out of date.\nThe movie waves in `src/data/waves/` are left out.\n";
+    + "`npm run code-map` (scripts/code-map.mjs); `tests/checks/code-map.test.js` fails when it's out of date.\nThe movie waves in `src/data/waves/` are left out.\n";
   let folder = "";
   for (const f of files) {
     const dir = f.slice(0, f.lastIndexOf("/"));

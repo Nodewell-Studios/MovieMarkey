@@ -1,5 +1,5 @@
 // Import from Letterboxd: the thinking part. No page code and nothing saved here, so every
-// step can be tested on its own (tests/letterboxd.test.js).
+// step can be tested on its own (tests/app/letterboxd.test.js).
 //
 // Letterboxd lets anyone download their account as a zip of spreadsheets (.csv files):
 //   watched.csv    every film you've marked watched        Date, Name, Year, Letterboxd URI

@@ -32,7 +32,7 @@ export const mixKey = (genres) => {
 //      by the same numbers, so the loop over every movie only reads numbers and adds them up.
 //
 // The sums are the same sums, done in the same order, as the plain version kept in
-// tests/helpers/recommend-plain.js. tests/recommend-same.test.js runs both and fails if a
+// tests/helpers/recommend-plain.js. tests/logic/recommend-same.test.js runs both and fails if a
 // single pick, star or reason differs.
 //
 // If you do this: tidy the loops below back into map() and filter() on the movies

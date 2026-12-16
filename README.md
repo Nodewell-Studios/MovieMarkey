@@ -184,45 +184,52 @@ scripts/
   mutation-reporter.mjs   tells the mutation check how each test failed (an assert, or a crash)
   repeat-new-tests.mjs    runs each new test 3 more times, to find a flaky one before it lands (npm run test:repeat; on GitHub as "New tests run 3 times")
   security-docs-check.mjs a server-side change brings a docs/security.md change, or a "Security doc: no change because ..." line (on GitHub as "Security doc check")
-  docs-check.mjs          do the docs match the repo: file paths, README's map, migrations, server functions, exact counts (STANDARDS 9, run by tests/docs.test.js)
-  database-check.mjs      which foreign keys lack an index, which database functions don't pin search_path (STANDARDS 13, run by tests/standards.test.js)
-  github-check.mjs        the workflows read as text: rights, time limits, no push to main, Dependabot (STANDARDS 14, run by tests/standards.test.js)
+  docs-check.mjs          do the docs match the repo: file paths, README's map, migrations, server functions, exact counts (STANDARDS 9, run by tests/checks/docs.test.js)
+  database-check.mjs      which foreign keys lack an index, which database functions don't pin search_path (STANDARDS 13, run by tests/checks/standards.test.js)
+  github-check.mjs        the workflows read as text: rights, time limits, no push to main, Dependabot (STANDARDS 14, run by tests/checks/standards.test.js)
   github-tidy.mjs         tidy pull requests and branches: a Linear issue and Suggestions in each description, no old branch or quiet pull request (STANDARDS 14; on GitHub as "Tidy GitHub", and the "Clean old branches" button)
-  organization-check.mjs  is the repo easy to find your way around, and is the code split cleanly? (STANDARDS 11 and 12, run by tests/standards.test.js)
+  organization-check.mjs  is the repo easy to find your way around, and is the code split cleanly? (STANDARDS 11 and 12, run by tests/checks/standards.test.js)
   visible-check.mjs       did anything you can see change? main's screens against this branch's (npm run test:visible; on GitHub as "Visible change check")
 roku/                     the Roku TV app (on the back burner for now); Roku's code checker runs in the tests
 waves/                    wave files waiting to be checked and added (TEMPLATE.json shows the format)
 tests/
   wait.js                 the only waits a test may use (STANDARDS Tests 9): until, shown, gone, pause, fakeClock
-  logic.test.js           taste, privacy gate, recommendations
-  mutation-check.test.js  the mutation check: which bugs it plants, and when it fails
-  visible-check.test.js   the visible change check: how a screen is written out and compared, and fake time
-  empty-states.test.js    one look for empty spots, and the first-moment toasts
-  tonight.test.js         "Pick for tonight": the math, and the button in the real page
-  letterboxd.test.js      Import from Letterboxd: the file reader, matching, the plan, the zip opener, and the real page
-  for-you-personas.test.js  made-up people and what their For You row must show (NOD-513, NOD-529)
-  diversify.test.js       one film of a series per row: title roots and shared actors
-  rows.test.js            Home's "Because you loved" and genre rows, and how "More like this" picks
-  more-like-this.test.js  the "More like this" row in the real page
-  validate.test.js        the checkpoint, fed junk and attack text
-  store.test.js           saving and loading, with a pretend database
-  app.test.js             the real page, with a "friend" whose data is attack text
-  supabase.test.js        shared server logic, TMDB, import and the Supabase adapter, with fakes
-  migrations-sql.test.js  database rules in a real Postgres, as three different people
-  nights.test.js          movie nights: the checks, saving, and the planner and list on the page
-  franchises.test.js      the franchise tracker: every series checked against the catalog, the math, and the real page
-  filter.test.js          the Search filters
-  recent-searches.test.js recent searches: the list, the real page, and the privacy wording
-  billboard.test.js       Home's billboard: five picks, when it moves, when it waits, with time faked
-  friends.test.js         friend requests, Watch together, You vs them, activity feed
-  stats.test.js           the Stats page: the math, and every chart on the real page
-  share-card.test.js      the share card: a switched-off part is nowhere in the picture, every shape fits, the real page
-  recap.test.js           Your year at the movies: the math, and the card on the real page
-  taste-extras.test.js    the Taste extras, and the shortcuts from Taste into the Library
-  library.test.js         the Library tab: Home-style cards, 48 at a time, sorting
-  person.test.js          actor and director pages: the counting, and the page, its filters and its links in the real page
-  waves.test.js           the whole catalog passes the full check, with no duplicates
-  docs.test.js            the docs match the repo: every file a doc names exists, every migration and server function is listed
+  logic/                  the thinking: taste, For You, filters, the checkpoint (no page, no database)
+    logic.test.js         taste, privacy gate, recommendations
+    for-you-personas.test.js made-up people and what their For You row must show (NOD-513, NOD-529)
+    diversify.test.js     one film of a series per row: title roots and shared actors
+    rows.test.js          Home's "Because you loved" and genre rows, and how "More like this" picks
+    validate.test.js      the checkpoint, fed junk and attack text
+    filter.test.js        the Search filters
+    friends.test.js       friend requests, Watch together, You vs them, activity feed
+  store/                  saving and loading, the account, offline, with a pretend database
+    store.test.js         saving and loading, with a pretend database
+    supabase.test.js      shared server logic, TMDB, import and the Supabase adapter, with fakes
+  tabs/                   the real page, tab by tab: Home, Search, Library, Friends, Taste and their pages
+    tonight.test.js       "Pick for tonight": the math, and the button in the real page
+    nights.test.js        movie nights: the checks, saving, and the planner and list on the page
+    franchises.test.js    the franchise tracker: every series checked against the catalog, the math, and the real page
+    recent-searches.test.js recent searches: the list, the real page, and the privacy wording
+    billboard.test.js     Home's billboard: five picks, when it moves, when it waits, with time faked
+    stats.test.js         the Stats page: the math, and every chart on the real page
+    share-card.test.js    the share card: a switched-off part is nowhere in the picture, every shape fits, the real page
+    recap.test.js         Your year at the movies: the math, and the card on the real page
+    taste-extras.test.js  the Taste extras, and the shortcuts from Taste into the Library
+    library.test.js       the Library tab: Home-style cards, 48 at a time, sorting
+    person.test.js        actor and director pages: the counting, and the page, its filters and its links in the real page
+  app/                    the real page around the tabs: start-up, the movie page, Settings, sign-in, panels
+    empty-states.test.js  one look for empty spots, and the first-moment toasts
+    letterboxd.test.js    Import from Letterboxd: the file reader, matching, the plan, the zip opener, and the real page
+    more-like-this.test.js the "More like this" row in the real page
+    app.test.js           the real page, with a "friend" whose data is attack text
+  database/               database rules and migrations in a real Postgres (PGlite)
+    migrations-sql.test.js database rules in a real Postgres, as three different people
+  server/                 the server functions and the Roku app
+  checks/                 the rulebook's own checks (STANDARDS.md): sizes, names, speed, the checkers
+    mutation-check.test.js the mutation check: which bugs it plants, and when it fails
+    visible-check.test.js the visible change check: how a screen is written out and compared, and fake time
+    waves.test.js         the whole catalog passes the full check, with no duplicates
+    docs.test.js          the docs match the repo: every file a doc names exists, every migration and server function is listed
 docs/
   how-it-works.md         how the pieces fit, in plain words
   security.md             what protects what, and the known limits
@@ -236,7 +243,7 @@ site/fonts/               the website's own fonts (src/styles/fonts.css), not Go
 
 ## How it's built and published
 
-- `npm run build` joins `src/` into the website (there is one build; the old v1 Claude artifact page was removed in Dec 2026, NOD-519). Speed (iPhone 8 Plus is the yardstick): the page itself stays small; the code and the ~10,000 movies are separate files named by fingerprints, which the service worker (`site/sw.js`) keeps on the phone until they change. `tests/speed.test.js` holds the size budgets. The built files (`dist/`) are NOT saved in git: GitHub builds them fresh every time.
+- `npm run build` joins `src/` into the website (there is one build; the old v1 Claude artifact page was removed in Dec 2026, NOD-519). Speed (iPhone 8 Plus is the yardstick): the page itself stays small; the code and the ~10,000 movies are separate files named by fingerprints, which the service worker (`site/sw.js`) keeps on the phone until they change. `tests/checks/speed.test.js` holds the size budgets. The built files (`dist/`) are NOT saved in git: GitHub builds them fresh every time.
 - Branch -> pull request -> GitHub runs the full tests -> Titus merges -> `.github/workflows/pages.yml` runs the tests again and publishes to https://moviemarkey.com (GitHub Pages).
 - The publish only runs when `src/`, `site/`, `roku/`, the build files or `pages.yml` change. A README-only change publishes nothing, which is correct.
 - Server functions (`supabase/functions/`: `movies`, `tv`, `catalog-fill`, `catalog-import`, `push`) and database changes are NOT deployed by GitHub. They go live through the Supabase connector, only with Titus's yes. After changing shared logic: `npm run functions:shared` first.

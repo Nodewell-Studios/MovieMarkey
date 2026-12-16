@@ -1,5 +1,5 @@
 // Server logic for phone pop-ups (web push, NOD-467). Runs inside the `push` server
-// function (supabase/functions/push), and is tested in tests/push.test.js.
+// function (supabase/functions/push), and is tested in tests/server/push.test.js.
 //
 // How a pop-up happens:
 //   1. Sam sends Titus a movie. The site saves it as usual.

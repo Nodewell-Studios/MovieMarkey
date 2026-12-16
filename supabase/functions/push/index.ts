@@ -10,7 +10,7 @@
 //
 //   POST { key: true }   -> { key }   the public half, so a device can sign up
 //   POST { kind, ... }   -> { sent }  "I just did this": check it, then pop up for friends
-// The checking and wording live in src/shared/push-server.js (tested in tests/push.test.js).
+// The checking and wording live in src/shared/push-server.js (tested in tests/server/push.test.js).
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import * as webpush from "@negrel/webpush";
 import { SUPABASE_URL, publishableKey, secretKey } from "../_lib/keys.ts";

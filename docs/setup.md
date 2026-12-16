@@ -1,7 +1,7 @@
 # Setting up MovieMarkey's accounts, step by step
 
 The website's database, server functions and TMDB movie data are built and tested
-(`tests/supabase.test.js`, `tests/migrations-sql.test.js`). Most steps below are done; the ones still
+(`tests/store/supabase.test.js`, `tests/database/migrations-sql.test.js`). Most steps below are done; the ones still
 open need accounts that only you can use. Each step says what you'll have when it's done.
 
 ## The free plan
@@ -58,7 +58,7 @@ Two things still differ, on purpose:
 Last checked against the live list (`list_migrations`): **0039_privacy_leftovers**, Dec 16 2026,
 every body the same as its file (apart from 0016 above). Whoever applies a migration checks the
 live list again in the same sitting and moves this line to the newest file
-(`tests/docs.test.js` fails until it names the newest).
+(`tests/checks/docs.test.js` fails until it names the newest).
 
 If you do this: edit tables in the dashboard by hand
 Then this happens: the files and the real database drift apart, and the tests stop proving anything.

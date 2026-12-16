@@ -1,7 +1,7 @@
 // Organization checks (STANDARDS 11 and 12): is the repo easy to find your way around, and is the
 // code split up cleanly? Each function takes plain lists and texts and returns what breaks a
-// rule, so tests/organization-check.test.js can feed it small made-up repos, and
-// tests/standards.test.js runs it on the real one with its KNOWN_GAPS ratchet.
+// rule, so tests/checks/organization-check.test.js can feed it small made-up repos, and
+// tests/checks/standards.test.js runs it on the real one with its KNOWN_GAPS ratchet.
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 
@@ -132,3 +132,16 @@ export function sameLayerTwins(paths) {
 
 // Reads every file in a list as { path: text }.
 export const readAll = (root, paths) => Object.fromEntries(paths.map((p) => [p, readFileSync(join(root, p), "utf8")]));
+
+// Organization 5: a feature is found by its name. Each name (a feature from the code map's list,
+// or a feature folder in src such as "movie-page") needs a test file whose name holds it as whole
+// words, the way Tests 4 reads names; the code map then names its code. Returns the names no test
+// file is named after.
+//
+// If you do this: add a feature folder src/ui/watch-party/ with no watch-party test
+// Then this happens: standards.test.js "Organization 5" names "watch-party".
+export function unfoundFeatures(names, testFiles) {
+  const words = testFiles.map((f) => f.split("/").pop().replace(/\.test\.js$/, "").split("-"));
+  const holds = (w, want) => w.some((_, i) => want.every((part, k) => w[i + k] === part));
+  return [...new Set(names)].filter((n) => !words.some((w) => holds(w, n.split("-")))).sort();
+}

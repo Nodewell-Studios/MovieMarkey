@@ -1,5 +1,5 @@
 // The Search tab's filters: several genres (any or all), actors and directors,
-// decades, and your status. Pure functions, tested in tests/filter.test.js.
+// decades, and your status. Pure functions, tested in tests/logic/filter.test.js.
 import { decadeOf, searchMovies } from "./catalog.js";
 import { isGem } from "./for-you/rows.js";
 import { LIMITS } from "./limits.js";

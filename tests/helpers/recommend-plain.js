@@ -1,10 +1,10 @@
 // The For You math in its plain, slow form: one movie at a time, the way you'd say it out
 // loud. It is the math src/logic/for-you/recommend.js used until Dec 2026 (NOD-516), kept here only
-// as a CHECK: tests/recommend-same.test.js runs both on the same people and the picks, their
+// as a CHECK: tests/logic/recommend-same.test.js runs both on the same people and the picks, their
 // order, the stars and the reasons must match exactly.
 //
 // If you do this: change the pick math on purpose (new weights are fine, they're shared)
-// Then this happens: tests/recommend-same.test.js fails, because the two no longer agree.
+// Then this happens: tests/logic/recommend-same.test.js fails, because the two no longer agree.
 // Make the same change here, or, when the math is replaced for good, delete this file and
 // that test together.
 import { decadeOf } from "../../src/logic/catalog.js";

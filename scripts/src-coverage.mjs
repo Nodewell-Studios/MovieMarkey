@@ -51,7 +51,7 @@ const LEAVE_MARGIN = 3;
 // loads src/store/movie-info.js) and by the page tests
 // Then this happens: Node counts only what tests that import it ran (page tests run the packed
 // copy), so it can sit under 80% and fail the gate. Give it a test of its own, like
-// tests/movie-info.test.js.
+// tests/store/movie-info.test.js.
 export const NODE_GATE = { lines: 95, branches: 85, functions: 90 };
 export const NODE_FILE_MIN = 80;
 export const NODE_FOLDERS = ["src/logic/", "src/store/", "src/shared/"];
