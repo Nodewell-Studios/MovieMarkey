@@ -17,6 +17,8 @@ import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import * as org from "../scripts/organization-check.mjs";
+import * as gh from "../scripts/github-check.mjs";
+import { uncoveredKeys, unpinnedFunctions } from "../scripts/database-check.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const read = (p) => readFileSync(join(ROOT, p), "utf8");
@@ -604,6 +606,25 @@ test("Security 9: no workflow keeps GitHub's write key after checkout", () => {
   ratchet("workflows keeping the write key", asCounts(found), asCounts(KNOWN_GAPS.workflowsKeepingToken));
 });
 
+// GitHub 2, 4 and 5 read the workflow files as text: a job is a line with two spaces, a name and a
+// colon under `jobs:`.
+const WORKFLOW_TEXTS = WORKFLOWS.map((n) => [n, read(`.github/workflows/${n}`)]);
+
+test("GitHub 2: Dependabot checks the npm packages and the Actions every week", () => {
+  const weekly = gh.weeklyUpdates(read(".github/dependabot.yml"));
+  assert.deepEqual(["npm", "github-actions"].filter((kind) => !weekly.includes(kind)), [], "Dependabot doesn't check these every week");
+});
+
+test("GitHub 4: every workflow names its rights, and every job has a time limit", () => {
+  assert.deepEqual(WORKFLOW_TEXTS.filter(([, t]) => !gh.namesRights(t)).map(([n]) => n), [], "workflows without `permissions:` at the top");
+  assert.deepEqual(WORKFLOW_TEXTS.flatMap(([n, t]) => gh.jobsWithoutLimit(t).map((job) => `${n} ${job}`)), [], "jobs without `timeout-minutes:`");
+  assert.ok(WORKFLOW_TEXTS.every(([, t]) => gh.jobsOf(t).length > 0), "every workflow has jobs");
+});
+
+test("GitHub 5: no workflow pushes to main", () => {
+  assert.deepEqual(WORKFLOW_TEXTS.flatMap(([n, t]) => gh.pushesToMain(t).map((line) => `${n}: ${line}`)), [], "write to the bot's own branch instead");
+});
+
 test("Performance 10: no published picture over 150 KB", () => {
   const found = walk("site", (p) => /\.(png|jpe?g|webp|gif)$/.test(p)).filter((p) => statSync(join(ROOT, p)).size > 150 * 1024);
   ratchet("pictures over 150 KB", asCounts(found), asCounts(KNOWN_GAPS.bigImages));
@@ -703,6 +724,28 @@ test("Security 2: database rules ask who you are once per query, not once per ro
   // A wrapped call shows up as "( SELECT auth.uid() AS uid)". Take those out; any auth.uid() left is per row.
   const found = rows.filter((r) => /auth\.uid\(\)/.test(r.body.replace(/\(\s*SELECT auth\.uid\(\) AS uid\)/gi, ""))).map((r) => `${r.tablename}.${r.policyname}`);
   ratchet("slow database rules", asCounts(found), asCounts(KNOWN_GAPS.slowPolicies));
+});
+
+// The tables and functions of our own schemas (Supabase's own auth schema is theirs).
+const OWN = "n.nspname in ('public', 'private')";
+
+test("Database 2: every table has a primary key, and every foreign key has an index", async () => {
+  const pg = await db();
+  const { rows: noKey } = await pg.query(`select n.nspname || '.' || c.relname as t from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where c.relkind = 'r' and ${OWN} and not exists (select 1 from pg_constraint k where k.conrelid = c.oid and k.contype = 'p')`);
+  assert.deepEqual(noKey.map((r) => r.t), [], "tables without a primary key");
+  const { rows: keys } = await pg.query(`select k.conrelid::regclass::text || ' ' || k.conname as name, k.conrelid::int as table, k.conkey as columns
+    from pg_constraint k join pg_class c on c.oid = k.conrelid join pg_namespace n on n.oid = c.relnamespace where k.contype = 'f' and ${OWN}`);
+  const { rows: indexes } = await pg.query("select indrelid::int as table, indkey::int2[] as columns from pg_index");
+  assert.ok(keys.length > 10, "the database has its foreign keys");
+  assert.deepEqual(uncoveredKeys(keys, indexes), [], "foreign keys without an index: add one in a new migration");
+});
+
+test("Database 3: every database function pins its search_path", async () => {
+  const { rows } = await (await db()).query(`select n.nspname || '.' || p.proname as name, p.proconfig as config
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace where ${OWN}`);
+  assert.ok(rows.length > 20, "the database has its functions");
+  assert.deepEqual(unpinnedFunctions(rows), [], "functions without `set search_path = ...`");
 });
 
 test("Security 10: signed-in people can't write the shared movie list or skip patch_me", async () => {

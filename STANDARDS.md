@@ -13,11 +13,13 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
   tag is left there, apart from rules about GitHub's own settings or the live site. And the rules
   under "A+ rules" in its section hold. Code and Tests have A+ rules (Titus, Dec 14: "the code and
   tests have to be at A+"); the other areas aim for B+ until he says otherwise.
-- **The graded areas** are the twelve sections below: Privacy, Security, Performance, Visual
-  design, Ease of use, Accessibility, Code, Tests, Docs, Shipping, Organization and Code
-  organization. Titus added the last two on Dec 16 ("I want organization and code organization
-  added"). Code (section 7) is how well each piece is written; Code organization (section 12) is
-  how the pieces are split up and fit together.
+- **The graded areas** are the fourteen sections below: Privacy, Security, Performance, Visual
+  design, Ease of use, Accessibility, Code, Tests, Docs, Shipping, Organization, Code
+  organization, Database and GitHub. Titus added Organization and Code organization on Dec 16 ("I
+  want organization and code organization added"), then Database and GitHub ("Add database and
+  GitHub to the things that are graded"). Code (section 7) is how well each piece is written;
+  Code organization (section 12) is how the pieces are split up and fit together. A rule that
+  belongs to two areas counts in both: a broken one lowers both grades.
 - **Known gaps count as broken rules.** `KNOWN_GAPS` in `tests/standards.test.js` lists every rule
   break we know about. An area with a gap there is not B+ yet, however close it is.
 - A rule tagged **guarded** names the test file that fails when the rule breaks, and `tests/standards.test.js` checks that the file exists, so a rule can't claim a
@@ -335,6 +337,48 @@ Titus's test: if you have to hunt for where something lives, it isn't organized 
    (`tests/wait.js`) and each shared number live in one file, and nothing writes its own copy. (audit)
 7. **A feature's files sit together and are named alike**: its logic, its screen, its taps
    (`...-events.js`) and its styles carry the feature's name. (audit)
+
+## 13. Database
+
+1. **The repo can rebuild the live database, name for name.** Every migration applied live has a
+   file in `supabase/migrations` with the same body, and the live list and the folder read the
+   same (Docs 2). A migration file never changes once it's applied: a fix is a new numbered file.
+   (audit: `list_migrations` against the folder)
+2. **Every table has a primary key and Row Level Security** (Security 2), **and every foreign key
+   has an index**, so deleting a person or a list never scans a whole table. (guarded:
+   standards.test.js "Database 2")
+3. **Every database function pins its `search_path`**, so nobody can slip in a look-alike table,
+   and every SECURITY DEFINER function is listed in `docs/security.md` (Security 3). (guarded:
+   standards.test.js "Database 3") (audit for the list)
+4. **Supabase's security and performance advisors show 0 warnings**, apart from ones
+   `docs/security.md` lists with the reason. (audit)
+5. **Every migration runs in the tests' own database** (PGlite, in standards.test.js), and a
+   migration that changes who can read or write has a SQL test as two different people.
+   (guarded: standards.test.js builds the database from every file) (audit for the people tests)
+6. **The free plan has room to grow.** The database stays under 250 MB (half of the free 500 MB),
+   and every table that grows with each tap or visit (sent pushes, slow-down counters, feedback)
+   has a cap or a cleanup. (audit)
+7. **No table nobody uses.** Every table is read or written by the site, a server function or a
+   workflow; a removed feature's tables are dropped after Titus's yes (Code 3). (audit)
+
+## 14. GitHub
+
+1. **main is locked** (Security 12): no direct pushes, Tests must pass before a merge. (audit)
+2. **GitHub's guards are on**: secret scanning, push protection, Dependabot alerts and security
+   updates, and `.github/dependabot.yml` checks both the npm packages and the Actions every week.
+   (guarded: standards.test.js "GitHub 2" for dependabot.yml) (audit for the settings)
+3. **Every Action is pinned to an exact commit and no checkout keeps the write key** (Security 9).
+   (guarded: standards.test.js)
+4. **Every workflow names the least rights it needs** (`permissions:` at the top) **and every job
+   has a time limit** (`timeout-minutes`), so a stuck job can't eat the free minutes.
+   (guarded: standards.test.js "GitHub 4")
+5. **No workflow pushes to main.** A bot writes to its own branch (`movie-bot-data`, the scores
+   branch) and the site reads it from there. (guarded: standards.test.js "GitHub 5")
+6. **Branches are tidy.** Merged branches are deleted (Shipping 6), and no branch without an open
+   pull request is older than 14 days. (audit)
+7. **Pull requests are tidy.** Each names its Linear issue, lists "Suggestions" (Shipping 3), has a
+   `Visible change:` line when a screen changes (Tests 13), and none sits open for over 7 days
+   without an update. (audit)
 
 ## Titus's exceptions (on purpose)
 
