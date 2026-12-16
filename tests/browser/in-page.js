@@ -51,6 +51,19 @@ export function settled() {
   return !document.querySelector("#view[aria-busy], #sheet .sh-later") && document.fonts?.status !== "loading";
 }
 
+// settled(), and the movie page has stopped moving: every fade or slide inside #sheet that
+// ends has ended. Only #sheet: Home's billboard keeps starting new fades behind it. It repeats
+// settled()'s check because the browser runs each function on its own, without this file.
+//
+// If you do this: measure while the movie page is still fading in
+// Then this happens: axe reads its half-see-through words as too faint, and the colour check
+// fails now and then with no colour changed (main, Dec 16 2026, NOD-537).
+export function sheetStill() {
+  const ends = (a) => a.effect?.getComputedTiming().iterations !== Infinity;
+  const moving = document.getAnimations().some((a) => a.playState === "running" && ends(a) && a.effect?.target?.closest?.("#sheet"));
+  return !moving && !document.querySelector("#view[aria-busy], #sheet .sh-later") && document.fonts?.status !== "loading";
+}
+
 // The kinds of control ("tag.class") on this screen that a 44 px finger can miss. For each
 // control it asks the browser what a finger would hit to the left, right, above and below its
 // middle, so an invisible widened area (::after) counts, but only when nothing clips it.

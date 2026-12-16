@@ -99,14 +99,23 @@ jobs:
 
   # Waits for everything above, then: the coverage gates (Tests 7 and 8) on the 4 counts added
   # up, and the clock (Tests 5). Nothing to install: the counts are plain JSON.
+  #
+  # If you do this: leave out `if: always()`
+  # Then this happens: when a job above fails, GitHub skips the gate, and a skipped check counts
+  # as passed, so the lock on main (which needs `gate`) lets a red pull request merge (NOD-537).
   gate:
     needs: [checks, shard, browser]
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
       actions: read # to read when this run's jobs started
     steps:
+      # Fails the gate when any job above failed, was cancelled or was skipped.
+      - name: Every job above passed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        run: exit 1
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false

@@ -20,9 +20,10 @@ test("lasting limits ask the database, and a database that can't count says no",
   assert.equal(await full("u1"), false);
   const broken = lastingLimiter(async () => ({ data: null, error: { code: "57014" } }), "movies", 3, 1000);
   assert.equal(await broken("u1"), false, "a hiccup never means no limit");
-  // Before migration 0031 is applied: the in-memory limiter stands in.
-  const before = lastingLimiter(async () => ({ data: null, error: { code: "PGRST202" } }), "movies", 2, 60_000);
-  assert.deepEqual([await before("u1"), await before("u1"), await before("u1")], [true, true, false]);
+  // Every migration is live (0031 made take_turn), so even "no such function" says no: there is
+  // no in-memory stand-in any more (Code 10, NOD-537).
+  const missing = lastingLimiter(async () => ({ data: null, error: { code: "PGRST202" } }), "movies", 2, 60_000);
+  assert.equal(await missing("u1"), false, "a missing count never means no limit");
 });
 
 test("the internet address is the one the front door saw, not one the sender typed", () => {
