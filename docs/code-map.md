@@ -16,12 +16,14 @@ The movie waves in `src/data/waves/` are left out.
 - `catalog-index.js`: Lookups over the built-in movies, made the first time they're needed.
 - `franchises.js`: Movie series ("franchises"), written and checked by hand (NOD-432).
 - `genres.js`: Every genre MovieMarkey knows.
+- `movie-id.js`: How a movie's id is made from its title and year.
 - `movies-v2.js`: The website's (v2) stand-in for data/movies.js.
 - `movies.js`: Starter catalog: well-known movies so search works right away.
 - `pack.js`: The website's movie file (assets/movies.<fingerprint>.json), packed small.
 - `posters.js`: Each built-in movie's TMDB poster: id -> [poster path or null, TMDB number or 0].
 - `quick-start.js`: Shown on the quick-start screen for brand new people: famous movies picked to SPLIT tastes, about 3 for each kind (horror, Pixar, arthouse, action, sci-fi, comedy, romance,...
 - `ratings.js`: US MPA age ratings for every starter-catalog movie, keyed by movie id.
+- `score-format.js`: How src/data/scores.js packs a TMDB score.
 - `scores.js`: TMDB's score for each built-in movie: id -> [average x 10, number of votes].
 
 ## src/logic/

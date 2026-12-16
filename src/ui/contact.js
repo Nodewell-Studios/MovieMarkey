@@ -12,7 +12,7 @@
 // If you do this: let signed-out visitors send
 // Then this happens: anyone, or a bot, can fill the free database. Nothing guards it but sign-in.
 import { esc, ICONS, markey } from "./dom.js";
-import { tabStops, nextStop, redrawKeepingCaret } from "./panel-focus.js";
+import { tabStops, nextStop, redrawKeepingCaret, removeCard } from "./panel-focus.js";
 import { play } from "./sound.js";
 import { CONTACT_KINDS, MAX_TEXT, MIN_MESSAGE } from "../logic/feedback.js";
 
@@ -122,11 +122,8 @@ export function bindContact({ store, ui, render }) {
   function close() {
     if (!c.open || c.step === "sending") return;
     c = fresh();
-    root?.remove();
+    removeCard(root, cameFrom);
     root = null;
-    document.body.classList.remove("fb-on");
-    const back = cameFrom && document.querySelector(cameFrom);
-    (back || document.querySelector(".gear"))?.focus?.({ preventScroll: true });
   }
 
   async function send() {
