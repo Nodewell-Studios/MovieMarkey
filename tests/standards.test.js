@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import * as org from "../scripts/organization-check.mjs";
 import * as gh from "../scripts/github-check.mjs";
-import { uncoveredKeys, unpinnedFunctions } from "../scripts/database-check.mjs";
+import { uncoveredKeys, unpinnedFunctions, unlistedFunctions } from "../scripts/database-check.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const read = (p) => readFileSync(join(ROOT, p), "utf8");
@@ -718,7 +718,7 @@ test("Security 3: every SECURITY DEFINER function is named in docs/security.md",
   const doc = read("docs/security.md");
   const special = doc.slice(doc.indexOf("## Special database functions"));
   assert.ok(rows.length >= 30, "the database really was built");
-  assert.deepEqual(rows.map((r) => r.proname).filter((name) => !new RegExp("`" + name + "[`(]").test(special)).sort(), [], "SECURITY DEFINER functions missing from docs/security.md");
+  assert.deepEqual(unlistedFunctions(rows.map((r) => r.proname), special), [], "SECURITY DEFINER functions missing from docs/security.md");
 });
 
 test("Security 2: database rules ask who you are once per query, not once per row", async () => {

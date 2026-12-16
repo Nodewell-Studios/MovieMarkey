@@ -2,7 +2,7 @@
 // for. tests/standards.test.js runs the same checks on the database built from every migration.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { uncoveredKeys, unpinnedFunctions } from "../scripts/database-check.mjs";
+import { uncoveredKeys, unpinnedFunctions, unlistedFunctions } from "../scripts/database-check.mjs";
 
 test("uncoveredKeys: an index covers a key only when the key's columns come first", () => {
   const keys = [
@@ -29,3 +29,11 @@ test("unpinnedFunctions: only functions that set search_path pass", () => {
   ];
   assert.deepEqual(unpinnedFunctions(fns), ["public.loose", "private.other"]);
 });
+
+test("unlistedFunctions: a function counts as written down only by its whole name in code marks", () => {
+  const page = "Helpers: `is_friendly`, `can_see_person`, and `find_people(q)` for search. Also my_people, without marks.";
+  assert.deepEqual(unlistedFunctions(["can_see_person", "find_people"], page), [], "alone, or with its arguments");
+  assert.deepEqual(unlistedFunctions(["is_friend"], page), ["is_friend"], "part of another name doesn't count");
+  assert.deepEqual(unlistedFunctions(["my_people", "words_bad", "after_block"], page), ["after_block", "my_people", "words_bad"], "no code marks, or not there at all; sorted");
+});
+
