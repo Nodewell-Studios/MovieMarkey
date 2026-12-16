@@ -636,6 +636,7 @@ test("GitHub 8: every pull request check starts on every pull request", () => {
   const onPullRequests = WORKFLOW_TEXTS.filter(([n, t]) => /^ {2}pull_request\b/m.test(t) && !INFO_ONLY.includes(n));
   assert.ok(onPullRequests.length >= 5, "Tests, Visible change, Mutation, New tests and Tidy all run on pull requests");
   assert.deepEqual(onPullRequests.filter(([, t]) => gh.startsOnlyForSomePaths(t)).map(([n]) => n), [], "check the paths inside the job instead (see visible.yml)");
+  assert.deepEqual(INFO_ONLY.filter((n) => !gh.startsOnlyForSomePaths(read(`.github/workflows/${n}`))), [], "the exception only exists while the lab is path-filtered");
 });
 
 test("GitHub 6 and 7: the tidy check runs daily and on every pull request's description", () => {
@@ -646,6 +647,16 @@ test("GitHub 6 and 7: the tidy check runs daily and on every pull request's desc
   assert.match(yml, /run: node scripts\/github-tidy\.mjs pr-text\n/);
   assert.match(yml, /run: node scripts\/github-tidy\.mjs tidy\n/);
   assert.doesNotMatch(yml, /continue-on-error|\|\|/, "nothing lets it pass quietly");
+  // The check counts the same days STANDARDS GitHub 6 and 7 name.
+  const rules = read("STANDARDS.md").match(/^## 14\. GitHub[\s\S]*?(?=^## )/m)[0];
+  assert.match(rules, /older than 14 days/);
+  assert.match(rules, /open for over 7 days/);
+  const now = Date.UTC(2026, 11, 31);
+  const hour = 60 * 60 * 1000;
+  const at = (days, extra) => now - days * 24 * hour - extra;
+  const lines = gh.untidy([{ name: "b14", at: at(14, -hour) }, { name: "b15", at: at(14, hour) }],
+    [{ number: 1, head: "x", updatedAt: at(7, -hour) }, { number: 2, head: "y", updatedAt: at(7, hour) }], now);
+  assert.deepEqual(lines.map((l) => l.split(":")[0]), ["branch b15", "pull request #2"]);
 });
 
 test("Performance 10: no published picture over 150 KB", () => {
