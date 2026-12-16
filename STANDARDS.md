@@ -214,7 +214,7 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
    (guarded: real-browser.test.js, server-functions.test.js, standards.test.js)
 3. **A test never locks in a bug.** A known bug lives in a Linear issue, never in a test: no test is
    marked `todo`, `skip` or `only`. (guarded: the code checker refuses them, eslint.config.js;
-   standards.test.js "Tests 3")
+   standards-parked-tests.test.js)
 4. **Each test file's name contains a src file or folder name, or a feature from the code map**,
    never the session that wrote it. The rest of the code counts too: scripts, server functions,
    migrations, workflows, site and docs. (guarded: standards.test.js "Tests 4"; the features

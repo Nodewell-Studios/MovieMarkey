@@ -292,22 +292,11 @@ test("Tests 11: each new test runs 3 more times on its pull request", () => {
   assert.equal(JSON.parse(read("package.json")).scripts["test:repeat"], "node scripts/repeat-new-tests.mjs");
 });
 
-// Tests 3: a test never parks a bug. The checker refuses todo, skip and only, as calls and as
-// options; a test with other options (a timeout) is let through.
-test("Tests 3: the checker refuses todo, skip and only in a test file", async () => {
-  const { ESLint } = await import("eslint");
-  const code = ['import test from "node:test";', 'test.todo("a");', 'test.skip("b", () => {});', 'test.only("c", () => {});',
-    'test("d", { todo: true }, () => {});', 'test("e", (t) => { t.skip(); });', 'test("f", { timeout: 5 }, () => {});'].join("\n") + "\n";
-  const [result] = await new ESLint({ cwd: ROOT }).lintText(code, { filePath: join(ROOT, "tests/parked-check.test.js") });
-  const parked = result.messages.filter((m) => m.ruleId === "no-restricted-syntax");
-  assert.deepEqual(parked.map((m) => m.line), [2, 3, 4, 5, 6], "todo, skip and only are refused; a timeout is not");
-  assert.ok(parked.every((m) => m.message.includes("Linear issue")), "the message says where a known bug lives");
-});
-
 test("Tests 6 and 10: no todo test and no skipped test", () => {
   const todo = {};
   const skipped = [];
-  for (const f of TESTS.filter((p) => p !== "tests/standards.test.js")) {
+  // These two hold todo and skip on purpose: as words to find, and as code the checker must refuse.
+  for (const f of TESTS.filter((p) => p !== "tests/standards.test.js" && p !== "tests/standards-parked-tests.test.js")) {
     const src = read(f);
     const n = (src.match(/^\s*todo:/gm) || []).length + (src.match(/\btest\.todo\(/g) || []).length;
     if (n) todo[f] = n;
