@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { useBrowser, tap, type } from "./helpers/browser.js";
 import { pause, until } from "./wait.js";
-import { MAX_GUESTS } from "../src/logic/nights.js";
+import { MAX_GUESTS } from "../src/logic/friends/nights.js";
 import { WORDS_MSG } from "../src/logic/words.js";
 import { BLOCKED } from "../src/data/blocked-words.js";
 

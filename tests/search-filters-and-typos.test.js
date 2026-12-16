@@ -9,7 +9,7 @@ import { JSDOM, VirtualConsole } from "jsdom";
 import { CATALOG } from "../src/data/movies.js";
 import { searchMovies, didYouMean, oneSlipApart } from "../src/logic/catalog.js";
 import { filterMovies, matches, activeCount, isGem, isShort, runtimeText, closestPerson, peopleIndex, EMPTY_FILTERS, SHORT_UNDER_MIN } from "../src/logic/filter.js";
-import { moreRows, GEM_FROM, GEM_TO } from "../src/logic/rows.js";
+import { moreRows, GEM_FROM, GEM_TO } from "../src/logic/for-you/rows.js";
 import { testPage, homeReady, redrawn } from "./built-page.js";
 import { pause, timeoutForFakes, until } from "./wait.js";
 

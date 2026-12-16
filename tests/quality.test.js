@@ -3,9 +3,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { quality, pulledScore, typicalFor, packScore, unpackScore, TYPICAL } from "../src/logic/quality.js";
-import { recommend, WEIGHTS } from "../src/logic/recommend.js";
-import { isGem, GEM_FROM } from "../src/logic/rows.js";
+import { quality, pulledScore, typicalFor, packScore, unpackScore, TYPICAL } from "../src/logic/for-you/quality.js";
+import { recommend, WEIGHTS } from "../src/logic/for-you/recommend.js";
+import { isGem, GEM_FROM } from "../src/logic/for-you/rows.js";
 import { SCORES } from "../src/data/scores.js";
 import { CATALOG } from "../src/data/movies.js";
 

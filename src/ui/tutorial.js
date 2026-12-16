@@ -28,7 +28,7 @@
 // practice steps before they can see the site (cold review M1).
 import { esc, poster, markey, starInput, RATING_WORDS } from "./dom.js";
 import { searchMovies } from "../logic/catalog.js";
-import { recommend, diversify } from "../logic/recommend.js";
+import { recommend, diversify } from "../logic/for-you/recommend.js";
 import { tabStops, nextStop } from "./panel-focus.js";
 import { motionOff } from "./prefs.js";
 import { play } from "./sound.js";

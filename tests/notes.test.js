@@ -3,7 +3,7 @@
 // the checkpoint for replies, the store, and how the thread is drawn.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { noteThreads, recOwnId, NOTES_DAYS } from "../src/logic/notes.js";
+import { noteThreads, recOwnId, NOTES_DAYS } from "../src/logic/friends/notes.js";
 import { validateReply } from "../src/logic/validate.js";
 import { createStore } from "../src/store/store.js";
 

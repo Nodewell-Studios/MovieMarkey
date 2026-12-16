@@ -74,4 +74,4 @@ export function packScore(average, votes) {
   return [Math.round(average * 10), Math.round(votes / digits) * digits];
 }
 
-export { unpackScore } from "../data/score-format.js";
+export { unpackScore } from "../../data/score-format.js";

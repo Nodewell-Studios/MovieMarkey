@@ -12,7 +12,7 @@
 // If you do this: let every row pick freely
 // Then this happens: the same few movies show up in three rows at once. So each row skips
 // movies already shown higher on the page (the `used` set).
-import { decadeOf } from "./catalog.js";
+import { decadeOf } from "../catalog.js";
 import { pulledScore } from "./quality.js";
 
 // How alike two movies are. Same director counts most, then shared actors, then genres.

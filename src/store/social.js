@@ -1,11 +1,11 @@
 // You and your friends: Find by name and Block, sending a movie, movie notes, reactions and
 // movie nights. Each answers false (or what went wrong, in plain words) when it can't happen.
 import { isSafeId, text as cleanText } from "../logic/validate.js";
-import { checkNight } from "../logic/nights.js";
-import { kindOf, tapResult, myReaction } from "../logic/reactions.js";
+import { checkNight } from "../logic/friends/nights.js";
+import { kindOf, tapResult, myReaction } from "../logic/friends/reactions.js";
 import { WORDS_MSG, wordProblem } from "../logic/words.js";
 import { LIMITS, fullSays } from "../logic/limits.js";
-import { blockHandle } from "../logic/public-profile.js";
+import { blockHandle } from "../logic/friends/public-profile.js";
 
 // Blocking also gives your public profile link a new name (NOD-539), so a copy of the link
 // the person you blocked has stops working. The public page works without signing in, so

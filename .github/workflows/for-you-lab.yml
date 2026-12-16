@@ -8,8 +8,8 @@ name: For You lab
 on:
   pull_request:
     paths:
-      - src/logic/recommend.js
-      - src/logic/quality.js
+      - src/logic/for-you/recommend.js
+      - src/logic/for-you/quality.js
       - scripts/for-you-lab.mjs
   workflow_dispatch:
     inputs:

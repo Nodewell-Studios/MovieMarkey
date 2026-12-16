@@ -3,7 +3,7 @@
 //                   Not interested. It moves to the next every few seconds (ui/billboard.js).
 //   rows            Top picks, Up next, Because you loved X, Your friends loved, Your top <genre> picks,
 //                   From directors you love, Hidden gems, Under 100 minutes, Your best decade,
-//                   and seven more from logic/home-extra.js (actors, recent, the big ones,
+//                   and seven more from logic/for-you/home-extra.js (actors, recent, the big ones,
 //                   epics, something different, rate these, worth a rewatch)
 //   the end         Markey's sign-off, rows you can still unlock, Back to top
 //   onboarding      new people see a welcome and a one-tap "rate what you've seen" grid
@@ -14,10 +14,10 @@
 import { esc, poster, reasonText, markeySays, starText, timeAgo, ICONS, emptyState } from "../dom.js";
 import { billboard, shelf, card, fit, runtimeText, publicStars } from "../shelves.js";
 import { BILLBOARD_PICKS, billboardSpot } from "../billboard.js";
-import { bestReason } from "../../logic/rows.js";
+import { bestReason } from "../../logic/for-you/rows.js";
 import { commas } from "../../logic/commas.js";
 import { nameLinks } from "../person-link.js";
-import { lockedRows, shuffledPicks, SHUFFLE_PAGES } from "../../logic/home-extra.js";
+import { lockedRows, shuffledPicks, SHUFFLE_PAGES } from "../../logic/for-you/home-extra.js";
 import { finishShelf, finishItems } from "../series-pieces.js";
 import { tileShelf, tilePics } from "./tiles.js"; // "Play and plan": the extra features, in one place (NOD-464)
 import { QUICK_START_IDS, QUICK_RATINGS, QUICK_START_GOAL } from "../../data/movies.js";
@@ -151,7 +151,7 @@ function laterRows(ctx, put, rows) {
   rows.genres.forEach((row, i) => put(`row-genre-${i}`, shelf({ id: `row-genre-${i}`, later, title: `Your top ${esc(row.genre)} picks`,
     more: `<a class="more" href="#search" data-home="genre" data-genre="${esc(row.genre)}" aria-label="See all ${esc(row.genre)} movies in Search">See all</a>`,
     cards: row.items.map((r) => card(ctx, r.movie, fit(r.score), { quick: true })) })));
-  // Directors you love, Hidden gems, Under 100 minutes, your best decade (logic/rows.js).
+  // Directors you love, Hidden gems, Under 100 minutes, your best decade (logic/for-you/rows.js).
   // The line under each poster says the thing the row is about.
   const under = {
     directors: (r) => nameLinks(ctx.movies, r.movie.director),

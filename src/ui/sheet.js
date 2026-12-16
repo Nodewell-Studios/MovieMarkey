@@ -13,7 +13,7 @@ import { titleStyle } from "../logic/look.js";
 import { lookOf } from "./look.js";
 import { triggersView } from "./triggers.js";
 import { shelf, card } from "./shelves.js";
-import { moreLikeThis } from "../logic/rows.js";
+import { moreLikeThis } from "../logic/for-you/rows.js";
 import { nightBlock } from "./nights.js";
 import { friendsBlock, sentLine } from "./sheet-friends.js";
 import { listBlock, listButton } from "./lists.js";
@@ -237,7 +237,7 @@ function removeConfirm(ctx, id, e) {
 }
 
 // More like this: up to 12 movies close to this one, in the same row and cards as Home
-// and Search (ui/shelves.js). The picking is logic/rows.js: counting, no AI.
+// and Search (ui/shelves.js). The picking is logic/for-you/rows.js: counting, no AI.
 // Movies you marked Not interested, or that your exclude lists cover, never show here.
 //
 // Going through ~10,000 movies takes a moment, so each movie's row is worked out once

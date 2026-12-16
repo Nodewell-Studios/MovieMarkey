@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CATALOG } from "../src/data/movies.js";
-import { recommend, WEIGHTS } from "../src/logic/recommend.js";
+import { recommend, WEIGHTS } from "../src/logic/for-you/recommend.js";
 
 const pick = (genre) => CATALOG.filter((m) => m.genres.includes(genre)).slice(0, 3);
 const scoreOf = (ranked, genre) => {

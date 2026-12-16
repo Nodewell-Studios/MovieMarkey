@@ -3,7 +3,7 @@
 // you give most often.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { matchWord, bothWatched, onTheirList } from "../src/logic/friends.js";
+import { matchWord, bothWatched, onTheirList } from "../src/logic/friends/friends.js";
 import { yearRecap } from "../src/logic/recap.js";
 import { mostGiven } from "../src/ui/views/profile.js";
 

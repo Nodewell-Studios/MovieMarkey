@@ -7,10 +7,10 @@ import { JSDOM } from "jsdom";
 import { friendsView } from "../src/ui/views/friends.js";
 import { buildCtx } from "../src/ui/derive.js";
 import { validatePerson } from "../src/logic/validate.js";
-import { buildInbox, BELL_GROUPS } from "../src/logic/inbox.js";
+import { buildInbox, BELL_GROUPS } from "../src/logic/friends/inbox.js";
 import { createStore } from "../src/store/store.js";
 import { fakeClock } from "./wait.js";
-import { blockHandle, handleProblem } from "../src/logic/public-profile.js";
+import { blockHandle, handleProblem } from "../src/logic/friends/public-profile.js";
 
 const now = Date.now();
 function ctxWith({ friends = ["u_a"], requests = [], blocked = [], ui = {}, canBlock = true, canReact = true } = {}) {

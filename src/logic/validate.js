@@ -89,7 +89,7 @@ function validateStarter(raw) {
 }
 
 const AGE = ["any", "G", "PG", "PG-13", "R"];
-// Kinds of bell notification you can turn off (logic/inbox.js BELL_GROUPS has the words).
+// Kinds of bell notification you can turn off (logic/friends/inbox.js BELL_GROUPS has the words).
 const BELL_GROUP_IDS = ["friends", "recs", "nights", "reviews", "reactions"];
 function validateSettings(raw) {
   const s = raw && typeof raw === "object" ? raw : {};

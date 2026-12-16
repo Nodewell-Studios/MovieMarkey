@@ -7,7 +7,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createStore } from "../src/store/store.js";
 import { MAX_ENTRIES } from "../src/logic/validate.js";
-import { MAX_PEOPLE } from "../src/logic/friends.js";
+import { MAX_PEOPLE } from "../src/logic/friends/friends.js";
 import { refused } from "../src/ui/refused.js";
 
 function adapter(entries) {

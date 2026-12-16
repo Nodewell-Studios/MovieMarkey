@@ -13,7 +13,7 @@
 // If you do this: offer a reaction on a review the viewer can't read yet
 // Then this happens: the database refuses it, and worse, the button tells them a review
 // exists. canReact must say no to it, the same as the database does.
-import { isSafeId } from "./validate.js";
+import { isSafeId } from "../validate.js";
 
 export const KINDS = [
   { id: "popcorn", emoji: "🍿", label: "Popcorn" },

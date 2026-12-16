@@ -1,7 +1,7 @@
 // Reviews and what friends sent you: each person's are read live, two subscriptions each, for
 // at most MAX_PEOPLE people. Your own review saves on its own, straight away.
 import { validatePerson, validateReview, validateRec, isSafeId } from "../logic/validate.js";
-import { MAX_PEOPLE } from "../logic/friends.js";
+import { MAX_PEOPLE } from "../logic/friends/friends.js";
 
 export const emptyMe = () => validatePerson({});
 

@@ -1,7 +1,7 @@
-// One film of a series per For You row (NOD-529): logic/diversify.js.
+// One film of a series per For You row (NOD-529): logic/for-you/diversify.js.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { diversify, sameSeries, titleRoot } from "../src/logic/diversify.js";
+import { diversify, sameSeries, titleRoot } from "../src/logic/for-you/diversify.js";
 
 const movie = (title, year, cast, genres = ["Fantasy"], director = title) => ({ id: title, title, year, cast, genres, director });
 

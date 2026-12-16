@@ -54,7 +54,7 @@ test("a Taste tile glides to its shelf, and jumps straight there with motion off
 });
 
 test("Shuffle: the next page of picks, round to the first after the last, row wound back", async (t) => {
-  const { SHUFFLE_PAGES } = await import("../src/logic/home-extra.js");
+  const { SHUFFLE_PAGES } = await import("../src/logic/for-you/home-extra.js");
   const page = await home(t, { html: '<div id="row-recs"></div><button data-home="shuffle" id="shuffle">Shuffle</button>' });
   const row = page.document.getElementById("row-recs");
   row.scrollLeft = 500;

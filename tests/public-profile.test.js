@@ -1,4 +1,4 @@
-// Public profile link (NOD-443): the rules (logic/public-profile.js), the public page
+// Public profile link (NOD-443): the rules (logic/friends/public-profile.js), the public page
 // (src/public/), the Settings switch (ui/public-profile.js) and the adapter's part.
 // The database side is in tests/migrations-sql.test.js ("public profile: ...").
 import test from "node:test";
@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { JSDOM } from "jsdom";
 import { SITE_URL } from "../src/share.js";
-import { SITE, cleanHandle, handleProblem, suggestHandle, retryHandle, snapshot, sameSnapshot, readProfile, publicLink, SEES, NEVER } from "../src/logic/public-profile.js";
+import { SITE, cleanHandle, handleProblem, suggestHandle, retryHandle, snapshot, sameSnapshot, readProfile, publicLink, SEES, NEVER } from "../src/logic/friends/public-profile.js";
 import { profileHtml, stateHtml, titleFor, listWords, ACCENT_COLOURS } from "../src/public/view.js";
 import { show, handleFromHash, fetchProfile } from "../src/public/u.js";
 import { ACCENT_COLOURS as TASTE_ACCENTS } from "../src/ui/views/profile.js";

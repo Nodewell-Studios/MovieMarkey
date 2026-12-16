@@ -1,7 +1,7 @@
 // Saving your display name and picture (NOD-461). The rest of "Edit your profile"
 // (line, about, favourite four...) is saved by "pe-save" in ui/events.js; this file
 // adds the name and picture, which live in the profiles table instead of your movies.
-import { validProfileLook } from "../logic/profile-look.js";
+import { validProfileLook } from "../logic/friends/profile-look.js";
 import { wordProblem, WORDS_MSG } from "../logic/words.js";
 
 export function bindMyProfile({ store, ui, render, toast, profiles }) {

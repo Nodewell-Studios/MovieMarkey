@@ -4,8 +4,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { makeMovieId, searchMovies, cleanMovie } from "../src/logic/catalog.js";
 import { computeTaste, tasteMatch } from "../src/logic/taste.js";
-import { friendView } from "../src/logic/privacy.js";
-import { recommend, diversify, friendWeight } from "../src/logic/recommend.js";
+import { friendView } from "../src/logic/friends/privacy.js";
+import { recommend, diversify, friendWeight } from "../src/logic/for-you/recommend.js";
 import { CATALOG } from "../src/data/movies.js";
 
 const byId = new Map(CATALOG.map((m) => [m.id, m]));

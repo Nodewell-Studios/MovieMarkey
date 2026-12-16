@@ -11,7 +11,7 @@ import { publicBlock } from "./public-profile.js"; // the public profile link (N
 import { twoStepBlock } from "./two-step.js"; // two-step sign-in (2FA), NOD-459
 import { feedbackButton } from "./feedback.js"; // NOD-458
 import { contactButton } from "./contact.js"; // NOD-468
-import { BELL_GROUPS } from "../logic/inbox.js"; // which notifications you get (NOD-465)
+import { BELL_GROUPS } from "../logic/friends/inbox.js"; // which notifications you get (NOD-465)
 import TMDB_LOGO from "../assets/tmdb-logo.svg";
 
 // A TV's link code: 6 letters and digits, with room for a space or dash typed between.

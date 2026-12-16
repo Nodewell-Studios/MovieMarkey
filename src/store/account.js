@@ -2,7 +2,7 @@
 // link, your name and picture, phone pop-ups on this device, feedback and Contact us. Each answers { ok, code } or false
 // when it can't happen, and none of them stop the rest of the site saving.
 import { validFeedback, validContact } from "../logic/feedback.js";
-import { validProfileLook } from "../logic/profile-look.js";
+import { validProfileLook } from "../logic/friends/profile-look.js";
 import { validateReview, isSafeId } from "../logic/validate.js";
 
 export function accountMethods(core) {

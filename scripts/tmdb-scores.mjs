@@ -14,7 +14,7 @@ import { CATALOG } from "../src/data/movies.js";
 import { SCORES } from "../src/data/scores.js";
 import { POSTERS } from "../src/data/posters.js";
 import { candidates, sameDirector } from "../src/shared/tmdb.js";
-import { packScore } from "../src/logic/quality.js";
+import { packScore } from "../src/logic/for-you/quality.js";
 import { writeScores } from "./scores-file.mjs";
 import { writePosters, posterEntry } from "./posters-file.mjs";
 

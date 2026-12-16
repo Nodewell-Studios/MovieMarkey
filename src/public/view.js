@@ -3,7 +3,7 @@
 // the page.
 //
 // Everything from the database goes through esc(), like the rest of MovieMarkey.
-// The person picked what's here in Settings → Privacy; logic/public-profile.js lists it.
+// The person picked what's here in Settings → Privacy; logic/friends/public-profile.js lists it.
 import { esc, genreColour, markey } from "../ui/dom.js";
 import { byAchievementId, GROUPS } from "../logic/achievements.js";
 

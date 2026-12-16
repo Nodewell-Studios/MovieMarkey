@@ -4,16 +4,16 @@
 import { CATALOG } from "../data/movies.js";
 import { catalogFame, isCatalogId } from "../data/catalog-index.js";
 import { computeTaste, tasteMatch } from "../logic/taste.js";
-import { recommend, diversify, warmFacts, factsReady } from "../logic/recommend.js";
+import { recommend, diversify, warmFacts, factsReady } from "../logic/for-you/recommend.js";
 import { warmPeople, peopleReady } from "../logic/person.js";
 import { starText } from "./dom.js";
-import { relationships } from "../logic/friends.js";
-import { isExcluded } from "../logic/exclude.js";
+import { relationships } from "../logic/friends/friends.js";
+import { isExcluded } from "../logic/for-you/exclude.js";
 import { achievementStats, evaluateAchievements } from "../logic/achievements.js";
-import { becauseRows, genreRows, directorRow, moreRows } from "../logic/rows.js";
+import { becauseRows, genreRows, directorRow, moreRows } from "../logic/for-you/rows.js";
 import { BILLBOARD_PICKS } from "./billboard.js";
-import { pickRows, watchedRows } from "../logic/home-extra.js";
-import { noteThreads, recOwnId } from "../logic/notes.js";
+import { pickRows, watchedRows } from "../logic/for-you/home-extra.js";
+import { noteThreads, recOwnId } from "../logic/friends/notes.js";
 import { allSeries, finishRow } from "../logic/franchises.js";
 
 // Working all this out takes a while with ~10,000 movies (the For You picks alone run
@@ -250,7 +250,7 @@ function work({ store, ui, profiles }) {
     if (!half) return { because: [], friendsLoved: [], genres: [], more: [], yours: [] };
     const { used, directors, because, friendsLoved, genres } = half;
     const more = [directors, ...moreRows({ ranked: unwatched, decades: taste.decades, fame: catalogFame(), used })].filter(Boolean);
-    // Seven more rows (logic/home-extra.js): five of picks, worked out last so the older rows
+    // Seven more rows (logic/for-you/home-extra.js): five of picks, worked out last so the older rows
     // keep first choice of movies, and two made from movies you've already watched.
     more.push(...pickRows({ ranked: unwatched, taste, fame: catalogFame(), skip: starter?.skip || [], used }));
     const yours = watchedRows({ entries: state.me.entries, byId });
@@ -277,7 +277,7 @@ function work({ store, ui, profiles }) {
     homeRowsHalf,
     homeRowsHalfReady,
     upNext: upNext.slice(0, UP_NEXT),
-    // "Pick for tonight" (logic/tonight.js): your whole Marked list, best guess first, and
+    // "Pick for tonight" (logic/for-you/tonight.js): your whole Marked list, best guess first, and
     // your picks to fall back on.
     tonight: { marked: upNext, picks: unwatched },
     // No guesses until Markey has something to go on.

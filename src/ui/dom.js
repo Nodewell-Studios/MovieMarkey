@@ -1,6 +1,6 @@
 // Small helpers every view uses: escaping text, posters, stars and icons.
 import { presetOf, avatarSvg } from "./avatars.js";
-import { safePhoto } from "../logic/profile-look.js";
+import { safePhoto } from "../logic/friends/profile-look.js";
 
 // Change a part of the page only when the new value is different. Writing the same value again
 // still counts as a change for the browser: observers fire, styles are worked out again, and a
@@ -269,7 +269,7 @@ export function avatar(p, big = false) {
   const drawn = presetOf(p.avatarUrl); // one of the drawn pictures (ui/avatars.js)
   if (drawn) return avatarSvg(drawn, cls);
   // Only a Google sign-in photo is ever loaded; any other address shows the initial
-  // (logic/profile-look.js safePhoto says why). no-referrer: Google isn't told which page asked.
+  // (logic/friends/profile-look.js safePhoto says why). no-referrer: Google isn't told which page asked.
   const photo = safePhoto(p.avatarUrl);
   return photo
     ? `<img class="${cls}" src="${esc(photo)}" alt="" referrerpolicy="no-referrer">`

@@ -5,13 +5,13 @@
 // cases: MovieLens people have no starter answers, and few rate like a harsh horror watcher.
 //
 // Five of them failed with the picker of early Dec 14 2026 and were marked { todo }. NOD-529
-// fixed them (logic/recommend-tilts.js, and the series rule in logic/diversify.js), so every
+// fixed them (logic/for-you/recommend-tilts.js, and the series rule in logic/for-you/diversify.js), so every
 // check here is a real one now: tests/standards.test.js allows no todo tests.
 // If you do this: mark a check { todo } because a change made it fail
 // Then this happens: the standards test fails. Fix the change instead.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { recommend, diversify } from "../src/logic/recommend.js";
+import { recommend, diversify } from "../src/logic/for-you/recommend.js";
 import { CATALOG } from "../src/data/movies.js";
 
 const w = (r) => ({ s: "watched", r, at: 1 });

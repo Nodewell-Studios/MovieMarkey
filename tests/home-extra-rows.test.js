@@ -1,11 +1,11 @@
-// Home, round 2 (NOD-424): the seven new rows (logic/home-extra.js), and the new buttons
+// Home, round 2 (NOD-424): the seven new rows (logic/for-you/home-extra.js), and the new buttons
 // tested in the real built page (dist/site/index.html): Shuffle, row notes, See all on a genre
 // row, the billboard's pause button, "Next:" and number keys, Home/End along a row, the
 // Seen it button on posters, and Home's last section.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM, VirtualConsole } from "jsdom";
-import { actorRow, pickRows, watchedRows, lockedRows, shuffledPicks, freshGenre, BIG_ONES, EPIC_FROM } from "../src/logic/home-extra.js";
+import { actorRow, pickRows, watchedRows, lockedRows, shuffledPicks, freshGenre, BIG_ONES, EPIC_FROM } from "../src/logic/for-you/home-extra.js";
 import { testPage } from "./built-page.js";
 import { until, pause } from "./wait.js";
 

@@ -76,7 +76,7 @@ function trim(map) {
 // Builds the bell's list.
 //   meId      me
 //   me        my record (entries, seen)
-//   rel       { friends, incoming, outgoing } from logic/friends.js
+//   rel       { friends, incoming, outgoing } from logic/friends/friends.js
 //   people    Map: id -> { doc, reviews, sentToMe }
 //   mySent    movies I sent (website only)
 //   replies   Map: sent movie's own id -> replies, oldest first (website only)

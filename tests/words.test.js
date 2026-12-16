@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import { hasBlockedWord, wordProblem, wordsOf, WORDS_MSG } from "../src/logic/words.js";
 import { BLOCKED } from "../src/data/blocked-words.js";
 import { checkName } from "../src/logic/lists.js";
-import { handleProblem } from "../src/logic/public-profile.js";
+import { handleProblem } from "../src/logic/friends/public-profile.js";
 import { MULAN } from "./words-samples.js";
 
 test("Titus's Mulan review saves, and so does his slogan", () => {

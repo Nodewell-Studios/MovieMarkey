@@ -1,9 +1,9 @@
-// The fast For You math (src/logic/recommend.js) must give exactly the picks of the plain
+// The fast For You math (src/logic/for-you/recommend.js) must give exactly the picks of the plain
 // version it replaced (tests/helpers/recommend-plain.js): same movies, same order, same
 // stars to the last decimal, same reasons. NOD-516 made it fast; it must not change a pick.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { recommend, warmFacts } from "../src/logic/recommend.js";
+import { recommend, warmFacts } from "../src/logic/for-you/recommend.js";
 import { recommendPlain } from "./helpers/recommend-plain.js";
 import { tasteMatch } from "../src/logic/taste.js";
 import { CATALOG, QUICK_START_IDS } from "../src/data/movies.js";

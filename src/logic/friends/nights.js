@@ -2,7 +2,7 @@
 // A night is { id, host, movieId, at (ms), note, invites: [{ person, reply }], comments: [...] }.
 //   reply: "invited" (no answer yet) | "going" | "no" (can't make it)
 
-import { LIMITS } from "./limits.js";
+import { LIMITS } from "../limits.js";
 
 export const NIGHT_LASTS = 4 * 60 * 60 * 1000;       // a night stays on the list this long after it starts
 export const NIGHT_KEPT = 24 * 60 * 60 * 1000;  // then it's erased once it's a day old (store/adapters/supabase.js)

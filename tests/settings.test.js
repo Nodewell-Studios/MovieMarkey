@@ -1,9 +1,9 @@
-// Exclude lists and age ratings (src/logic/exclude.js, src/data/ratings.js).
+// Exclude lists and age ratings (src/logic/for-you/exclude.js, src/data/ratings.js).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { excludedBecause, isExcluded, DEFAULT_SETTINGS } from "../src/logic/exclude.js";
+import { excludedBecause, isExcluded, DEFAULT_SETTINGS } from "../src/logic/for-you/exclude.js";
 import { validatePerson } from "../src/logic/validate.js";
-import { recommend } from "../src/logic/recommend.js";
+import { recommend } from "../src/logic/for-you/recommend.js";
 import { CATALOG } from "../src/data/movies.js";
 import { RATINGS } from "../src/data/ratings.js";
 

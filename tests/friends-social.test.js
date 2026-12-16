@@ -7,7 +7,7 @@ import { friendsView } from "../src/ui/views/friends.js";
 import { profileEditView } from "../src/ui/profile-edit.js";
 import { avatar, whoLink, whoTap } from "../src/ui/dom.js";
 import { AVATAR_KEYS, avatarUrlOf, presetOf, AV_BASE } from "../src/ui/avatars.js";
-import { validProfileLook, NAME_MAX } from "../src/logic/profile-look.js";
+import { validProfileLook, NAME_MAX } from "../src/logic/friends/profile-look.js";
 import { buildCtx } from "../src/ui/derive.js";
 import { validatePerson } from "../src/logic/validate.js";
 
