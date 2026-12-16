@@ -16,6 +16,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
+import * as org from "../scripts/organization-check.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const read = (p) => readFileSync(join(ROOT, p), "utf8");
@@ -73,6 +74,19 @@ const KNOWN_GAPS = {
   // here is how far that list is from A+: files still under 70%, and whole points the floor
   // for all of src is under 90%.
   lowCoverage: {},
+  // Organization 2 (Dec 16, NOD-530): names that say when a thing was made. "v2" meant "the new
+  // website" while v1 existed; v1 is gone (PR 159), so the name now means nothing to a newcomer.
+  datedNames: ["docs/v2-migration.md", "docs/v2-setup.md", "src/data/movies-v2.js", "src/v2/", "tests/page-v2.test.js", "tests/v2.test.js"],
+  // Organization 3: folders over 50 files of their own (Dec 16: src/logic 57, src/ui 89, tests 142).
+  // Listed by name, not by count, so a new test file or logic file doesn't stop every other pull
+  // request: the folder is a broken rule until it's split, and a new folder can't join the list.
+  crowdedFolders: ["src/logic", "src/ui", "tests"],
+  // Organization 4: two files with one name in one layer.
+  sameLayerTwins: ["ui/series.js"],
+  // Code organization 1: imports that point up the layers, per file (data reaching into logic).
+  layerBreaks: {},
+  // Code organization 3: pairs of files sharing a run of 6 code lines.
+  copiedBlocks: [],
 };
 
 // A ratchet check: `found` must equal what KNOWN_GAPS allows, no more and no less.
@@ -593,6 +607,63 @@ test("Security 9: no workflow keeps GitHub's write key after checkout", () => {
 test("Performance 10: no published picture over 150 KB", () => {
   const found = walk("site", (p) => /\.(png|jpe?g|webp|gif)$/.test(p)).filter((p) => statSync(join(ROOT, p)).size > 150 * 1024);
   ratchet("pictures over 150 KB", asCounts(found), asCounts(KNOWN_GAPS.bigImages));
+});
+
+// ---- Organization and Code organization (STANDARDS 11 and 12, scripts/organization-check.mjs) ----
+const SRC_FILES = walk("src", (p) => /\.(js|css|html)$/.test(p) && !p.startsWith("src/data/waves/"));
+const SRC_JS = org.readAll(ROOT, SRC_FILES.filter((p) => p.endsWith(".js")));
+const SRC_IMPORTS = org.importsOf(SRC_JS);
+// The folders a person browses. The movie waves and the migrations are lists that grow by design.
+const BROWSED = ["src", "scripts", "site", "tests", "docs", "supabase", "roku", ".github"]
+  .flatMap((d) => walk(d, () => true))
+  .filter((p) => !p.startsWith("src/data/waves/") && !p.startsWith("supabase/migrations/") && !p.startsWith("supabase/functions/_shared/"));
+// Organization 6: what may sit at the top of the repo. A new entry here is a choice, not an accident.
+// The second line is what tools make and .gitignore keeps out of git.
+const ROOT_ENTRIES = [".env.example", ".git", ".github", ".gitignore", "CLAUDE.md", "README.md", "STANDARDS.md", "build.mjs", "docs",
+  "eslint-suppressions.json", "eslint.config.js", "knip.json", "package-lock.json", "package.json", "roku", "scripts", "site", "src", "supabase", "tests", "waves",
+  ".env", ".cache", "dist", "node_modules", "public", "shard-coverage"];
+
+test("Organization 1: README's map names every top folder and doc, and every src file says what it's for", () => {
+  const readme = read("README.md"), map = read("docs/code-map.md");
+  const folders = ROOT_ENTRIES.slice(0, ROOT_ENTRIES.indexOf(".env")).filter((n) => !n.startsWith(".") && existsSync(join(ROOT, n)) && statSync(join(ROOT, n)).isDirectory());
+  assert.deepEqual(folders.filter((d) => !new RegExp(`^${d}/`, "m").test(readme)), [], "README's map doesn't name these folders");
+  const docs = readdirSync(join(ROOT, "docs")).filter((n) => n.endsWith(".md"));
+  assert.deepEqual(docs.filter((d) => !readme.includes(d)), [], "README's map doesn't name these docs");
+  assert.doesNotMatch(map, /\(no description yet\)/, "a src file has no top comment saying what it's for");
+});
+
+test("Organization 2: no file or folder is named after a version, a draft or a copy", () => {
+  ratchet("dated names", asCounts(org.datedNames(BROWSED)), asCounts(KNOWN_GAPS.datedNames));
+});
+
+test("Organization 3: no folder holds more than 50 files of its own", () => {
+  ratchet("crowded folders", asCounts(Object.keys(org.crowdedFolders(BROWSED))), asCounts(KNOWN_GAPS.crowdedFolders));
+});
+
+test("Organization 4: one name, one file in each layer of src", () => {
+  ratchet("same name twice in a layer", asCounts(org.sameLayerTwins(SRC_FILES)), asCounts(KNOWN_GAPS.sameLayerTwins));
+});
+
+test("Organization 6: the top of the repo holds only entry files and the main folders", () => {
+  assert.deepEqual(readdirSync(ROOT).filter((n) => !ROOT_ENTRIES.includes(n)), [], "move these into a folder (or name them in ROOT_ENTRIES on purpose)");
+});
+
+test("Code organization 1: imports only point down the layers (ui > store > v2 > logic > data)", () => {
+  ratchet("imports pointing up", org.layerBreaks(SRC_IMPORTS), KNOWN_GAPS.layerBreaks);
+});
+
+test("Code organization 2: no import loops", () => {
+  assert.deepEqual(org.importLoops(SRC_IMPORTS), [], "these files import each other in a circle");
+});
+
+test("Code organization 3: no run of 6 code lines is copied into two files", () => {
+  const code = Object.fromEntries(Object.entries(SRC_JS).filter(([p]) => !p.startsWith("src/data/")));
+  ratchet("copied code", asCounts(org.copiedBlocks(code)), asCounts(KNOWN_GAPS.copiedBlocks));
+});
+
+test("Code organization 4: src/logic never touches the page, the device or the network", () => {
+  const found = Object.entries(SRC_JS).filter(([p]) => p.startsWith("src/logic/")).map(([p, t]) => [p, org.pageTouches(t)]).filter(([, n]) => n);
+  assert.deepEqual(found, [], "move these lines into src/ui or src/store, and pass the answer in");
 });
 
 // ---- The database, built from supabase/migrations in a real Postgres (PGlite) -----------

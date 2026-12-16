@@ -13,6 +13,11 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
   tag is left there, apart from rules about GitHub's own settings or the live site. And the rules
   under "A+ rules" in its section hold. Code and Tests have A+ rules (Titus, Dec 14: "the code and
   tests have to be at A+"); the other areas aim for B+ until he says otherwise.
+- **The graded areas** are the twelve sections below: Privacy, Security, Performance, Visual
+  design, Ease of use, Accessibility, Code, Tests, Docs, Shipping, Organization and Code
+  organization. Titus added the last two on Dec 16 ("I want organization and code organization
+  added"). Code (section 7) is how well each piece is written; Code organization (section 12) is
+  how the pieces are split up and fit together.
 - **Known gaps count as broken rules.** `KNOWN_GAPS` in `tests/standards.test.js` lists every rule
   break we know about. An area with a gap there is not B+ yet, however close it is.
 - A rule tagged **guarded** names the test file that fails when the rule breaks, and `tests/standards.test.js` checks that the file exists, so a rule can't claim a
@@ -280,6 +285,59 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 5. **A cold review runs once a month** (the moviemarkey-audit skill), and every finding becomes
    either a fix or a stricter rule here.
 6. **Merged branches are deleted**: GitHub's "Automatically delete head branches" setting stays on. (audit)
+
+## 11. Organization (easy to find)
+
+Titus's test: if you have to hunt for where something lives, it isn't organized enough.
+
+1. **Every place has a map.** README's map names every top folder and every file in `docs/`, and
+   `docs/code-map.md` names every file in `src` with one sentence on what it's for, taken from the
+   file's own top comment. (guarded: code-map.test.js, standards.test.js "Organization 1")
+2. **Names say what's inside, never when it was made.** No file or folder is named after a version,
+   a draft or a copy (`v2`, `old`, `temp`, `final`, `copy`, `backup`, `draft`). The dated movie
+   waves and the numbered migrations are lists, so they don't count. (guarded: standards.test.js
+   "Organization 2", scripts/organization-check.mjs)
+3. **No folder holds more than 50 files of its own.** A folder that grows past that is split into
+   folders by feature, so it can be scanned on one screen. The movie waves and the migrations
+   don't count. (guarded: standards.test.js "Organization 3")
+4. **One name, one file in each layer.** Two files share a name only when they are one feature's
+   parts in different layers (`logic/diary.js` works it out, `ui/views/diary.js` draws it), never
+   twice in one layer. (guarded: standards.test.js "Organization 4")
+5. **A feature is found by its name.** Searching the repo for a feature's name from the code map
+   finds its logic, its screen, its styles and its tests (a test file is named after what it checks,
+   Tests 4). (audit)
+6. **The top of the repo holds only entry files** (README, CLAUDE.md, STANDARDS.md, the package and
+   checker settings, build.mjs) and the main folders. No loose notes, pictures or scratch files.
+   (guarded: standards.test.js "Organization 6")
+7. **On the site, every feature lives where its name says** (Friends things under Friends) and is
+   at most two taps from a tab. (audit)
+8. **Linear is tidy.** Every piece of work has one issue in the MovieMarkey project, no two open
+   issues are about the same thing, nothing sits "In Progress" for over 7 days without an update,
+   and an issue is Done only once its pull request is merged and live. (audit)
+
+## 12. Code organization (how the code is split up)
+
+1. **Code only points down the layers**: `ui` > `store` > `v2` (the code shared with the server
+   functions) > `logic` > `data`. A lower folder never imports a higher one, so data and logic can
+   be tested without a screen or a database. The entry pages (`src/public`, `src/tv`,
+   `src/share.js`) may import any layer. (guarded: standards.test.js "Code organization 1")
+2. **No import loops.** No file ends up importing itself through other files. (guarded:
+   standards.test.js "Code organization 2")
+3. **No copied code.** No run of 6 code lines (comments, imports and blank lines left out) appears
+   in two files; shared code goes in one helper that both import. The server functions share code
+   only through `supabase/functions/_lib` and `npm run v2:shared`. (guarded in part:
+   standards.test.js "Code organization 3" reads `src`) (audit for the server functions)
+4. **Logic decides, the store saves, the screens draw.** `src/logic` never touches the page, the
+   device or the network (no `document`, `window`, `localStorage` or `fetch`), `src/store` draws
+   nothing, and a screen asks logic for any answer a test needs. (guarded in part:
+   standards.test.js "Code organization 4" for `src/logic`) (audit for the rest)
+5. **One job per file.** A file's top comment names its one job in one sentence, and the file does
+   that job and nothing else. A file whose sentence needs "and also" for two unrelated jobs is
+   split. (audit; the sentence itself is guarded by code-map.test.js)
+6. **One home per helper.** Escaping (`esc()`), photos (`safePhoto()`), TMDB calls, the test waits
+   (`tests/wait.js`) and each shared number live in one file, and nothing writes its own copy. (audit)
+7. **A feature's files sit together and are named alike**: its logic, its screen, its taps
+   (`...-events.js`) and its styles carry the feature's name. (audit)
 
 ## Titus's exceptions (on purpose)
 

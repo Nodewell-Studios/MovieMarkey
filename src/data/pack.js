@@ -10,7 +10,7 @@
 // If you do this: add a field to the movies (src/data/) without adding it here
 // Then this happens: the website quietly loses it, while the tests' v1 build still has it.
 // tests/speed.test.js fails first, so you'll know.
-import { makeMovieId } from "../logic/catalog.js";
+import { makeMovieId } from "./movie-id.js";
 
 // posters: { movieId: [path or null, TMDB number or 0] } (src/data/posters.js).
 export function packCatalog(list, posters = {}) {

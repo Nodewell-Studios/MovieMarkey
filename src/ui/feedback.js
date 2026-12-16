@@ -19,7 +19,7 @@
 // annoying kind of "rate us" box. busy() below must stay strict.
 import { esc, ICONS, markey } from "./dom.js";
 import { panelOpen } from "./closing.js";
-import { tabStops, nextStop, redrawKeepingCaret } from "./panel-focus.js";
+import { tabStops, nextStop, redrawKeepingCaret, removeCard } from "./panel-focus.js";
 import { play } from "./sound.js";
 import { shouldAsk, afterAsk, countAsk, cleanAskState, usage, MAX_TEXT, STAR_WORDS } from "../logic/feedback.js";
 import { LIMITS } from "../logic/limits.js";
@@ -156,11 +156,8 @@ export function bindFeedback({ store, ui, render }) {
     if (fb.auto && how !== "close") writeAsk(afterAsk(readAsk(), how));
     else if (how === "sent") writeAsk(afterAsk(readAsk(), "sent")); // sent by hand: no need to ask later
     fb = fresh();
-    root?.remove();
+    removeCard(root, cameFrom);
     root = null;
-    document.body.classList.remove("fb-on");
-    const back = cameFrom && document.querySelector(cameFrom);
-    (back || document.querySelector(".gear"))?.focus?.({ preventScroll: true });
   }
 
   async function send() {

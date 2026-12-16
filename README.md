@@ -173,7 +173,9 @@ scripts/
   mutation-check.mjs      a new test can fail: plants small bugs in what a new test runs (npm run test:mutants; on GitHub as "Mutation check")
   mutation-reporter.mjs   tells the mutation check how each test failed (an assert, or a crash)
   repeat-new-tests.mjs    runs each new test 3 more times, to find a flaky one before it lands (npm run test:repeat; on GitHub as "New tests run 3 times")
+  organization-check.mjs  is the repo easy to find your way around, and is the code split cleanly? (STANDARDS 11 and 12, run by tests/standards.test.js)
   visible-check.mjs       did anything you can see change? main's screens against this branch's (npm run test:visible; on GitHub as "Visible change check")
+roku/                     the Roku TV app (on the back burner for now); Roku's code checker runs in the tests
 waves/                    wave files waiting to be checked and added (TEMPLATE.json shows the format)
 tests/
   wait.js                 the only waits a test may use (STANDARDS Tests 9): until, shown, gone, pause, fakeClock

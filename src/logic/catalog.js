@@ -5,19 +5,8 @@ export { GENRES } from "../data/genres.js";
 import { GENRES } from "../data/genres.js";
 import { validateMovie, TITLE_CHARS } from "./validate.js";
 
-// "Spider-Man: Into the Spider-Verse", 2018 -> "spider-man-into-the-spider-verse-2018"
-// The longest a movie id's words get, so an id (with its year) stays well under 120 characters.
-const ID_WORDS = 80;
-export function makeMovieId(title, year) {
-  const slug = String(title)
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, ID_WORDS);
-  return year ? `${slug}-${year}` : slug;
-}
+export { makeMovieId } from "../data/movie-id.js";
+import { makeMovieId } from "../data/movie-id.js";
 
 export function decadeOf(year) {
   return year ? `${Math.floor(year / 10) * 10}s` : "Unknown";
