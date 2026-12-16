@@ -144,7 +144,7 @@ src/
     nights.js             movie nights: the planner on a movie, the list and chat on Friends, the calendar button on cards
     bell.js               the notification bell in the header: the list, its buttons, and the "read" note kept on this device
     push.js               phone pop-ups on this device: the Turn on / Turn off switch at the bottom of the bell
-    series.js             franchise tracker pieces on other screens: Home's row, the strip on a movie's page, Library's button
+    series-pieces.js      franchise tracker pieces on other screens: Home's row, the strip on a movie's page, Library's button
     series-events.js      the Series page's clicks, its find box, and reading #series/<id> from the address
     starter.js            the optional taste starter
     privacy.js            the "What we store" panel, with Copy my data
@@ -161,7 +161,7 @@ src/
                           recap.js: the "Your year at the movies" card at the top of the Stats page
                           series.js: the Series page (#series) and one series (#series/the-matrix); opens from Library
                           home.js: the billboard at the top (your top 5 picks, one at a time), then rows of posters
-  shared/                     the code the website and the server functions share: TMDB, v1 import, push-server.js (who gets a phone pop-up), two-step.js (the 2FA check every server function makes), rate.js (slow-down and daily budget for outside lookups)
+  shared/                 the code the website and the server functions share: TMDB, v1 import, push-server.js (who gets a phone pop-up), two-step.js (the 2FA check every server function makes), rate.js (slow-down and daily budget for outside lookups)
 supabase/                 the database (migrations/) and server functions (functions/)
 scripts/
   add-wave.mjs            checks a wave file and adds it (npm run movies:check / movies:add)
