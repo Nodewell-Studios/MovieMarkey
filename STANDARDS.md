@@ -164,7 +164,11 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 3. **A removed feature leaves nothing running**: no code, no styles, no 60-second checks, no
    live-update entries, and (after Titus's yes) no tables. (guarded: standards.test.js)
 4. **One build.** Nothing is built or tested that nobody uses (the old v1 page included). (guarded: standards.test.js)
-5. **No silent limits**: when a cap is hit, the person is told in plain words.
+5. **No silent limits: every cap is a named number in one limits file, and a test hits each cap
+   and reads its plain-words message.** A person's caps live in `src/logic/limits.js` with the
+   words they read; every capped text box carries `data-cap` and says so when full. (guarded:
+   limits.test.js hits every cap; `npm run lint` refuses `.slice(0, n)` with a bare n of 10 or
+   more and `.limit(n)` with a bare n, pinned by standards.test.js "Code 5")
 6. **An idle screen changes nothing, and one tap redraws only its own part.** Home's billboard is
    the one thing that moves on its own (a new pick every 8 seconds), and it moves only its own
    slides; with animations off it holds still. (guarded: app-idle.test.js leaves every screen the
@@ -189,9 +193,9 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
     exports and packages; standards.test.js "Code 10" finds code for an older database or the old
     Claude version)
 11. **The server functions are checked like the rest**: Deno's code checker and type check run on
-    `supabase/functions` on every pull request (see 2). (guarded: `npm run check:functions` in test.yml; the
-    problems still there are listed in its KNOWN list, which standards.test.js "Code 11" lets only
-    shrink. Fixing them changes the functions, so they go in one batch with a deploy, Security 11)
+    `supabase/functions` on every pull request (see 2). (guarded: `npm run check:functions` in test.yml finds 0
+    problems; its KNOWN list is empty and standards.test.js "Code 11" keeps it that way. Each
+    function names its outside packages in its own `deno.json`)
 
 ## 8. Tests
 

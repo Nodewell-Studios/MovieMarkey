@@ -28,6 +28,7 @@ export const awardsUrl = (tmdbId) => {
 // award name and gives back { award, category }, or nothing when it isn't one of ours.
 // TV awards and ensemble ("cast") awards never count: they aren't for this one role.
 const TV = /television|series|miniseries|tv\b/i;
+const NAME_CHARS = 80; // the longest cast name kept from Wikidata
 const RULES = [
   [/^Academy Award for (Best (?:Supporting )?(?:Actor|Actress))$/i, "Oscar", (m) => m[1]],
   [/^Golden Globe Award for (Best (?:Supporting )?(?:Actor|Actress))(?:\s*[–-]\s*Motion Picture)?(?:\s*(Drama|Musical or Comedy))?/i, "Golden Globe",
@@ -75,7 +76,7 @@ export function parseAwards(json) {
     const key = `${nameKey(name)}|${found.award}|${found.category}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ name: name.slice(0, 80), award: found.award, category: found.category, year });
+    out.push({ name: name.slice(0, NAME_CHARS), award: found.award, category: found.category, year });
   }
   return out.sort((a, b) => AWARDS.indexOf(a.award) - AWARDS.indexOf(b.award));
 }

@@ -61,6 +61,7 @@ src/
     recommend-tilts.js    For You nudges sized to you: usual fame, what you watch, your era, a few hidden gems (NOD-529)
     diversify.js          For You's row: variety, and one film per series (NOD-529)
     commas.js             1500 -> "1,500", written by hand because the browser's own way is slow at start-up
+    limits.js             every cap a person can hit (5,000 movies, 280-letter notes...) with the words they read at it
     rows.js               Home's extra rows ("Because you loved X", "Your top Thriller picks", directors you love, Hidden gems, Under 100 minutes, your best decade) and a movie's "More like this"
     filter.js             the Search tab's filters
     recent.js             the recent searches list: newest first, last 5
@@ -128,6 +129,7 @@ src/
     taste-actions.js      the data-action taps for first steps (welcome, quick start) and your taste page and badges
     typing-events.js      forms and typing: replies, Search's box, Find by name
     refused.js            what a toast says when a change is refused (still loading, read-only, or a full Library)
+    cap-notes.js          a text box that is full says so, once (its data-cap names its cap in logic/limits.js)
     shortcuts.js          keyboard shortcuts: / for search, M to Mark, and when they stay quiet
     chrome.js             what every tab shares: the browser tab's title, the offline strip, Reload buttons,
                           tap-the-tab-to-go-up, the header that slides away on phones, Skip to content

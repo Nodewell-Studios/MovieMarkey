@@ -11,8 +11,8 @@
 //   POST { key: true }   -> { key }   the public half, so a device can sign up
 //   POST { kind, ... }   -> { sent }  "I just did this": check it, then pop up for friends
 // The checking and wording live in src/v2/push-server.js (tested in tests/push.test.js).
-import { createClient } from "npm:@supabase/supabase-js@2";
-import * as webpush from "jsr:@negrel/webpush@0.5.0";
+import { createClient } from "@supabase/supabase-js";
+import * as webpush from "@negrel/webpush";
 import { SUPABASE_URL, publishableKey, secretKey } from "../_lib/keys.ts";
 import { SITE, withSite } from "../_lib/site.ts";
 import { checkAsk, plan, deliver } from "../_shared/src/v2/push-server.js";

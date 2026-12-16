@@ -16,8 +16,9 @@
 import { esc, timeAgo, ICONS } from "../dom.js";
 import { ACHIEVEMENTS, GROUPS, byAchievementId, upNext } from "../../logic/achievements.js";
 import { badgeArt } from "../badge-art.js";
+import { LIMITS } from "../../logic/limits.js";
 
-const EQUIP_MAX = 3;
+const EQUIP_MAX = LIMITS.badges.max;
 const FILTERS = [["all", "All"], ["earned", "Earned"], ["locked", "Not yet"]];
 const TIER_WORD = { bronze: "Bronze", silver: "Silver", gold: "Gold", platinum: "Platinum", diamond: "Diamond", original: "Original" };
 
@@ -62,7 +63,7 @@ function tile(a, { isMe, equipped, earnedAt, full }) {
           <span class="meta">${a.value.toLocaleString("en-US")} / ${a.goal.toLocaleString("en-US")}</span>` : ""}
     </span>
     ${isMe && done ? `<button class="btn xs${equipped ? " on" : ""}" data-action="badge-equip" data-id="${esc(a.id)}" aria-pressed="${equipped}"
-      ${!equipped && full ? `title="All ${EQUIP_MAX} slots are full. Take one off first."` : ""}>${equipped ? "Equipped" : "Equip"}</button>` : ""}
+      ${!equipped && full ? `title="${LIMITS.badges.says}"` : ""}>${equipped ? "Equipped" : "Equip"}</button>` : ""}
   </li>`;
 }
 
@@ -81,7 +82,7 @@ function trophyGrid(done, { isMe, on, earned }) {
         const tip = `${a.desc}${typeof when === "number" ? `. Earned ${timeAgo(when)}` : ""}`;
         return `<li class="bdg ${a.tier}${eq ? " eq" : ""}">${isMe
           ? `<button class="bdg-pick" data-action="badge-equip" data-id="${esc(a.id)}" aria-pressed="${eq}"
-            title="${esc(tip)}${!eq && full ? ". All 3 slots are full: take one off first" : ""}">${inner}</button>`
+            title="${esc(tip)}${!eq && full ? `. ${LIMITS.badges.says}` : ""}">${inner}</button>`
           : `<div class="bdg-pick" title="${esc(tip)}">${inner}</div>`}</li>`;
       }).join("")}</ul>`;
   }).join("");

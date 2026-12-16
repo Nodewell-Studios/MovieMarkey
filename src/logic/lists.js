@@ -9,10 +9,11 @@
 // all a page needs to show someone's lists; neither looks at who is looking.
 import { wordProblem } from "./words.js";
 import { isSafeId, text } from "./validate.js";
+import { LIMITS } from "./limits.js";
 
-export const NAME_MAX = 60;
-export const MAX_LISTS = 100;   // per person (the database says the same)
-export const MAX_MOVIES = 500;  // per list (the database says the same)
+export const NAME_MAX = LIMITS.listName.max;
+export const MAX_LISTS = LIMITS.lists.max;   // per person (the database says the same)
+export const MAX_MOVIES = LIMITS.listMovies.max;  // per list (the database says the same)
 
 // A list name the way it's saved: spaces at the ends and runs of spaces tidied away.
 export function cleanName(name) {
@@ -25,7 +26,7 @@ export function cleanName(name) {
 export function checkName(name, mine = [], exceptId = "") {
   const clean = cleanName(name);
   if (!clean) return "Give your list a name.";
-  if (String(name).trim().length > NAME_MAX) return `Keep the name to ${NAME_MAX} characters or fewer.`;
+  if (String(name).trim().length > NAME_MAX) return LIMITS.listName.says;
   const same = clean.toLowerCase();
   if (mine.some((l) => l.id !== exceptId && l.name.toLowerCase() === same)) return `You already have a list called “${clean}”.`;
   return wordProblem(clean, true);

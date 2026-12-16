@@ -2,7 +2,7 @@
 // A .zip is unzipped here and only its five movie lists are read. ui/letterboxd.js uses it.
 import { fileKind, skipByName } from "../logic/letterboxd.js";
 import { readZip, canUnzip, looksLikeZip } from "../logic/unzip.js";
-import { MAX_UPLOAD } from "./letterboxd-views.js";
+import { LIMITS } from "../logic/limits.js";
 
 const readAs = (file, how) => new Promise((resolve, reject) => {
   const r = new FileReader();
@@ -17,7 +17,7 @@ export async function readFiles(files) {
   const texts = [];
   try {
     for (const f of files) {
-      if (f.size > MAX_UPLOAD) return { error: "That file is far bigger than a Letterboxd export. Check it's the right one." };
+      if (f.size > LIMITS.letterboxdFile.max) return { error: LIMITS.letterboxdFile.says };
       const name = String(f.name || "");
       if (/\.zip$/i.test(name) || /zip/i.test(f.type || "")) {
         const bytes = new Uint8Array(await readAs(f, "bytes"));

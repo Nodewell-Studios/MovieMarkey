@@ -15,8 +15,9 @@ const norm = (s) => {
 
 // The name as an address. Only a-z, 0-9 and dashes ever come out, so it is always safe
 // to put in a link, whatever the name was.
+export const SLUG_CHARS = 80;
 export function personSlug(name) {
-  return norm(name).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
+  return norm(name).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, SLUG_CHARS);
 }
 export const personHash = (name) => `#person/${personSlug(name)}`;
 

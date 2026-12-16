@@ -4,6 +4,7 @@ import { isSafeId, text as cleanText } from "../logic/validate.js";
 import { checkNight } from "../logic/nights.js";
 import { kindOf, tapResult, myReaction } from "../logic/reactions.js";
 import { WORDS_MSG, wordProblem } from "../logic/words.js";
+import { LIMITS, fullSays } from "../logic/limits.js";
 
 export function socialMethods(core) {
   return { ...friendMethods(core), ...nightMethods(core) };
@@ -15,7 +16,7 @@ function friendMethods(core) {
     // Find by name and Block (NOD-465). findPeople answers { ok, people, code }.
     canBlock: () => Boolean(core.adapter?.block) && state.mode === "shared",
     async findPeople(q) {
-      const text = String(q || "").trim().slice(0, 60);
+      const text = String(q || "").trim().slice(0, LIMITS.findName.max);
       if (!core.adapter?.findPeople || text.length < 3) return { ok: true, people: [] };
       try {
         const blocked = new Set(state.blocked.map((b) => b.id));
@@ -24,12 +25,16 @@ function friendMethods(core) {
       } catch (e) { return { ok: false, people: [], code: e?.code || "unavailable" }; }
     },
     // Blocking also takes them off your friends list, so the next save doesn't ask again.
+    // Answers true, false, or "full" when you've blocked the most there can be (the note at
+    // the top says so, as for every save the database turns down for that).
     async block(id) {
       if (!canChange() || !core.adapter?.block || !id || id === state.meId) return false;
       try {
         await core.adapter.block(id);
-      } catch {
-        return false;
+      } catch (e) {
+        if (e?.code !== "full") return false;
+        problem(e);
+        return "full";
       }
       state.blocked = [...state.blocked.filter((b) => b.id !== id), { id, at: Date.now() }];
       const me = state.me;
@@ -52,7 +57,7 @@ function friendMethods(core) {
     async sendRec(to, movieId, note) {
       if (!canChange() || state.mode !== "shared" || !isSafeId(movieId) || !state.people.has(to)) return false;
       try {
-        await retryOnce(() => core.adapter.sendRec(state.meId, { to, movieId, note: String(note || "").slice(0, 280), at: Date.now() }, { title: core.titleOf(movieId) }));
+        await retryOnce(() => core.adapter.sendRec(state.meId, { to, movieId, note: String(note || "").slice(0, LIMITS.sendNote.max), at: Date.now() }, { title: core.titleOf(movieId) }));
         return true;
       } catch (e) {
         problem(e);
@@ -67,7 +72,7 @@ function friendMethods(core) {
     // Then this happens: the database refuses it, and "That didn't send" shows.
     async sendReply(recKey, words) {
       const recId = String(recKey || "").split(":").pop();
-      const t = String(words || "").trim().slice(0, 280);
+      const t = String(words || "").trim().slice(0, LIMITS.reply.max);
       if (!canChange() || state.mode !== "shared" || !core.adapter.sendReply || !recId || !t) return false;
       try {
         await retryOnce(() => core.adapter.sendReply(state.meId, { recId, text: t, at: Date.now() }));
@@ -99,7 +104,9 @@ function friendMethods(core) {
     //
     // If you do this: send a refused reaction through problem()
     // Then this happens: one reaction the database turned down (say the friend just took
-    // that movie off) stops the whole site saving. A reaction failing only says so itself.
+    // that movie off) stops the whole site saving. A reaction failing only says so itself
+    // (false), unless you've left the most there can be ("full": the note says it, and a full
+    // table never stops anything else saving).
     async react(owner, movieId, target, kind) {
       if (!canChange() || !state.canReact || !core.adapter.react || !kindOf(kind) || !["mark", "review"].includes(target)) return false;
       if (!isSafeId(movieId) || !owner || owner === state.meId || !state.people.has(owner)) return false;
@@ -113,10 +120,14 @@ function friendMethods(core) {
       try {
         await retryOnce(() => (what === "remove" ? core.adapter.unreact(state.meId, r) : core.adapter.react(state.meId, r)));
         return what;
-      } catch {
+      } catch (e) {
         state.reactions = before;
-        emit();
-        return false;
+        if (e?.code !== "full") {
+          emit();
+          return false;
+        }
+        problem(e);
+        return "full";
       }
     },
   };
@@ -135,12 +146,13 @@ function nightMethods(core) {
       const list = [...new Set(invite || [])];
       const wrong = checkNight({ at, invite: list, friends }) || wordProblem(note);
       if (wrong) return wrong;
-      const night = { id: crypto.randomUUID(), movieId, at, note: cleanText(String(note || ""), 280).trim(), invite: list };
+      const night = { id: crypto.randomUUID(), movieId, at, note: cleanText(String(note || ""), LIMITS.nightNote.max).trim(), invite: list };
       try {
         await retryOnce(() => core.adapter.planNight(state.meId, night, { title: core.titleOf(movieId) }));
         return "";
       } catch (e) {
         if (e?.code === "words") return WORDS_MSG;
+        if (e?.code === "full") return fullSays(e.table);
         if (e?.code === "invalid_argument") return "That night couldn't be saved. Check everyone you picked is still your friend.";
         problem(e);
         return "That night didn't save. Check your connection and try again.";
@@ -180,7 +192,7 @@ function nightMethods(core) {
     },
     // The night's chat: short text only, seen by the host and the people invited.
     async sayInNight(nightId, words) {
-      const said = cleanText(String(words || ""), 280).trim();
+      const said = cleanText(String(words || ""), LIMITS.nightChat.max).trim();
       if (!canChange() || !said || !state.nights.some((n) => n.id === nightId)) return false;
       try {
         await retryOnce(() => core.adapter.sayInNight(state.meId, nightId, said));

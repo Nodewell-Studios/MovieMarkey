@@ -6,6 +6,8 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
+import { fail } from "../src/store/adapters/db-rows.js";
+import { LIMITS, fullSays } from "../src/logic/limits.js";
 
 const TITUS = "00000000-0000-0000-0000-00000000000a";
 const SAM = "00000000-0000-0000-0000-00000000000b";
@@ -622,7 +624,11 @@ test("limits: a record with 5,000 movies saves, and a far bigger one is still re
 test("limits: one person can't add rows without end, and it never stops anyone else", async () => {
   const db = await setup();
   await db.query("insert into movie_nights (host_id, movie_id, starts_at) select $1, 'heat-1995', now() + interval '1 day' from generate_series(1, 200)", [TITUS]);
-  await fails(as(db, TITUS, "insert into movie_nights (host_id, movie_id, starts_at) values ($1, 'heat-1995', now() + interval '1 day')", [TITUS]));
+  const refused = await as(db, TITUS, "insert into movie_nights (host_id, movie_id, starts_at) values ($1, 'heat-1995', now() + interval '1 day')", [TITUS]).catch((e) => e);
+  // The refusal the site reads (store/adapters/db-rows.js) names the table, so it says the right cap.
+  assert.deepEqual([refused.code, refused.message, refused.hint], ["P0001", "row_limit", "At most 200 in movie_nights"]);
+  assert.throws(() => fail(refused), (e) => e.code === "full" && fullSays(e.table) === LIMITS.nightsPlanned.says);
+  await as(db, SAM, "insert into movie_nights (host_id, movie_id, starts_at) values ($1, 'heat-1995', now() + interval '1 day')", [SAM]);
 });
 
 test("limits: the daily budget counts for the whole site and only the server can spend it", async () => {

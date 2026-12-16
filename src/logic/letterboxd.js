@@ -22,6 +22,7 @@ import { validRating, MAX_ENTRIES } from "./validate.js";
 export { MAX_ENTRIES }; // the most movies one person's record holds (logic/validate.js)
 const MAX_ROWS = 60000;           // rows read from one file: far past any real account
 const REVIEW_MAX = 4000;          // the longest review MovieMarkey keeps
+const NAME_CHARS = 200;           // a film's name in the file: longer than any real title
 
 // ---- 1. the spreadsheet reader ---------------------------------------------------------
 // A .csv is text: one row per line, commas between cells. A cell with a comma, a quote or
@@ -140,7 +141,7 @@ export function readExport(files) {
   const used = [];
   const skipped = [];
   const film = (r) => {
-    const name = String(r.Name || "").slice(0, 200).trim();
+    const name = String(r.Name || "").slice(0, NAME_CHARS).trim();
     if (!name) return null;
     const y = Number.parseInt(r.Year, 10);
     const year = y >= 1880 && y <= 2100 ? y : null;

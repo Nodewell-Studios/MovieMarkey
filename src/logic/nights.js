@@ -2,11 +2,13 @@
 // A night is { id, host, movieId, at (ms), note, invites: [{ person, reply }], comments: [...] }.
 //   reply: "invited" (no answer yet) | "going" | "no" (can't make it)
 
+import { LIMITS } from "./limits.js";
+
 export const NIGHT_LASTS = 4 * 60 * 60 * 1000;       // a night stays on the list this long after it starts
 export const NIGHT_KEPT = 24 * 60 * 60 * 1000;  // then it's erased once it's a day old (store/adapters/supabase.js)
-export const MAX_GUESTS = 20;
-export const NOTE_MAX = 280;
-export const COMMENT_MAX = 280;
+export const MAX_GUESTS = LIMITS.nightGuests.max;
+export const NOTE_MAX = LIMITS.nightNote.max;
+export const COMMENT_MAX = LIMITS.nightChat.max;
 const YEAR = 365 * 24 * 60 * 60 * 1000;
 
 // Is this night over? (Started more than 4 hours ago.)
@@ -50,7 +52,7 @@ export function checkNight({ at, invite, friends }, now = Date.now()) {
   if (at > now + YEAR) return "That's more than a year away. Pick a closer day.";
   const list = [...new Set(invite || [])];
   if (!list.length) return "Pick at least one friend to invite.";
-  if (list.length > MAX_GUESTS) return `You can invite up to ${MAX_GUESTS} friends.`;
+  if (list.length > MAX_GUESTS) return LIMITS.nightGuests.says;
   const mine = new Set(friends || []);
   if (!list.every((id) => mine.has(id))) return "You can only invite friends.";
   return "";

@@ -46,6 +46,6 @@ test("the Friends tab says when there are more friends than one page reads revie
   const { readFile } = await import("node:fs/promises");
   const src = await readFile(new URL("../src/ui/views/friends.js", import.meta.url), "utf8");
   assert.match(src, /ctx\.friends\.length >= MAX_PEOPLE \?/);
-  assert.match(src, /won't show here/);
+  assert.match(src, /LIMITS\.friendsRead\.says/, "its words come from src/logic/limits.js");
   assert.equal(MAX_PEOPLE, 30, "store.js and the note read the same number");
 });

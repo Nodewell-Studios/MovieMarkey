@@ -10,6 +10,8 @@ const FILES = [
   "src/data/movie-id.js",
   "src/logic/catalog.js",
   "src/logic/validate.js",
+  "src/logic/limits.js",
+  "src/logic/commas.js",
   "src/v2/tmdb.js",
   "src/v2/triggers.js",
   "src/v2/push-server.js",

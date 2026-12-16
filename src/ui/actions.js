@@ -13,6 +13,7 @@ import { auth } from "../store/auth.js";
 import { wordProblem } from "../logic/words.js";
 import { EMPTY_FILTERS } from "../logic/filter.js";
 import { friendLinkFor } from "../v2/friend-link.js";
+import { addFriends } from "../logic/friends.js";
 import { libKey } from "./views/library.js";
 import { resultsKey, PAGE } from "./views/search.js";
 import { startActions, profileActions } from "./taste-actions.js";
@@ -117,8 +118,9 @@ function friendActions({ store, ui, render, toast, did, getCtx }) {
   return {
     // Friend requests: adding someone who added you = accepting.
     "friend-add": (d, el) => {
-      const me = store.state.me;
-      if (did(store.patchMe({ friends: [...new Set([...me.friends, d.id])], ignored: me.ignored.filter((x) => x !== d.id) }))) {
+      const { patch, error } = addFriends(store.state.me, [d.id]);
+      if (error) toast(error);
+      else if (did(store.patchMe(patch))) {
         const nowFriends = getCtx().rel.friends.includes(d.id);
         toast(nowFriends ? "You're friends now!" : "Friend request sent");
         if (nowFriends) popcorn(center(el));
@@ -127,9 +129,10 @@ function friendActions({ store, ui, render, toast, did, getCtx }) {
     },
     // Every request at once: adding them all accepts them all.
     "friend-accept-all": (d, el) => {
-      const me = store.state.me;
       const ids = getCtx().rel.incoming;
-      if (ids.length && did(store.patchMe({ friends: [...new Set([...me.friends, ...ids])], ignored: me.ignored.filter((x) => !ids.includes(x)) }))) {
+      const { patch, error } = addFriends(store.state.me, ids);
+      if (error) toast(error);
+      else if (ids.length && did(store.patchMe(patch))) {
         toast(`You're friends with ${ids.length} more people!`);
         popcorn(center(el));
       }
@@ -164,10 +167,11 @@ function friendActions({ store, ui, render, toast, did, getCtx }) {
     block: async (d) => {
       const name = getCtx().nameOf(d.id);
       ui.blockAsk = null;
-      if (await store.block(d.id)) {
+      const done = await store.block(d.id);
+      if (done === true) {
         if (ui.friend === d.id) ui.friend = null;
         toast(`${name} is blocked`);
-      } else toast("Couldn't block right now. Try again.");
+      } else if (!done) toast("Couldn't block right now. Try again."); // "full": the note at the top says why
       render();
     },
     unblock: async (d) => {

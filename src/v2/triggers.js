@@ -14,6 +14,7 @@ export const DTDD_HOME = "https://www.doesthedogdie.com";
 
 const MOVIE_TYPE = 15; // DoesTheDogDie's item type for movies
 const MAX_TOPICS = 300;
+const TOPIC_CHARS = 80; // the longest topic name kept
 
 // A DoesTheDogDie page for one of its items. Anything odd -> null.
 export function dtddPage(id) {
@@ -56,7 +57,7 @@ export function validateTriggers(raw) {
   const topics = [];
   for (const t of Array.isArray(raw.topics) ? raw.topics : []) {
     if (topics.length >= MAX_TOPICS) break;
-    const name = typeof t?.name === "string" ? t.name.trim().slice(0, 80) : "";
+    const name = typeof t?.name === "string" ? t.name.trim().slice(0, TOPIC_CHARS) : "";
     if (!name || seen.has(name.toLowerCase())) continue;
     seen.add(name.toLowerCase());
     topics.push({ name, yes: count(t.yes), no: count(t.no) });
