@@ -27,14 +27,15 @@ import { SUPABASE_URL } from "./src/v2/config.js";
 // Then this happens: the browser blocks it. Use addEventListener instead.
 const SUPA_HOST = new URL(SUPABASE_URL).host;
 const FRAME_BUSTER = `if(window.top!==window.self){document.documentElement.style.display="none";try{window.top.location.replace(window.location.href)}catch(e){}}`;
+const fingerprint = (text) => `'sha256-${createHash("sha256").update(text).digest("base64")}'`;
+// The fingerprint of every inline <script> on a page, and of the frame check added to it.
+const scriptHashes = (page) => [...new Set([...[...page.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(([, body]) => fingerprint(body)), fingerprint(FRAME_BUSTER)])];
 function withCsp(page) {
-  const hashes = [...page.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)]
-    .map(([, body]) => `'sha256-${createHash("sha256").update(body).digest("base64")}'`);
+  const hashes = scriptHashes(page);
   const buster = `<script>${FRAME_BUSTER}</script>`;
-  hashes.push(`'sha256-${createHash("sha256").update(FRAME_BUSTER).digest("base64")}'`);
   const policy = [
     "default-src 'self'",
-    `script-src 'self' ${[...new Set(hashes)].join(" ")}`,
+    `script-src 'self' ${hashes.join(" ")}`,
     // Inline styles: the page's own <style> and the style="" the code writes (colours, sizes).
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'", // our own fonts only (site/fonts/); Google Fonts is gone from both pages
@@ -50,6 +51,32 @@ function withCsp(page) {
   ].join("; ");
   if (!page.includes("<!--CSP-->")) throw new Error("a page lost its <!--CSP--> line (Content-Security-Policy)");
   return page.replace("<!--CSP-->", () => `<meta http-equiv="Content-Security-Policy" content="${policy}">\n${buster}`);
+}
+
+// The small pages in site/ (Privacy, Terms, FAQ, the Roku guide and "page not found") are words
+// and links, so their policy is tighter still: our own files only, nothing from any other
+// website, and only the scripts and <style> blocks that are in the file right now. They get
+// the frame check too (Security 4). The policy goes right after <meta charset>, before any script.
+//
+// If you do this: add a page to site/ and copy it straight into the published folder (pages.yml)
+// Then this happens: tests/security-hardening.test.js fails: every published page comes
+// from dist/, with the policy and the frame check in it. Add the page to SMALL_PAGES instead.
+const SMALL_PAGES = ["privacy.html", "terms.html", "faq.html", "roku.html", "404.html"];
+function withSmallCsp(page) {
+  const styles = [...page.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(([, body]) => fingerprint(body));
+  const policy = [
+    "default-src 'none'",
+    `script-src ${scriptHashes(page).join(" ")}`,
+    `style-src ${["'self'", ...styles].join(" ")}`,
+    "img-src 'self'",
+    "font-src 'self'",
+    "manifest-src 'self'",
+    "base-uri 'none'",
+    "form-action 'none'",
+  ].join("; ");
+  const charset = page.match(/<meta charset="utf-8">\r?\n?/i);
+  if (!charset) throw new Error("a small page lost its <meta charset> line (the Content-Security-Policy goes after it)");
+  return page.replace(charset[0], () => `${charset[0]}<meta http-equiv="Content-Security-Policy" content="${policy}">\n<script>${FRAME_BUSTER}</script>\n`);
 }
 const MOVIES = fileURLToPath(new URL("./src/data/movies.js", import.meta.url)); // a real path, so a folder name with spaces still matches
 const moviesFromFile = {
@@ -180,3 +207,7 @@ const pubHtml = withCsp((await readFile("src/public/u.html", "utf8"))
   .replace("<!--MARKEY-->", () => markey("happy", 24)));
 await writeFile(`${out}/u.html`, pubHtml);
 console.log(`Built ${out}/u.html (${Math.round(pubHtml.length / 1024)} KB)`);
+
+// The small pages, each with its policy and frame check (withSmallCsp above).
+for (const name of SMALL_PAGES) await writeFile(`${out}/${name}`, withSmallCsp(await readFile(`site/${name}`, "utf8")));
+console.log(`Built ${SMALL_PAGES.length} small pages in ${out} (${SMALL_PAGES.join(", ")})`);

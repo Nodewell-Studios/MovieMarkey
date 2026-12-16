@@ -1,6 +1,6 @@
 // Which website addresses may call the server functions from a browser.
-// MovieMarkey lives at moviemarkey.com. The old github.io address stays on the list
-// so nothing breaks while browsers are still being sent across to the new one.
+// MovieMarkey lives at moviemarkey.com. The old github.io address is gone from the list:
+// nothing is published there any more, and leaving it would trust whatever is put there next.
 //
 // If you do this: remove an address from this list
 // Then this happens: the site opened at that address can't load movie info or link a TV
@@ -9,7 +9,6 @@ const extra = Deno.env.get("SITE_URL");
 export const SITES = [
   "https://moviemarkey.com",
   "https://www.moviemarkey.com",
-  "https://titusmacphee7-debug.github.io",
   ...(extra ? [extra.replace(/\/+$/, "")] : []),
 ];
 export const SITE = SITES[0];

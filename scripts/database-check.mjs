@@ -19,3 +19,11 @@ function covers(indexColumns, keyColumns) {
 
 // Database 3: functions whose settings don't pin search_path. fns: [{ name, config: [text] | null }].
 export const unpinnedFunctions = (fns) => fns.filter((fn) => !(fn.config || []).some((c) => c.startsWith("search_path="))).map((fn) => fn.name);
+
+// Security 3: SECURITY DEFINER functions (they skip the table rules) that a page doesn't name.
+// A name counts when the page writes it in code marks, alone or with its arguments:
+// `find_people` or `find_people(q)`. names: [text]; page: the text of docs/security.md.
+//
+// If you do this: count a name that only appears inside another word (`is_friend` in `is_friendly`)
+// Then this happens: a new function whose name is part of an old one never has to be written down.
+export const unlistedFunctions = (names, page) => names.filter((name) => !page.includes("`" + name + "`") && !page.includes("`" + name + "(")).sort();

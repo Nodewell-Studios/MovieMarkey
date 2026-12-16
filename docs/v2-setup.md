@@ -91,7 +91,7 @@ for each one (the value goes straight into the Supabase dashboard, Claude never 
 | Name | Value |
 | --- | --- |
 | `TMDB_TOKEN` | TMDB's "API Read Access Token" (needs the TMDB account) |
-| `SITE_URL` | Optional extra address allowed to call the functions. They already allow `https://moviemarkey.com` and the old github.io address (`supabase/functions/_lib/site.ts`) |
+| `SITE_URL` | Optional extra address allowed to call the functions. They already allow `https://moviemarkey.com` and `https://www.moviemarkey.com` (`supabase/functions/_lib/site.ts`); the old github.io address was taken off on Dec 16 2026 |
 | `DTDD_API_KEY` | DoesTheDogDie.com API key, free plan (saved). From doesthedogdie.com/profile → API. Free plan: non-commercial, 5,000 lookups a month, "Powered by DoesTheDogDie.com" credit required |
 
 ## 5. Server functions: done (Dec 8, 2026)
