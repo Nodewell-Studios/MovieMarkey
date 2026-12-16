@@ -44,7 +44,7 @@ src/
     stats.css             the Stats page only (charts, the calendar)
     share-card.css        the Share card page only (the preview, the switches)
   data/
-    movies.js             the starter list (157 movies) + every wave, about 9,800 movies together
+    movies.js             the starter list (157 movies) + every wave, about 10,000 movies together
     cast.js               main cast for the starter movies
     waves/                movie waves added later, one file each (docs/adding-movies.md)
     genres.js             every genre MovieMarkey knows
@@ -93,7 +93,7 @@ src/
     live.js               what arrives live after start-up: notes, added movies, lists, reactions, nights
     changes.js            what changed since the last save, so a tap sends one movie (0029)
     connect.js            where data is saved: Supabase once you're signed in (tests hand in a pretend one)
-    auth.js               signing in and out (Google, email + password, 2FA) through Supabase
+    auth.js               signing in and out (Google, 2FA) through Supabase; email + password is built but switched off in Supabase
     offline.js            offline mode: the copy of your movies kept on this device
     adapters/
       supabase.js         reading and saving in the Supabase database: friend links, reviews, Block, names
@@ -161,7 +161,7 @@ src/
                           recap.js: the "Your year at the movies" card at the top of the Stats page
                           series.js: the Series page (#series) and one series (#series/the-matrix); opens from Library
                           home.js: the billboard at the top (your top 5 picks, one at a time), then rows of posters
-  v2/                     the website's server-side pieces: TMDB, v1 import, push-server.js (who gets a phone pop-up), two-step.js (the 2FA check every server function makes), rate.js (slow-down and daily budget for outside lookups)
+  v2/                     the website's server-side pieces: TMDB, push-server.js (who gets a phone pop-up), two-step.js (the 2FA check every server function makes), rate.js (slow-down and daily budget for outside lookups)
 supabase/                 the database (migrations/) and server functions (functions/)
 scripts/
   add-wave.mjs            checks a wave file and adds it (npm run movies:check / movies:add)
@@ -173,6 +173,7 @@ scripts/
   mutation-check.mjs      a new test can fail: plants small bugs in what a new test runs (npm run test:mutants; on GitHub as "Mutation check")
   mutation-reporter.mjs   tells the mutation check how each test failed (an assert, or a crash)
   repeat-new-tests.mjs    runs each new test 3 more times, to find a flaky one before it lands (npm run test:repeat; on GitHub as "New tests run 3 times")
+  docs-check.mjs          do the docs match the repo: file paths, README's map, migrations, server functions, exact counts (STANDARDS 9, run by tests/docs.test.js)
   database-check.mjs      which foreign keys lack an index, which database functions don't pin search_path (STANDARDS 13, run by tests/standards.test.js)
   github-check.mjs        the workflows read as text: rights, time limits, no push to main, Dependabot (STANDARDS 14, run by tests/standards.test.js)
   organization-check.mjs  is the repo easy to find your way around, and is the code split cleanly? (STANDARDS 11 and 12, run by tests/standards.test.js)
@@ -209,11 +210,11 @@ tests/
   library.test.js         the Library tab: Home-style cards, 48 at a time, sorting
   person.test.js          actor and director pages: the counting, and the page, its filters and its links in the real page
   waves.test.js           the whole catalog passes the full check, with no duplicates
+  docs.test.js            the docs match the repo: every file a doc names exists, every migration and server function is listed
 docs/
   how-it-works.md         how the pieces fit, in plain words
   security.md             what protects what, and the known limits
-  v2-migration.md         the plan for moving to our own website
-  v2-setup.md             the free accounts and commands only Titus can do, step by step
+  v2-setup.md             the free accounts and settings only Titus can change, step by step, and how the migration files line up with the live list
   adding-movies.md        how movies get added: waves and the Add form
 .github/                  tests run on every push; Dependabot watches for updates
 build.mjs                 joins src/ into the website (the only build): a small page dist/v2/index.html plus
@@ -226,17 +227,17 @@ site/fonts/               the website's own fonts (src/styles/fonts.css), not Go
 - `npm run build` joins `src/` into the website (there is one build; the old v1 Claude artifact page was removed in Dec 2026, NOD-519). Speed (iPhone 8 Plus is the yardstick): the page itself stays small; the code and the ~10,000 movies are separate files named by fingerprints, which the service worker (`site/sw.js`) keeps on the phone until they change. `tests/speed.test.js` holds the size budgets. The built files (`dist/`) are NOT saved in git: GitHub builds them fresh every time.
 - Branch -> pull request -> GitHub runs the full tests -> Titus merges -> `.github/workflows/pages.yml` runs the tests again and publishes to https://moviemarkey.com (GitHub Pages).
 - The publish only runs when `src/`, `site/`, `roku/`, the build files or `pages.yml` change. A README-only change publishes nothing, which is correct.
-- Server functions (`supabase/functions/`: `movies`, `tv`, `catalog-fill`, `catalog-import`, `markey`, `push`) and database changes are NOT deployed by GitHub. They go live through the Supabase connector, only with Titus's yes. After changing shared logic: `npm run v2:shared` first.
+- Server functions (`supabase/functions/`: `movies`, `tv`, `catalog-fill`, `catalog-import`, `push`) and database changes are NOT deployed by GitHub. They go live through the Supabase connector, only with Titus's yes. After changing shared logic: `npm run v2:shared` first.
 
 ## Database (supabase/migrations)
 
 0001-0007 the base (people, reviews, friends, triggers, TV links). Added later, all with row-level security:
-0008 movie note replies, 0009 movie nights (3 tables), 0010 diary (no table, uses your own record), 0011 custom lists (2 tables), 0012 reactions, 0013 challenges (removed in Dec 2026; the tables were dropped in 0033), 0014 public profiles (opt-in, safe fields only), 0015 two-step sign-in, 0016 feedback, 0017 certified original, 0018 block and find by name, 0019 push, 0020 push keys, 0021 contact form, 0022 lock names, 0023 limits, 0024 tighten, 0025 friends read all reviews, 0026 close stranger reads, 0027 private settings (private_prefs), 0028 quiet deletes, 0029 save one movie at a time (patch_me), 0030 an entry needs a status, 0031 lasting limits, 0032 word block list, 0033 drop challenges and faster rules, 0036 certified original stays fast.
+0008 movie note replies, 0009 movie nights (3 tables), 0010 diary (no table, uses your own record), 0011 custom lists (2 tables), 0012 reactions, 0013 challenges (removed in Dec 2026; the tables were dropped in 0033), 0014 public profiles (opt-in, safe fields only), 0015 two-step sign-in, 0016 feedback, 0017 certified original, 0018 block and find by name, 0019 push, 0020 push keys, 0021 contact form, 0022 lock names, 0023 limits, 0024 tighten, 0025 friends read all reviews, 0026 close stranger reads, 0027 private settings (private_prefs), 0028 quiet deletes, 0029 save one movie at a time (patch_me), 0030 an entry needs a status, 0031 lasting limits, 0032 word block list, 0033 drop challenges and faster rules, 0034 check every save, 0035 lock the movie list (only the server adds movies), 0036 certified original stays fast.
 0037 privacy rules worked out once per read (one "me and my friends" list per read instead of a check on every row; keeps reads fast as members grow).
 0038 Row Level Security on the two tables in the private schema (the word list and the slow-down salt), each with one rule that says no to everyone.
 0039 privacy leftovers: Markey's AI fields and the empty markey_usage table are gone, and the getting-started notes moved into private_prefs (only you read them).
 
-The live database keeps its OWN list of what ran, with timestamp versions (like `20261213005249`), not these numbers. The two lists differ a little (see "How the files and the live list line up" in `docs/v2-setup.md`). Never run `supabase db push` against it.
+The live database keeps its OWN list of what ran, with timestamp versions (like `20261213005249`) and the file's name (like `0021_contact`). Since Dec 16 2026 the names match the files; the order differs a little (see "How the files and the live list line up" in `docs/v2-setup.md`). Never run `supabase db push` against it.
 
 ## Outside services
 
@@ -285,4 +286,4 @@ page, with a pretend database and the movies handed in, because tests can't sign
 `sheetClosed`, `savedWhen`). Every other wait comes from `tests/wait.js`: `until` (wait for
 something to be true), `shown`/`gone`, a `pause` of 100 ms at most, and `fakeClock` (fake time
 for the store's own timers). The code checker refuses a timer anywhere else in `tests/`.
-The history of the move off Claude is in `docs/v2-migration.md`.
+What every database adapter must offer is in `docs/how-it-works.md` ("The adapter contract").

@@ -90,7 +90,7 @@ On the 1st of every month the GitHub Action **Movie bot** runs it. It:
    Merge it and the movies are on the site.
 
 It stops adding once the catalog reaches **12,000 movies**. Every 1,000 movies makes the movie file
-phones download about 47 KB bigger (9,789 movies = 447 KB gzipped, 12,000 = about 550 KB).
+phones download about 47 KB bigger (about 9,800 movies came to about 450 KB gzipped; 12,000 is about 550 KB).
 
 To run it by hand: Actions tab -> Movie bot -> Run workflow. On a computer: set `TMDB_TOKEN`, then
 `npm run movies:bot -- --look` (lists what it would add) or `npm run movies:bot` (adds them).

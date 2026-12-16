@@ -1,15 +1,15 @@
-# Setting up v2, step by step
+# Setting up MovieMarkey's accounts, step by step
 
-The code for v2's database, server functions, TMDB movie data and v1 import already exists
-and is tested (`tests/v2.test.js`, `tests/migrations-sql.test.js`). What's left needs accounts that only
-you can make. Do these in order. Each step says what you'll have when it's done.
+The website's database, server functions and TMDB movie data are built and tested
+(`tests/v2.test.js`, `tests/migrations-sql.test.js`). Most steps below are done; the ones still
+open need accounts that only you can use. Each step says what you'll have when it's done.
 
 ## The free plan
 
 v2 costs nothing to run. Every service below is on a free tier, and three rules keep it that way:
 
 - **No money, no ads.** TMDB's free API and the free hosting are for non-commercial projects only.
-- **No Apple sign-in.** It needs a paid Apple Developer account (about $99 a year). Google and Microsoft are free.
+- **No Apple sign-in.** It needs a paid Apple Developer account (about $99 a year). Google is free.
 - **Markey's AI is off.** On our own site, AI is charged per request. TMDB gives every movie an
   overview, cast and poster for free, and For You never used AI. The AI code was removed on
   Dec 14 2026 (NOD-528); git history has it (commit `50dd4b9`) in case you ever want it.
@@ -20,7 +20,7 @@ v2 costs nothing to run. Every service below is on a free tier, and three rules 
 | --- | --- | --- |
 | [Supabase](https://supabase.com) | Database and sign-in | Free plan: 2 projects, 500 MB each |
 | [TMDB](https://www.themoviedb.org/settings/api) | Posters, movie details, cast | Free for non-commercial use, with credit |
-| Google Cloud and Microsoft Entra | The "Sign in with" buttons | Free |
+| Google Cloud | The "Sign in with Google" button | Free |
 | GitHub (you have it) | Hosts the website on GitHub Pages | Free |
 
 Done when: you can log in to each.
@@ -31,8 +31,7 @@ Project **Moviemarkey** in the **Nodewell** organization (free plan, region us-e
 Claude set it up through the Supabase connector:
 
 - Ran every file in `supabase/migrations/` in order, through the connector (not the Supabase CLI). Every later file was applied the same way.
-- Supabase's security check: 0 problems. Speed check: only "index not used yet" notes,
-  which go away once people use the site.
+- Supabase's security check: only the warnings `docs/security.md` lists, each with its reason.
 - The website's public settings are in `src/v2/config.js`.
 
 To change the database later: add a NEW numbered file in `supabase/migrations/`, run
@@ -40,30 +39,26 @@ To change the database later: add a NEW numbered file in `supabase/migrations/`,
 Supabase connector.
 
 If you do this: run `supabase db push`
-Then this happens: the CLI sees every file as new (the live list uses timestamps, the files use 0001-0025) and tries to run them all again. Don't.
+Then this happens: the CLI sees every file as new (the live list uses timestamps, the files use plain numbers) and tries to run them all again. Don't.
 
 ### How the files and the live list line up
 
 The live database records each migration as a timestamp version plus a name, in the order it
-was applied. The files use plain numbers. They are the same changes, but:
+was applied. Since Dec 16 2026 every live name is its file's name (`0001_init` ... the newest),
+so the two lists read the same. (Twelve old live names had no number or the wrong one; Titus
+said yes to renaming them. Only the names changed, nothing in the database.)
 
-| File | Live name | Note |
-|---|---|---|
-| 0001-0003 | `init`, `heartbeat`, `speed` | names have no number |
-| 0004-0014 | `0004_posters` ... `0014_public_profile` | same names |
-| 0015_two_step | `0015_two_step` | ran AFTER 0016 and 0017 live (order doesn't matter, they don't depend on each other) |
-| 0016_feedback | `0016_feedback` | |
-| 0017_certified_original | `certified_original` | |
-| 0018_block_and_find | `0018_block_and_find` | |
-| 0019_push, 0020_push_keys | `push`, `push_keys` | |
-| **0021_contact** | **`0020_contact`** | the live name has the wrong number; same SQL as the file |
-| 0022_lock_names | `lock_names` | |
-| 0023_limits, 0024_tighten | `limits`, `tighten` | |
-| 0025_friends_read_all_reviews | same | |
+Two things still differ, on purpose:
 
-Two live names are off (`0020_contact` for file 0021, and the unnumbered ones). Nothing breaks:
-the live list is only a record. To check the database matches the files, ask Claude to compare
-the live tables and policies with the SQL, don't compare the version names.
+| What | Why it's fine |
+|---|---|
+| The live order: 0015 ran after 0016 and 0017; 0026 to 0032 ran out of order, and 0035 after 0037 | Each one stands on its own. The tests build the database from the files in number order, so that order works too |
+| `0016_feedback.sql` has one more rule at the end than the live copy (the `two_step` rule, added by PR 142) | Live, 0015 ran after 0016 and gave feedback the same rule. Both end with the same four rules |
+
+Last checked against the live list (`list_migrations`): **0039_privacy_leftovers**, Dec 16 2026,
+every body the same as its file (apart from 0016 above). Whoever applies a migration checks the
+live list again in the same sitting and moves this line to the newest file
+(`tests/docs.test.js` fails until it names the newest).
 
 If you do this: edit tables in the dashboard by hand
 Then this happens: the files and the real database drift apart, and the tests stop proving anything.
@@ -73,15 +68,17 @@ Then this happens: the files and the real database drift apart, and the tests st
 - **Google:** Google Cloud project `moviemarkey`, OAuth client "MovieMarkey website"
   (JavaScript origins `https://moviemarkey.com` and the old `https://titusmacphee7-debug.github.io`, redirect
   `https://bzrdmpwpobqgackirbao.supabase.co/auth/v1/callback`). Turned on in Supabase.
-- **Email and password sign-up: off.** MovieMarkey only signs people in with Google
-  (and later Microsoft), so the unused door is closed.
+- **Email and password sign-up: off.** MovieMarkey only signs people in with Google, so the
+  unused door is closed in Supabase. The page's email + password code (`src/store/auth-email.js`)
+  is still there, ready if it's ever switched on.
 - **Supabase URL settings:** Site URL `https://moviemarkey.com/`, allowed redirects
   `https://moviemarkey.com/**`, `https://www.moviemarkey.com/**` and the old
   `https://titusmacphee7-debug.github.io/MovieMarkey/**`.
 - **Before friends sign up:** Google's sign-in screen is in "Testing" mode, which only lets
   listed test users in. In Google Cloud: Google Auth Platform → Audience → **Publish app**.
   Basic sign-in (name, email, photo) needs no review from Google.
-- **Microsoft: later, optional.** Same idea, in Microsoft Entra; Supabase calls it "Azure".
+- **Microsoft: dropped for now** (Dec 12 2026: Microsoft refused the sign-in, AADSTS90072). The
+  button is hidden. Supabase calls it "Azure" if it ever comes back.
 
 ## 4. Secrets for the server functions: done (Dec 8, 2026)
 
@@ -93,22 +90,28 @@ for each one (the value goes straight into the Supabase dashboard, Claude never 
 | `TMDB_TOKEN` | TMDB's "API Read Access Token" (needs the TMDB account) |
 | `SITE_URL` | Optional extra address allowed to call the functions. They already allow `https://moviemarkey.com` and `https://www.moviemarkey.com` (`supabase/functions/_lib/site.ts`); the old github.io address was taken off on Dec 16 2026 |
 | `DTDD_API_KEY` | DoesTheDogDie.com API key, free plan (saved). From doesthedogdie.com/profile → API. Free plan: non-commercial, 5,000 lookups a month, "Powered by DoesTheDogDie.com" credit required |
+| `VAPID_KEYS` | Optional: the key pair for phone pop-ups (`push`). Without it, `push` uses the pair saved in the database |
+| `TV_CATALOG_URL` | Optional: where `tv` reads the movie list. Without it, `https://moviemarkey.com/catalog.json` |
 
-## 5. Server functions: done (Dec 8, 2026)
+## 5. Server functions: done (first ones Dec 8, 2026)
 
 | Function | Does |
 | --- | --- |
-| `movies` | For signed-in people only: poster lookups for movies people add, TMDB search, and **Delete my account** |
-| `catalog-fill` | Fills poster, overview, cast and TMDB number for every catalog movie, ahead of time. Takes no input, skips what's done. All 209 filled on Dec 8, 2026 |
+| `movies` | For signed-in people only: poster lookups for movies people add, TMDB search, Find it on TMDB, details, where to watch, triggers, and **Delete my account** |
+| `push` | Phone pop-ups: saves this device's pop-up address and sends a pop-up when a friend does something that involves you |
+| `tv` | The Roku TV app: link codes, the linked TV's Home, and the TV settings on the website |
+| `catalog-fill` | Fills poster, overview, cast and TMDB number for every catalog movie, ahead of time. Live it is the "off" version except during a fill run (`docs/adding-movies.md`) |
+| `catalog-import` | Adds a list of well-known TMDB movies to the catalog. Live only while an import runs (`docs/adding-movies.md`) |
 
-To redeploy after a change: `npm run v2:shared`, then ask Claude to deploy it through the Supabase connector.
-
-Don't deploy `markey`: that's the AI, and it would need a paid key. (The AI is off on the website.)
+To redeploy after a change: `npm run v2:shared`, then ask Claude to deploy it through the Supabase connector (only with your yes).
 
 The functions use Supabase's new keys (`supabase/functions/_lib/keys.ts`). The old "anon" and
 "service_role" keys stop working at the end of 2026.
 
 ## 6. Keep Supabase awake (2 minutes): to do
+
+Right now the job runs and fails twice a week (Dec 11 and Dec 15 2026), because the two secrets
+below aren't added yet.
 
 Free Supabase projects pause after a week with little activity. A free GitHub Actions job
 (`.github/workflows/keep-alive.yml`) reads the one-row `heartbeat` table twice a week. To turn
@@ -124,7 +127,7 @@ Both are public (the website uses them too), so they're fine to copy from the re
 ## 7. Built (Dec 8, 2026)
 
 - [x] Sign-in screen (Google) (`store/connect.js` and `store/auth.js`)
-- [x] Markey's AI buttons hidden (they hide when no AI is available)
+- [x] Markey's AI buttons hidden, then removed with the AI code (Dec 14 2026)
 - [x] Posters from TMDB on cards, the TMDB logo on each movie's card linking to its TMDB page,
       and the TMDB credit and logo in Settings → About
 - [x] "Bring your v1 movies" was in Settings; removed Dec 12 (only Titus used the old site)
