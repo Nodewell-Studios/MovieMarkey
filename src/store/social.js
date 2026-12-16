@@ -5,6 +5,32 @@ import { checkNight } from "../logic/nights.js";
 import { kindOf, tapResult, myReaction } from "../logic/reactions.js";
 import { WORDS_MSG, wordProblem } from "../logic/words.js";
 import { LIMITS, fullSays } from "../logic/limits.js";
+import { blockHandle } from "../logic/public-profile.js";
+
+// Blocking also gives your public profile link a new name (NOD-539), so a copy of the link
+// the person you blocked has stops working. The public page works without signing in, so
+// the database can't tell who is looking: a new name is the only way to shut them out.
+// Answers the new name, null (your link is off) or false (couldn't: the toast says so).
+//
+// If you do this: take this out
+// Then this happens: someone you blocked who has your link still sees your first name,
+// and the privacy policy's block promise is untrue. tests/block-and-find.test.js fails.
+async function freshLink({ adapter, state }) {
+  if (!adapter?.readPublic || !adapter.savePublic) return null;
+  let row;
+  try {
+    row = await adapter.readPublic(state.meId);
+  } catch { return false; }
+  if (!row) return null;
+  for (let tries = 0; tries < 5; tries++) { // a name someone has, or a rude-word ending: try another
+    const handle = blockHandle(row.handle);
+    try {
+      await adapter.savePublic(state.meId, { ...row, handle });
+      return handle;
+    } catch { /* next try */ }
+  }
+  return false;
+}
 
 export function socialMethods(core) {
   return { ...friendMethods(core), ...nightMethods(core) };
@@ -39,6 +65,7 @@ function friendMethods(core) {
       state.blocked = [...state.blocked.filter((b) => b.id !== id), { id, at: Date.now() }];
       const me = state.me;
       if (me.friends.includes(id) || me.ignored.includes(id)) changeMe({ friends: me.friends.filter((x) => x !== id), ignored: me.ignored.filter((x) => x !== id) });
+      state.linkAfterBlock = await freshLink(core);
       emit();
       return true;
     },
