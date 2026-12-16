@@ -9,13 +9,15 @@
 #
 # It runs beside Tests, not inside it, so it doesn't count toward Tests' 6 minutes.
 #
+# It starts on every pull request and checks the changed paths itself (GitHub 8), so the lock on
+# main can require it: a pull request that changes no website code passes in seconds.
+#
 # If you do this: merge a pull request meant only to tidy code while this lists a difference
 # Then this happens: something people see changed, and nobody decided it should.
 name: Visible change check
 
 on:
   pull_request:
-    paths: ["src/**", "build.mjs", "package.json", "package-lock.json", "scripts/visible-check.mjs", ".github/workflows/visible.yml"]
     types: [opened, synchronize, reopened, edited]
 
 permissions:
@@ -30,12 +32,27 @@ jobs:
         with:
           fetch-depth: 0 # main's code is built from the history
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - name: Did this pull request change the website's code?
+        id: paths
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          changed=$(git diff --name-only "origin/$BASE...HEAD")
+          if grep -qE '^(src/|build\.mjs$|package(-lock)?\.json$|scripts/visible-check\.mjs$|\.github/workflows/visible\.yml$)' <<< "$changed"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No website code changed, so no screen can look different."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.paths.outputs.run == 'true'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - name: Compare this branch's screens with main's
+      - if: steps.paths.outputs.run == 'true'
+        run: npm ci
+      - if: steps.paths.outputs.run == 'true'
+        name: Compare this branch's screens with main's
         env:
           BASE: ${{ github.base_ref }}
           # The description, as data in an env var (never pasted into the script, where a

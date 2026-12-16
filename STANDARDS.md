@@ -367,7 +367,9 @@ Titus's test: if you have to hunt for where something lives, it isn't organized 
 
 ## 14. GitHub
 
-1. **main is locked** (Security 12): no direct pushes, Tests must pass before a merge. (audit)
+1. **main is locked** (Security 12): no direct pushes, no force pushes, and these checks must pass
+   before a merge: `gate` (Tests), `screens` (Visible change), `mutants` (Mutation), `again` (New
+   tests run 3 times) and `pr-text` (Tidy GitHub). (audit: GitHub's ruleset "Lock main")
 2. **GitHub's guards are on**: secret scanning, push protection, Dependabot alerts and security
    updates, and `.github/dependabot.yml` checks both the npm packages and the Actions every week.
    (guarded: standards.test.js "GitHub 2" for dependabot.yml) (audit for the settings)
@@ -379,10 +381,18 @@ Titus's test: if you have to hunt for where something lives, it isn't organized 
 5. **No workflow pushes to main.** A bot writes to its own branch (`movie-bot-data`, the scores
    branch) and the site reads it from there. (guarded: standards.test.js "GitHub 5")
 6. **Branches are tidy.** Merged branches are deleted (Shipping 6), and no branch without an open
-   pull request is older than 14 days. (audit)
-7. **Pull requests are tidy.** Each names its Linear issue, lists "Suggestions" (Shipping 3), has a
-   `Visible change:` line when a screen changes (Tests 13), and none sits open for over 7 days
-   without an update. (audit)
+   pull request is older than 14 days, apart from the bots' own branches (rule 5). The "Tidy GitHub"
+   check lists any once a day, and its "Clean old branches" button deletes them. (guarded: github-check.test.js "untidy", standards.test.js "GitHub 6
+   and 7")
+7. **Pull requests are tidy.** Each names its Linear issue and has a "## Suggestions" heading
+   (Shipping 3), checked by `pr-text` on every pull request (Dependabot's own are let off). Each has
+   a `Visible change:` line when a screen changes (Tests 13), and none sits open for over 7 days
+   without an update (the daily "Tidy GitHub" check). (guarded: github-check.test.js
+   "prTextProblems", standards.test.js "GitHub 6 and 7")
+8. **Every pull request check reports on every pull request**, so the lock on main can require it:
+   a check that only matters for some files looks at the changed files inside its job, never with
+   `paths:` under `on:` (a pull request without those files would wait for it forever). The For You
+   lab is for information only and is the one exception. (guarded: standards.test.js "GitHub 8")
 
 ## Titus's exceptions (on purpose)
 
