@@ -1,19 +1,27 @@
 /* Buttons, chips, form fields */
+/* The button kit (STANDARDS 4.9): every button on every screen is one of these four.
+   .btn = see-through glass with a thin white line; .btn.pri = the ONE red button on a screen;
+   .btn-icon = a round glass button holding only an icon; .chip = a pill for filters and picks.
+   .chip.on (and any pressed button) = soft white glass (STANDARDS 4.10), never gold or red.
+   If you do this: give a screen's button its own fill or border in that screen's CSS file
+   Then this happens: tests/browser/looks.test.js names it as "off-kit". Change the kit here instead. */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:var(--r-lg);
-  border:1px solid var(--line);background:var(--raised);font-weight:700;cursor:pointer;text-decoration:none;white-space:nowrap}
-.btn:hover{border-color:var(--t-edge,#6b3d4f)}
+  border:1px solid var(--glass-line);background:transparent;color:var(--white);font-weight:700;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover,.btn-icon:hover{background:var(--w-12);border-color:var(--w-70)}
 .btn:active{transform:translateY(1px)}
 .btn.pri{background:var(--red);border-color:var(--red);color:var(--white)}
 .btn.pri:hover{background:var(--t-pri-h,#c5202c);border-color:var(--t-pri-h,#c5202c)}
-.btn.ghost{background:none}
 .btn.sm{min-height:40px;padding:8px 14px;font-size:var(--fs-4)}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
 .btn svg{width:18px;height:18px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 .link{background:none;border:0;padding:8px 0;min-height:40px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;color:var(--muted)}
+.btn-icon{display:inline-grid;place-items:center;width:44px;height:44px;padding:0;border-radius:var(--r-round);border:1px solid var(--glass-line);
+  background:transparent;color:var(--white);font-weight:700;cursor:pointer}
+.btn-icon svg{width:20px;height:20px}
 .chip{display:inline-flex;align-items:center;min-height:36px;padding:6px 14px;border-radius:var(--r-pill);border:1px solid var(--line);
-  background:var(--surface);font-size:var(--fs-3);font-weight:500;white-space:nowrap;cursor:pointer}
-.chip.on{background:var(--gold);border-color:var(--gold);color:var(--ink-dark);font-weight:700}
+  background:var(--surface);color:var(--ink);font-size:var(--fs-3);font-weight:500;white-space:nowrap;cursor:pointer}
+.chip.on,.chip[aria-pressed=true]{background:var(--w-16);border-color:var(--glass-line);color:var(--white);font-weight:700}
 .chips{display:flex;gap:8px;padding:12px 0 4px;overflow-x:auto;scrollbar-width:none}
 input,select,textarea{width:100%;font-size:var(--fs-5);background:var(--bg);border:1px solid var(--line);border-radius:var(--r-lg);padding:11px 14px;min-height:46px}
 textarea{resize:vertical;line-height:1.5}
@@ -82,7 +90,7 @@ body.signed-out .tabs,body.signed-out .gear{display:none}
   border-radius:var(--r-xl);background:color-mix(in srgb,var(--bg) 82%,transparent);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);
   box-shadow:0 30px 80px var(--k-67)}
 .signin-card h1{font:900 var(--fs-hp)/1 var(--disp);text-transform:uppercase;margin:0;color:var(--t-red-ink,var(--red));letter-spacing:.01em;text-shadow:0 2px 0 var(--k-50)}
-.signin-card .sub{margin:0;color:var(--ink)}
+.si-sub{margin:0;color:var(--ink);font-size:var(--fs-4)}
 .si-show{width:100%;margin:4px 0 6px}
 .si-slides{list-style:none;margin:0;padding:0;display:grid}
 .si-slide{grid-area:1/1;display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;text-align:left;padding:12px;border-radius:var(--r-lg);
@@ -105,10 +113,10 @@ body.signed-out .tabs,body.signed-out .gear{display:none}
 .si-badge svg{width:40px;height:40px;stroke:var(--gold)}
 .si-act{display:grid;justify-items:center;gap:8px;width:100%}
 .signin-card .btn.google{width:100%;justify-content:center;box-shadow:0 8px 24px var(--k-40)}
-.signin-card .meta{font-size:var(--fs-2);color:var(--muted)}
-.signin-card .meta a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
+.si-meta{font-size:var(--fs-2);color:var(--muted)}
+.si-meta a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
 /* Short screens (laptops): the sign-in button comes right under the title so it never sits below the fold. */
-@media (max-height:820px){.signin-card .sub{order:1}.si-act{order:2}.si-show{order:3}.signin-card .meta{order:4}}
+@media (max-height:820px){.si-sub{order:1}.si-act{order:2}.si-show{order:3}.si-meta{order:4}}
 @media (max-width:559px){
   .signin{padding:16px 0 24px}
   .si-wall{left:-40%;right:-40%;gap:10px}.si-col img{margin-bottom:10px;border-radius:var(--r-md)}
@@ -116,7 +124,7 @@ body.signed-out .tabs,body.signed-out .gear{display:none}
   .signin-card{gap:10px;padding:8px 4px;background:none;border:0;box-shadow:none}
   .signin-card > .markey{width:52px;height:65px}
   .signin-card h1{font-size:var(--fs-h3)}
-  .signin-card .sub,.signin-card .meta{text-shadow:0 1px 6px var(--black)}
+  .si-sub,.si-meta{text-shadow:0 1px 6px var(--black)}
   .si-bg::after{
     background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 30%,transparent),color-mix(in srgb,var(--bg) 78%,transparent) 30%,color-mix(in srgb,var(--bg) 78%,transparent) 75%,var(--bg))}
   .si-slide{grid-template-columns:72px 1fr;gap:12px;padding:10px}.si-vis{height:72px}
@@ -127,7 +135,6 @@ body.signed-out .tabs,body.signed-out .gear{display:none}
 .calm .si-slide{grid-area:auto;opacity:1;transform:none;grid-template-columns:1fr}.calm .si-slides{gap:6px}.calm .si-dots,.calm .si-vis{display:none}
 .btn.google{display:inline-flex;align-items:center;gap:10px;background:var(--white);border-color:var(--white);color:var(--google-ink)}
 .btn.google:hover{background:var(--google-hover)}
-.err{color:var(--err)}
 .field{width:100%;margin-top:8px}
 .credit{display:grid;gap:6px;margin-top:6px}
 .credit svg{width:140px;height:auto}

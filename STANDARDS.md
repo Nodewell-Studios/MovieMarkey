@@ -118,7 +118,9 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 ## 4. Visual design (OG Netflix, Titus's taste)
 
 1. **Every colour comes from a theme variable.** A raw hex code outside themes.css is only allowed
-   as the fallback inside `var()`. (guarded: standards.test.js)
+   as the fallback inside `var()`. In code, a `#hex` colour lives only in `src/data/palette.js` and
+   the two drawing files (`avatars.js`, `badge-art.js`). (guarded: styles-design-rules.test.js,
+   styles-looks.test.js)
 2. **A small set of sizes.** 8 text sizes (`--fs-1` to `--fs-8`) and 8 display sizes (6 headlines,
    1 drawn-poster title, 1 star), 6 corner radii, 6 layers and 4 breakpoints, all as variables in
    themes.css, including the size inside a `font:` shorthand. **No text under 12 px anywhere**, including the smallest end of a `clamp()` and the
@@ -126,13 +128,34 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 3. **One red button per screen.** Everything else uses the quieter see-through style
    (`.btn.see-through`). (guarded: one-red.test.js)
 4. **No neon.** A coloured glow only lives inside the Neon look's own theme block.
+   (guarded: styles-design-rules.test.js)
 5. **One glass style:** pop-outs join `glass.css`, dropdowns use `ui/glass-select.js`, and Home's
-   tiles all share one card style. No gradient tiles, no lonely tiles, no gaps in a row.
+   tiles all share one card style. No gradient tiles, no lonely tiles, no gaps in a row: a tile
+   grid ends in a full row, and a row of cards fills at least half its width.
+   (guarded: looks.test.js)
 6. **No grey helper text under headings** (ⓘ instead) (guarded: tips.test.js). **Empty spots use
    `emptyState()`, broken pages `oopsPage()`** (guarded: empty-states.test.js).
 7. **No fixed `style="..."` in templates**; inline style only for values that change.
-8. **One home per CSS class.** Only the layer files (themes, glass, snappy, easy-use) add to another
-   file's class.
+   (guarded: styles-looks.test.js)
+8. **One home per CSS class.** A class's look (fill, border, corners, shadow, text colour and
+   font) is set in one file; another file may only place it (margin, gap, size, padding,
+   position). Only the layer files (themes, glass, snappy, easy-use) add to another file's class.
+   (guarded: styles-looks.test.js)
+9. **One button kit.** Every button on every screen is one of: see-through `.btn`, red
+   `.btn.pri`, round `.btn-icon`, `.chip`, the glass dropdown, or the ⓘ icon. The kit lives in
+   components.css, so changing it changes every screen at once. (guarded: looks.test.js)
+10. **One picked look.** A pressed or picked button (a chip, a segment, a switch) is soft white
+    glass like `.chip.on`, never a gold or red block. Gold is for stars. (guarded: looks.test.js)
+11. **Four heading looks at most per screen:** title (a movie or person name), page title
+    (`--fs-8`), row title (`--fs-h4`), card title. A title above a row is never smaller than the
+    row size. (guarded: looks.test.js)
+12. **One page frame.** Every tab's content starts the same distance from the left edge, on a
+    phone and on a computer; long text is capped inside the frame, not by narrowing the page.
+    (guarded: looks.test.js)
+
+The breaks still open when these rules were written (Dec 16, NOD-551) are listed in
+`tests/browser/looks-known/` and `tests/checks/looks-known/`, one file per build part. Each file
+only shrinks; Visual design is A+ when every one of them is `{}` or empty lists.
 
 ## 5. Ease of use
 

@@ -1,0 +1,21 @@
+{
+  "library@phone": {
+    "offKit": [
+      "a.btn"
+    ],
+    "pickedOff": [
+      "button.(in seg)"
+    ]
+  },
+  "library@desk": {
+    "pickedOff": [
+      "button.(in seg)"
+    ]
+  },
+  "friends@desk": {
+    "offFrame": true
+  },
+  "diary@desk": {
+    "offFrame": true
+  }
+}
