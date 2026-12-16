@@ -83,7 +83,13 @@ function mulberry32(seed) {
 }
 
 // Opens `html` with the clock stopped. setUp(window) runs before the page's own code.
-// Returns { window, doc, frames(n), errors, close() }.
+// Returns { window, doc, frames(n), seconds(n), errors, close() }: frames moves the clock 16 ms
+// at a time; seconds moves it n seconds, 100 ms at a time (for a screen left alone a long while,
+// tests/app-idle.test.js).
+//
+// If you do this: move the clock a whole second at a time
+// Then this happens: a timer that repeats every half second runs once a second instead (the
+// fake clock runs a repeating timer at most once per move), so the billboard looks half as fast.
 export function frozenPage(html, setUp = () => {}) {
   mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"], now: START });
   const errors = [];
@@ -104,6 +110,7 @@ export function frozenPage(html, setUp = () => {}) {
   return {
     window, doc: window.document, errors,
     async frames(n) { for (let i = 0; i < n; i++) { mock.timers.tick(FRAME); await turn(); await turn(); } },
+    async seconds(n) { for (let i = 0; i < n * 10; i++) { mock.timers.tick(100); await turn(); } },
     close() { window.close(); mock.timers.reset(); },
   };
 }

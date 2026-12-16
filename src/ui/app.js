@@ -33,7 +33,7 @@ import { checkAchievements } from "./achievement-sync.js";
 import { settingsView } from "./settings.js";
 import { applyMotion, applyTheme, motionOff } from "./prefs.js";
 import { signInView, signInAction } from "./signin.js";
-import { usePosters, oopsPage } from "./dom.js";
+import { usePosters, oopsPage, setAttr, setHidden, setText } from "./dom.js";
 import { updateRails, markRow } from "./rails.js";
 import { startOver, watchLaterRows, bindLaterRows, canWait } from "./later-rows.js";
 import { syncBack, panelOpen } from "./closing.js";
@@ -186,7 +186,7 @@ function drawView(ctx, key) {
       actions: `<button class="btn pri" data-reload>Reload</button>${ui.tab === "home" ? "" : `<a class="btn" href="#home">Go to Home</a>`}` });
   }
   const view = $("#view");
-  view.dataset.tab = ui.tab; // the page width and layout follow the tab (base.css)
+  setAttr(view, "data-tab", ui.tab); // the page width and layout follow the tab (base.css)
   // A tab in parts: only the pieces that changed are swapped, a few per frame (ui/parts.js).
   if (list && !tabParts.draw(view, list)) {
     main = list.map((p) => p.html).join("");
@@ -235,11 +235,11 @@ function drawSignIn() {
 
 // The bar's words (Offline copy, Loading…), the problem note, and which tab is lit.
 function drawChrome(state) {
-  $("#mode").textContent = state.mode === "offline" ? "Offline copy" : state.mode === "loading" ? "Loading…" : "";
-  $("#note").hidden = !state.note;
-  $("#note-text").textContent = state.note;
-  $("#note-reload").hidden = !/reload/i.test(state.note); // when the fix is "reload", the button is right there
-  for (const a of document.querySelectorAll("nav [data-tab]")) a.setAttribute("aria-current", a.dataset.tab === (NAV_TAB[ui.tab] || ui.tab) ? "page" : "false");
+  setText($("#mode"), state.mode === "offline" ? "Offline copy" : state.mode === "loading" ? "Loading…" : "");
+  setHidden($("#note"), !state.note);
+  setText($("#note-text"), state.note);
+  setHidden($("#note-reload"), !/reload/i.test(state.note)); // when the fix is "reload", the button is right there
+  for (const a of document.querySelectorAll("nav [data-tab]")) setAttr(a, "aria-current", a.dataset.tab === (NAV_TAB[ui.tab] || ui.tab) ? "page" : "false");
 }
 
 // The open panel's HTML: Settings, the privacy page, the taste starter, your profile, the
@@ -261,7 +261,7 @@ function panelHtml(ctx) {
 }
 
 function draw() {
-  if (document.title !== pageTitle(ui)) document.title = pageTitle(ui); // the browser tab's name follows the tab you're on
+  if (ui.signIn && document.title !== pageTitle(ui)) document.title = pageTitle(ui); // after any other draw, chrome.js names the browser tab
   if (ui.signIn) {
     drawSignIn();
     return;
