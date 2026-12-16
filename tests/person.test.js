@@ -180,7 +180,7 @@ function fakeDb(entries = {}, { friend = false } = {}) {
   return { use: async (name) => ({ db: { collection, doc }, user, sample }[name] ?? null), saved };
 }
 
-async function page(hash, entries, opts) {
+async function openAt(hash, entries, opts) {
   const html = await testPage();
   const errors = [];
   const vc = new VirtualConsole();
@@ -201,7 +201,7 @@ const NOLAN_SEEN = {
 const text = (doc, sel) => doc.querySelector(sel)?.textContent.replace(/\s+/g, " ").trim() || "";
 
 test("the page: opened by its link, it shows the name, the ring, your average and every movie", async () => {
-  const { window, doc, errors } = await page("#person/christopher-nolan", NOLAN_SEEN);
+  const { window, doc, errors } = await openAt("#person/christopher-nolan", NOLAN_SEEN);
   const total = findPerson(CATALOG, "christopher-nolan").directed.length;
   assert.equal(text(doc, "#pp-name"), "Christopher Nolan");
   assert.equal(text(doc, ".pp-hero .eyebrow"), "Director");
@@ -223,38 +223,38 @@ test("the page: opened by its link, it shows the name, the ring, your average an
 });
 
 test("the page: filters, sorting, and Mark the rest (which asks first)", async () => {
-  const { window, doc, errors } = await page("#person/christopher-nolan", NOLAN_SEEN);
+  const { window, doc, errors } = await openAt("#person/christopher-nolan", NOLAN_SEEN);
   const total = findPerson(CATALOG, "christopher-nolan").directed.length;
-  const tap = async (sel) => { const el = doc.querySelector(sel); assert.ok(el, `missing ${sel}`); el.click(); await pause(80); };
+  const tapWait = async (sel) => { const el = doc.querySelector(sel); assert.ok(el, `missing ${sel}`); el.click(); await pause(80); };
   const shown = () => [...doc.querySelectorAll(".pp-movies .card .poster")].map((p) => p.dataset.open);
 
-  await tap('[data-pp="show"][data-v="seen"]');
+  await tapWait('[data-pp="show"][data-v="seen"]');
   assert.deepEqual(shown().sort(), ["inception-2010", "interstellar-2014", "memento-2000"]);
   assert.equal(doc.querySelector('[data-pp="show"][data-v="seen"]').getAttribute("aria-pressed"), "true");
-  await tap('[data-pp="sort"][data-v="rating"]');
+  await tapWait('[data-pp="sort"][data-v="rating"]');
   assert.deepEqual(shown(), ["inception-2010", "memento-2000", "interstellar-2014"], "your highest first");
-  await tap('[data-pp="show"][data-v="seen"]');
+  await tapWait('[data-pp="show"][data-v="seen"]');
   assert.equal(shown().length, total, "tapping the chip again goes back to All");
-  await tap('[data-pp="show"][data-v="marked"]');
+  await tapWait('[data-pp="show"][data-v="marked"]');
   assert.deepEqual(shown(), ["dunkirk-2017"]);
-  await tap('[data-pp="show"][data-v="all"]');
+  await tapWait('[data-pp="show"][data-v="all"]');
 
   // Mark the rest: the first tap asks, a tap elsewhere takes the question back.
   const left = total - 4;
   assert.match(text(doc, '[data-pp="mark-all"]'), new RegExp(`Mark the other ${left}`));
-  await tap('[data-pp="mark-all"]');
+  await tapWait('[data-pp="mark-all"]');
   assert.match(text(doc, '[data-pp="mark-all"]'), new RegExp(`Tap again to Mark all ${left}`));
-  await tap("#pp-name");
+  await tapWait("#pp-name");
   assert.match(text(doc, '[data-pp="mark-all"]'), /Mark the other/);
-  await tap('[data-pp="mark-all"]');
-  await tap('[data-pp="mark-all"]');
+  await tapWait('[data-pp="mark-all"]');
+  await tapWait('[data-pp="mark-all"]');
   assert.equal(doc.querySelector('[data-pp="mark-all"]'), null, "nothing left to Mark");
   assert.match(text(doc, ".pp-btns"), /All on your lists/);
   assert.match(text(doc, ".pp-facts"), new RegExp(`Marked ?${left + 1} ?waiting`));
   assert.equal(doc.querySelector(".pp-ring").getAttribute("aria-label"), `You've seen 3 of ${total}`, "Marking isn't watching");
 
   // A poster opens the movie over the page, like everywhere else.
-  await tap('.pp-movies [data-open="inception-2010"]');
+  await tapWait('.pp-movies [data-open="inception-2010"]');
   assert.ok(doc.querySelector("#sheet .sheet"));
   assert.deepEqual(errors, []);
   window.close();
@@ -262,7 +262,7 @@ test("the page: filters, sorting, and Mark the rest (which asks first)", async (
 
 test("getting there: a cast name on a movie, Home's billboard, Search and Taste all lead to the page", async () => {
   const seen = { ...NOLAN_SEEN, "the-dark-knight-2008": { s: "watched", r: 5, at: 6 }, "the-prestige-2006": { s: "watched", r: 4.5, at: 7 } };
-  const { window, doc, errors } = await page("#taste", seen);
+  const { window, doc, errors } = await openAt("#taste", seen);
   // Taste: go-to directors.
   const onTaste = doc.querySelector('#view a.bl-go[href="#person/christopher-nolan"]');
   assert.ok(onTaste, "Taste's director bar links to his page");
@@ -303,7 +303,7 @@ test("getting there: a cast name on a movie, Home's billboard, Search and Taste 
 });
 
 test("friends on the page show counts and ratings, never a review", async () => {
-  const { window, doc, errors } = await page("#person/christopher-nolan", NOLAN_SEEN, { friend: true });
+  const { window, doc, errors } = await openAt("#person/christopher-nolan", NOLAN_SEEN, { friend: true });
   await until(() => doc.querySelector(".pp-friends"), { what: "the friends block" });
   await until(() => /Sam/.test(text(doc, ".pp-friends")), { what: "the friend's name" });
   assert.match(text(doc, ".pp-flist li"), /Sam ?seen 3 of \d+ · ★ 4\.0 on average/);
@@ -313,7 +313,7 @@ test("friends on the page show counts and ratings, never a review", async () => 
 });
 
 test("a link to nobody, and a name made of attack text, are both harmless", async () => {
-  const { window, doc, errors } = await page("#person/not-a-real-person-zz", {});
+  const { window, doc, errors } = await openAt("#person/not-a-real-person-zz", {});
   assert.match(text(doc, "#view"), /Nobody here by that name/);
   assert.ok(doc.querySelector('#view a[href="#search"]'));
   assert.equal(doc.title, "MovieMarkey");
@@ -344,7 +344,7 @@ async function personTaps(t, { routed = 1, share, clipboard, saves = true, slug 
   window.history.back = () => calls.push(["back"]);
   if (share) window.navigator.share = async (data) => { calls.push(["share", data]); return share(data); };
   Object.defineProperty(window.navigator, "clipboard", { configurable: true,
-    value: { writeText: async (text) => { calls.push(["copy", text]); if (clipboard === "fails") throw new Error("not allowed"); } } });
+    value: { writeText: async (words) => { calls.push(["copy", words]); if (clipboard === "fails") throw new Error("not allowed"); } } });
   const { bindPerson, openPerson } = await import("../src/ui/person-events.js");
   const ui = { tab: "person", routed };
   openPerson(ui, slug);

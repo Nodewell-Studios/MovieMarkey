@@ -69,7 +69,8 @@ test("What we store and the Privacy Policy both describe feedback", async () => 
   assert.ok(panel.includes("Feedback you send the MovieMarkey team"));
   assert.ok(panel.includes("Don't ask again"));
   const policy = await readFile(new URL("../site/privacy.html", import.meta.url), "utf8");
-  for (const words of ["Feedback and messages (only if you send them)", "read only by the MovieMarkey team", "feedback you sent us", "asked you for feedback"]) assert.ok(policy.includes(words), words);
+  for (const words of ["Feedback and messages (only if you send them)", "read only by the MovieMarkey team", "feedback you sent us", "asked you for feedback"]) assert.ok(policy.includes(words),
+    words);
 });
 
 // ---- the adapter ----
@@ -174,7 +175,8 @@ test("on the page: asks by itself once the page is still, not over a panel, and 
   const dom = new JSDOM(`<!doctype html><body><button class="gear">⚙</button><div id="view"></div></body>`, { url: "https://moviemarkey.com/", pretendToBeVisual: true });
   const keep = {};
   for (const k of ["window", "document", "localStorage", "CSS", "HTMLElement"]) { keep[k] = globalThis[k]; }
-  Object.assign(globalThis, { window: dom.window, document: dom.window.document, localStorage: dom.window.localStorage, CSS: dom.window.CSS || { escape: (s) => s }, HTMLElement: dom.window.HTMLElement });
+  Object.assign(globalThis, { window: dom.window, document: dom.window.document, localStorage: dom.window.localStorage, CSS: dom.window.CSS || { escape: (s) => s },
+    HTMLElement: dom.window.HTMLElement });
   t.after(() => { for (const [k, v] of Object.entries(keep)) globalThis[k] = v; dom.window.close(); });
   t.mock.timers.enable({ apis: ["setTimeout"] });
 

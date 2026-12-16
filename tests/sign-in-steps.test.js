@@ -18,7 +18,8 @@ const FORMS = ["signin", "signup", "forgot", "code", "new-password"].map((f) => 
 
 async function signInScreen(t, { fails = null, signedIn = false } = {}) {
   const frames = [];
-  const { window, document } = useBrowser(t, { html: `${FORMS}<button data-auth="forgot">Forgot?</button><button data-auth="cancel-code">Cancel</button>`, extra: { requestAnimationFrame: (f) => frames.push(f) } });
+  const { window, document } = useBrowser(t, { html: `${FORMS}<button data-auth="forgot">Forgot?</button><button data-auth="cancel-code">Cancel</button>`,
+    extra: { requestAnimationFrame: (f) => frames.push(f) } });
   t.mock.method(globalThis, "fetch", async (url) => { throw new Error(`a test tried the internet: ${url}`); });
   const { auth } = await import("../src/store/auth.js");
   const calls = [];

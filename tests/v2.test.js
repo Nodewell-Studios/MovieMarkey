@@ -14,7 +14,8 @@ test("tmdb: a details answer becomes a checked movie with cast and a safe poster
     genres: [{ name: "Crime" }, { name: "Science Fiction" }, { name: "TV Movie" }],
     overview: "A group of high-end professional thieves...",
     poster_path: "/umSVjVdbVwtx5ryCA2QXL44Durm.jpg",
-    credits: { cast: [{ name: "Robert De Niro", character: "Neil McCauley", order: 1 }, { name: "Al Pacino", character: "Vincent Hanna", order: 0 }], crew: [{ job: "Director", name: "Michael Mann" }] },
+    credits: { cast: [{ name: "Robert De Niro", character: "Neil McCauley", order: 1 }, { name: "Al Pacino", character: "Vincent Hanna", order: 0 }], crew: [{ job: "Director",
+      name: "Michael Mann" }] },
   });
   assert.equal(out.movie.id, "heat-1995");
   assert.deepEqual(out.movie.genres, ["Crime", "Sci-Fi"]);
@@ -70,7 +71,8 @@ function fakeSupabase(tables, { userId = "u_me", failUpdate = null } = {}) {
     writes,
     auth: { getUser: async () => ({ data: { user: userId ? { id: userId } : null }, error: null }) },
     from: builder,
-    functions: { invoke: async (name, { body }) => { writes.push({ fn: name, body }); return { data: { posters: Object.fromEntries((body.posters || []).map((a) => [a.id, `/${a.id.replace(/[^a-z0-9]/g, "")}.jpg`])), tmdbIds: Object.fromEntries((body.posters || []).map((a, i) => [a.id, 100 + i])) }, error: null }; } },
+    functions: { invoke: async (name, { body }) => { writes.push({ fn: name, body }); return { data: { posters: Object.fromEntries((body.posters || []).map((a) => [a.id, `/${a.id.replace(/[^a-z0-9]/g,
+      "")}.jpg`])), tmdbIds: Object.fromEntries((body.posters || []).map((a, i) => [a.id, 100 + i])) }, error: null }; } },
     channel: () => ({ on() { return this; }, subscribe() { return this; } }),
     rpc: async (name, args) => {
       writes.push({ rpc: name, args });
@@ -431,7 +433,6 @@ test("triggers view: warning first, credit always shown, names stay plain text, 
 });
 
 test("triggers: the store asks once per movie, checks the answer, and says when it can't", async () => {
-  const { createStore } = await import("../src/store/store.js");
   let asked = 0;
   const sb = fakeSupabase({ people: [{ id: ME, doc: { joinedAt: 1 } }], friendships: [] }, { userId: ME });
   const adapter = createSupabaseAdapter(sb);
@@ -572,7 +573,8 @@ test("Find it on TMDB: the server adds the movie; the page never writes to the m
   sb.functions.invoke = async (name, { body }) => {
     sb.writes.push({ fn: name, body });
     if (body.search) return { data: { results: [{ tmdbId: 7, title: "Some Film", year: 2021, posterPath: "/sf.jpg" }, { tmdbId: "x", title: "Bad" }] }, error: null };
-    if (body.tmdbId === 7) return { data: { movie: { id: "some-film-2021", title: "Some Film", year: 2021, genres: ["Drama"], director: "A. Person", runtime: 99, cast: [] }, posterPath: "/sf.jpg", tmdbId: 7 }, error: null };
+    if (body.tmdbId === 7) return { data: { movie: { id: "some-film-2021", title: "Some Film", year: 2021, genres: ["Drama"], director: "A. Person", runtime: 99, cast: [] }, posterPath: "/sf.jpg",
+      tmdbId: 7 }, error: null };
     return { data: null, error: { message: "no" } };
   };
   const store = createStore(async () => createSupabaseAdapter(sb));

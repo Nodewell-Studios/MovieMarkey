@@ -121,7 +121,8 @@ test("privacy leftovers: the database and the website agree on which fields are 
 
 test("privacy leftovers: an old page saving its private half can't undo a finished tutorial (0039)", async () => {
   const db = await setup();
-  const save = "insert into private_prefs (owner_id, doc, updated_at) values ($1, $2, now()) on conflict (owner_id) do update set owner_id = excluded.owner_id, doc = excluded.doc, updated_at = excluded.updated_at";
+  const save = "insert into private_prefs (owner_id, doc, updated_at) values ($1, $2, now()) "
+    + "on conflict (owner_id) do update set owner_id = excluded.owner_id, doc = excluded.doc, updated_at = excluded.updated_at";
   await as(db, TITUS, save, [TITUS, { hidden: { a: 1 }, toured: true, welcomed: true }]);
   // The old page's private half has no notes in it (and a no can't undo a yes either).
   await as(db, TITUS, save, [TITUS, { hidden: { b: 2 }, welcomed: false }]);

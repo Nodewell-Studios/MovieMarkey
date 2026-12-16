@@ -170,6 +170,7 @@ scripts/
   for-you-lab.mjs         grades For You on real MovieLens ratings (npm run lab; runs on GitHub as "For You lab")
   src-coverage.mjs        how much of src the tests ran, screens included, and the coverage gates (npm run test:coverage; on GitHub each test machine saves its count and the gate job adds them up)
   suite-time.mjs          the clock on GitHub's Tests run: over 6 minutes fails a pull request
+  tests-catch-up.mjs      starts Tests on main by hand when GitHub dropped the 6-hourly run and the newest is over 5 hours old (on GitHub as "Tests catch-up")
   mutation-check.mjs      a new test can fail: plants small bugs in what a new test runs (npm run test:mutants; on GitHub as "Mutation check")
   mutation-reporter.mjs   tells the mutation check how each test failed (an assert, or a crash)
   repeat-new-tests.mjs    runs each new test 3 more times, to find a flaky one before it lands (npm run test:repeat; on GitHub as "New tests run 3 times")

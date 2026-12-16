@@ -37,7 +37,8 @@ function fakeDb(insertError = null) {
   const calls = [];
   return { calls, from: (table) => {
     const q = { table, op: "select" };
-    const api = { insert: (row) => { q.op = "insert"; q.row = row; return api; }, then: (ok, bad) => { calls.push(q); return Promise.resolve({ data: [], error: q.op === "insert" ? insertError : null }).then(ok, bad); } };
+    const api = { insert: (row) => { q.op = "insert"; q.row = row; return api; }, then: (ok, bad) => { calls.push(q); return Promise.resolve({ data: [],
+      error: q.op === "insert" ? insertError : null }).then(ok, bad); } };
     return api;
   } };
 }

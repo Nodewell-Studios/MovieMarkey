@@ -71,7 +71,8 @@ export function firstLine(text) {
 export function codeMap() {
   const dirOf = (f) => f.slice(0, f.lastIndexOf("/"));
   const files = walk("src").sort((a, b) => dirOf(a).localeCompare(dirOf(b)) || a.localeCompare(b));
-  let out = "# Code map\n\nEvery code file under `src/`, with the first sentence of its own top comment. Made by\n`npm run code-map` (scripts/code-map.mjs); `tests/code-map.test.js` fails when it's out of date.\nThe movie waves in `src/data/waves/` are left out.\n";
+  let out = "# Code map\n\nEvery code file under `src/`, with the first sentence of its own top comment. Made by\n"
+    + "`npm run code-map` (scripts/code-map.mjs); `tests/code-map.test.js` fails when it's out of date.\nThe movie waves in `src/data/waves/` are left out.\n";
   let folder = "";
   for (const f of files) {
     const dir = f.slice(0, f.lastIndexOf("/"));

@@ -113,7 +113,8 @@ test("reading an export: no ratings.csv? The newest diary rating is used", () =>
 });
 
 test("reading an export: junk in, nothing out, no crash", () => {
-  for (const junk of [null, [], [{ name: "watched.csv", text: "" }], [{ name: "watched.csv", text: "not,a,letterboxd\n1,2,3" }], [{ name: "ratings.csv", text: "Date,Name,Year,Letterboxd URI,Rating\n,,,," }], [{}]]) {
+  for (const junk of [null, [], [{ name: "watched.csv", text: "" }], [{ name: "watched.csv", text: "not,a,letterboxd\n1,2,3" }], [{ name: "ratings.csv",
+    text: "Date,Name,Year,Letterboxd URI,Rating\n,,,," }], [{}]]) {
     assert.equal(readExport(junk).counts.films, 0);
   }
   const odd = readExport([{ name: "ratings.csv", text: `Date,Name,Year,Letterboxd URI,Rating\n2024-01-01,Heat,1995,x,11\n2024-01-01,Up,abcd,x,0.25\n` }]);
@@ -316,7 +317,8 @@ test("store: reviews are saved one by one with progress, never over one you wrot
   assert.equal(store.patchMe({ entries: p.entries }), true);
   await store.setReview("alien-1979", "mine, written here");
   const steps = [];
-  const out = await store.importReviews([...p.addReviews, { movieId: "inception-2010", review: { text: "not watched", at: 1 } }, { movieId: "__proto__", review: { text: "x", at: 1 } }, { movieId: "up-2009", review: { text: "   ", at: 1 } }], (d, t) => steps.push(`${d}/${t}`));
+  const out = await store.importReviews([...p.addReviews, { movieId: "inception-2010", review: { text: "not watched", at: 1 } }, { movieId: "__proto__", review: { text: "x", at: 1 } },
+    { movieId: "up-2009", review: { text: "   ", at: 1 } }], (d, t) => steps.push(`${d}/${t}`));
   assert.deepEqual(out, { ok: true, saved: ["heat-1995"] });
   assert.equal(adapter.saved.reviews["alien-1979"].text, "mine, written here");
   assert.equal(adapter.saved.reviews["heat-1995"].at, dayToTime("2024-06-01"), "the review keeps the day it was written for");
@@ -355,8 +357,10 @@ test("privacy: the import saves nothing that What we store doesn't already list"
 function fakeDb(entries, writes) {
   const rows = { people: [{ id: "u_me", data: { joinedAt: 1, welcomed: true, badgesSince: 1, friends: [], entries } }] };
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
-  const doc = (path) => ({ set: async (data) => { writes.push({ path, data }); }, delete: async () => { writes.push({ path, gone: true }); }, get: async () => ({ exists: false, data: () => undefined }) });
-  const collection = (path) => ({ where() { return this; }, onSnapshot(fn) { timeoutForFakes(() => fn(snap(rows[path] || [])), 0); return () => {}; }, add: async () => ({}), doc: (id) => doc(`${path}/${id}`) });
+  const doc = (path) => ({ set: async (data) => { writes.push({ path, data }); }, delete: async () => { writes.push({ path, gone: true }); }, get: async () => ({ exists: false,
+    data: () => undefined }) });
+  const collection = (path) => ({ where() { return this; }, onSnapshot(fn) { timeoutForFakes(() => fn(snap(rows[path] || [])), 0); return () => {}; }, add: async () => ({}),
+    doc: (id) => doc(`${path}/${id}`) });
   const user = { id: async () => "u_me", can: async () => true, profiles: async () => ({}) };
   const sample = Object.assign(async () => ({ text: "" }), { json: async () => ({}) });
   return { use: async (name) => ({ db: { collection, doc }, user, sample }[name] ?? null) };

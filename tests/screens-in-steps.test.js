@@ -26,7 +26,8 @@ const el = (html) => { const t = doc.createElement("template"); t.innerHTML = ht
 // ---- a poster whose picture has arrived is left alone ---------------------------------------
 // ui/dom.js writes a poster's classes with gaps ("poster p0   img"); the browser tidies them
 // to single spaces when "ploaded" is added, and ui/near-posters.js adds data-near.
-const posterCard = (id, mark = false) => `<div class="card"><button class="poster p0   img" data-open="${id}"><img src="${id}.jpg" alt=""></button><button class="mark${mark ? " on" : ""}">Mark it</button></div>`;
+const posterCard = (id,
+  mark = false) => `<div class="card"><button class="poster p0   img" data-open="${id}"><img src="${id}.jpg" alt=""></button><button class="mark${mark ? " on" : ""}">Mark it</button></div>`;
 const grid = (cards) => `<section class="sec results"><div class="grid cards">${cards.join("")}</div></section>`;
 
 test("match: a poster whose picture arrived (ploaded, data-near) is not swapped for a new one", () => {
@@ -153,7 +154,8 @@ test("tab parts: each screen's parts carry the screen's name, so one friend's pa
 // A page with a frame the test hands out itself: requestAnimationFrame callbacks wait in `frames`.
 function byFrame() {
   const { window } = new JSDOM(`<body><main id="view"></main></body>`);
-  const saved = { window: globalThis.window, document: globalThis.document, requestAnimationFrame: globalThis.requestAnimationFrame, cancelAnimationFrame: globalThis.cancelAnimationFrame, CustomEvent: globalThis.CustomEvent };
+  const saved = { window: globalThis.window, document: globalThis.document, requestAnimationFrame: globalThis.requestAnimationFrame, cancelAnimationFrame: globalThis.cancelAnimationFrame,
+    CustomEvent: globalThis.CustomEvent };
   const frames = [];
   window.IntersectionObserver = class { observe() {} disconnect() {} }; // a browser that draws in steps (ui/later-rows.js canWait)
   Object.assign(globalThis, {
@@ -454,15 +456,15 @@ function withFriend(entries) {
     ],
   };
   const snap = (list) => ({ docs: list.map((r) => ({ id: r.id, data: () => r.data, exists: true })), metadata: { fromCache: false, hasPendingWrites: false } });
-  const doc = () => ({ set: async () => {}, delete: async () => {}, get: async () => ({ exists: false, data: () => undefined }) });
+  const fakeDoc = () => ({ set: async () => {}, delete: async () => {}, get: async () => ({ exists: false, data: () => undefined }) });
   const collection = (path) => ({
     where() { return this; },
     onSnapshot(next) { timeoutForFakes(() => next(snap(rows[path] || [])), 0); return () => {}; },
     add: async () => ({}),
-    doc: (id) => doc(`${path}/${id}`),
+    doc: (id) => fakeDoc(`${path}/${id}`),
   });
   const user = { id: async () => "u_me", can: async () => true, profiles: async () => ({ u_me: "Titus M", u_a: "Aliyah Burse" }) };
-  return { use: async (name) => ({ db: { collection, doc }, user }[name] ?? null) };
+  return { use: async (name) => ({ db: { collection, doc: fakeDoc }, user }[name] ?? null) };
 }
 
 for (const [name, hash, has, fake] of [
@@ -504,8 +506,8 @@ test("Library in steps: switching to Marked slides the Series button, and typing
   const many = Object.fromEntries(["jaws-1975", "up-2009", "heat-1995", "alien-1979", "the-matrix-1999", "inception-2010", "the-prestige-2006", "the-dark-knight-2008",
     "batman-begins-2005", "the-godfather-1972", "pulp-fiction-1994", "fight-club-1999", "goodfellas-1990", "se7en-1995"].map((id, i) => [id, { s: "watched", r: 4, at: 1000 + i }]));
   const { doc: d, window, settle, type, redraw, errors } = await page({ observer: true, hash: "library", me: many });
-  const bar = d.querySelector("#view > .lbar");
-  assert.ok(bar && d.querySelector("#lib-q"), "the bar and the find box are there");
+  const lbar = d.querySelector("#view > .lbar");
+  assert.ok(lbar && d.querySelector("#lib-q"), "the bar and the find box are there");
   const box = d.querySelector("#lib-q");
   await redraw(() => {
     box.focus();
@@ -515,7 +517,7 @@ test("Library in steps: switching to Marked slides the Series button, and typing
   assert.equal(d.querySelector("#lib-q"), box, "the box you type in is the same box");
   assert.equal(box.value, "dark");
   assert.ok([...d.querySelectorAll("#lib-panel .card .poster")].every((p) => /dark/i.test(p.getAttribute("aria-label") || p.dataset.open)), "only matches show");
-  assert.equal(d.querySelector("#view > .lbar"), bar, "the bar above wasn't drawn again");
+  assert.equal(d.querySelector("#view > .lbar"), lbar, "the bar above wasn't drawn again");
   d.querySelector('[data-lib="want"]').click();
   await until(() => d.querySelector("#sr-open")?.classList.contains("sr-slide"), { what: "switching tabs slides the Series button across" });
   await settle();

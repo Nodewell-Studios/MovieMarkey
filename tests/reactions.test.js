@@ -186,10 +186,10 @@ test("store: nonsense taps never reach the database", async () => {
 });
 
 // ---- how it's drawn -------------------------------------------------------------------
-function drawCtx({ reactions = [], myEntries = {}, myReviews = {}, canReact = true, mode = "shared" } = {}) {
+function drawCtx({ reactions = [], myEntries = {}, myReviews = {}, canReact: allowed = true, mode = "shared" } = {}) {
   const people = new Map([["sam", { doc: { entries: { "heat-1995": { s: "watched", r: 4 }, "nope-2022": { s: "watched", r: 5 } } }, reviews: { "heat-1995": { text: "Diner scene", at: 1 } } }]]);
   return {
-    state: { canReact, mode, meId: "me", people, reactions, me: { entries: myEntries }, myReviews },
+    state: { canReact: allowed, mode, meId: "me", people, reactions, me: { entries: myEntries }, myReviews },
     rel: { friends: ["sam"] },
     nameOf: (id) => (id === "sam" ? "Sam" : "Someone"),
     profileOf: (id) => ({ name: id === "sam" ? "Sam" : "Someone", avatarUrl: "" }),
@@ -246,38 +246,38 @@ function reactTaps(t, { calm = false } = {}) {
 }
 
 test("tapped: the store gets the reaction, and every copy of that emoji bounces", async (t) => {
-  const r = reactTaps(t);
-  tap(r.document, '.bar-a [data-react="popcorn"]');
-  assert.deepEqual(r.calls, [["sam", "heat-1995", "mark", "popcorn"]]);
-  await until(() => r.document.querySelectorAll(".pop").length === 2, { what: "both popcorn buttons to bounce" });
-  assert.equal(r.document.querySelector('[data-react="laugh"]').classList.contains("pop"), false, "only the one picked");
+  const page = reactTaps(t);
+  tap(page.document, '.bar-a [data-react="popcorn"]');
+  assert.deepEqual(page.calls, [["sam", "heat-1995", "mark", "popcorn"]]);
+  await until(() => page.document.querySelectorAll(".pop").length === 2, { what: "both popcorn buttons to bounce" });
+  assert.equal(page.document.querySelector('[data-react="laugh"]').classList.contains("pop"), false, "only the one picked");
   await pause(0);
-  assert.deepEqual(r.toasts, [], "saved: nothing to say");
-  tap(r.document, "#other");
-  assert.equal(r.calls.length, 1, "a tap on anything else isn't a reaction");
+  assert.deepEqual(page.toasts, [], "saved: nothing to say");
+  tap(page.document, "#other");
+  assert.equal(page.calls.length, 1, "a tap on anything else isn't a reaction");
 });
 
 test("tapped: a failed save says so, and a double tap only sends once", async (t) => {
-  const r = reactTaps(t);
+  const page = reactTaps(t);
   let finish;
-  r.answer(() => new Promise((resolve) => { finish = resolve; }));
-  tap(r.document, '.bar-a [data-react="laugh"]');
-  tap(r.document, '.bar-a [data-react="laugh"]');
+  page.answer(() => new Promise((resolve) => { finish = resolve; }));
+  tap(page.document, '.bar-a [data-react="laugh"]');
+  tap(page.document, '.bar-a [data-react="laugh"]');
   await until(() => finish, { what: "the save to start" });
-  assert.equal(r.calls.length, 1, "the second tap came while the first was saving");
+  assert.equal(page.calls.length, 1, "the second tap came while the first was saving");
   finish(false);
-  await until(() => r.toasts.length, { what: "the toast" });
-  assert.deepEqual(r.toasts, ["That reaction didn't go through. Try again."]);
+  await until(() => page.toasts.length, { what: "the toast" });
+  assert.deepEqual(page.toasts, ["That reaction didn't go through. Try again."]);
   // Once it's done, the same button works again.
-  r.answer(() => true);
-  tap(r.document, '.bar-a [data-react="laugh"]');
-  assert.equal(r.calls.length, 2);
+  page.answer(() => true);
+  tap(page.document, '.bar-a [data-react="laugh"]');
+  assert.equal(page.calls.length, 2);
 });
 
 test("tapped with animations reduced: saved the same, no bounce", async (t) => {
-  const r = reactTaps(t, { calm: true });
-  tap(r.document, '.bar-a [data-react="popcorn"]');
+  const page = reactTaps(t, { calm: true });
+  tap(page.document, '.bar-a [data-react="popcorn"]');
   await pause(50);
-  assert.equal(r.calls.length, 1);
-  assert.equal(r.document.querySelectorAll(".pop").length, 0);
+  assert.equal(page.calls.length, 1);
+  assert.equal(page.document.querySelectorAll(".pop").length, 0);
 });

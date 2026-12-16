@@ -7,7 +7,8 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { bugsByLine, plant, parses, inOrder, namedAlike, changedLines, caughtBy, outcome, fileVerdict, runVerdict, testNames, newTests, namePatterns, calledNames, linesOfFunctions, RULES } from "../scripts/mutation-check.mjs";
+import { bugsByLine, plant, parses, inOrder, namedAlike, changedLines, caughtBy, outcome, fileVerdict, runVerdict, testNames, newTests, namePatterns, calledNames, linesOfFunctions,
+  RULES } from "../scripts/mutation-check.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const shown = (bugs = []) => bugs.map((b) => `${b.from} -> ${b.to}`);
@@ -44,7 +45,8 @@ test("lines only the new tests run come first, then the lines a branch changed, 
   assert.deepEqual(order.slice(1, 3).sort(), ["src/logic/recap.js:9", "src/ui/views/recap.js:1"], "then files named like the test");
   assert.equal(order[3], "src/logic/taste.js:5", "then a file the test imports");
   assert.equal(order[4], "src/ui/app.js:3", "the rest last");
-  assert.deepEqual(inOrder([...bugs].reverse(), "tests/recap.test.js", changed, new Set(["src/logic/taste.js"])).map((b) => `${b.file}:${b.line}`), order, "the same bugs come in the same order every time");
+  assert.deepEqual(inOrder([...bugs].reverse(), "tests/recap.test.js", changed, new Set(["src/logic/taste.js"])).map((b) => `${b.file}:${b.line}`), order,
+    "the same bugs come in the same order every time");
   const own = new Map([["src/logic/taste.js", new Set([5])]]);
   assert.equal(inOrder(bugs, "tests/recap.test.js", changed, new Set(), own)[0].file, "src/logic/taste.js", "a line only the new tests run goes before everything");
 });
@@ -152,7 +154,8 @@ test("only the new tests run: their names become exact patterns", () => {
     ].join("\n"));
     const env = { ...process.env };
     delete env.NODE_TEST_CONTEXT;
-    const names = (patterns) => spawnSync(process.execPath, ["--test", `--test-reporter=${join(ROOT, "scripts/mutation-reporter.mjs")}`, ...patterns, "sample.test.mjs"], { cwd: dir, encoding: "utf8", env })
+    const names = (patterns) => spawnSync(process.execPath, ["--test", `--test-reporter=${join(ROOT, "scripts/mutation-reporter.mjs")}`, ...patterns, "sample.test.mjs"], { cwd: dir, encoding: "utf8",
+      env })
       .stdout.split("\n").filter(Boolean).map((l) => JSON.parse(l).name);
     assert.deepEqual(names(namePatterns(["can't (yet) [1]"])), ["can't (yet) [1]"]);
     assert.deepEqual(names(namePatterns(null)), ["can't (yet) [1]", "can't (yet) [1] too", "other"], "null: every test");

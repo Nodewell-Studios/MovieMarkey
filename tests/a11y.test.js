@@ -45,7 +45,8 @@ const DARK = "#1b0b10"; // the dark words used on gold
 async function looks() {
   const base = await read("src/styles/base.css");
   const themes = await read("src/styles/themes.css");
-  const all = `${base}\n${await read("src/styles/components.css")}\n${await read("src/styles/home.css")}\n${await read("src/styles/screens.css")}\n${await read("src/styles/screens-more.css")}\n${await read("src/styles/feedback.css")}`;
+  const more = ["components", "home", "screens", "screens-more", "feedback"];
+  const all = [base, ...(await Promise.all(more.map((name) => read(`src/styles/${name}.css`))))].join("\n");
   // The classic look is the first :root block in themes.css (comments taken out).
   const classic = vars(themes.match(/:root\{([^}]*)\}/)[1].replace(/\/\*[\s\S]*?\*\//g, ""));
   // The classic look's --t-... colours are the fallbacks written where they're used.
@@ -164,7 +165,8 @@ async function openPage() {
   return { window: dom.window, doc };
 }
 async function serious(window, where) {
-  const res = await window.axe.run(window.document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"] }, rules: Object.fromEntries(SKIP_RULES.map((r) => [r, { enabled: false }])) });
+  const res = await window.axe.run(window.document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"] },
+    rules: Object.fromEntries(SKIP_RULES.map((r) => [r, { enabled: false }])) });
   return res.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${where}: ${v.id} (${v.nodes.length}) ${v.nodes[0].html.slice(0, 140)}`);
 }
 

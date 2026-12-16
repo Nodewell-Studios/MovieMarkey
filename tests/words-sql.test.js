@@ -94,7 +94,8 @@ test("notes, replies and movie night chat block slurs, not swearing", async () =
   const db = await setup();
   await as(db, TITUS, "insert into recs (from_id, to_id, movie_id, note, at) values ($1, $2, 'heat-1995', 'this shit slaps', 1)", [TITUS, SAM]);
   await refused(as(db, TITUS, "insert into recs (from_id, to_id, movie_id, note, at) values ($1, $2, 'heat-1995', 'for you, whore', 1)", [TITUS, SAM]));
-  const night = (await as(db, TITUS, "insert into movie_nights (id, host_id, movie_id, starts_at, note) values (gen_random_uuid(), $1, 'heat-1995', now() + interval '1 day', 'bring snacks') returning id", [TITUS])).rows[0].id;
+  const night = (await as(db, TITUS,
+    "insert into movie_nights (id, host_id, movie_id, starts_at, note) values (gen_random_uuid(), $1, 'heat-1995', now() + interval '1 day', 'bring snacks') returning id", [TITUS])).rows[0].id;
   await refused(as(db, TITUS, "insert into movie_night_comments (night_id, person_id, text) values ($1, $2, 'dildo')", [night, TITUS]));
   await as(db, TITUS, "insert into movie_night_comments (night_id, person_id, text) values ($1, $2, 'hell yeah')", [night, TITUS]);
 });

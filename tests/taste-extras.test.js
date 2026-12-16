@@ -34,7 +34,8 @@ test("taste extras: records skip movies with no length or year", () => {
     ["blank", { id: "blank", title: "Blank", runtime: null, year: null }],
     ["marked", { id: "marked", title: "Marked", runtime: 500, year: 1900 }],
   ]);
-  const entries = { long: { s: "watched", at: 30 }, short: { s: "watched", at: 10 }, old: { s: "watched", at: 20 }, blank: { s: "watched", at: 5 }, marked: { s: "want", at: 1 }, gone: { s: "watched", at: 1 } };
+  const entries = { long: { s: "watched", at: 30 }, short: { s: "watched", at: 10 }, old: { s: "watched", at: 20 }, blank: { s: "watched", at: 5 }, marked: { s: "want", at: 1 }, gone: { s: "watched",
+    at: 1 } };
   const r = records(entries, byId);
   assert.equal(r.longest.movie.id, "long");
   assert.equal(r.shortest.movie.id, "short", "a movie with no length can't be the shortest");
@@ -74,7 +75,7 @@ async function page(hash, entries, hidden) {
   return { window: dom.window, doc: dom.window.document, errors };
 }
 const WATCHED = CATALOG.slice(0, 30);
-function entries() {
+function thirtyWatched() {
   const out = {};
   const now = Date.now();
   // The last 4 are left unrated.
@@ -83,7 +84,7 @@ function entries() {
 }
 
 test("Taste page: progress line, records, and shortcuts into the Library", async () => {
-  const { window, doc, errors } = await page("#taste", entries(), { [CATALOG[100].id]: 1 });
+  const { window, doc, errors } = await page("#taste", thirtyWatched(), { [CATALOG[100].id]: 1 });
   await until(() => doc.querySelector(".taste-progress"));
   assert.match(doc.querySelector(".taste-progress").textContent, /20 movies to go until 50 watched/);
   const recs = [...doc.querySelectorAll(".recs li")];
@@ -112,7 +113,7 @@ test("Taste page: progress line, records, and shortcuts into the Library", async
 });
 
 test("Library: Give these some stars, Surprise me, and the caption follows the sort", async () => {
-  const { window, doc, errors } = await page("#library", entries());
+  const { window, doc, errors } = await page("#library", thirtyWatched());
   assert.equal(doc.querySelector(".ci-h").textContent, "Give these some stars");
   assert.equal(doc.querySelectorAll(".ci-card").length, 3);
   const lucky = doc.querySelector(".lib-lucky");
@@ -132,7 +133,7 @@ test("Library: Give these some stars, Surprise me, and the caption follows the s
 });
 
 test("Library: an empty Marked list shows no errors and Marked has its own filters", async () => {
-  const e = entries();
+  const e = thirtyWatched();
   CATALOG.slice(200, 215).forEach((m, i) => { e[m.id] = { s: "want", at: Date.now() - i * 1000 }; });
   const { window, doc, errors } = await page("#library", e);
   await redrawn(doc, () => doc.querySelector('[data-lib="want"]').click());
@@ -153,7 +154,7 @@ test("Taste page: with one movie, no placeholder cards and no one-bar charts, an
 });
 
 test("Taste page: with 30 movies the charts are back", async () => {
-  const { window, doc } = await page("#taste", entries());
+  const { window, doc } = await page("#taste", thirtyWatched());
   const heads = [...doc.querySelectorAll(".panel h3")].map((h) => h.textContent);
   for (const h of ["Top genres", "How you rate", "Favourite decades"]) assert.ok(heads.includes(h), h);
   assert.equal(doc.querySelectorAll(".top").length, 1);
