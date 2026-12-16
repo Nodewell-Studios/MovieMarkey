@@ -1,0 +1,61 @@
+# Live check (NOD-553, STANDARDS Tests 14): two test accounts that are friends try the core actions
+# (friend, mark, rate, review, react, unfriend) on the LIVE database, after every publish and once
+# a day. Each action is checked from the friend's side. Free: about a minute of Actions per run.
+#
+# Two steps, kept apart on purpose:
+#   1. scripts/live-sessions.mjs signs the test accounts in. It is the only step that gets the
+#      LIVE_TEST_KEY secret (a Supabase secret key), and it runs before `npm ci`, with nothing
+#      but Node, so no npm package ever runs while the key is around.
+#   2. scripts/live-check.mjs tries the actions as the two accounts, through the normal database
+#      rules. It gets only their one-hour sign-ins, never the key.
+# Without the secret it says so and stops, green.
+#
+# If you do this: add a pull_request trigger
+# Then this happens: a branch's changed scripts would run with the secret key and the live
+# database. Only main's own code runs here.
+#
+# If you do this: give the key to step 2, or to any step after `npm ci`
+# Then this happens: the code of every npm package could read a key that opens the whole database.
+name: Live check
+
+on:
+  workflow_run:
+    workflows: [Publish website]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: "41 11 * * *" # once a day, so a break the database causes on its own shows up too
+  workflow_dispatch: # the "Run workflow" button
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-check # one at a time: both runs would use the same two accounts
+  cancel-in-progress: false
+
+jobs:
+  live:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Sign in the two test accounts
+        id: sessions
+        env:
+          LIVE_TEST_KEY: ${{ secrets.LIVE_TEST_KEY }}
+          LIVE_SESSIONS_FILE: ${{ runner.temp }}/live-sessions.json
+        run: node scripts/live-sessions.mjs
+      - if: steps.sessions.outputs.ready == 'true'
+        run: npm ci
+      - name: Try the core actions on the live site
+        if: steps.sessions.outputs.ready == 'true'
+        env:
+          LIVE_SESSIONS_FILE: ${{ runner.temp }}/live-sessions.json
+        run: node scripts/live-check.mjs
