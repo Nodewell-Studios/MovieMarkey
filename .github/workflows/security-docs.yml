@@ -3,14 +3,15 @@
 # side (server functions, the src code they're built from, migrations that change who can read
 # or write) and fails when docs/security.md didn't change too, unless the description has a line
 # "Security doc: no change because <reason>". Editing the description runs it again ("edited").
+# On a pull request that changes nothing on the server side it passes in seconds ("Nothing on the
+# server side changed"), so it needs no `paths:` filter.
 #
 # If you do this: change a server function and say nothing
 # Then this happens: this check goes red and names the files.
 name: Security doc check
 
 on:
-  pull_request:
-    paths: ["supabase/**", "src/shared/**", "docs/security.md", "scripts/security-docs-check.mjs", "scripts/docs-check.mjs", ".github/workflows/security-docs.yml"]
+  pull_request: # every pull request, so the lock on main can require it (STANDARDS GitHub 8)
     types: [opened, synchronize, reopened, edited]
 
 permissions:
