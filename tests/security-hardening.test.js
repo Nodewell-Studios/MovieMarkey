@@ -83,7 +83,7 @@ async function publishedPages() {
   return pages;
 }
 
-test("every published page sends a Content-Security-Policy that allows exactly its own scripts", async () => {
+test("the website sends a Content-Security-Policy that allows exactly its own scripts", async () => {
   const pages = await publishedPages();
   for (const must of ["index", "u", "privacy", "terms", "faq", "roku", "404"]) assert.ok(pages.includes(`dist/v2/${must}.html`), `${must}.html is published`);
   for (const file of pages) {
