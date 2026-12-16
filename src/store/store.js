@@ -48,6 +48,7 @@ function newState() {
   reactions: [],      // 🍿😂😱 I left on friends' updates, and ones left on mine (v2 only)
   canReact: false,    // reactions work here (v2 website only)
   blocked: [],        // people you blocked: [{ id, at }] (v2 website only, NOD-465)
+  linkAfterBlock: null, // after a block: your public link's new name, null (link off) or false (NOD-539)
   originalNo: null,   // my place among the first 100 members, 1..100 (v2 only; Certified Original)
   };
 }

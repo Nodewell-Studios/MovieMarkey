@@ -54,7 +54,8 @@ test("horror fan: first picks are horror, and they're movies people have heard o
 });
 
 test("arthouse fan: a thumbs down on blockbusters keeps them out of the first picks", () => {
-  const picks = firstPicks({ "lady-bird-2017": w(love), "moonlight-2016": w(love), "parasite-2019": w(love), "everything-everywhere-all-at-once-2022": w(like), "avengers-endgame-2019": w(nope), "the-hangover-2009": w(nope) });
+  const picks = firstPicks({ "lady-bird-2017": w(love), "moonlight-2016": w(love), "parasite-2019": w(love), "everything-everywhere-all-at-once-2022": w(like), "avengers-endgame-2019": w(nope),
+    "the-hangover-2009": w(nope) });
   assert.ok(picks.filter((m) => m.genres.includes("Drama")).length >= 9, picks.map((m) => m.title).join(", "));
   assert.ok(picks.every((m) => !m.genres.includes("Action")), picks.map((m) => m.title).join(", "));
 });

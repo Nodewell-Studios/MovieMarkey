@@ -123,7 +123,10 @@ const packedMap = result.outputFiles.find((f) => f.path.endsWith(".map"));
 // "</script" inside the code would end the <script> tag early, so it's escaped.
 const js = packed.text.replace(/<\/script/gi, "<\\/script");
 
-const css = (await Promise.all(["src/styles/base.css", "src/styles/components.css", "src/styles/home.css", "src/styles/screens.css", "src/styles/screens-more.css", "src/styles/sheet.css", "src/styles/person.css", "src/styles/series.css", "src/styles/marathon.css", "src/styles/letterboxd.css", "src/styles/hover-preview.css", "src/styles/settings.css", "src/styles/themes.css", "src/styles/bell.css", "src/styles/lists.css", "src/styles/reactions.css", "src/styles/signin-options.css", "src/styles/tutorial.css", "src/styles/feedback.css", "src/styles/friends-social.css", "src/styles/easy-use.css", "src/styles/tiles.css", "src/styles/snappy.css", "src/styles/glass.css"].map((f) => readFile(f, "utf8")))).join("\n");
+const css = (await Promise.all(["src/styles/base.css", "src/styles/components.css", "src/styles/home.css", "src/styles/screens.css", "src/styles/screens-more.css", "src/styles/sheet.css",
+  "src/styles/person.css", "src/styles/series.css", "src/styles/marathon.css", "src/styles/letterboxd.css", "src/styles/hover-preview.css", "src/styles/settings.css", "src/styles/themes.css",
+    "src/styles/bell.css", "src/styles/lists.css", "src/styles/reactions.css", "src/styles/signin-options.css", "src/styles/tutorial.css", "src/styles/feedback.css", "src/styles/friends-social.css",
+      "src/styles/easy-use.css", "src/styles/tiles.css", "src/styles/snappy.css", "src/styles/glass.css"].map((f) => readFile(f, "utf8")))).join("\n");
 
 // The Stats page's own styles (ui/views/stats.js), kept in their own file and added after the rest.
 const statsCss = await readFile("src/styles/stats.css", "utf8");
@@ -149,7 +152,8 @@ html = html
   // this phone (a Supabase sign-in is kept under "sb-...-auth-token"). The sign-in screen
   // doesn't need the movies, so a new visitor doesn't wait on them.
   .replace(/<!--PRELOAD-->\r?\n?/, () => `<link rel="preload" href="${jsFile}" as="script">
-<script>/* Movies early when signed in (data/movies-v2.js picks this up). */try{for(var i=0;i<localStorage.length;i++)if(/^sb-.*-auth-token$/.test(localStorage.key(i))){window.mmMovies=fetch(${JSON.stringify(catalogUrl)},{credentials:"same-origin"});break}}catch(e){}</script>\n`)
+<script>/* Movies early when signed in (data/movies-v2.js picks this up). */try{for(var i=0;i<localStorage.length;i++)if(/^sb-.*-auth-token$/.test(localStorage.key(i))){`
+    + `window.mmMovies=fetch(${JSON.stringify(catalogUrl)},{credentials:"same-origin"});break}}catch(e){}</script>\n`)
   // Tab icon and link preview. See src/share.js.
   .replace(/<!--SHARE-->\r?\n?/, () => `${shareTags()}\n`)
   .replace("<!--MARKEY-->", () => markey("happy", 26))

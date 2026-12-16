@@ -165,7 +165,8 @@ test("tv: guessing a link code, waiting for a link and a linked TV's asks are ea
   const supabase = fakeSupabase({ user: ME, rpc: () => ({ data: false, error: null }), table: (name) => (name === "tv_devices" ? linked : { data: null, error: null }) });
   const fn = await loadFunction("tv", { env: ENV, supabase });
   const lastTurn = () => supabase.calls.filter((c) => c.rpc === "take_turn").at(-1).args;
-  const refused = async (body, headers) => assert.deepEqual(await answer(await fn(tvAsk(body, headers))).then((a) => [a.status, a.body.error]), [429, "Slow down a little. Try again in a few minutes."], body.action);
+  const refused = async (body, headers) => assert.deepEqual(await answer(await fn(tvAsk(body, headers))).then((a) => [a.status, a.body.error]), [429,
+    "Slow down a little. Try again in a few minutes."], body.action);
 
   await refused({ action: "claim", code: "ABC123" }, SIGNED_IN);
   assert.deepEqual(lastTurn(), { k: `tv-claim:${ME.id}`, cap: 10, secs: 600 }, "10 guesses per 10 minutes per person");

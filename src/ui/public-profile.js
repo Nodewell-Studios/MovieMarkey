@@ -182,7 +182,10 @@ export function bindPublicProfile({ store, ui, render, toast, getCtx }) {
     const row = { ...ui.pub.row, ...snap };
     const r = await store.savePublic(row);
     saving = false;
-    if (r.ok && ui.pub.row) ui.pub.row = row;
+    if (!r.ok || !ui.pub.row) return;
+    // Blocking someone gave the link a new name while this saved the old one (NOD-539): save the new one again.
+    if (ui.pub.row.handle !== row.handle) store.savePublic({ ...ui.pub.row, ...snap });
+    ui.pub.row = { ...ui.pub.row, ...snap };
   }
 
   store.subscribe(() => {

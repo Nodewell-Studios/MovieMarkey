@@ -77,7 +77,7 @@ const KNOWN_GAPS = {
   lowCoverage: {},
   // Organization 2 (Dec 16, NOD-530): names that say when a thing was made. "v2" meant "the new
   // website" while v1 existed; v1 is gone (PR 159), so the name now means nothing to a newcomer.
-  datedNames: ["docs/v2-migration.md", "docs/v2-setup.md", "src/data/movies-v2.js", "src/v2/", "tests/page-v2.test.js", "tests/v2.test.js"],
+  datedNames: ["docs/v2-setup.md", "src/data/movies-v2.js", "src/v2/", "tests/page-v2.test.js", "tests/v2.test.js"],
   // Organization 3: folders over 50 files of their own (Dec 16: src/logic 57, src/ui 89, tests 142).
   // Listed by name, not by count, so a new test file or logic file doesn't stop every other pull
   // request: the folder is a broken rule until it's split, and a new folder can't join the list.
@@ -100,6 +100,8 @@ function ratchet(name, found, allowed) {
 const asCounts = (list) => Object.fromEntries(list.map((k) => [k, 1]));
 
 const CODE = walk("src", (p) => /\.(js|css|html)$/.test(p) && !p.startsWith("src/data/"));
+// The server functions' own files (their _shared folder is a copy of src, which is counted already).
+const FUNCTION_CODE = walk("supabase/functions", (p) => p.endsWith(".ts") && !p.includes("/_shared/"));
 const CSS = [...walk("src/styles", (p) => p.endsWith(".css")), ...walk("site", (p) => p.endsWith(".css"))];
 
 test("Code 1: no file over 400 lines", () => {
@@ -114,7 +116,8 @@ test("Code 1: no file over 400 lines", () => {
 test("Code 1: no line over 200 characters, no file over 30 KB", () => {
   let long = 0;
   const big = {};
-  for (const f of CODE) {
+  // npm run lint holds tests/, scripts/ and the top-level files to the same 200 (eslint.config.js).
+  for (const f of [...CODE, ...FUNCTION_CODE]) {
     long += read(f).split("\n").filter((line) => line.length > 200).length;
     const kb = Math.ceil(statSync(join(ROOT, f)).size / 1024);
     if (kb > 30) big[f] = kb;
@@ -235,7 +238,8 @@ test("Tests 5: a commit on a pull request starts one test run, not two", () => {
   assert.match(yml, /\n {2}pull_request:/, "test.yml runs on pull requests");
   assert.match(yml, /\n {2}push:\n {4}branches: \[main\]/, "test.yml runs on pushes to main only, or every pull request commit is tested twice");
   const triggers = yml.match(/\non:\n((?: {2}.*\n|\s*\n)+)/)[1];
-  assert.deepEqual([...triggers.matchAll(/^ {2}(\w+):/gm)].map((m) => m[1]).sort(), ["pull_request", "push", "schedule"], "Tests starts on pull requests, pushes to main and the clock, nothing else (a second start runs a commit twice)");
+  assert.deepEqual([...triggers.matchAll(/^ {2}(\w+):/gm)].map((m) => m[1]).sort(), ["pull_request", "push", "schedule", "workflow_dispatch"],
+    "Tests starts on pull requests, pushes to main, the clock and by hand (the catch-up), nothing else (a second start runs a commit twice)");
   // The clock (Tests 11, Titus's yes Dec 14 2026): every 6 hours on main, and those runs never publish.
   assert.match(triggers, /\n {2}schedule:\n {4}- cron: "\d+ \*\/6 \* \* \*"/, "the extra runs on main come every 6 hours");
   assert.match(read(".github/workflows/pages.yml"), /github\.event\.workflow_run\.event == 'push'/, "only a run started by a push publishes, never a run on the clock");
@@ -330,7 +334,8 @@ test("Tests 9: a test waits for a thing, never for a time (no fixed wait over 10
   assert.equal(helpers.PAUSE_LIMIT, 100);
   assert.throws(() => helpers.pause(101), /never for a time/, "pause() refuses anything over 100 ms");
   const lint = read("eslint.config.js");
-  for (const bit of ['files: ["tests/**/*.js"]', 'ignores: ["tests/wait.js"]', '"no-restricted-globals"', '"no-restricted-syntax"', '"no-restricted-imports"', "setTimeout|setInterval|setImmediate|waitForTimeout"]) {
+  for (const bit of ['files: ["tests/**/*.js"]', 'ignores: ["tests/wait.js"]', '"no-restricted-globals"', '"no-restricted-syntax"', '"no-restricted-imports"',
+    "setTimeout|setInterval|setImmediate|waitForTimeout"]) {
     assert.ok(lint.includes(bit), `the code checker's timer ban for tests needs ${bit}`);
   }
   // A number written straight into a wait or into a fake's timer, over 100 ms.
@@ -367,7 +372,8 @@ test("Tests 13: screens are compared with main's on every code change", () => {
   const yml = read(".github/workflows/visible.yml");
   assert.match(yml, /\nname: Visible change check\n/);
   assert.match(yml, /\non:\n {2}pull_request:\n(?! {4}paths)/, "it starts on every pull request, so the lock on main can require it (GitHub 8)");
-  assert.match(yml, /grep -qE '\^\(src\/\|build\\\.mjs\$\|package\(-lock\)\?\\\.json\$\|scripts\/visible-check\\\.mjs\$\|\\\.github\/workflows\/visible\\\.yml\$\)' <<< "\$changed"/, "it only compares screens when the website's code (or the check) changed");
+  assert.match(yml, /grep -qE '\^\(src\/\|build\\\.mjs\$\|package[^']*visible\\\.yml\$\)' <<< "\$changed"/,
+    "it only compares screens when the website's code (or the check) changed");
   assert.match(yml, /fetch-depth: 0/, "main's code is built from the history");
   assert.match(yml, /run: npm run test:visible -- --base "origin\/\$BASE"/);
   // A screen that differs needs a "Visible change:" line in the description (Titus, Dec 14 2026):
@@ -516,7 +522,8 @@ test("Code 10: no code for an older database or the old Claude version", () => {
 
   const OLD = /\bstate\.platform\b|\bplatform: "(web|claude)"|mode === "local"|"(PGRST20\d|42P01|42883|42703)"|\b[Bb]efore (migration )?0\d{3} (is applied|isn't)/;
   const found = {};
-  for (const f of CODE) {
+  // The server functions count too (their _shared folder is a copy of src, already counted).
+  for (const f of [...CODE, ...FUNCTION_CODE]) {
     const n = read(f).split("\n").filter((l) => OLD.test(l)).length;
     if (n) found[f] = n;
   }
@@ -782,7 +789,8 @@ test("Security 10: signed-in people can't write the shared movie list or skip pa
   const found = [];
   for (const table of ["movies", "posters"]) {
     for (const priv of ["INSERT", "UPDATE", "DELETE"]) {
-      const { rows } = await pg.query(`select has_table_privilege('authenticated', $1, $2)${priv === "DELETE" ? "" : " or has_any_column_privilege('authenticated', $1, $2)"} as ok`, [`public.${table}`, priv]);
+      const { rows } = await pg.query(`select has_table_privilege('authenticated', $1, $2)${priv === "DELETE" ? "" : " or has_any_column_privilege('authenticated', $1, $2)"} as ok`,
+        [`public.${table}`, priv]);
       if (rows[0].ok) found.push(`${table} ${priv.toLowerCase()}`);
     }
   }

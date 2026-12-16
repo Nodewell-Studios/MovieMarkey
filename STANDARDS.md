@@ -163,8 +163,9 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 ## 7. Code
 
 1. **No file over 400 lines** (movie data in `src/data` doesn't count), **no line over 200
-   characters and no file over 30 KB**, so the line rule can't be met by joining lines.
-   (guarded: standards.test.js)
+   characters and no file over 30 KB**, so the line rule can't be met by joining lines. The line
+   rule also holds in the server functions, `tests/`, `scripts/` and the top-level files.
+   (guarded: standards.test.js for `src` and the server functions, `npm run lint` for the rest)
 2. **The code checker runs on every pull request: ESLint on the site, Deno's checker and type
    check on the server functions**, with 0 warnings. (guarded: standards.test.js "Code 2 and 11"
    checks that test.yml's checks job runs `npm run lint` and `npm run check:functions`, that
@@ -193,8 +194,9 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
    does, never by joining lines. (guarded: `npm run lint`; nothing is let off, and standards.test.js
    fails if an `eslint-suppressions.json` comes back)
 9. **The strict checker set passes with 0 warnings**: no empty `catch`, no name that hides an
-   outer name (`no-shadow`), and no rule switched off with a comment (`noInlineConfig`).
-   (guarded: `npm run lint` on every pull request, settings pinned by standards.test.js)
+   outer name (`no-shadow`; in `src`, `tests`, `scripts` and the top-level files), and no rule
+   switched off with a comment (`noInlineConfig`). (guarded: `npm run lint` on every pull
+   request, settings pinned by standards.test.js)
 10. **No dead code.** No branch for a database older than the newest migration, no check for a
     platform that no longer exists, no code for a feature that is switched off for good, and no
     export that nothing imports. (guarded: `npm run knip` on every pull request finds unused files,
@@ -248,7 +250,8 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 10. **Nothing is switched off.** No `todo` test, no skipped test, and no workflow that runs the
     tests twice to get past a flaky one. (guarded: standards.test.js)
 11. **main stays green.** The last 30 runs of the Tests workflow on main all passed. To find a
-    flaky test sooner, Tests also runs on main every 6 hours (those runs never publish), and each
+    flaky test sooner, Tests also runs on main every 6 hours (those runs never publish; GitHub drops
+    some, so "Tests catch-up" starts one by hand when the newest is over 5 hours old), and each
     new test runs 3 more times on its pull request, where one red run of the three fails. (checked
     by GitHub: the "Main stays green" workflow reads the last 30 runs and is red until all passed;
     the "New tests run 3 times" workflow on pull requests that touch tests/) (guarded:
@@ -269,15 +272,20 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 ## 9. Docs
 
 1. **Docs name only things that exist**: features, numbers, files and `npm run` commands.
-   (guarded: standards.test.js for npm scripts and STANDARDS.md's own wording) (audit)
+   (guarded: standards.test.js for npm scripts and STANDARDS.md's own wording; docs.test.js for
+   every file path a doc names, every file in README's map, and README's server function list)
+   (audit for features and numbers in plain words)
 2. **The repo can rebuild the live database.** Migrations are numbered with no gaps, the README's
-   Database list names the newest one (guarded: standards.test.js), and every migration applied live
-   has a file in the repo with the same body. Whoever applies a migration checks the live list
-   against the files in the same sitting, and applies it under its exact file name so the live
-   list and the folder read the same. (audit)
+   Database list names every one (guarded: standards.test.js, docs.test.js), and every migration
+   applied live has a file in the repo with the same body. Whoever applies a migration checks the
+   live list against the files in the same sitting, applies it under its exact file name so the
+   live list and the folder read the same, and moves the setup doc's "Last checked against the
+   live list" line to it (guarded: docs.test.js for the line) (audit for the live list itself)
 3. **Every privacy or security change updates `docs/security.md` in the same pull request.**
+   (guarded: docs.test.js names any migration from 0037 on that changes a rule, a grant or a
+   SECURITY DEFINER function without being named there) (audit for server function changes)
 4. **No exact counts that go stale** (the movie bot adds movies every month): say "about 10,000
-   movies", not "9,789".
+   movies", not "9,789". (guarded: docs.test.js)
 
 ## 10. Shipping
 

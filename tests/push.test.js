@@ -24,7 +24,8 @@ function fakeDb(over = {}) {
     night: async (id) => (id === NIGHT ? { host: ME, createdAt: NOW - 60000 } : null),
     nightInvited: async () => [SAM, KIT],
     bellOff: async () => [],
-    subs: async (id) => (id === SAM ? [{ endpoint: "https://fcm.googleapis.com/fcm/send/sam-phone", p256dh: "k", auth: "a" }, { endpoint: "https://fcm.googleapis.com/fcm/send/sam-old", p256dh: "k", auth: "a" }] : []),
+    subs: async (id) => (id === SAM ? [{ endpoint: "https://fcm.googleapis.com/fcm/send/sam-phone", p256dh: "k", auth: "a" }, { endpoint: "https://fcm.googleapis.com/fcm/send/sam-old", p256dh: "k",
+      auth: "a" }] : []),
     claim: async (key) => { if (sent.has(key)) return false; sent.add(key); return true; },
     dropSub: async (e) => { dropped.push(e); },
     ...over,
@@ -116,10 +117,12 @@ test("a request from a total stranger pops up without their name (NOD-470)", asy
 });
 
 test("a pop-up is only ever sent to a real push service (NOD-470)", async () => {
-  for (const ok of ["https://fcm.googleapis.com/fcm/send/abc", "https://web.push.apple.com/abc", "https://updates.push.services.mozilla.com/wpush/v2/abc", "https://wns2-by3p.notify.windows.com/w/?token=abc"]) {
+  for (const ok of ["https://fcm.googleapis.com/fcm/send/abc", "https://web.push.apple.com/abc", "https://updates.push.services.mozilla.com/wpush/v2/abc",
+    "https://wns2-by3p.notify.windows.com/w/?token=abc"]) {
     assert.ok(PUSH_HOST.test(ok), ok);
   }
-  for (const bad of ["https://attacker.example/hook", "https://fcm.googleapis.com.evil.example/x", "https://evil.example/fcm.googleapis.com/", "http://fcm.googleapis.com/x", "https://user@evil.example/.push.apple.com/", "https://10.0.0.1/"]) {
+  for (const bad of ["https://attacker.example/hook", "https://fcm.googleapis.com.evil.example/x", "https://evil.example/fcm.googleapis.com/", "http://fcm.googleapis.com/x",
+    "https://user@evil.example/.push.apple.com/", "https://10.0.0.1/"]) {
     assert.equal(PUSH_HOST.test(bad), false, bad);
   }
   const { db, dropped } = fakeDb({ subs: async () => [{ endpoint: "https://attacker.example/hook", p256dh: "k", auth: "a" }] });

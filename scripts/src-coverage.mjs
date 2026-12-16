@@ -270,7 +270,7 @@ function sourceLines(text) {
   });
 }
 
-function mapRangeToLines({ startOffset, endOffset, count }, lines) {
+function mapRangeToLines({ startOffset, endOffset, count: hits }, lines) {
   const mapped = [];
   let ignored = 0, start = 0, end = lines.length, mid;
   while (start <= end) {
@@ -278,7 +278,7 @@ function mapRangeToLines({ startOffset, endOffset, count }, lines) {
     let line = lines[mid];
     if (startOffset >= line?.startOffset && startOffset <= line?.endOffset) {
       while (endOffset > line?.startOffset) {
-        if (startOffset <= line.startOffset && endOffset >= line.endOffset) line.count = count;
+        if (startOffset <= line.startOffset && endOffset >= line.endOffset) line.count = hits;
         mapped.push(line);
         if (line.ignore) ignored++;
         mid++;

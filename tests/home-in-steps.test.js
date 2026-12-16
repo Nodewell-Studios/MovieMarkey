@@ -24,7 +24,8 @@ afterEach(() => { for (const w of openPages.splice(0)) w.close(); });
 // ---- ui/parts.js match(): change only what's different ---------------------------------
 const doc = new RealJSDOM("<!doctype html><body></body>").window.document;
 const el = (html) => { const t = doc.createElement("template"); t.innerHTML = html; return t.content.firstElementChild; };
-const card = (id, on = false) => `<div class="card" data-id="${id}"><img src="${id}.jpg" alt=""><p class="cap">Movie ${id}</p><button class="mark${on ? " on" : ""}" aria-pressed="${on}">Mark it</button></div>`;
+const card = (id,
+  on = false) => `<div class="card" data-id="${id}"><img src="${id}.jpg" alt=""><p class="cap">Movie ${id}</p><button class="mark${on ? " on" : ""}" aria-pressed="${on}">Mark it</button></div>`;
 const rowOf = (cards, title = "Top picks") => `<section class="shelf"><h2>${title}</h2><div class="row" id="r">${cards.join("")}</div></section>`;
 
 test("match: one changed poster is the only piece replaced, its neighbours are the very same elements", () => {
@@ -80,7 +81,8 @@ test("match: with a full frame it stops, and carries on next frame until it's th
 });
 
 test("match: marks other code put on the page (row arrows, page dashes) aren't counted as changes", () => {
-  const html = (c) => `<section class="shelf"><div class="shelf-h"><h2>Top</h2><span class="pages"></span></div><div class="rail" data-start><div class="row" id="r">${c.join("")}</div></div></section>`;
+  const html = (c) => `<section class="shelf"><div class="shelf-h"><h2>Top</h2><span class="pages"></span></div>`
+    + `<div class="rail" data-start><div class="row" id="r">${c.join("")}</div></div></section>`;
   const old = el(html([card(1), card(2)]));
   const rail = old.querySelector(".rail");
   const row = old.querySelector(".row");
@@ -104,7 +106,8 @@ test("match: marks other code put on the page (row arrows, page dashes) aren't c
 });
 
 test("the billboard's filling dot (a style ui/billboard.js writes on it) doesn't make it rebuild", () => {
-  const html = (on) => `<section class="billboard"><article class="bb-slide${on === 0 ? " on" : ""}"><h1>A</h1><button aria-pressed="false">Mark it</button></article><article class="bb-slide${on === 1 ? " on" : ""}"><h1>B</h1></article></section>`;
+  const html = (on) => `<section class="billboard"><article class="bb-slide${on === 0 ? " on" : ""}"><h1>A</h1><button aria-pressed="false">Mark it</button></article><article class="bb-slide${on === 1
+    ? " on" : ""}"><h1>B</h1></article></section>`;
   const old = el(html(0));
   const first = old.querySelector(".bb-slide");
   old.style.setProperty("--p", "0.4");
@@ -134,7 +137,8 @@ function partsRig() {
   const done = () => { Object.assign(globalThis, { window: saved.window, document: saved.document, requestAnimationFrame: saved.raf, cancelAnimationFrame: saved.caf }); view.remove(); };
   return { view, parts, frame, log, done };
 }
-const shelfPart = (key, n) => ({ key, html: `<section class="shelf" id="${key}"><h2>${key}</h2><div class="row" id="${key}-row">${Array.from({ length: n }, (_, i) => card(`${key}${i}`)).join("")}</div></section>` });
+const shelfPart = (key, n) => ({ key, html: `<section class="shelf" id="${key}"><h2>${key}</h2><div class="row" id="${key}-row">${Array.from({ length: n }, (_,
+  i) => card(`${key}${i}`)).join("")}</div></section>` });
 
 test("parts: a long Home goes on the page over several frames, top first, and ends complete", () => {
   const rig = partsRig();

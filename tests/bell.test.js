@@ -111,7 +111,8 @@ test("a friend watching the movie I sent shows with their stars", () => {
 });
 
 test("movie nights: invites need an answer; hosts hear answers; chat and 'starts soon' show", () => {
-  const night = (over) => ({ id: "n1", host: "sam", movieId: "heat-1995", at: NOW + 3 * DAY, note: "My place", invites: [{ person: "me", reply: "invited" }, { person: "kit", reply: "going" }], comments: [], ...over });
+  const night = (over) => ({ id: "n1", host: "sam", movieId: "heat-1995", at: NOW + 3 * DAY, note: "My place", invites: [{ person: "me", reply: "invited" }, { person: "kit", reply: "going" }],
+    comments: [], ...over });
   const invited = buildInbox(world({ nights: [night()] }));
   assert.deepEqual(kinds(invited), ["invite"]);
   assert.equal(invited.items[0].needsAnswer, true);

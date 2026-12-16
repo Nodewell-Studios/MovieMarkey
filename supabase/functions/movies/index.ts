@@ -33,12 +33,10 @@ const allow = lastingLimiter((name: string, args: Record<string, unknown>) => (s
 // The biggest ask is 20 posters with their titles: a few KB. Counted in real bytes (rate.js readJson).
 const MAX_BODY = 16_000;
 // Counts one outside lookup against today's site-wide budget (0023). false = budget spent.
-// Before 0023 is applied there is no counter (PostgREST answers PGRST202, "no such function"),
-// and the lookup goes ahead as it used to. Any other error counts as "budget spent": a
-// counter that can't be read must not mean lookups without end.
+// An error counts as "budget spent": a counter that can't be read must not mean lookups without end.
 async function inBudget(admin: SupabaseClient, kind: "triggers" | "add") {
   const { data, error } = await admin.rpc("spend_budget", { k: kind, cap: DAILY_BUDGET[kind] });
-  if (error) return error.code === "PGRST202";
+  if (error) return false;
   return data !== false;
 }
 

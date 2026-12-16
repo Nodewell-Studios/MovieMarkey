@@ -1,0 +1,33 @@
+# STANDARDS Tests 11: Tests runs on main every 6 hours (test.yml), but GitHub drops some clock-started
+# runs. This wakes four times a day at other minutes, and if the newest Tests run on main is over 5
+# hours old, it starts Tests by hand (scripts/tests-catch-up.mjs). Free: a few seconds of Actions a day.
+#
+# It is its own workflow, never part of Tests: if this check fails, Tests and publishing don't care.
+# A run started this way never publishes (pages.yml publishes only runs started by a push).
+#
+# If you do this: give it the same hours as Tests (0, 6, 12, 18)
+# Then this happens: both are dropped at the same busy moment, and nothing catches up.
+name: Tests catch-up
+
+on:
+  schedule:
+    - cron: "17 3,9,15,21 * * *" # 3 hours after each Tests clock time
+  workflow_dispatch: # the "Run workflow" button
+
+permissions:
+  actions: write # only to start Tests
+
+jobs:
+  catch-up:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: node scripts/tests-catch-up.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}

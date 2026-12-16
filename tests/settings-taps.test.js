@@ -252,7 +252,8 @@ test("section list: scrolling the panel lights the section at the top, and the l
   const tops = { sound: -500, privacy: 20, account: 900 };
   for (const s of SECTIONS) document.getElementById(`set-${s}`).getBoundingClientRect = () => ({ top: tops[s] });
   panel.getBoundingClientRect = () => ({ top: 0 });
-  Object.defineProperties(panel, { clientHeight: { value: 600, configurable: true }, scrollHeight: { value: 2000, configurable: true }, scrollTop: { value: 100, writable: true, configurable: true } });
+  Object.defineProperties(panel, { clientHeight: { value: 600, configurable: true }, scrollHeight: { value: 2000, configurable: true }, scrollTop: { value: 100, writable: true,
+    configurable: true } });
   panel.dispatchEvent(new window.Event("scroll"));
   await until(() => document.querySelector('[data-set-jump="privacy"]').getAttribute("aria-current") === "true", { what: "Privacy lit" });
   panel.scrollTop = 1400;

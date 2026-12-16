@@ -211,9 +211,11 @@ test("nights: Copy my data covers movie nights, mine only", async (t) => {
   const clock = fakeClock(t);
   const at = new Date(tomorrow()).toISOString();
   const { store } = await started(clock, {
-    movie_nights: [{ id: "n-me", host_id: ME, movie_id: "heat-1995", starts_at: at, note: "My place", created_at: at }, { id: "n-sam", host_id: SAM, movie_id: "up-2009", starts_at: at, note: "Sam's secret note" }],
+    movie_nights: [{ id: "n-me", host_id: ME, movie_id: "heat-1995", starts_at: at, note: "My place", created_at: at }, { id: "n-sam", host_id: SAM, movie_id: "up-2009", starts_at: at,
+      note: "Sam's secret note" }],
     movie_night_invites: [{ night_id: "n-me", person_id: SAM, reply: "going" }, { night_id: "n-sam", person_id: ME, reply: "no" }, { night_id: "n-sam", person_id: ANA, reply: "going" }],
-    movie_night_comments: [{ id: "c1", night_id: "n-sam", person_id: ME, text: "Sorry, can't", created_at: at }, { id: "c2", night_id: "n-sam", person_id: SAM, text: "Sam said this", created_at: at }],
+    movie_night_comments: [{ id: "c1", night_id: "n-sam", person_id: ME, text: "Sorry, can't", created_at: at }, { id: "c2", night_id: "n-sam", person_id: SAM, text: "Sam said this",
+      created_at: at }],
   });
   const out = (await store.exportMine()).movieNights;
   assert.deepEqual(out.hosting, [{ id: "n-me", movieId: "heat-1995", startsAt: at, note: "My place", madeAt: at, invited: [{ person: SAM, reply: "going" }] }]);
@@ -269,7 +271,8 @@ test("nights on the page: the planner on a movie, and the calendar button on a c
 test("nights on the page: invited friends answer, the host cancels, and attack text stays text", () => {
   const invited = nightsSection(ctxWith({
     names: { [SAM]: ATTACK },
-    nights: [{ id: "n1", host: SAM, movieId: HEAT.id, at: soon(), note: ATTACK, invites: [{ person: ME, reply: "invited" }], comments: [{ id: "c1", person: SAM, text: `${ATTACK} https://example.com`, at: Date.now() }] }],
+    nights: [{ id: "n1", host: SAM, movieId: HEAT.id, at: soon(), note: ATTACK, invites: [{ person: ME, reply: "invited" }], comments: [{ id: "c1", person: SAM, text: `${ATTACK} https://example.com`,
+      at: Date.now() }] }],
   }));
   assert.match(invited, /data-reply="going"/);
   assert.match(invited, /data-reply="no"/);
