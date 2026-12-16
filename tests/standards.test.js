@@ -604,6 +604,31 @@ test("Security 9: no workflow keeps GitHub's write key after checkout", () => {
   ratchet("workflows keeping the write key", asCounts(found), asCounts(KNOWN_GAPS.workflowsKeepingToken));
 });
 
+// GitHub 2, 4 and 5 read the workflow files as text: a job is a line with two spaces, a name and a
+// colon under `jobs:`.
+const WORKFLOW_TEXTS = WORKFLOWS.map((n) => [n, read(`.github/workflows/${n}`)]);
+const jobsOf = (text) => text.slice(text.search(/^jobs:/m)).split(/^ {2}(?=[\w-]+:\s*$)/m).slice(1);
+
+test("GitHub 2: Dependabot checks the npm packages and the Actions every week", () => {
+  const config = read(".github/dependabot.yml");
+  for (const kind of ["npm", "github-actions"]) assert.match(config, new RegExp(`package-ecosystem: ${kind}\\s+directory: /\\s+schedule:\\s+interval: weekly`), kind);
+});
+
+test("GitHub 4: every workflow names its rights, and every job has a time limit", () => {
+  const noRights = WORKFLOW_TEXTS.filter(([, t]) => !/^permissions:/m.test(t)).map(([n]) => n);
+  assert.deepEqual(noRights, [], "workflows without `permissions:` at the top");
+  const noLimit = WORKFLOW_TEXTS.flatMap(([n, t]) => jobsOf(t).filter((job) => !/^ {4}(timeout-minutes|uses):/m.test(job)).map((job) => `${n} ${job.split(":")[0]}`));
+  assert.deepEqual(noLimit, [], "jobs without `timeout-minutes:`");
+  assert.ok(WORKFLOW_TEXTS.every(([, t]) => jobsOf(t).length > 0), "every workflow has jobs");
+});
+
+test("GitHub 5: no workflow pushes to main", () => {
+  const pushes = WORKFLOW_TEXTS.flatMap(([n, t]) => t.split("\n").filter((line) => /\bgit push\b/.test(line)).map((line) => [n, line.trim()]));
+  const toMain = pushes.filter(([, line]) => /\b(main|HEAD)\b/.test(line) || /git push\s*(--\S+\s*)*(origin\s*)?$/.test(line));
+  assert.deepEqual(toMain, [], "a workflow pushes to main: write to the bot's own branch instead");
+  assert.ok(pushes.length > 0, "the data bots push their own branches");
+});
+
 test("Performance 10: no published picture over 150 KB", () => {
   const found = walk("site", (p) => /\.(png|jpe?g|webp|gif)$/.test(p)).filter((p) => statSync(join(ROOT, p)).size > 150 * 1024);
   ratchet("pictures over 150 KB", asCounts(found), asCounts(KNOWN_GAPS.bigImages));
@@ -703,6 +728,27 @@ test("Security 2: database rules ask who you are once per query, not once per ro
   // A wrapped call shows up as "( SELECT auth.uid() AS uid)". Take those out; any auth.uid() left is per row.
   const found = rows.filter((r) => /auth\.uid\(\)/.test(r.body.replace(/\(\s*SELECT auth\.uid\(\) AS uid\)/gi, ""))).map((r) => `${r.tablename}.${r.policyname}`);
   ratchet("slow database rules", asCounts(found), asCounts(KNOWN_GAPS.slowPolicies));
+});
+
+// The tables and functions of our own schemas (Supabase's own auth schema is theirs).
+const OWN = "n.nspname in ('public', 'private')";
+
+test("Database 2: every table has a primary key, and every foreign key has an index", async () => {
+  const pg = await db();
+  const { rows: noKey } = await pg.query(`select n.nspname || '.' || c.relname as t from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where c.relkind = 'r' and ${OWN} and not exists (select 1 from pg_constraint k where k.conrelid = c.oid and k.contype = 'p')`);
+  assert.deepEqual(noKey.map((r) => r.t), [], "tables without a primary key");
+  // An index covers a foreign key when the key's columns are the index's first columns.
+  const { rows: bare } = await pg.query(`select k.conrelid::regclass::text || ' ' || k.conname as fk from pg_constraint k join pg_class c on c.oid = k.conrelid
+    join pg_namespace n on n.oid = c.relnamespace where k.contype = 'f' and ${OWN} and not exists (select 1 from pg_index i where i.indrelid = k.conrelid
+    and (i.indkey::int2[])[0:cardinality(k.conkey) - 1] @> k.conkey and k.conkey @> (i.indkey::int2[])[0:cardinality(k.conkey) - 1])`);
+  assert.deepEqual(bare.map((r) => r.fk), [], "foreign keys without an index: add one in a new migration");
+});
+
+test("Database 3: every database function pins its search_path", async () => {
+  const { rows } = await (await db()).query(`select n.nspname || '.' || p.proname as f from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where ${OWN} and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')`);
+  assert.deepEqual(rows.map((r) => r.f), [], "functions without `set search_path = ...`");
 });
 
 test("Security 10: signed-in people can't write the shared movie list or skip patch_me", async () => {
