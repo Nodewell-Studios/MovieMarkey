@@ -63,6 +63,7 @@ a.bl-go{display:block}
 .pp-facts dd b.none{color:var(--muted)}
 .pp-facts dd span{display:block;font-size:var(--fs-2);color:var(--muted);margin-top:3px}
 .pp-btns{margin-top:24px}
+.pp-cap{flex-basis:100%;margin:0}
 
 /* Watch next / Your favourite: two wide cards under the top. */
 .pp-spot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:22px}

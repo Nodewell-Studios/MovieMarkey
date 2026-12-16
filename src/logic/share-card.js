@@ -12,6 +12,7 @@
 // Then this happens: one forgotten "if" and your average rating is on a picture you
 // already posted. Leaving it out here means there is nothing to forget.
 import { computeStats, statsHighlights, STATS_MIN } from "./stats.js";
+import { LIMITS } from "./limits.js";
 
 export { STATS_MIN as CARD_MIN };
 
@@ -44,7 +45,7 @@ export function defaultParts(hidden = []) {
 
 // The name is typed by you on the page, and only then is it on the card. Tidied so a
 // pasted paragraph can't wreck the layout.
-export const NAME_MAX = 20;
+export const NAME_MAX = LIMITS.shareCardName.max;
 export function cleanName(text) {
   return String(text ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, NAME_MAX).trim();
 }

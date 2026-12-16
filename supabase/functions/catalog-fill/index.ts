@@ -8,11 +8,15 @@
 // skips movies already done. It answers anyone (verify_jwt off), and every call reads the
 // whole posters table, so when a run is finished deploy ./off.ts over it (NOD-470).
 // Secrets: TMDB_TOKEN.
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "@supabase/supabase-js";
 import { tmdb } from "../_lib/tmdb.ts";
 import { SUPABASE_URL, secretKey } from "../_lib/keys.ts";
 import { CATALOG } from "./catalog.js";
 import { candidates, fillFromTmdb } from "../_shared/src/v2/tmdb.js";
+
+// catalog.js is plain JavaScript made from lists, so its fields read as "string or number".
+type Listed = { id: string; title: string; year: number; director: string };
+const LISTED = CATALOG as Listed[];
 
 const PER_CALL = 30; // movies per call: keeps each call well inside the time limit
 const AT_ONCE = 5;   // TMDB requests in flight at a time
@@ -31,7 +35,7 @@ Deno.serve(async (req) => {
     for (const r of data ?? []) have.add(r.movie_id);
     if (!data || data.length < 1000) break;
   }
-  const todo = CATALOG.filter((m) => !have.has(m.id));
+  const todo = LISTED.filter((m) => !have.has(m.id));
   const batch = todo.slice(0, PER_CALL);
 
   let filled = 0, noPoster = 0, failed = 0;

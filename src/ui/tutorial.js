@@ -33,6 +33,7 @@ import { tabStops, nextStop } from "./panel-focus.js";
 import { motionOff } from "./prefs.js";
 import { play } from "./sound.js";
 import { popcorn } from "./confetti.js";
+import { LIMITS } from "../logic/limits.js";
 
 // Movies offered before you type, so a tap is enough. All well known (data/movies.js).
 const IDEAS = ["The Dark Knight", "Inception", "Spirited Away", "The Matrix", "Forrest Gump", "The Lion King"];
@@ -88,7 +89,8 @@ function stage(st, ctx) {
     case "find": {
       const found = st.q.trim() ? searchMovies(ctx.movies, st.q, 6) : IDEAS.map((t) => ctx.movies.find((x) => x.title === t)).filter(Boolean);
       return `<label class="tut-search"><span class="sr">Search for a movie</span>
-          <input id="tut-q" type="search" autocomplete="off" placeholder="Try “Toy Story”" value="${esc(st.q)}" enterkeyhint="go"></label>
+          <input id="tut-q" type="search" autocomplete="off" placeholder="Try “Toy Story”" value="${esc(st.q)}" enterkeyhint="go"
+            maxlength="${LIMITS.search.max}" data-cap="search"></label>
         <div class="tut-grid" role="list">${found.length
           ? found.map((x) => `<div role="listitem" class="tut-card">${poster(x)}</div>`).join("")
           : `<p class="mm-none">Nothing called that. Try another title.</p>`}</div>`;
@@ -290,7 +292,7 @@ export function bindTutorial({ store, ui, render }) {
 
   root.addEventListener("input", (ev) => {
     if (ev.target.id !== "tut-q" || !st) return;
-    st.q = ev.target.value.slice(0, 80);
+    st.q = ev.target.value.slice(0, LIMITS.search.max);
     paint();
   });
 

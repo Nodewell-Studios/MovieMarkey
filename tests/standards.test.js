@@ -63,9 +63,9 @@ const KNOWN_GAPS = {
   // listed: one can't come back. Adding a line to eslint-suppressions.json to hide a new break fails here.
   checkerLetOff: { complexity: 1, "max-len": 1, "max-statements-per-line": 5 },
   // Code 11: type errors and code checker problems in the server functions. The total of KNOWN in
-  // scripts/check-functions.mjs, so adding a line there to hide a new problem fails here. Fixing
-  // them changes the functions, so they go in one batch with a deploy (Titus's yes, Security 11).
-  functionProblems: 43,
+  // scripts/check-functions.mjs, so adding a line there to hide a new problem fails here. All 43
+  // were fixed in one batch (NOD-528): none may come back.
+  functionProblems: 0,
   // Code 1: files over 30 KB, with the most KB each may weigh until it's split.
   bigFiles: {},
   // Tests 6 and 10: `todo` tests per file (each is a written-down bug waiting for its fix).
@@ -152,6 +152,18 @@ test("Code 7: every trap comment has both lines", () => {
   }
   assert.deepEqual(lonely, [], "a trap comment needs both lines, in one comment, with no code or blank line between");
   assert.ok(pairs > 400, `found only ${pairs} trap comments: is the reader still finding them?`);
+});
+
+// Code 5: a cap is a named number. The checker refuses a bare one where caps are written
+// (.slice(0, 280), .limit(50)); a small count (.slice(0, 3): the first 3 to show) is let through.
+test("Code 5: the checker refuses a bare number as a cap", async () => {
+  const { ESLint } = await import("eslint");
+  const code = ["export const a = (x) => x.slice(0, 280);", "export const b = (x) => x.slice(0, 3);",
+    "export const c = (q) => q.limit(50);", "export const d = (x, n) => x.slice(0, n);", "export const e = (x) => x.slice(0, 10);"].join("\n") + "\n";
+  const [result] = await new ESLint({ cwd: ROOT }).lintText(code, { filePath: join(ROOT, "src/logic/cap-check.js") });
+  const caps = result.messages.filter((m) => m.ruleId === "no-restricted-syntax");
+  assert.deepEqual(caps.map((m) => m.line), [1, 3, 5], "280, 50 and 10 are caps; 3 and a named n are not");
+  assert.ok(caps.every((m) => m.message.includes("src/logic/limits.js")), "the message says where caps live");
 });
 
 // The code checker holds Code 1 (line length, one statement a line), Code 8 (function size and
@@ -449,12 +461,12 @@ test("Code 3: removed features leave no code behind", () => {
 // If you do this: bring an AI button or an AI server function back
 // Then this happens: this test fails. Bringing AI back is Titus's call (it costs money to run).
 test("Code 3: Markey's switched-off AI left no code behind", () => {
-  for (const gone of ["src/ai", "src/ui/markey-actions.js", "src/v2/markey-server.js", "src/logic/limits.js", "supabase/functions/markey"]) {
+  for (const gone of ["src/ai", "src/ui/markey-actions.js", "src/v2/markey-server.js", "supabase/functions/markey"]) {
     assert.equal(existsSync(join(ROOT, gone)), false, `${gone} is back`);
   }
   const found = {};
   for (const f of CODE) {
-    const n = read(f).split("\n").filter((l) => /"(ask-markey|write-summary|get-details|add-lookup|pick-add)"|aiReady|\/ai\//.test(l)).length;
+    const n = read(f).split("\n").filter((l) => /"(ask-markey|write-summary|get-details|add-lookup|pick-add)"|aiReady|AI_LIMITS|canUseAi|\/ai\//.test(l)).length;
     if (n) found[f] = n;
   }
   assert.deepEqual(found, {}, "lines still wired to Markey's AI");

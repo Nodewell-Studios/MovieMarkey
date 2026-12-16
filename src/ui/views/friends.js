@@ -9,6 +9,7 @@
 //     Friends     find box, movie nights, your friends, waiting, add friends
 import { esc, avatar, starText, timeAgo, ICONS, whoTap, emptyState } from "../dom.js";
 import { activityFeed, matchWord, watchTogether, MAX_PEOPLE } from "../../logic/friends.js";
+import { LIMITS } from "../../logic/limits.js";
 import { friendView } from "../../logic/privacy.js";
 import { sortFriends, bestMatch, lastActive, feedOfKind, FEED_KINDS, snippet } from "../../logic/friend-lists.js";
 import { invitedBy } from "../../v2/friend-link.js";
@@ -18,6 +19,7 @@ import { nightsSection } from "../nights.js";
 import { reactBar } from "../reactions.js";
 
 const FEED_FIRST = 8;   // lines of the Feed before "Show more"
+const FEED_MOST = 40;   // lines of the Feed in all
 const FIRST_PEOPLE = 6; // people listed under Add friends before "Show all"
 const FRESH = 3 * 24 * 3600 * 1000; // active this recently: a gold ring round their picture
 
@@ -120,7 +122,7 @@ function findBox(ctx) {
   if (!canFind(ctx) && ctx.friends.length + others.length < 2) return "";
   const words = canFind(ctx) ? "Search a name to add someone" : "Find a friend or someone new";
   return `<label class="search small fr-find" for="people-q"><span class="sr">${words}</span>
-    <input id="people-q" type="search" autocomplete="off" placeholder="${words}" value="${esc(ctx.ui.peopleQ)}"></label>`;
+    <input id="people-q" type="search" autocomplete="off" maxlength="${LIMITS.findName.max}" data-cap="findName" placeholder="${words}" value="${esc(ctx.ui.peopleQ)}"></label>`;
 }
 
 // People found by name (NOD-465): only people who turned on "Let people find me by name"
@@ -267,8 +269,7 @@ function yourFriends(ctx) {
     ${ctx.friends.length >= SORT_FROM ? `<div class="seg small fr-sort" role="group"
       aria-label="Order of your friends">${SORTS.map(([k, v]) => `<button data-fr-sort="${k}" aria-pressed="${how === k}">${v}</button>`).join("")}</div>` : ""}</div>
     <ul class="people">${list.map((f) => friendRow(ctx, f, f.id === best)).join("")}</ul>
-    ${ctx.friends.length >= MAX_PEOPLE ? `<p class="fr-cap">${ICONS.alert}<span>MovieMarkey reads reviews for up to ${MAX_PEOPLE - 1} friends at once,
-      so some of your friends' reviews won't show here.</span></p>` : ""}`;
+    ${ctx.friends.length >= MAX_PEOPLE ? `<p class="fr-cap">${ICONS.alert}<span>${LIMITS.friendsRead.says}</span></p>` : ""}`;
 }
 
 function friendRow(ctx, f, best = false) {
@@ -307,7 +308,7 @@ function activity(ctx) {
   // their whole watchlist was noise; a shared one is a movie night waiting to happen.
   const mine = ctx.state.me.entries || {};
   const worthIt = (e) => e.who === meId || e.kind !== "marked" || mine[e.movieId]?.s === "want";
-  const everything = activityFeed(people, ctx.state.me.entries, { limit: 80 }).filter((e) => ctx.byId.has(e.movieId) && worthIt(e)).slice(0, 40);
+  const everything = activityFeed(people, ctx.state.me.entries, { limit: 80 }).filter((e) => ctx.byId.has(e.movieId) && worthIt(e)).slice(0, FEED_MOST);
   // Nothing from anyone in the last 30 days: say so instead of leaving a gap.
   if (!everything.length) {
     return emptyState({ small: true, title: "Nothing in your feed yet", text: ctx.friends.length

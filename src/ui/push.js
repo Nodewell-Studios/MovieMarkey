@@ -12,6 +12,7 @@
 // If you do this: ask for permission the moment the page opens
 // Then this happens: browsers punish sites that ask out of nowhere (Chrome hides the ask,
 // and people say no). So it's only ever asked after someone presses "Turn on".
+import { LIMITS } from "../logic/limits.js";
 
 const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const installed = () => navigator.standalone === true || window.matchMedia?.("(display-mode: standalone)").matches;
@@ -57,9 +58,10 @@ export async function turnOnPush(store) {
     await navigator.serviceWorker.ready;
     const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
     const j = sub.toJSON();
-    if (!(await store.savePushDevice({ endpoint: j.endpoint, p256dh: j.keys?.p256dh, auth: j.keys?.auth }))) {
+    const saved = await store.savePushDevice({ endpoint: j.endpoint, p256dh: j.keys?.p256dh, auth: j.keys?.auth });
+    if (saved !== true) {
       await sub.unsubscribe().catch(() => {});
-      return "Pop-ups didn't turn on. Check your connection and try again.";
+      return saved === "full" ? LIMITS.pushDevices.says : "Pop-ups didn't turn on. Check your connection and try again.";
     }
     return "";
   } catch {

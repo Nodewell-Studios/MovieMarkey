@@ -19,6 +19,9 @@ import { allSeries, finishRow } from "../logic/franchises.js";
 // Working all this out takes a while with ~10,000 movies (the For You picks alone run
 // twice over every movie). So it's done once per change of saved data, and reused while
 // only the screen changes: typing in Search, opening Filters, switching tabs.
+// How many posters two Home rows hold.
+const FRIENDS_LOVED = 14;
+const UP_NEXT = 20;
 let cached = null;
 const isCached = ({ store, ui, profiles }) => {
   const s = store.state;
@@ -236,7 +239,7 @@ function work({ store, ui, profiles }) {
     // Worked out before "Because you loved" (which would take all its movies), shown after.
     const directors = directorRow({ directors: taste.directors, ranked: unwatched, used });
     const because = becauseRows({ loved, ranked: unwatched, used });
-    const friendsLoved = unwatched.filter((r) => !used.has(r.movie.id) && r.reasons.some((x) => x.type === "friend")).slice(0, 14);
+    const friendsLoved = unwatched.filter((r) => !used.has(r.movie.id) && r.reasons.some((x) => x.type === "friend")).slice(0, FRIENDS_LOVED);
     friendsLoved.forEach((r) => used.add(r.movie.id));
     const genres = genreRows({ genres: taste.genres, avg: taste.avg, ranked: unwatched, used });
     return { used, directors, because, friendsLoved, genres };
@@ -273,7 +276,7 @@ function work({ store, ui, profiles }) {
     homeRowsReady,
     homeRowsHalf,
     homeRowsHalfReady,
-    upNext: upNext.slice(0, 20),
+    upNext: upNext.slice(0, UP_NEXT),
     // "Pick for tonight" (logic/tonight.js): your whole Marked list, best guess first, and
     // your picks to fall back on.
     tonight: { marked: upNext, picks: unwatched },

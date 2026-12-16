@@ -21,6 +21,7 @@ export const floorFor = (year, thisYear) => (year >= thisYear - 1 ? NEW_FLOOR : 
 export const MAX_PER_RUN = 300;
 export const MAX_CATALOG = 12000;
 
+const DIRECTOR_CHARS = 80; // the longest directors line kept
 const GENRE_MAP = { "Science Fiction": "Sci-Fi", Music: "Musical" };
 const RATINGS = ["G", "PG", "PG-13", "R", "NC-17"];
 
@@ -62,7 +63,7 @@ export function waveEntry(raw, today = new Date()) {
   const title = typeof raw.title === "string" ? raw.title.trim() : "";
   const released = String(raw.release_date ?? "");
   const year = Number.parseInt(released.slice(0, 4), 10);
-  if (!title || title.length > 120 || !Number.isFinite(year) || released > today.toISOString().slice(0, 10)) return null;
+  if (!title || title.length > 120 || !Number.isFinite(year) || released > today.toISOString().split("T")[0]) return null;
   const genres = [...new Set((raw.genres ?? []).map((g) => GENRE_MAP[g?.name] ?? g?.name).filter((g) => GENRES.includes(g)))].slice(0, 3);
   const directors = [...new Set((raw.credits?.crew ?? []).filter((c) => c?.job === "Director").map((c) => c?.name).filter(Boolean))];
   const cast = [...(raw.credits?.cast ?? [])]
@@ -74,7 +75,7 @@ export function waveEntry(raw, today = new Date()) {
   const rating = usRating(raw.release_dates);
   if (!genres.length || !directors.length || !cast.length || runtime < 40 || runtime > 600 || rating === "NC-17") return null;
   if (risky(raw) || isSkipped(title, year)) return null;
-  const director = (directors.length > 2 ? `${directors.slice(0, 2).join(", ")} & others` : directors.join(" & ")).slice(0, 80);
+  const director = (directors.length > 2 ? `${directors.slice(0, 2).join(", ")} & others` : directors.join(" & ")).slice(0, DIRECTOR_CHARS);
   return { title, year, genres, director, runtime, cast, rating, tmdbId: raw.id, score: raw.vote_average, votes: raw.vote_count ?? 0, posterPath: raw.poster_path ?? null };
 }
 

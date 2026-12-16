@@ -13,7 +13,7 @@
 // data for movies on the page it was asked about. Nothing a caller sends becomes a URL.
 // Switch it off after a run: deploy the stub in ./off.ts (see the doc).
 // Secrets: TMDB_TOKEN.
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "@supabase/supabase-js";
 import { tmdb } from "../_lib/tmdb.ts";
 import { SUPABASE_URL, secretKey } from "../_lib/keys.ts";
 import { makeMovieId } from "../_shared/src/logic/catalog.js";
@@ -40,25 +40,37 @@ const FIXES: Record<string, number> = {
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
+// What TMDB answers, as far as this function reads it. Any part of it may be missing or odd,
+// so every field is checked where it's read.
+type Release = { certification?: unknown; type?: number };
+type Releases = { results?: { iso_3166_1?: string; release_dates?: Release[] }[] };
+type Person = { name?: unknown; job?: string; character?: unknown; order?: number };
+type TmdbMovie = {
+  id?: number; adult?: boolean; title?: unknown; release_date?: unknown; runtime?: unknown; vote_count?: number;
+  poster_path?: unknown; overview?: unknown; genres?: { name?: string }[];
+  credits?: { crew?: Person[]; cast?: Person[] }; release_dates?: Releases;
+};
+
 // The US certificate, preferring the theatrical release. Anything else counts as not rated.
-function usRating(rd: any): string {
-  const us = (rd?.results ?? []).find((r: any) => r?.iso_3166_1 === "US");
-  const certs = (us?.release_dates ?? []).filter((d: any) => typeof d?.certification === "string" && d.certification.trim());
-  certs.sort((a: any, b: any) => (a.type === 3 ? 0 : 1) - (b.type === 3 ? 0 : 1));
+function usRating(rd: Releases | undefined): string {
+  const us = (rd?.results ?? []).find((r) => r?.iso_3166_1 === "US");
+  const certs = (us?.release_dates ?? []).filter((d): d is Release & { certification: string } => typeof d?.certification === "string" && Boolean(d.certification.trim()));
+  certs.sort((a, b) => (a.type === 3 ? 0 : 1) - (b.type === 3 ? 0 : 1));
   const c = certs[0]?.certification.trim();
   return RATINGS.includes(c) ? c : "NR";
 }
 
 // One /movie/{id}?append_to_response=credits,release_dates answer -> a wave entry, or null
 // when something the catalog requires is missing (no genre we use, no cast, a short, ...).
-function toEntry(raw: any) {
+function toEntry(raw: TmdbMovie | null) {
+  if (!raw) return null; // nothing came back
   const title = typeof raw?.title === "string" ? raw.title.trim() : "";
   const year = Number.parseInt(String(raw?.release_date ?? "").slice(0, 4), 10);
-  const genres = [...new Set((raw?.genres ?? []).map((g: any) => GENRE_MAP[g?.name] ?? g?.name).filter((g: string) => GENRES.includes(g)))].slice(0, 3);
-  const directors = [...new Set((raw?.credits?.crew ?? []).filter((c: any) => c?.job === "Director").map((c: any) => c?.name).filter(Boolean))];
-  const castFull = [...(raw?.credits?.cast ?? [])].sort((a: any, b: any) => (a?.order ?? 99) - (b?.order ?? 99));
-  const cast = castFull.map((c: any) => c?.name).filter((n: any) => typeof n === "string" && n.trim()).slice(0, 3);
-  const runtime = Number.isInteger(raw?.runtime) ? raw.runtime : 0;
+  const genres = [...new Set((raw?.genres ?? []).map((g) => GENRE_MAP[g?.name ?? ""] ?? g?.name).filter((g): g is string => GENRES.includes(g)))].slice(0, 3);
+  const directors = [...new Set((raw?.credits?.crew ?? []).filter((c) => c?.job === "Director").map((c) => c?.name).filter(Boolean))];
+  const castFull = [...(raw?.credits?.cast ?? [])].sort((a, b) => (a?.order ?? 99) - (b?.order ?? 99));
+  const cast = castFull.map((c) => c?.name).filter((n): n is string => typeof n === "string" && Boolean(n.trim())).slice(0, 3);
+  const runtime = Number.isInteger(raw?.runtime) ? raw?.runtime as number : 0;
   if (!title || title.length > 120 || !Number.isFinite(year) || !genres.length || !directors.length || !cast.length || runtime < 40 || runtime > 600) return null;
   const director = directors.length > 2 ? `${directors.slice(0, 2).join(", ")} & others` : directors.join(" & ");
   return {
@@ -67,7 +79,7 @@ function toEntry(raw: any) {
     posterPath: posterUrl(raw?.poster_path) ? raw.poster_path : null,
     details: validateDetails({
       overview: shortOverview(raw?.overview),
-      cast: castFull.slice(0, 5).map((c: any) => ({ name: c?.name, role: c?.character })),
+      cast: castFull.slice(0, 5).map((c) => ({ name: c?.name, role: c?.character })),
       tags: [],
       at: Date.now(),
     }),
@@ -137,14 +149,14 @@ Deno.serve(async (req) => {
 
   try {
     const list = await tmdb("/discover/movie", { language: "en-US", sort_by: "vote_count.desc", include_adult: "false", include_video: "false", page: String(page) });
-    const results = (list?.results ?? []).filter((r: any) => Number.isInteger(r?.id) && !r?.adult);
-    const out: any[] = [];
+    const results: TmdbMovie[] = (list?.results ?? []).filter((r: TmdbMovie) => Number.isInteger(r?.id) && !r?.adult);
+    const out: NonNullable<ReturnType<typeof toEntry>>[] = [];
     for (let i = 0; i < results.length; i += AT_ONCE) {
-      const got = await Promise.all(results.slice(i, i + AT_ONCE).map(async (r: any) => {
+      const got = await Promise.all(results.slice(i, i + AT_ONCE).map(async (r) => {
         try { return toEntry(await tmdb(`/movie/${r.id}`, { language: "en-US", append_to_response: "credits,release_dates" })); }
         catch { return null; }
       }));
-      out.push(...got.filter(Boolean));
+      for (const m of got) if (m) out.push(m);
     }
     let saved = 0;
     if (keep.size) {

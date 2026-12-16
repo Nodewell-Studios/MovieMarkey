@@ -11,11 +11,13 @@
 // If you do this: ask on the first visit
 // Then this happens: people rate a site they haven't used yet, and the feedback is noise.
 
+import { LIMITS } from "./limits.js";
+
 export const MIN_MOVIES = 20;
 const MIN_DAYS = 2;
 export const SNOOZE_DAYS = 14;
 export const MAX_ASKS = 2;
-export const MAX_TEXT = 1000;
+export const MAX_TEXT = LIMITS.message.max;
 const DAY = 24 * 60 * 60 * 1000;
 
 // How much someone has used MovieMarkey: marked movies, and on how many different days.

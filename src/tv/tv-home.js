@@ -11,6 +11,13 @@ import { becauseRows, genreRows, bestReason } from "../logic/rows.js";
 import { reasonText } from "../ui/dom.js";
 
 const half = (x) => Math.round(x * 2) / 2;
+// How many tiles a TV row holds. A TV scrolls a row one tile at a time, so rows stay short.
+const TOP_PICKS = 15;
+const FRIENDS_ROW = 14;
+const ROW = 30;
+const LONG_ROW = 60;    // your own Up next and Recently watched
+const FRIEND_FAVS = 20; // a friend's best rated, on their page
+const QUERY_CHARS = 60;
 
 // What the TV gets for one movie. Small on purpose: TVs have little memory.
 function item(r, byId, nameOf) {
@@ -47,13 +54,13 @@ export function tvHome({ catalog, me, friends = [], inbox = [] }) {
   const unwatched = recommend({ ...base, limit: 1e6 });
   const upNext = recommend({ ...base, from: "want", limit: 1e6 });
   const ready = taste.ratedCount >= 3;
-  const recs = taste.ratedCount || me?.starter?.love?.length ? diversify(unwatched, 15) : unwatched.slice(0, 15);
+  const recs = taste.ratedCount || me?.starter?.love?.length ? diversify(unwatched, TOP_PICKS) : unwatched.slice(0, TOP_PICKS);
   const it = (r) => item(r, byId, nameOf);
 
   const rows = [];
   const [top, ...rest] = recs;
   if (rest.length) rows.push({ title: "Top picks for you", items: rest.map(it) });
-  if (upNext.length) rows.push({ title: "Up next from your list", items: upNext.slice(0, 30).map(it) });
+  if (upNext.length) rows.push({ title: "Up next from your list", items: upNext.slice(0, ROW).map(it) });
   if (ready) {
     const used = new Set(recs.map((r) => r.movie.id));
     const loved = Object.entries(entries)
@@ -61,7 +68,7 @@ export function tvHome({ catalog, me, friends = [], inbox = [] }) {
       .map(([id, e]) => ({ movie: byId.get(id), rating: e.r, at: e.at }))
       .filter((x) => x.movie);
     for (const row of becauseRows({ loved, ranked: unwatched, used })) rows.push({ title: `Because you loved ${row.seed.title}`, items: row.items.map(it) });
-    const friendsLoved = unwatched.filter((r) => !used.has(r.movie.id) && r.reasons.some((x) => x.type === "friend")).slice(0, 14);
+    const friendsLoved = unwatched.filter((r) => !used.has(r.movie.id) && r.reasons.some((x) => x.type === "friend")).slice(0, FRIENDS_ROW);
     if (friendsLoved.length >= 4) {
       friendsLoved.forEach((r) => used.add(r.movie.id));
       rows.push({ title: "Your friends loved these", items: friendsLoved.map(it) });
@@ -128,9 +135,9 @@ export function tvLibrary({ catalog, me }) {
   const best = watched.filter((x) => typeof x.e.r === "number").sort((a, b) => b.e.r - a.e.r || (b.e.at || 0) - (a.e.at || 0));
   const it = (x) => tvMovie(x.m, entries, guesses);
   const rows = [];
-  if (want.length) rows.push({ title: `Up next  (${want.length} marked)`, items: want.slice(0, 60).map(it) });
-  if (recent.length) rows.push({ title: `Recently watched  (${watched.length})`, items: recent.slice(0, 60).map(it) });
-  if (best.length >= 3) rows.push({ title: "Your highest rated", items: best.slice(0, 30).map(it) });
+  if (want.length) rows.push({ title: `Up next  (${want.length} marked)`, items: want.slice(0, LONG_ROW).map(it) });
+  if (recent.length) rows.push({ title: `Recently watched  (${watched.length})`, items: recent.slice(0, LONG_ROW).map(it) });
+  if (best.length >= 3) rows.push({ title: "Your highest rated", items: best.slice(0, ROW).map(it) });
   return { rows, watched: watched.length, marked: want.length };
 }
 
@@ -145,7 +152,7 @@ const TWINS = { ø: "o", æ: "ae", œ: "oe", ß: "ss", đ: "d", ð: "d", ł: "l"
 export const fold = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")
   .replace(/[øæœßđðłþı]/g, (c) => TWINS[c]).replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim();
 export function tvSearch({ catalog, me, q }) {
-  const query = fold(q).slice(0, 60);
+  const query = fold(q).slice(0, QUERY_CHARS);
   if (!query) return { items: [] };
   const words = query.split(" ");
   const hits = [];
@@ -157,7 +164,7 @@ export function tvSearch({ catalog, me, q }) {
   }
   hits.sort((a, b) => a.rank - b.rank);
   const guesses = guessesFor({ catalog, me });
-  return { items: hits.slice(0, 30).map((h) => tvMovie(h.m, me?.entries || {}, guesses)) };
+  return { items: hits.slice(0, ROW).map((h) => tvMovie(h.m, me?.entries || {}, guesses)) };
 }
 
 // Taste: the numbers and lists on the website's Taste tab.
@@ -192,7 +199,7 @@ export function tvFriends({ catalog, me, friends = [] }) {
       const favs = Object.entries(entries)
         .filter(([id, e]) => e?.s === "watched" && typeof e.r === "number" && e.r >= 4 && byId.has(id))
         .sort((a, b) => b[1].r - a[1].r || (b[1].at || 0) - (a[1].at || 0))
-        .slice(0, 20)
+        .slice(0, FRIEND_FAVS)
         .map(([id, e]) => ({ ...tvMovie(byId.get(id), mine, null), theirs: e.r }));
       return {
         name: f.name || "A friend",
