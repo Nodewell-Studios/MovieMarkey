@@ -43,8 +43,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0
 .poster.l .pt{font-size:var(--fs-pt)}
 .poster.xl .pt{font-size:var(--fs-pt)}
 .pm{position:relative;z-index:1;font-size:var(--fs-pt);opacity:.85;margin-top:3%}
-.pb{position:absolute;z-index:2;top:6px;right:6px;background:color-mix(in srgb,var(--shade) 85%,transparent);color:var(--gold);font-size:var(--fs-pt);
+.pb{position:absolute;z-index:2;top:6px;right:6px;background:var(--shade); /* solid: gold stars read at 4.5 to 1 even on a white poster */
+  color:var(--gold);font-size:var(--fs-pt);
   font-weight:700;padding:2px 7px;border-radius:var(--r-pill);white-space:nowrap}
+.pb-half::after{content:"½"} /* drawn here, not written in the page: ui/dom.js badgeShown() says why */
 /* A real TMDB poster covers the drawn one. The title is already on the poster art,
    so the drawn title hides (screen readers still get the button's label). */
 .poster img{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;background:transparent}
@@ -54,7 +56,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0
 .poster.img:not(.ploaded)::before{display:none}
 @keyframes shimmer{to{background-position:0 0}}
 /* Pointing at a real poster shows its title and year along the bottom. */
-.po{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:30% 8% 7%;background:linear-gradient(180deg,transparent,var(--k-80));font-size:var(--fs-pt);
+/* The fade is fully dark by halfway, so the words read at 4.5 to 1 even on a white poster. */
+.po{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:30% 8% 7%;background:linear-gradient(180deg,transparent,var(--k-80) 55%);
+  font-size:var(--fs-pt);
   line-height:1.25;opacity:0;transition:opacity .18s}
 .po b{display:block;font-weight:700}
 .po span{opacity:.8}

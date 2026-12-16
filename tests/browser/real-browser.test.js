@@ -11,11 +11,13 @@
 //   - no button's words are wider than the button at 360, 375, 390 and 414 px (Ease 2)
 //   - the main (red) button is on screen without scrolling at 360 x 640, 375 x 667,
 //     1024 x 768 and 1366 x 768 (Ease 2)
-//   - axe-core with real colours and sizes (Accessibility 1 and 2)
+//   - axe-core with real colours and sizes, every rule, on the sign-in page too (Accessibility 1)
+//   - words over posters and the billboard, measured over a white poster (Accessibility 2)
+//   - the keyboard: Tab rings, arrows along poster rows, Tab kept inside the movie page (Accessibility 3)
+//   - the billboard's pause button on phones (Accessibility 8)
 //
-// KNOWN below lists the breaks still waiting for a fix. It is a ratchet, like KNOWN_GAPS
-// in tests/checks/standards.test.js: it can only shrink. Ease has none left (NOD-547), so the
-// Ease checks simply expect nothing.
+// Nothing is waiting for a fix: Ease has no known breaks left (NOD-547) and Accessibility none
+// (NOD-549), so every check simply expects nothing.
 //
 // If you do this: add a 30 px tall button, or a row that is wider than a small phone
 // Then this happens: this test fails and names the screen and the control. Fix it there.
@@ -28,6 +30,7 @@ import path from "node:path";
 import { chromium } from "playwright";
 import { testPage, websitePage } from "../built-page.js";
 import { fakeWorld, tapKinds, squeezedButtons, mainButton, settled, sheetStill } from "./in-page.js";
+import { whitePosters, wordsToMeasure, hideWords, contrastOver, rowsArrowsSkip, focusRing } from "./a11y-page.js";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
@@ -39,13 +42,6 @@ const SCREENS = [...TABS, "movie", "settings"];
 // may stick out (Ease 2). The fold sizes that are phones are touch screens.
 const FOLDS = [[360, 640, true], [375, 667, true], [1024, 768, false], [1366, 768, false]];
 const SQUEEZE_WIDTHS = [360, 375, 390, 414];
-
-// What the Dec 14 audit found (NOD-522) that still waits for its fix.
-const KNOWN = {
-  // Accessibility 1: axe rules broken per screen. "label-content-name-mismatch": a poster button is
-  // announced by its title while the words on it are its stars, so voice control can't find it.
-  axe: { home: ["label-content-name-mismatch"], movie: ["label-content-name-mismatch"] },
-};
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".woff2": "font/woff2",
   ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webmanifest": "application/manifest+json" };
@@ -84,7 +80,7 @@ async function visit({ width, height, touch = true, hash = "home", signedIn = tr
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto(signedIn ? `${origin}/#${hash}` : `${origin}/signed-out`);
-  await page.waitForSelector(signedIn ? `#view[data-tab="${hash}"]` : ".btn.pri");
+  await page.waitForSelector(signedIn ? `#view[data-tab="${hash.split("/")[0]}"]` : ".btn.pri"); // #friends/<id> is the Friends tab
   await page.waitForFunction(settled);
   if (screen === "movie") {
     await page.evaluate(() => document.querySelector("#view [data-open]").click());
@@ -102,15 +98,6 @@ async function visit({ width, height, touch = true, hash = "home", signedIn = tr
 // Back to the top of the screen: the page, the movie page and Settings each scroll on their own.
 const toTop = (page) => page.evaluate(() => { window.scrollTo(0, 0); for (const el of document.querySelectorAll("#sheet .sheet, #settings-panel")) el.scrollTop = 0; });
 
-// `found` must be exactly what KNOWN allows: nothing new, and nothing that has been fixed.
-// SHOW=1 npm run test:browser prints what each check found, for when KNOWN needs a line taken out.
-function ratchet(what, found, allowed) {
-  if (process.env.SHOW) console.log(`SHOW ${what}: ${JSON.stringify(found)}`);
-  const fresh = found.filter((x) => !allowed.includes(x));
-  const fixed = allowed.filter((x) => !found.includes(x));
-  assert.deepEqual(fresh, [], `${what}: new breaks (fix them, don't list them)`);
-  assert.deepEqual(fixed, [], `${what}: these are fixed, take them out of KNOWN`);
-}
 
 for (const screen of SCREENS) {
   test(`${screen}: a finger can hit every control (375 x 667)`, async () => {
@@ -165,19 +152,101 @@ test("the sign-in button is on screen without scrolling, on phones and laptops",
   }
 });
 
-test("Home and the movie page pass axe-core with real colours and sizes", async () => {
-  const { context, page } = await visit({ ...PHONE });
-  // Pinch zoom off is Titus's choice (STANDARDS, Titus's exceptions), so that one rule is skipped.
-  const axe = () => page.evaluate(async () => {
-    const out = await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }, rules: { "meta-viewport": { enabled: false } } });
-    return out.violations.map((v) => v.id).sort();
-  });
+// Accessibility 1: every rule axe-core has, minor ones included, on every screen, the movie
+// page, Settings and the sign-in page. Nothing is skipped: pinch zoom is on (Titus, Dec 16).
+const axeRules = (page) => page.evaluate(async () => (await window.axe.run(document)).violations.map((v) => `${v.id} (${v.impact})`).sort());
+test("every screen, the movie page, Settings and the sign-in page pass axe-core with real colours", async () => {
+  const found = [];
+  for (const screen of SCREENS) {
+    const { context, page } = await visit({ ...PHONE, hash: screen });
+    try {
+      await page.addScriptTag({ content: axeSource });
+      found.push(...(await axeRules(page)).map((rule) => `${screen}: ${rule}`));
+    } finally { await context.close(); }
+  }
+  const { context, page } = await visit({ ...PHONE, signedIn: false });
   try {
+    // The showcase cross-fades its slides for ever, so at any moment one is half-faded and axe
+    // reads its words as too faint. With "reduce motion" every slide stands still, fully shown.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.addScriptTag({ content: axeSource });
-    ratchet("axe on Home", await axe(), KNOWN.axe.home || []);
-    await page.evaluate(() => document.querySelector("#view [data-open]").click());
+    found.push(...(await axeRules(page)).map((rule) => `sign-in: ${rule}`));
+  } finally { await context.close(); }
+  if (process.env.SHOW) console.log(`SHOW axe: ${JSON.stringify(found)}`);
+  assert.deepEqual(found, [], "axe-core's problems, per screen");
+});
+
+// Accessibility 2: words over posters. A real poster can be any colour, so the hardest case is
+// used: every poster and the billboard's background become plain white, the hover title strip
+// is shown, and each word must still read at 4.5 to 1 (3 to 1 for big words).
+//
+// If you do this: make the hover strip's dark fade lighter, or the billboard's shade thinner
+// Then this happens: this test names the words and the number they measured.
+test("words over posters and the billboard read at 4.5 to 1, even over a white poster", async () => {
+  const found = [];
+  let measured = 0;
+  for (const [width, height, touch] of [[375, 812, true], [1280, 800, false]]) {
+    for (const tab of ["home", "library"]) {
+      const { context, page } = await visit({ width, height, touch, hash: tab });
+      try {
+        await page.evaluate(whitePosters);
+        await page.waitForFunction(settled);
+        const words = await page.evaluate(wordsToMeasure, ".poster .pt, .poster .pm, .poster .pb, .po b, .po span, .hero .eyebrow span, .hero-t-go, .hero-meta span, .hero-by, .hero-why, .bb-next");
+        measured += words.length;
+        for (const w of words) {
+          const shown = (await page.screenshot({ clip: w.box })).toString("base64");
+          await page.evaluate(hideWords, [w.n, true]);
+          const bare = (await page.screenshot({ clip: w.box })).toString("base64");
+          await page.evaluate(hideWords, [w.n, false]);
+          const ratio = await page.evaluate(contrastOver, { bare, shown, colour: w.colour, see: w.see });
+          if (ratio < (w.big ? 3 : 4.5)) found.push(`${tab}@${width} ${w.what}: ${ratio.toFixed(2)} to 1`);
+        }
+      } finally { await context.close(); }
+    }
+  }
+  assert.ok(measured > 40, `only ${measured} words were measured`);
+  assert.deepEqual(found, [], "words too faint over a white poster");
+});
+
+// Accessibility 3: everything works with a keyboard. The arrow keys step along every row and
+// grid of posters, and Tab stays inside the open movie page however far you go.
+test("keyboard: arrows step along every poster row, every Tab stop shows a ring, and Tab never leaves the movie page", async () => {
+  const stuck = [];
+  for (const tab of ["home", "search", "library", "taste", "friends/u_sam"]) {
+    const { context, page } = await visit({ width: 1280, height: 800, touch: false, hash: tab });
+    try { stuck.push(...(await page.evaluate(rowsArrowsSkip)).map((row) => `${tab}: ${row}`)); } finally { await context.close(); }
+  }
+  assert.deepEqual(stuck, [], "rows where the right arrow doesn't move to the next poster");
+  const { context, page } = await visit({ width: 1280, height: 800, touch: false });
+  try {
+    // Every stop Tab reaches on Home shows where the keyboard is.
+    const noRing = new Set();
+    for (let i = 0; i < 60; i++) {
+      await page.keyboard.press("Tab");
+      const at = await page.evaluate(focusRing);
+      if (at && !at.ring) noRing.add(at.what);
+    }
+    assert.deepEqual([...noRing], [], "the keyboard is on these with no ring showing");
+    await page.evaluate(() => document.querySelector("#view .row [data-open]").focus());
+    await page.keyboard.press("Enter");
     await page.waitForSelector("#sheet .sheet");
     await page.waitForFunction(sheetStill);
-    ratchet("axe on the movie page", await axe(), KNOWN.axe.movie || []);
+    for (let i = 0; i < 80; i++) {
+      await page.keyboard.press("Tab");
+      const where = await page.evaluate(() => (document.activeElement.closest("#sheet") ? "" : `${document.activeElement.tagName}.${document.activeElement.className}`));
+      assert.equal(where, "", `Tab number ${i + 1} left the movie page for ${where}`);
+    }
+  } finally { await context.close(); }
+});
+
+// The billboard moves by itself, so every screen size has a way to stop it (WCAG 2.2.2): on a
+// phone the pause button shows on its own, big enough for a finger, and pressing it stops it.
+test("phones: the billboard's pause button is there and stops it", async () => {
+  const { context, page } = await visit({ ...PHONE });
+  try {
+    const box = await page.locator(".bb-pause").boundingBox();
+    assert.ok(box && box.width >= 44 && box.height >= 44, `pause button: ${JSON.stringify(box)}`);
+    await page.locator(".bb-pause").tap();
+    assert.equal(await page.locator(".bb-pause").getAttribute("aria-pressed"), "true");
   } finally { await context.close(); }
 });

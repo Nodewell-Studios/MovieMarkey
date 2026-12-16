@@ -35,7 +35,7 @@ export const FEATURES = [
   { name: "movie-page", what: "A movie's page, the sheet that opens when you tap a poster.", files: ["src/ui/movie-page/sheet.js", "src/ui/movie-page/sheet-events.js", "src/styles/sheet.css"] },
   { name: "onboarding", what: "A brand new person's first picks, from the quick start.", files: ["src/data/quick-start.js", "src/logic/for-you/recommend.js"] },
   { name: "one-red", what: "One red button per screen: red means the main thing to do there.", files: ["src/styles/components.css"] },
-  { name: "phone", what: "Phones: Back closes a movie, nothing is wider than the screen, and nothing zooms.", files: ["src/ui/closing.js", "src/ui/app/chrome.js"] },
+  { name: "phone", what: "Phones: Back closes a movie, nothing is wider than the screen, and only a pinch zooms.", files: ["src/ui/closing.js", "src/ui/app/chrome.js"] },
 ];
 
 function walk(dir) {

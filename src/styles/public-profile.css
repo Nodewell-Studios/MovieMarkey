@@ -5,7 +5,7 @@
    Overlays: none. The header sits on the --z-bar layer. */
 :root{color-scheme:dark;--g:clamp(16px,4vw,64px);--disp:"Big Shoulders Display",Impact,"Arial Narrow",sans-serif;--acc:var(--red)}
 *{box-sizing:border-box}
-html{touch-action:pan-x pan-y} /* no zooming, same as the app (base.css) */
+html{touch-action:manipulation} /* pinch zooms, a double tap doesn't: same as the app (base.css) */
 body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs-5)/1.55 "DM Sans",system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column}
 h1,h2,p{margin:0}
 a{color:inherit}

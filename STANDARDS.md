@@ -13,7 +13,8 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
   tag is left there, apart from rules about GitHub's own settings, Linear or the live site (a test
   in the repo can't read them). And the rules
   under "A+ rules" in its section hold. Code and Tests have A+ rules (Titus, Dec 14: "the code and
-  tests have to be at A+"); the other areas aim for B+ until he says otherwise.
+  tests have to be at A+"), and so does Accessibility (Dec 16); the other areas aim for B+ until
+  he says otherwise.
 - **The graded areas** are the fourteen sections below: Privacy, Security, Performance, Visual
   design, Ease of use, Accessibility, Code, Tests, Docs, Shipping, Organization, Code
   organization, Database and GitHub. Titus added Organization and Code organization on Dec 16 ("I
@@ -156,12 +157,27 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 
 ## 6. Accessibility
 
-1. **axe-core finds 0 problems** on every tab, the movie page and Settings, apart from the zoom
-   exception. (guarded: a11y.test.js)
-2. **Text contrast is at least 4.5:1** (3:1 for big text), including text over posters. (guarded: a11y.test.js)
-3. **Everything works with only a keyboard**, arrow keys along poster rows included.
-4. **Headings go in order** on every tab.
-5. **No text under 12 px** (see Visual 2), because zoom is off and small text can't be enlarged.
+1. **axe-core finds 0 problems** on every tab, the movie page, Settings and the sign-in page:
+   every rule it has, minor ones included, in a real browser with real colours. (guarded:
+   a11y.test.js, real-browser.test.js)
+2. **Text contrast is at least 4.5:1** (3:1 for big text), including text over posters and the
+   billboard, measured over a plain white poster (the hardest case). (guarded: a11y.test.js,
+   real-browser.test.js)
+3. **Everything works with only a keyboard**: every Tab stop shows a ring, the arrow keys step
+   along every row and grid of posters, and Tab never leaves an open movie page. (guarded:
+   real-browser.test.js, a11y.test.js)
+4. **Headings go in order** on every tab, a person's page and the movie page. (guarded: a11y.test.js)
+5. **No text under 12 px** (see Visual 2), so nobody has to zoom just to read. (guarded: standards.test.js)
+
+**A+ rules for Accessibility** (Titus, Dec 16: "bring accessibility up to A+")
+
+6. **Two fingers can zoom every page**, and a double tap never does (so tapping fast stays a
+   tap). No viewport tag says `user-scalable=no` or `maximum-scale=1`. (guarded: phone-width.test.js)
+7. **Voice control can find every button by the words on it**: a button's spoken name holds the
+   words you see on it, in the same order (axe's label-in-name rule, never skipped). (guarded:
+   a11y.test.js, real-browser.test.js)
+8. **Anything that moves by itself has a pause button on every screen size**, phones included,
+   at least 44 px. (guarded: real-browser.test.js)
 
 ## 7. Code
 
@@ -412,8 +428,6 @@ Titus's test: if you have to hunt for where something lives, it isn't organized 
 
 ## Titus's exceptions (on purpose)
 
-- **Pinch zoom is off** (his call). Settings' text size (up to 130%) covers it, and no text may be
-  under 12 px. Reviewers will still flag it: with zoom off, Accessibility tops out at B+.
 - **The sign-in slogan "True enthusiasts mark shit down."** stays word for word.
 - **Leaked-password checking** needs a paid Supabase plan, so it stays off.
 - **`public_profile` can be called signed out**: that's what makes the public profile link work.

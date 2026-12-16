@@ -119,14 +119,43 @@ export function poster(movie, { badge = "", size = "", later = false, first = fa
   const b = genreColour(movie.genres[1] || movie.genres[0]);
   const len = movie.title.length;
   const fit = len > 34 ? "xl" : len > 16 ? "l" : "";
+  // The spoken name holds every word on the poster, in the same order (title, year, badge),
+  // so someone using voice control can say what they see ("Get Out 2017").
+  // If you do this: make the name only the title
+  // Then this happens: "Click Get Out 2017" finds nothing, and axe's label-in-name rule fails.
+  const said = [movie.title, movie.year, spokenBadge(badge)].filter(Boolean).join(", ");
   return `<button class="poster p${h % 3} ${fit} ${size}${img ? " img" : ""}${arrived}" data-open="${esc(movie.id)}"
     style="--a:${a};--b:${b};--x:${20 + (h % 60)}%;--y:${15 + ((h >> 5) % 50)}%"
-    aria-label="${esc(movie.title)}">${img}
+    aria-label="${esc(said)}">${img}
     <span class="pt">${esc(movie.title)}</span>
     <span class="pm">${esc(movie.year || "")}</span>
-    ${badge ? `<span class="pb">${badge}</span>` : ""}
+    ${badge ? `<span class="pb">${badgeShown(badge)}</span>` : ""}
     ${img ? `<span class="po" aria-hidden="true"><b>${esc(movie.title)}</b>${movie.year ? ` <span>${esc(movie.year)}</span>` : ""}</span>` : ""}
   </button>`;
+}
+
+// A poster's corner badge in words: "★★★★½" and "★ 4.5" say "4.5 stars", "✓" says "watched".
+// Words like "Marked" or "Both" are said as they are.
+function spokenBadge(badge) {
+  const text = String(badge || "").trim();
+  if (!text) return "";
+  if (text === "✓") return "watched";
+  const number = text.match(/^★\s*(\d+(?:\.\d+)?)$/);
+  if (number) return `${number[1]} stars`;
+  if (/^[★½]+$/.test(text)) {
+    const n = (text.match(/★/g) || []).length + (text.includes("½") ? 0.5 : 0);
+    return `${n} star${n === 1 ? "" : "s"}`;
+  }
+  return text;
+}
+
+// The badge as drawn. A "½" is drawn by the style sheet (.pb-half), not written as a letter:
+// voice control needs the poster's spoken name to hold its written words in the same order,
+// and "4.5 stars" can't hold a "½" without saying it twice.
+// If you do this: write the ½ into the badge as text again
+// Then this happens: every half-star poster fails axe's label-in-name rule (real-browser.test.js).
+function badgeShown(badge) {
+  return String(badge).replace(/½/g, `<span class="pb-half" aria-hidden="true"></span>`);
 }
 
 // 4.5 -> "★★★★½"
