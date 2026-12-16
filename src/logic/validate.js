@@ -39,7 +39,7 @@ function stringList(v, maxItems, maxLen) {
   return (Array.isArray(v) ? v : []).filter((x) => typeof x === "string" && x.trim()).map((x) => x.slice(0, maxLen)).slice(0, maxItems);
 }
 
-// A movie record (added by someone, or saved in Ask Markey picks).
+// A movie record (added by someone).
 export function validateMovie(raw, id = raw?.id) {
   if (!raw || typeof raw !== "object" || !isSafeId(id)) return null;
   const title = text(raw.title, TITLE_CHARS).trim();
@@ -86,25 +86,6 @@ function validateStarter(raw) {
   const skip = stringList(raw.skip, 20, 20).filter((g) => GENRE_SET.has(g) && !love.includes(g));
   const era = ["any", "new", "classic"].includes(raw.era) ? raw.era : "any";
   return { love, skip, era };
-}
-
-function validateUsage(raw) {
-  if (!raw || typeof raw !== "object") return {};
-  return {
-    day: text(raw.day, 10),
-    used: num(raw.used, 0, 1000) ?? 0,
-    picksDay: text(raw.picksDay, 10),
-    summaryAt: time(raw.summaryAt),
-  };
-}
-
-function validatePicks(raw) {
-  if (!raw || typeof raw !== "object") return null;
-  const items = (Array.isArray(raw.items) ? raw.items : [])
-    .map((p) => ({ movie: validateMovie(p?.movie), why: text(p?.why, 160) }))
-    .filter((p) => p.movie)
-    .slice(0, 6);
-  return { day: text(raw.day, 10), items };
 }
 
 const AGE = ["any", "G", "PG", "PG-13", "R"];
@@ -187,8 +168,6 @@ export function validatePerson(raw) {
     tasteSummary: text(r.tasteSummary, 600),
     tasteSummaryAt: time(r.tasteSummaryAt),
     starter: validateStarter(r.starter),
-    ai: validateUsage(r.ai),
-    picks: validatePicks(r.picks),
     hidden: idMap(r.hidden, LIMITS.notInterested.max),
     settings: validateSettings(r.settings),
     friends: idList(r.friends, LIMITS.friends.max),
