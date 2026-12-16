@@ -5,7 +5,7 @@
 import { esc, poster, posterUrl, starInput, starText, genreColour, timeAgo, runtimeText, ICONS } from "./dom.js";
 import { reactedLine } from "./reactions.js";
 import { whereToWatchUrl } from "../logic/links.js";
-import { tmdbPage, posterUrl as tmdbImage } from "../v2/tmdb.js";
+import { tmdbPage, posterUrl as tmdbImage } from "../shared/tmdb.js";
 import { tidyWatch, serviceLink, opensSearch } from "../logic/watch-links.js";
 import TMDB_LOGO from "../assets/tmdb-logo.svg";
 import JUSTWATCH_LOGO from "../assets/justwatch-logo.svg";
@@ -22,7 +22,7 @@ import { hasPage } from "../logic/person.js";
 import { decadeOf } from "../logic/catalog.js";
 import { vsFriendsText, endsAround } from "../logic/sheet-text.js";
 import { catalogFame } from "../data/catalog-index.js";
-import { seriesStrip } from "./series.js";
+import { seriesStrip } from "./series-pieces.js";
 import { wantAwards } from "./awards.js";
 import { castRow } from "./cast-awards.js";
 import { LIMITS, REVIEW_NEAR } from "../logic/limits.js";
@@ -61,7 +61,7 @@ function friendsLine(ctx, id) {
 export function sheetView(ctx, id) {
   const m = ctx.byId.get(id);
   if (!m) return "";
-  // The card takes on the movie's look: title style from its genre, colours from its poster (v2).
+  // The card takes on the movie's look: title style from its genre, colours from its poster.
   const look = lookOf(id);
   const lookStyle = look ? ` style="--mm-bg:${look.bg};--mm-glow:${look.glow};--mm-accent:${look.accent};--mm-on:${look.onAccent}"` : "";
   return `<div class="sheet-bg" data-action="close"></div>
@@ -178,7 +178,7 @@ function movieView(ctx, m) {
     ${fullFor === m.id ? `${moreBlock(ctx, m)}${directorBlock(ctx, m)}` : later(m.id)}`;
 }
 
-// Where to watch, right on the page (v2): the services showing this movie in the US, with
+// Where to watch, right on the page: the services showing this movie in the US, with
 // their logos. The list is TMDB's, which gets it from JustWatch, so the JustWatch credit
 // line must stay. Asked fresh when the movie opens (events.js) and saved nowhere.
 // Until it arrives, or when there's nothing, the block isn't drawn and the

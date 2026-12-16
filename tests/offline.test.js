@@ -149,13 +149,13 @@ test("another person's offline marks are never sent from your account", async ()
 });
 
 test("the published service worker is stamped with this build's page", async () => {
-  const html = await readFile("dist/v2/index.html", "utf8");
-  const sw = await readFile("dist/v2/sw.js", "utf8");
+  const html = await readFile("dist/site/index.html", "utf8");
+  const sw = await readFile("dist/site/sw.js", "utf8");
   assert.ok(!sw.includes("__VERSION__"), "sw.js still has the placeholder");
   const version = createHash("sha256").update(html).digest("hex").slice(0, 12);
   assert.ok(sw.includes(`"${version}"`), "the version should be a fingerprint of index.html");
   const workflow = await readFile(".github/workflows/pages.yml", "utf8");
-  assert.match(workflow, /cp dist\/v2\/sw\.js public\//, "publishing must copy sw.js, or it never goes live");
+  assert.match(workflow, /cp dist\/site\/sw\.js public\//, "publishing must copy sw.js, or it never goes live");
 });
 
 // Runs site/sw.js with a pretend browser: caches, fetch and the worker's events.

@@ -180,10 +180,10 @@ export const CATALOG = [...STARTER, ...WAVES.flatMap((w) => w.movies.map((m) => 
   .map((m) => (SCORES[m.id] ? { ...m, ...unpackScore(SCORES[m.id]) } : m));
 
 // The quick-start lists live in their own small file, so the website (which loads the
-// movies after the page, see movies-v2.js) can carry them without the whole catalog.
+// movies after the page, see movies-file.js) can carry them without the whole catalog.
 export { QUICK_START_IDS, QUICK_RATINGS, QUICK_START_GOAL } from "./quick-start.js";
 
-// v1 has every movie built in, so there is nothing to wait for (movies-v2.js loads them).
+// v1 has every movie built in, so there is nothing to wait for (movies-file.js loads them).
 export const loadCatalog = () => Promise.resolve(CATALOG);
-// v1 has no real posters; the website (data/movies-v2.js) fills this from its movie file.
+// v1 has no real posters; the website (data/movies-file.js) fills this from its movie file.
 export const BUILT_IN_POSTERS = { posters: {}, tmdbIds: {} };

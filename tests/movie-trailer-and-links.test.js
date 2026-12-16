@@ -1,5 +1,5 @@
 // Round 2 of the movie page: the trailer player, movie links, keys, the title bar and
-// the small worked-out lines. Tested in the real built page (dist/v2/index.html) and as
+// the small worked-out lines. Tested in the real built page (dist/site/index.html) and as
 // plain functions.
 import test from "node:test";
 import assert from "node:assert/strict";

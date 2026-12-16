@@ -1,9 +1,9 @@
-// Phone pop-ups (NOD-467): the server's checking and wording (src/v2/push-server.js), the
+// Phone pop-ups (NOD-467): the server's checking and wording (src/shared/push-server.js), the
 // database table (0019), and the pieces on the page (sw.js, privacy pages).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { checkAsk, plan, deliver, PUSH_KINDS, PUSH_HOST, FRESH_MS } from "../src/v2/push-server.js";
+import { checkAsk, plan, deliver, PUSH_KINDS, PUSH_HOST, FRESH_MS } from "../src/shared/push-server.js";
 
 const ME = "00000000-0000-4000-8000-00000000000a";
 const SAM = "00000000-0000-4000-8000-00000000000b";
@@ -104,7 +104,7 @@ test("the pieces are wired: table, service worker, privacy pages, and nothing se
   assert.match(keysSql, /revoke all on public\.push_keys from anon, authenticated/);
   assert.equal(/grant [^;]*push_keys/i.test(keysSql), false, "the website gets no access to the key pair");
   assert.equal(/"d"\s*:\s*"/.test(fn + sql + sw), false, "no private key written in the code");
-  assert.match(await read("scripts/sync-shared.mjs"), /src\/v2\/push-server\.js/);
+  assert.match(await read("scripts/sync-shared.mjs"), /src\/shared\/push-server\.js/);
   // Sign out: this device stops getting the pop-ups of whoever was signed in.
   assert.match(await read("src/ui/settings-events.js"), /forgetPush\(store\)\.then\(\(\) => auth\.signOut\(\)\)/);
 });

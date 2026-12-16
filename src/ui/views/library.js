@@ -14,7 +14,7 @@ import { esc, poster, starInput, ICONS, emptyState } from "../dom.js";
 import { card, fit } from "../shelves.js";
 import { PAGE } from "./search.js"; // one page size, so Library and Search feel the same
 import { diaryLink } from "./diary.js"; // the diary: every watch by month, rewatches too (#diary)
-import { seriesButton } from "../series.js"; // the way into the Series page (ui/views/series.js)
+import { seriesButton } from "../series-pieces.js"; // the way into the Series page (ui/views/series.js)
 import { tonightButton, tonightView } from "../tonight.js"; // "Pick for tonight" (ui/tonight.js)
 import { SORTS, filtersFor, sortFor, sortList, filterCounts, applyFilter, findIn, hoursOf, checkIns, agoText,
   genreCounts, byGenre, surprise, needStars, dateText, lengthText } from "../../logic/library.js";

@@ -96,7 +96,7 @@ function openFromLink({ ui, getCtx, open, toast, store }) {
       window.history.replaceState(window.history.state, "", u);
     }
   } catch { /* leave the address as it is */ }
-  // The built-in movies come in their own file (data/movies-v2.js), so wait for them too.
+  // The built-in movies come in their own file (data/movies-file.js), so wait for them too.
   // If you do this: look the id up as soon as your saved movies arrive
   // Then this happens: when they beat the movie file, every link says the movie isn't here.
   let waiting = false;
@@ -199,7 +199,7 @@ function searchJustThis(one, d, { ui, render, closeNow }) {
 
 // ---- links into Search, and the two-tap remove ----------------------------
 async function onSheetTap(ev, deps) {
-  // The movie's own poster: tap it to see it big (only real poster pictures, v2).
+  // The movie's own poster: tap it to see it big (only real poster pictures).
   const pic = ev.target.closest?.("#movie-sheet .sh-head > .poster")?.querySelector("img");
   if (pic?.src) {
     deps.showOver("Poster", `<img class="sheet-over-poster" src="${escAttr(pic.src.replace(/\/t\/p\/w\d+\//, "/t/p/w780/"))}" alt="${escAttr(pic.alt || "Poster")}">`);

@@ -1,4 +1,4 @@
-// Home's small touches, tested in the real built page (dist/v2/index.html): the billboard's
+// Home's small touches, tested in the real built page (dist/site/index.html): the billboard's
 // arrows, arrow keys and filling dot; arrow keys along a row; the "Because you loved" title
 // opening its movie; Undo after Not interested; and movie lengths written "2h 14m".
 import test from "node:test";

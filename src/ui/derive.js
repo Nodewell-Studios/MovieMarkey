@@ -192,7 +192,7 @@ function work({ store, ui, profiles }) {
       return { id, entries, match: tasteMatch(state.me.entries, entries), taste: computeTaste(entries, byId) };
     });
 
-  // Movie notes: replies under sent movies (v2 only). Inbox cards carry their own replies;
+  // Movie notes: replies under sent movies. Inbox cards carry their own replies;
   // threads that left the inbox (marked, dismissed, or ones I sent) show under "Movie notes".
   const replies = state.replies || new Map();
   const repliesFor = (recKey) => replies.get(recOwnId(recKey)) || [];
@@ -229,7 +229,7 @@ function work({ store, ui, profiles }) {
   const firstRows = () => {
     if (taste.ratedCount < 3) return null;
     const used = new Set(recs.map((r) => r.movie.id));
-    // "Finish the series" (ui/series.js) gets first choice of the next movie in each series
+    // "Finish the series" (ui/series-pieces.js) gets first choice of the next movie in each series
     // you've started, so the rows below don't show those posters a second time.
     for (const x of finishRow({ going: allSeries({ entries: state.me.entries, byId, skip: (m) => isExcluded(m, settings) }).going, hidden: state.me.hidden })) used.add(x.movie.id);
     const loved = Object.entries(state.me.entries)

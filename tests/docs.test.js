@@ -26,7 +26,7 @@ test("Docs 1: every path a doc names exists", () => {
 });
 
 test("Docs 1: a path a doc names is found from src/ or the server functions too, and a gone one is reported", () => {
-  const fake = [{ name: "fake.md", text: "See `ui/app.js` and `catalog-import/off.ts`.\nOld: `src/ai/claude.js`, built: `dist/v2/index.html`, `u.html`" }];
+  const fake = [{ name: "fake.md", text: "See `ui/app.js` and `catalog-import/off.ts`.\nOld: `src/ai/claude.js`, built: `dist/site/index.html`, `u.html`" }];
   assert.deepEqual(docs.missingPaths(fake, exists), ["fake.md:2: src/ai/claude.js"]);
 });
 

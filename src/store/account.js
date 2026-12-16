@@ -54,7 +54,7 @@ function importMethods(core) {
 function extraMethods(core) {
   const { state, canChange } = core;
   return {
-    // Everything saved about you, for "Copy my data" and the move to v2.
+    // Everything saved about you, for "Copy my data".
     // `me` and `reviews` are already in memory. The rest (your name, email and photo,
     // recommendations you sent, linked TVs...) is fetched by the core.adapter when you ask.
     // If that fetch fails you still get me + reviews, with couldNotRead saying what's missing.

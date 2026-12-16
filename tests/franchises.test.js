@@ -1,7 +1,7 @@
 // The franchise tracker (NOD-432):
 //   the data file    every series in src/data/franchises.js is checked against the catalog
 //   the math         logic/franchises.js: progress, up next, the Home row, story order
-//   the real page    dist/v2/index.html: the Series page, one series, Mark the rest, the
+//   the real page    dist/site/index.html: the Series page, one series, Mark the rest, the
 //                    "Finish the series" row on Home, the strip on a movie's page
 import test from "node:test";
 import assert from "node:assert/strict";

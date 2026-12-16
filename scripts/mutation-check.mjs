@@ -269,7 +269,7 @@ function copyRepo() {
 function build(work) {
   const r = spawnSync(process.execPath, ["build.mjs"], { cwd: work, encoding: "utf8" });
   if (r.status !== 0) throw new Error(`the build failed:\n${r.stderr}`);
-  return readdirSync(join(work, "dist/v2/assets")).find((n) => /^app\.[0-9a-f]+\.js$/.test(n));
+  return readdirSync(join(work, "dist/site/assets")).find((n) => /^app\.[0-9a-f]+\.js$/.test(n));
 }
 
 function runTest(work, { test, only, skip = [] }, extra = {}) {

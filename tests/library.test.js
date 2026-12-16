@@ -1,5 +1,5 @@
 // The Library tab, laid out like Home and Search: the same poster cards, 48 at a time.
-// Tested in the real built page (dist/v2/index.html) with a pretend database holding a
+// Tested in the real built page (dist/site/index.html) with a pretend database holding a
 // library of 500 watched movies and 60 Marked ones.
 import test from "node:test";
 import assert from "node:assert/strict";

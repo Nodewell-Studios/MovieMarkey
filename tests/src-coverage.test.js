@@ -155,12 +155,12 @@ test("Tests 7 numbers: the add-up counts lines, branches and functions the way N
 });
 
 // Tests 7's floor per file: the folders together can be over 95% while one file sits far under.
-test("Tests 7: the gate also fails any one file in logic, store or v2 under 80% of its lines", () => {
+test("Tests 7: the gate also fails any one file in logic, store or shared under 80% of its lines", () => {
   const summary = (files) => ({ totals: { lines: 99, branches: 99, functions: 99 }, files });
   const file = (name, lines) => ({ file: name, lines, branches: 100, functions: 100 });
   assert.deepEqual(nodeProblems(summary([file("src/store/a.js", 80), file("src/logic/b.js", 100)])), []);
   assert.deepEqual(nodeProblems(summary([file("src/store/a.js", 79.94), file("src/logic/b.js", 100)])),
     ["src/store/a.js is at 79.9% of its lines, under 80% (add tests that import it)"]);
-  const both = nodeProblems({ totals: { lines: 94, branches: 99, functions: 99 }, files: [file("src/v2/c.js", 12)] });
+  const both = nodeProblems({ totals: { lines: 94, branches: 99, functions: 99 }, files: [file("src/shared/c.js", 12)] });
   assert.equal(both.length, 2, "the folders' floor and the file's floor are each named");
 });

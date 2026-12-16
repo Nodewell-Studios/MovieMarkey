@@ -17,7 +17,7 @@ The movie waves in `src/data/waves/` are left out.
 - `franchises.js`: Movie series ("franchises"), written and checked by hand (NOD-432).
 - `genres.js`: Every genre MovieMarkey knows.
 - `movie-id.js`: How a movie's id is made from its title and year.
-- `movies-v2.js`: The website's (v2) stand-in for data/movies.js.
+- `movies-file.js`: The website's stand-in for data/movies.js.
 - `movies.js`: Starter catalog: well-known movies so search works right away.
 - `pack.js`: The website's movie file (assets/movies.<fingerprint>.json), packed small.
 - `posters.js`: Each built-in movie's TMDB poster: id -> [poster path or null, TMDB number or 0].
@@ -93,19 +93,29 @@ The movie waves in `src/data/waves/` are left out.
 - `u.js`: The public profile page's code (u.html, NOD-443).
 - `view.js`: What the public profile page draws (NOD-443).
 
+## src/shared/
+
+- `config.js`: Where the website finds its Supabase project.
+- `friend-link.js`: Friend links.
+- `push-server.js`: Server logic for phone pop-ups (web push, NOD-467).
+- `rate.js`: Server logic: "slow down" for the server functions (NOD-470).
+- `tmdb.js`: Turns TMDB (The Movie Database) answers into MovieMarkey's movie shape.
+- `triggers.js`: Trigger warnings from DoesTheDogDie.com ("Does the dog die?", "Is there self-harm?" ...).
+- `two-step.js`: Server logic: two-step sign-in (2FA) for the server functions (NOD-470).
+
 ## src/store/
 
 - `account.js`: Your account's extras: Copy my data, Import from Letterboxd's reviews, the public profile link, your name and picture, phone pop-ups on this device, feedback and Contact us.
-- `auth-email.js`: v2: email + password sign-in and 2FA (an authenticator-app code), through Supabase Auth.
+- `auth-email.js`: Email + password sign-in and 2FA (an authenticator-app code), through Supabase Auth.
 - `auth.js`: Signing in with Google or email + password (store/auth-email.js), through Supabase.
 - `changes.js`: Saving only what changed (NOD-488, migration 0029).
 - `connect.js`: Where data is saved: MovieMarkey's Supabase database.
-- `list-saves.js`: Custom lists (v2): make, rename, delete, and put a movie on or off one of yours.
+- `list-saves.js`: Custom lists: make, rename, delete, and put a movie on or off one of yours.
 - `live.js`: Start-up and what arrives live from the database after it: connecting, everyone's records (handed to the store's onPeople), then movie notes, added movies, lists, reactions,...
 - `marks.js`: Your marks, ratings and diary: the changes to your own record.
 - `movie-info.js`: A movie's extra facts, each read when asked: adding one from TMDB, its details, where to watch it, and trigger warnings.
-- `offline.js`: Offline mode (v2 website): a copy of your movies kept on this device, so the installed app still opens with no internet and shows your Library and Want to watch.
-- `posters.js`: Real movie posters (v2), shared by everyone.
+- `offline.js`: Offline mode (website): a copy of your movies kept on this device, so the installed app still opens with no internet and shows your Library and Want to watch.
+- `posters.js`: Real movie posters, shared by everyone.
 - `reviews.js`: Reviews and what friends sent you: each person's are read live, two subscriptions each, for at most MAX_PEOPLE people.
 - `social.js`: You and your friends: Find by name and Block, sending a movie, movie notes, reactions and movie nights.
 - `store.js`: The store: holds your data and everyone else's, and saves your changes.
@@ -124,7 +134,7 @@ The movie waves in `src/data/waves/` are left out.
 - `people-db.js`: Everyone's records in the database: yours, your friends' and anyone linked to you by a request or a friend link, with each person's 'friends' rebuilt from the friendships table.
 - `quiet-reads.js`: Re-reading without live updates: the tables kept out of them (0028) are re-read when the tab comes back and every 60 seconds, paused once nobody has touched the page for 5 minutes.
 - `social-db.js`: You and your friends in the database: movies you sent, movie notes, reactions, and Find by name.
-- `supabase.js`: Adapter: Supabase (v2, MovieMarkey's own website).
+- `supabase.js`: Adapter: Supabase (MovieMarkey's own website).
 
 ## src/styles/
 
@@ -147,7 +157,7 @@ The movie waves in `src/data/waves/` are left out.
 - `reactions.css`: Reactions (ui/reactions.js): three small round emoji buttons under a friend's update, and the "Sam reacted to your rating" line on your own movie's page.
 - `screens-more.css`: The screens' own looks, part 2 (loaded right after screens.css): motion, Triggers, the Taste page, Customize, badges and Watch on your TV.
 - `screens.css`: The screens' own looks, part 1 (split out of components.css, loaded after it and home.css): lists, Library, empty spots, Taste, the movie sheet, Search, Friends and Settings.
-- `series.css`: The franchise tracker (NOD-432): the Series page (ui/views/series.js), the series strip on a movie's page and the caption under Home's "Finish the series" posters (ui/series.js).
+- `series.css`: The franchise tracker (NOD-432): the Series page (ui/views/series.js), the series strip on a movie's page and the caption under Home's "Finish the series" posters...
 - `settings.css`: ---------- Settings (ui/settings.js) ---------- A wide panel on a computer: the section list on the left, the sections as cards on the right.
 - `share-card.css`: The Share card page (#share): ui/views/share-card.js draws it, ui/share-card-draw.js paints the picture.
 - `sheet.css`: The movie page (the sheet that opens over any tab).
@@ -199,7 +209,7 @@ The movie waves in `src/data/waves/` are left out.
 - `letterboxd.js`: Import from Letterboxd: the screen.
 - `library-events.js`: The Library tab's own taps, typing and keys (the shared ones are in ui/events.js): the find box, the quick filters, Sort (each list remembers its own), "Not yet" on a check-in,...
 - `lists.js`: Custom lists on the page (NOD-393).
-- `look.js`: v2: reads a movie's poster colours in the browser (logic/look.js turns them into a palette).
+- `look.js`: Reads a movie's poster colours in the browser (logic/look.js turns them into a palette).
 - `marathon-events.js`: The marathon planner's own clicks and typing (NOD-431).
 - `my-profile.js`: Saving your display name and picture (NOD-461).
 - `near-posters.js`: Posters near the screen (the website only: it has real poster pictures).
@@ -222,7 +232,7 @@ The movie waves in `src/data/waves/` are left out.
 - `search-warm.js`: Gets Search ready ahead of the tap (ui/app.js calls this after each draw of a tab).
 - `series-events.js`: The Series page's own clicks and typing (NOD-432).
 - `series-party.js`: The WATCHED SERIES moment (NOD-449): watch the last movie of a series and a big gold star pops up with the series' name, your goofy new badge ("Reviewer of Ogre Layers"),...
-- `series.js`: The franchise tracker's small pieces that sit on OTHER screens (NOD-432): finishShelf Home's "Finish the series" row seriesStrip the "Part 3 of 8 in Wizarding World" strip on a...
+- `series-pieces.js`: The franchise tracker's small pieces that sit on OTHER screens (NOD-432): finishShelf Home's "Finish the series" row seriesStrip the "Part 3 of 8 in Wizarding World" strip on a...
 - `settings-events.js`: Taps and changes inside the settings sidebar (ui/settings.js).
 - `settings.js`: The settings panel, in sections: Appearance, Browsing and Sound (kept on this device), Your picks and Privacy (saved to your account), Watch on TV, Your data, Account.
 - `share-card-draw.js`: Paints the share card onto a canvas (NOD-435).
@@ -235,9 +245,9 @@ The movie waves in `src/data/waves/` are left out.
 - `sheet.js`: The movie sheet: opens over any tab when you tap a poster.
 - `shelves.js`: The streaming-site pieces Home and Search share: the big spotlight (hero), sideways rows of posters (shelves) and the poster cards in them.
 - `shortcuts.js`: Keyboard shortcuts, for people on a computer: / jump to the search box M Mark the open movie (press it again to unmark) Esc close what's open This file only decides WHICH...
-- `signin-events.js`: v2: the email box on the sign-in screen (ui/signin-options.js) and the 2FA code step.
-- `signin-options.js`: v2: the sign-in choices under the card (NOD-351, NOD-459): Continue with Google, or email + password.
-- `signin.js`: v2: the screen you see when you're not signed in.
+- `signin-events.js`: The email box on the sign-in screen (ui/signin-options.js) and the 2FA code step.
+- `signin-options.js`: The sign-in choices under the card (NOD-351, NOD-459): Continue with Google, or email + password.
+- `signin.js`: The screen you see when you're not signed in.
 - `snappy.js`: Snappy taps: a tapped Watched, Mark it, star or quick-start button lights up straight away, before the rest of the page redraws around it.
 - `sound.js`: Sound effects, made in code with the Web Audio API: no sound files, nothing to license.
 - `starter.js`: The optional taste starter: tell Markey which genres you love or skip, and whether you lean newer or classic.
@@ -249,7 +259,7 @@ The movie waves in `src/data/waves/` are left out.
 - `tips.js`: Starter tips: the first time you open each main tab, Markey says in a line or two what the tab is for and the one thing to try there.
 - `toast.js`: The gold pill at the bottom ("Saved", "Marked it!"), and the same words for screen readers.
 - `tonight.js`: The "Pick for tonight" panel at the top of the Library tab.
-- `triggers.js`: The Triggers view: opens inside a movie's sheet (v2).
+- `triggers.js`: The Triggers view: opens inside a movie's sheet.
 - `tutorial.js`: Markey's tutorial: the first thing a brand-new account sees (NOD-457).
 - `two-step.js`: Settings → Account → "Two-step sign-in (2FA)", website only (NOD-459).
 - `typing-events.js`: Forms and typing outside a screen's own file: a reply under a sent movie, recommending a movie to one friend, Search's box (redrawn once you pause), Find by name, typing in the...
@@ -274,16 +284,6 @@ The movie waves in `src/data/waves/` are left out.
 - `share-card.js`: The Share card page (#share, opened from the Taste tab and the Stats page): a picture of your taste you can save or send.
 - `stats.js`: The Stats page (#stats, opened from the Taste tab): your watching as real charts.
 - `tiles.js`: Tile shelves (NOD-464): a tidy row of big, tappable tiles that say what a feature is.
-
-## src/v2/
-
-- `config.js`: v2: where the website finds its Supabase project.
-- `friend-link.js`: v2: friend links.
-- `push-server.js`: v2 server logic for phone pop-ups (web push, NOD-467).
-- `rate.js`: v2 server logic: "slow down" for the server functions (NOD-470).
-- `tmdb.js`: v2: turns TMDB (The Movie Database) answers into MovieMarkey's movie shape.
-- `triggers.js`: v2: trigger warnings from DoesTheDogDie.com ("Does the dog die?", "Is there self-harm?" ...).
-- `two-step.js`: v2 server logic: two-step sign-in (2FA) for the server functions (NOD-470).
 
 ## Features spread over many files
 

@@ -244,7 +244,7 @@ export function validateReply(raw, id) {
   return { id, recId: raw.recId, from: raw.from, text: t, at: time(raw.at) };
 }
 
-// A movie night (v2): who hosts, which movie, when, a note, the guest list and its chat.
+// A movie night: who hosts, which movie, when, a note, the guest list and its chat.
 // Anything odd in the guest list or chat is dropped; a night with no movie or time is refused.
 const REPLIES = new Set(["invited", "going", "no"]);
 // More than a night can invite (LIMITS.nightGuests), so a real night is never cut.

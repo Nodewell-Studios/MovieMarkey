@@ -1,9 +1,9 @@
 // The Search tab (laid out like Home, and quick with ~10,000 movies) and the easier
-// friend flow, tested in the real built page (dist/v2/index.html) with a pretend database.
+// friend flow, tested in the real built page (dist/site/index.html) with a pretend database.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM, VirtualConsole } from "jsdom";
-import { takeFriend, invitedBy } from "../src/v2/friend-link.js";
+import { takeFriend, invitedBy } from "../src/shared/friend-link.js";
 import { testPage, homeReady, redrawn } from "./built-page.js";
 import { pause, until, timeoutForFakes } from "./wait.js";
 

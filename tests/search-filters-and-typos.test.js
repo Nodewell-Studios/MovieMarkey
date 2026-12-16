@@ -1,7 +1,7 @@
 // The Search upgrades: "Under 2 hours" and "Hidden gems" filters (NOD-405), typo-friendly
 // "Did you mean" (NOD-403), punctuation-free search, the Shortest sort, the ✕ and Esc in
 // the search box, forgetting one recent search, and the Filters panel's live count.
-// The logic is tested on its own, then the real built page (dist/v2/index.html) is used the
+// The logic is tested on its own, then the real built page (dist/site/index.html) is used the
 // way a person would.
 import test from "node:test";
 import assert from "node:assert/strict";

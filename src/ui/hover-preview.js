@@ -36,7 +36,7 @@ const DOWN = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke
 // ---- drawing ----------------------------------------------------------------
 
 // The top of the card: the movie's art, its title, and the trailer button.
-// v2 has real posters, so the art is the poster cropped wide (its top third, where the
+// The website has real posters, so the art is the poster cropped wide (its top third, where the
 // faces usually are). v1 has drawn posters, so the art is the movie's genre colours.
 export function previewMedia(ctx, m) {
   const art = posterUrl(m.id, "w500");

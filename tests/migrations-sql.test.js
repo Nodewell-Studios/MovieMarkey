@@ -1,4 +1,4 @@
-// v2 database rules (supabase/migrations/0001_init.sql), run in a real Postgres (PGlite).
+// Database rules (supabase/migrations/0001_init.sql), run in a real Postgres (PGlite).
 // Three people sign up: Titus, Sam and a stranger. Then each one tries things they
 // should and shouldn't be able to do.
 import test from "node:test";

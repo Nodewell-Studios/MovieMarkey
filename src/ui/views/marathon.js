@@ -6,7 +6,7 @@
 // The clicks are in ui/marathon-events.js.
 import { esc, poster, ICONS, emptyState } from "../dom.js";
 import { runtimeText } from "../shelves.js";
-import { seriesData } from "../series.js";
+import { seriesData } from "../series-pieces.js";
 import { hasStoryOrder, franchiseById, lengthOf, ORDERS } from "../../logic/franchises.js";
 import { SOURCES, BREAKS, LONG, directorList, marathonMovies, planMarathon, clockText } from "../../logic/marathon.js";
 import { toLocalInput, whenText } from "../../logic/nights.js";

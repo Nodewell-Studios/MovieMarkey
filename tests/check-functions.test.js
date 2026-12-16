@@ -36,7 +36,7 @@ test("a type check's errors are counted per file and per error code", () => {
 
 test("a clean type check, or one that broke before checking, reads as no errors with Deno's count at 0", () => {
   assert.deepEqual(parseCheck("Check supabase/functions/push/index.ts\n", ROOT), { found: {}, count: 0, total: 0 });
-  assert.deepEqual(parseCheck('error: Module not found "file:///repo/supabase/functions/_shared/src/v2/rate.js".', ROOT), { found: {}, count: 0, total: 0 });
+  assert.deepEqual(parseCheck('error: Module not found "file:///repo/supabase/functions/_shared/src/shared/rate.js".', ROOT), { found: {}, count: 0, total: 0 });
 });
 
 test("a folder name with a space is read back from the file link", () => {

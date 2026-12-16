@@ -210,7 +210,7 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 ## 8. Tests
 
 1. **Coverage is reported on every pull request**: 80% of lines or more in `src/logic`, `src/store`
-   and `src/v2`. (reported: `npm run test:coverage` in test.yml)
+   and `src/shared`. (reported: `npm run test:coverage` in test.yml)
 2. **Tests cover what jsdom can't see**: live updates, download sizes, and layout in a real browser.
    At least one test file in the suite opens the built site in a real browser and checks tap sizes,
    sideways scroll and the fold, and every server function has a test that runs it.
@@ -235,7 +235,7 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 **A+ rules for Tests**
 
 7. **Coverage is a gate, not a report.** The run fails under 95% of lines, 85% of branches and 90%
-   of functions in `src/logic`, `src/store` and `src/v2`, and no file there is under 80% of lines.
+   of functions in `src/logic`, `src/store` and `src/shared`, and no file there is under 80% of lines.
    (guarded: standards.test.js and src-coverage.test.js for the gate, counted Node's way over all
    the test machines; the gate job prints the lowest file)
 8. **The screens count too.** Everything under `src` except the movie data is counted: 90% or
@@ -331,7 +331,7 @@ Titus's test: if you have to hunt for where something lives, it isn't organized 
 
 ## 12. Code organization (how the code is split up)
 
-1. **Code only points down the layers**: `ui` > `store` > `v2` (the code shared with the server
+1. **Code only points down the layers**: `ui` > `store` > `shared` (the code shared with the server
    functions) > `logic` > `data`. A lower folder never imports a higher one, so data and logic can
    be tested without a screen or a database. The entry pages (`src/public`, `src/tv`,
    `src/share.js`) may import any layer. (guarded: standards.test.js "Code organization 1")
@@ -339,7 +339,7 @@ Titus's test: if you have to hunt for where something lives, it isn't organized 
    standards.test.js "Code organization 2")
 3. **No copied code.** No run of 6 code lines (comments, imports and blank lines left out) appears
    in two files; shared code goes in one helper that both import. The server functions share code
-   only through `supabase/functions/_lib` and `npm run v2:shared`. (guarded in part:
+   only through `supabase/functions/_lib` and `npm run functions:shared`. (guarded in part:
    standards.test.js "Code organization 3" reads `src`) (audit for the server functions)
 4. **Logic decides, the store saves, the screens draw.** `src/logic` never touches the page, the
    device or the network (no `document`, `window`, `localStorage` or `fetch`), `src/store` draws

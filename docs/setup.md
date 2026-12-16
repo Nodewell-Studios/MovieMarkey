@@ -1,12 +1,12 @@
 # Setting up MovieMarkey's accounts, step by step
 
 The website's database, server functions and TMDB movie data are built and tested
-(`tests/v2.test.js`, `tests/migrations-sql.test.js`). Most steps below are done; the ones still
+(`tests/supabase.test.js`, `tests/migrations-sql.test.js`). Most steps below are done; the ones still
 open need accounts that only you can use. Each step says what you'll have when it's done.
 
 ## The free plan
 
-v2 costs nothing to run. Every service below is on a free tier, and three rules keep it that way:
+MovieMarkey costs nothing to run. Every service below is on a free tier, and three rules keep it that way:
 
 - **No money, no ads.** TMDB's free API and the free hosting are for non-commercial projects only.
 - **No Apple sign-in.** It needs a paid Apple Developer account (about $99 a year). Google is free.
@@ -32,7 +32,7 @@ Claude set it up through the Supabase connector:
 
 - Ran every file in `supabase/migrations/` in order, through the connector (not the Supabase CLI). Every later file was applied the same way.
 - Supabase's security check: only the warnings `docs/security.md` lists, each with its reason.
-- The website's public settings are in `src/v2/config.js`.
+- The website's public settings are in `src/shared/config.js`.
 
 To change the database later: add a NEW numbered file in `supabase/migrations/`, run
 `npm test` (the SQL tests run every file in order), then ask Claude to apply it through the
@@ -103,7 +103,7 @@ for each one (the value goes straight into the Supabase dashboard, Claude never 
 | `catalog-fill` | Fills poster, overview, cast and TMDB number for every catalog movie, ahead of time. Live it is the "off" version except during a fill run (`docs/adding-movies.md`) |
 | `catalog-import` | Adds a list of well-known TMDB movies to the catalog. Live only while an import runs (`docs/adding-movies.md`) |
 
-To redeploy after a change: `npm run v2:shared`, then ask Claude to deploy it through the Supabase connector (only with your yes).
+To redeploy after a change: `npm run functions:shared`, then ask Claude to deploy it through the Supabase connector (only with your yes).
 
 The functions use Supabase's new keys (`supabase/functions/_lib/keys.ts`). The old "anon" and
 "service_role" keys stop working at the end of 2026.
@@ -120,7 +120,7 @@ it on, in GitHub: **Settings → Secrets and variables → Actions**, add two se
 | Name | Value |
 | --- | --- |
 | `SUPABASE_URL` | `https://bzrdmpwpobqgackirbao.supabase.co` |
-| `SUPABASE_PUBLISHABLE_KEY` | the `sb_publishable_...` value in `src/v2/config.js` |
+| `SUPABASE_PUBLISHABLE_KEY` | the `sb_publishable_...` value in `src/shared/config.js` |
 
 Both are public (the website uses them too), so they're fine to copy from the repo.
 

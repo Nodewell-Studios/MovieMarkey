@@ -1,7 +1,7 @@
 // Search, round 2 (NOD-425): new quick picks (New releases, Under 90 minutes, Over 2½ hours),
 // the Longest sort, sequel numbers and "&" typed either way, the typed-a-genre shortcut,
 // ways out of a filter dead end, Surprise me, Browse by decade, and the new keys.
-// The logic is tested on its own, then the real built page (dist/v2/index.html) is used the
+// The logic is tested on its own, then the real built page (dist/site/index.html) is used the
 // way a person would.
 import test from "node:test";
 import assert from "node:assert/strict";

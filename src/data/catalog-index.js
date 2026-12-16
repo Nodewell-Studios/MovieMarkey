@@ -1,5 +1,5 @@
 // Lookups over the built-in movies, made the first time they're needed.
-// On the website the movies arrive after the page starts (data/movies-v2.js), so these
+// On the website the movies arrive after the page starts (data/movies-file.js), so these
 // can't be worked out when a file is first read: they'd be empty forever.
 //
 // If you do this: write `const fame = new Map(CATALOG.map(...))` at the top of a file

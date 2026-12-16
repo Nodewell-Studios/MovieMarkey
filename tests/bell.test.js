@@ -364,7 +364,7 @@ test("real page: a tap outside closes the bell, and changing tab does too", asyn
 
 test("the website has the bell too, and the privacy pages say what it keeps on the device", async () => {
   const read = (p) => readFile(new URL(`../${p}`, import.meta.url), "utf8");
-  const doc = new JSDOM(await read("dist/v2/index.html")).window.document;
+  const doc = new JSDOM(await read("dist/site/index.html")).window.document;
   assert.ok(doc.querySelector("header #bell-wrap[hidden] #bell svg"), "in the header, hidden until you're signed in");
   assert.equal(doc.querySelector("#bell-panel").getAttribute("role"), "dialog");
   assert.match(await read("site/privacy.html"), /notification bell keeps a note/);

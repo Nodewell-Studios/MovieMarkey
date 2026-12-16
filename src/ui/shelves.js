@@ -62,7 +62,7 @@ function heroButtons(m, s, compact) {
             title="Not interested">${ICONS.nope}</button>`}`;
 }
 
-// The big movie at the top. The poster, blurred and darkened, fills the background (v2);
+// The big movie at the top. The poster, blurred and darkened, fills the background;
 // v1 has drawn posters, so its background is the movie's genre colours instead.
 //   score    Markey's guess, or null to leave it out
 //   eyebrow  the small line above the title ("Markey's pick for you", "Top result")

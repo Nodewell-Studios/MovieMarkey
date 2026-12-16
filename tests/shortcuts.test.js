@@ -1,4 +1,4 @@
-// Keyboard shortcuts, tested in the real built page (dist/v2/index.html):
+// Keyboard shortcuts, tested in the real built page (dist/site/index.html):
 //   /  jumps to the search box      M  Marks the open movie      Esc  closes
 // and, just as important, none of them fire while you're typing in a box.
 import test from "node:test";

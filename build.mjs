@@ -1,5 +1,5 @@
 // Joins everything in src/ into MovieMarkey's website (GitHub Pages).
-//   npm run build   -> dist/v2/index.html, its code and movie files, u.html, sw.js, the Roku zip
+//   npm run build   -> dist/site/index.html, its code and movie files, u.html, sw.js, the Roku zip
 //
 // There is one build. (The old v1 page, a Claude artifact, was removed in Dec 2026, NOD-519.)
 import { build } from "esbuild";
@@ -9,7 +9,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { markey, ICONS } from "./src/ui/dom.js";
 import { shareTags } from "./src/share.js";
-import { SUPABASE_URL } from "./src/v2/config.js";
+import { SUPABASE_URL } from "./src/shared/config.js";
 
 // ---- Content-Security-Policy and no framing (NOD-487, B+ standard Security 4) ----------
 // The website tells the browser exactly what it may load: our own files, our Supabase
@@ -82,9 +82,9 @@ const MOVIES = fileURLToPath(new URL("./src/data/movies.js", import.meta.url)); 
 const moviesFromFile = {
   name: "movies-from-file",
   setup(b) {
-    // The page loads its movies from a file next to it instead (src/data/movies-v2.js).
+    // The page loads its movies from a file next to it instead (src/data/movies-file.js).
     b.onResolve({ filter: /movies\.js$/ }, (args) => (resolve(args.resolveDir, args.path) === MOVIES
-      ? { path: new URL("./src/data/movies-v2.js", import.meta.url).pathname } : undefined));
+      ? { path: new URL("./src/data/movies-file.js", import.meta.url).pathname } : undefined));
   },
 };
 
@@ -152,7 +152,7 @@ html = html
   // this phone (a Supabase sign-in is kept under "sb-...-auth-token"). The sign-in screen
   // doesn't need the movies, so a new visitor doesn't wait on them.
   .replace(/<!--PRELOAD-->\r?\n?/, () => `<link rel="preload" href="${jsFile}" as="script">
-<script>/* Movies early when signed in (data/movies-v2.js picks this up). */try{for(var i=0;i<localStorage.length;i++)if(/^sb-.*-auth-token$/.test(localStorage.key(i))){`
+<script>/* Movies early when signed in (data/movies-file.js picks this up). */try{for(var i=0;i<localStorage.length;i++)if(/^sb-.*-auth-token$/.test(localStorage.key(i))){`
     + `window.mmMovies=fetch(${JSON.stringify(catalogUrl)},{credentials:"same-origin"});break}}catch(e){}</script>\n`)
   // Tab icon and link preview. See src/share.js.
   .replace(/<!--SHARE-->\r?\n?/, () => `${shareTags()}\n`)
@@ -161,8 +161,7 @@ html = html
 // The Content-Security-Policy goes in last, once every script is in place.
 html = withCsp(html);
 
-// The folder is still called v2 (GitHub's publish step and the tests read it from there).
-const out = "dist/v2";
+const out = "dist/site";
 await mkdir(out, { recursive: true });
 await writeFile(`${out}/index.html`, html);
 console.log(`Built ${out}/index.html (${Math.round(html.length / 1024)} KB)`);

@@ -71,8 +71,8 @@ before(async () => {
   server = http.createServer((req, res) => {
     const url = decodeURIComponent(req.url.split("?")[0]);
     if (pages[url]) { res.writeHead(200, { "content-type": "text/html" }); return res.end(pages[url]); }
-    // The published site is dist/v2 and site/ laid over each other (pages.yml).
-    const file = ["dist/v2", "site"].map((dir) => path.join(ROOT, dir, url)).find((f) => f.startsWith(ROOT) && existsSync(f));
+    // The published site is dist/site and site/ laid over each other (pages.yml).
+    const file = ["dist/site", "site"].map((dir) => path.join(ROOT, dir, url)).find((f) => f.startsWith(ROOT) && existsSync(f));
     if (!file) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" });
     res.end(readFileSync(file));

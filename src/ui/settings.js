@@ -4,7 +4,7 @@
 // list on the left; on a phone it's one column with a row of section chips at the top.
 import { esc, ICONS, markey } from "./dom.js";
 import { getPrefs, START_TABS, TEXT_SIZES } from "./prefs.js";
-import { TMDB_CREDIT } from "../v2/tmdb.js";
+import { TMDB_CREDIT } from "../shared/tmdb.js";
 import { getRecent } from "./recent-searches.js";
 import { themeBlock } from "./theme-picker.js";
 import { publicBlock } from "./public-profile.js"; // the public profile link (NOD-443)
@@ -192,7 +192,7 @@ export function settingsView(ctx) {
   </aside>`;
 }
 
-// v2: the Roku app. Download it, install it on the TV (roku.html explains), then type the
+// The Roku app. Download it, install it on the TV (roku.html explains), then type the
 // code the TV shows here. The TV can then see your picks and mark movies. See supabase/functions/tv.
 function tvBlock(ui) {
   return `<div class="btns">

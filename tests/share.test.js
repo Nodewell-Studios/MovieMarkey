@@ -12,7 +12,7 @@ const read = (f, enc) => readFile(new URL(`../${f}`, import.meta.url), enc);
 const pngSize = (buf) => [buf.readUInt32BE(16), buf.readUInt32BE(20)];
 
 test("website: has a tab icon and a link preview with Markey, the name and the pitch", async () => {
-  const doc = new JSDOM(await read("dist/v2/index.html", "utf8")).window.document;
+  const doc = new JSDOM(await read("dist/site/index.html", "utf8")).window.document;
   const meta = (k) => doc.querySelector(`meta[property='${k}'],meta[name='${k}']`)?.content;
   assert.equal(doc.querySelector("link[rel='icon'][type='image/svg+xml']").getAttribute("href"), "favicon.svg");
   assert.equal(doc.querySelector("link[rel='apple-touch-icon']").getAttribute("href"), "apple-touch-icon.png");

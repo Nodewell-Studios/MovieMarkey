@@ -3,8 +3,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { tokenLevel, twoStepOk } from "../src/v2/two-step.js";
-import { posterJobs, cleanPosterAsks } from "../src/v2/tmdb.js";
+import { tokenLevel, twoStepOk } from "../src/shared/two-step.js";
+import { posterJobs, cleanPosterAsks } from "../src/shared/tmdb.js";
 
 const token = (claims) => `Bearer h.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.sig`;
 const withApp = { id: "u", factors: [{ status: "verified" }] };

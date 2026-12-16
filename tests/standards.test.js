@@ -75,15 +75,14 @@ const KNOWN_GAPS = {
   // here is how far that list is from A+: files still under 70%, and whole points the floor
   // for all of src is under 90%.
   lowCoverage: {},
-  // Organization 2 (Dec 16, NOD-530): names that say when a thing was made. "v2" meant "the new
-  // website" while v1 existed; v1 is gone (PR 159), so the name now means nothing to a newcomer.
-  datedNames: ["docs/v2-setup.md", "src/data/movies-v2.js", "src/v2/", "tests/page-v2.test.js", "tests/v2.test.js"],
+  // Organization 2: names that say when a thing was made ("v2", "old", "copy"). None left (NOD-540).
+  datedNames: [],
   // Organization 3: folders over 50 files of their own (Dec 16: src/logic 57, src/ui 89, tests 142).
   // Listed by name, not by count, so a new test file or logic file doesn't stop every other pull
   // request: the folder is a broken rule until it's split, and a new folder can't join the list.
   crowdedFolders: ["src/logic", "src/ui", "tests"],
-  // Organization 4: two files with one name in one layer.
-  sameLayerTwins: ["ui/series.js"],
+  // Organization 4: two files with one name in one layer. None left (NOD-540).
+  sameLayerTwins: [],
   // Code organization 1: imports that point up the layers, per file (data reaching into logic).
   layerBreaks: {},
   // Code organization 3: pairs of files sharing a run of 6 code lines.
@@ -321,8 +320,8 @@ test("Tests 6 and 10: no todo test and no skipped test", () => {
 test("Tests 7: coverage is a gate (95% of lines, 85% of branches, 90% of functions, 80% for each file)", async () => {
   const { NODE_GATE, NODE_FOLDERS, NODE_FILE_MIN } = await import("../scripts/src-coverage.mjs");
   assert.deepEqual(NODE_GATE, { lines: 95, branches: 85, functions: 90 }, "the floors STANDARDS Tests 7 names");
-  assert.equal(NODE_FILE_MIN, 80, "no file in logic, store or v2 may be under 80% of its lines");
-  assert.deepEqual(NODE_FOLDERS, ["src/logic/", "src/store/", "src/v2/"]);
+  assert.equal(NODE_FILE_MIN, 80, "no file in logic, store or shared may be under 80% of its lines");
+  assert.deepEqual(NODE_FOLDERS, ["src/logic/", "src/store/", "src/shared/"]);
   assert.match(JSON.parse(read("package.json")).scripts["test:coverage"], /node scripts\/src-coverage\.mjs --test /, "npm run test:coverage runs the gate");
 });
 
@@ -480,7 +479,7 @@ test("Code 3: removed features leave no code behind", () => {
 // If you do this: bring an AI button or an AI server function back
 // Then this happens: this test fails. Bringing AI back is Titus's call (it costs money to run).
 test("Code 3: Markey's switched-off AI left no code behind", () => {
-  for (const gone of ["src/ai", "src/ui/markey-actions.js", "src/v2/markey-server.js", "supabase/functions/markey"]) {
+  for (const gone of ["src/ai", "src/ui/markey-actions.js", "src/shared/markey-server.js", "supabase/functions/markey"]) {
     assert.equal(existsSync(join(ROOT, gone)), false, `${gone} is back`);
   }
   const found = {};
@@ -563,7 +562,7 @@ test("Code 11: the server functions' known problems only shrink", async () => {
   const { KNOWN, MADE, total } = await import("../scripts/check-functions.mjs");
   assert.equal(total(KNOWN), KNOWN_GAPS.functionProblems,
     total(KNOWN) < KNOWN_GAPS.functionProblems ? "fixed: lower KNOWN_GAPS.functionProblems" : "KNOWN only shrinks: fix the new problem instead");
-  // Only the files npm run v2:shared makes are skipped: hand-written function code never is.
+  // Only the files npm run functions:shared makes are skipped: hand-written function code never is.
   assert.deepEqual(MADE, ["supabase/functions/_shared", "supabase/functions/tv/logic.js", "supabase/functions/catalog-fill/catalog.js"]);
 });
 
@@ -703,7 +702,7 @@ test("Organization 6: the top of the repo holds only entry files and the main fo
   assert.deepEqual(readdirSync(ROOT).filter((n) => !ROOT_ENTRIES.includes(n)), [], "move these into a folder (or name them in ROOT_ENTRIES on purpose)");
 });
 
-test("Code organization 1: imports only point down the layers (ui > store > v2 > logic > data)", () => {
+test("Code organization 1: imports only point down the layers (ui > store > shared > logic > data)", () => {
   ratchet("imports pointing up", org.layerBreaks(SRC_IMPORTS), KNOWN_GAPS.layerBreaks);
 });
 

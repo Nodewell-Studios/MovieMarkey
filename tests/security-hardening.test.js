@@ -5,8 +5,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import { lastingLimiter, clientAddress, readJson } from "../src/v2/rate.js";
-import { signedInRecently } from "../src/v2/two-step.js";
+import { lastingLimiter, clientAddress, readJson } from "../src/shared/rate.js";
+import { signedInRecently } from "../src/shared/two-step.js";
 
 const token = (claims) => `Bearer h.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.sig`;
 const fn = (name) => readFile(new URL(`../supabase/functions/${name}/index.ts`, import.meta.url), "utf8");
@@ -75,19 +75,19 @@ test("deleting an account needs a sign-in from the last 10 minutes", async () =>
 //
 // If you do this: copy a page from site/ straight into the published folder
 // Then this happens: this fails. A page from site/ has no policy and no frame check; add it to
-// SMALL_PAGES in build.mjs and copy it from dist/v2 instead. The one exception is Google's
+// SMALL_PAGES in build.mjs and copy it from dist/site instead. The one exception is Google's
 // ownership proof, which must stay exactly as Google wrote it and holds no page at all.
 async function publishedPages() {
   const yml = await readFile(new URL("../.github/workflows/pages.yml", import.meta.url), "utf8");
   const copied = yml.split("\n").filter((l) => /^\s*cp\s/.test(l)).flatMap((l) => l.split("#")[0].match(/\S+\.html/g) ?? []);
   const pages = copied.filter((p) => !/^site\/google[0-9a-f]+\.html$/.test(p) && !p.startsWith("public/"));
-  assert.deepEqual(pages.filter((p) => !p.startsWith("dist/v2/")), [], "published straight from site/, with no policy and no frame check");
+  assert.deepEqual(pages.filter((p) => !p.startsWith("dist/site/")), [], "published straight from site/, with no policy and no frame check");
   return pages;
 }
 
 test("the website sends a Content-Security-Policy that allows exactly its own scripts", async () => {
   const pages = await publishedPages();
-  for (const must of ["index", "u", "privacy", "terms", "faq", "roku", "404"]) assert.ok(pages.includes(`dist/v2/${must}.html`), `${must}.html is published`);
+  for (const must of ["index", "u", "privacy", "terms", "faq", "roku", "404"]) assert.ok(pages.includes(`dist/site/${must}.html`), `${must}.html is published`);
   for (const file of pages) {
     const html = await readFile(new URL(`../${file}`, import.meta.url), "utf8");
     const meta = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);

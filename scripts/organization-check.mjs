@@ -6,9 +6,9 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 
 // The layers of src, lowest first. A file may import its own layer or a lower one, never a higher
-// one, so the low layers can be tested without a screen or a database. v2 is the code the website
+// one, so the low layers can be tested without a screen or a database. shared is the code the website
 // shares with the server functions (TMDB, rate limits, two-step).
-export const LAYERS = ["data", "logic", "v2", "store", "ui"];
+export const LAYERS = ["data", "logic", "shared", "store", "ui"];
 export const RULES = { maxFilesPerFolder: 50, copiedLines: 6, copiedChars: 200 };
 // Names that say when a thing was made instead of what it is.
 const DATED = /(^|[-_.])(v\d+|old|temp|tmp|final|copy|backup|draft)([-_.]|$)/i;
@@ -99,7 +99,7 @@ export function pageTouches(text) {
 }
 
 // Organization 2: files and folders named after a version, a draft or a copy. A folder is named
-// once ("src/v2/"), not once for every file in it.
+// once ("src/shared/"), not once for every file in it.
 export function datedNames(paths) {
   const out = new Set();
   for (const p of paths) {
@@ -117,7 +117,7 @@ export function crowdedFolders(paths) {
   return Object.fromEntries(Object.entries(count).filter(([, n]) => n > RULES.maxFilesPerFolder));
 }
 
-// Organization 4: two files with the same name in the same src layer (ui/series.js and
+// Organization 4: two files with the same name in the same src layer (ui/series-pieces.js and
 // ui/views/series.js), as "layer/name". The same name in two layers is fine: that's one
 // feature's logic and its screen.
 export function sameLayerTwins(paths) {

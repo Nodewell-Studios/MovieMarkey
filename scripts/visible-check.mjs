@@ -32,7 +32,7 @@
 // Then this happens: the check fails too. Add the "Visible change:" line; editing the
 // description starts the check again.
 import { spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync } from "node:fs";
+import { appendFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -188,15 +188,18 @@ const git = (args, cwd = ROOT) => spawnSync("git", args, { cwd, encoding: "utf8"
 function build(dir) {
   const r = spawnSync(process.execPath, ["build.mjs"], { cwd: dir, encoding: "utf8" });
   if (r.status !== 0) throw new Error(`the build in ${dir} failed:\n${r.stderr}`);
+  // A base from before NOD-540 built into dist/v2: give it the new name. The next pull request
+  // takes this out again.
+  if (!existsSync(join(dir, "dist/site")) && existsSync(join(dir, "dist/v2"))) renameSync(join(dir, "dist/v2"), join(dir, "dist/site"));
 }
 // The built files, each with a fingerprint of its bytes: { "assets/app.<x>.js": sha, ... }.
 function builtFiles(dir) {
   const out = {};
   const each = (sub) => {
-    for (const n of readdirSync(join(dir, "dist/v2", sub), { withFileTypes: true })) {
+    for (const n of readdirSync(join(dir, "dist/site", sub), { withFileTypes: true })) {
       const rel = sub ? `${sub}/${n.name}` : n.name;
       if (n.isDirectory()) each(rel);
-      else out[rel.replace(/\.[0-9a-f]{12}\./, ".")] = createHash("sha256").update(readFileSync(join(dir, "dist/v2", rel))).digest("hex");
+      else out[rel.replace(/\.[0-9a-f]{12}\./, ".")] = createHash("sha256").update(readFileSync(join(dir, "dist/site", rel))).digest("hex");
     }
   };
   each("");

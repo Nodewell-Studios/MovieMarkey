@@ -1,4 +1,4 @@
-// Loads the REAL built page (dist/v2/index.html) in a simulated browser, with a pretend
+// Loads the REAL built page (dist/site/index.html) in a simulated browser, with a pretend
 // database (tests/built-page.js) holding a "friend" whose data is full of attack text. Then it
 // clicks through every tab and checks:
 //   - no attack text ran or became a real HTML element

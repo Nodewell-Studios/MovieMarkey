@@ -12,7 +12,7 @@ import { activityFeed, matchWord, watchTogether, MAX_PEOPLE } from "../../logic/
 import { LIMITS } from "../../logic/limits.js";
 import { friendView } from "../../logic/privacy.js";
 import { sortFriends, bestMatch, lastActive, feedOfKind, FEED_KINDS, snippet } from "../../logic/friend-lists.js";
-import { invitedBy } from "../../v2/friend-link.js";
+import { invitedBy } from "../../shared/friend-link.js";
 import { qrSvg } from "../../logic/qr.js";
 import { friendProfile, blockConfirm } from "./friend-profile.js";
 import { nightsSection } from "../nights.js";

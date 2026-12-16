@@ -58,7 +58,7 @@ export function newUi() {
     drafts: {},
     add: { loading: false, manual: false, error: "", errors: [], dupe: null, genres: [], draft: null },
     recTo: null, recSent: {}, friendsAll: null, // a movie's Friends section: the open Recommend box, who you recommended it to this visit, "View all"
-    signIn: false,      // v2: not signed in, so show the sign-in screen
+    signIn: false,      // Not signed in, so show the sign-in screen
     signingIn: false,
     signInError: "",
   };

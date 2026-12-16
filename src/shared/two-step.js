@@ -1,4 +1,4 @@
-// v2 server logic: two-step sign-in (2FA) for the server functions (NOD-470).
+// Server logic: two-step sign-in (2FA) for the server functions (NOD-470).
 //
 // The database already refuses a password-only sign-in when 2FA is on (migration 0015).
 // But server functions use the service key, which skips the database rules, so each one

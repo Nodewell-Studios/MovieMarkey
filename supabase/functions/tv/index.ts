@@ -1,4 +1,4 @@
-// v2 server function: the MovieMarkey TV app (Roku). Deployed WITHOUT Supabase's sign-in check
+// Server function: the MovieMarkey TV app (Roku). Deployed WITHOUT Supabase's sign-in check
 // (verify_jwt off), because a TV can't sign in with Google. Instead:
 //
 //   1. The TV asks for a code            { action: "start" }               -> { code, secret }
@@ -13,12 +13,12 @@
 //
 // The movie list isn't packed in here (it's 2 MB): the function reads catalog.json from the
 // website once and keeps it. The picking logic is src/tv/tv-home.js, bundled into logic.js
-// by `npm run v2:shared`. Don't edit logic.js by hand.
+// by `npm run functions:shared`. Don't edit logic.js by hand.
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_URL, publishableKey, secretKey } from "../_lib/keys.ts";
 import { SITE, withSite } from "../_lib/site.ts";
-import { twoStepOk } from "../_shared/src/v2/two-step.js";
-import { lastingLimiter, clientAddress, readJson } from "../_shared/src/v2/rate.js";
+import { twoStepOk } from "../_shared/src/shared/two-step.js";
+import { lastingLimiter, clientAddress, readJson } from "../_shared/src/shared/rate.js";
 import { tvHome, tvLibrary, tvSearch, tvTaste, tvFriends, markFromTv, makeCode, cleanCode } from "./logic.js";
 
 const CATALOG_URL = Deno.env.get("TV_CATALOG_URL") ?? "https://moviemarkey.com/catalog.json";

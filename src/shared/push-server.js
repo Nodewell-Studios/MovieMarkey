@@ -1,4 +1,4 @@
-// v2 server logic for phone pop-ups (web push, NOD-467). Runs inside the `push` server
+// Server logic for phone pop-ups (web push, NOD-467). Runs inside the `push` server
 // function (supabase/functions/push), and is tested in tests/push.test.js.
 //
 // How a pop-up happens:

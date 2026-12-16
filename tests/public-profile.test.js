@@ -137,7 +137,7 @@ test("the public page's file: link preview tags, not listed by search engines, n
   }
   assert.ok(stateHtml("missing").includes("Go to MovieMarkey"));
   const yml = await readFile(new URL("../.github/workflows/pages.yml", import.meta.url), "utf8");
-  assert.match(yml, /cp dist\/v2\/u\.html public\//);
+  assert.match(yml, /cp dist\/site\/u\.html public\//);
   const css = await readFile(new URL("../src/styles/public-profile.css", import.meta.url), "utf8");
   for (const m of css.matchAll(/z-index:(\d+)/g)) assert.ok(Number(m[1]) < 50, "stays under the app's overlay layer");
 });

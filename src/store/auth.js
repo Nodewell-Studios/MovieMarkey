@@ -4,8 +4,8 @@
 // Then this happens: the sign-in answer comes back in the #part of the address, which is
 // where MovieMarkey keeps the tab you're on, and the two fight.
 import { createClient } from "@supabase/supabase-js";
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../v2/config.js";
-import { rememberFriend } from "../v2/friend-link.js";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../shared/config.js";
+import { rememberFriend } from "../shared/friend-link.js";
 import { emailAuth } from "./auth-email.js";
 import { PROVIDER } from "../logic/sign-in.js";
 

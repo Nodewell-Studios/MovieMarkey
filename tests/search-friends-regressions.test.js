@@ -17,7 +17,7 @@ import { EMPTY_FILTERS } from "../src/logic/filter.js";
 import { searchMovies } from "../src/logic/catalog.js";
 import { validatePerson } from "../src/logic/validate.js";
 import { createStore } from "../src/store/store.js";
-import { takeFriend } from "../src/v2/friend-link.js";
+import { takeFriend } from "../src/shared/friend-link.js";
 
 const dom = (html) => new JSDOM(`<body>${html}</body>`).window.document;
 const texts = (doc, sel) => [...doc.querySelectorAll(sel)].map((el) => el.textContent.trim());

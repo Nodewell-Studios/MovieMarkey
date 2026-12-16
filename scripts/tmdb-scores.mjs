@@ -5,7 +5,7 @@
 //   node scripts/tmdb-scores.mjs          only movies that have no score yet (after a new wave)
 //   node scripts/tmdb-scores.mjs --all    every movie again (scores drift slowly; once a year is plenty)
 //
-// It finds each movie the same way catalog-fill does (src/v2/tmdb.js): search title + year,
+// It finds each movie the same way catalog-fill does (src/shared/tmdb.js): search title + year,
 // then keep the first of the top 3 matches whose director matches ours.
 //
 // If you do this: run it without TMDB_TOKEN set
@@ -13,7 +13,7 @@
 import { CATALOG } from "../src/data/movies.js";
 import { SCORES } from "../src/data/scores.js";
 import { POSTERS } from "../src/data/posters.js";
-import { candidates, sameDirector } from "../src/v2/tmdb.js";
+import { candidates, sameDirector } from "../src/shared/tmdb.js";
 import { packScore } from "../src/logic/quality.js";
 import { writeScores } from "./scores-file.mjs";
 import { writePosters, posterEntry } from "./posters-file.mjs";

@@ -49,7 +49,7 @@ function hash(s) {
   return h >>> 0;
 }
 
-// v2: real posters from TMDB, keyed by movie id (filled in by store.loadPosters).
+// Real posters from TMDB, keyed by movie id (filled in by store.loadPosters).
 // v1 never fills it, so v1 keeps its drawn posters.
 let posterPaths = null;
 const wanted = new Map(); // drawn movies with no poster looked up yet: id -> { id, title, year }
@@ -103,7 +103,7 @@ function posterBox(el) {
   return el?.tagName === "IMG" && el.parentElement?.classList.contains("poster") ? el.parentElement : null;
 }
 
-// A poster drawn from the movie's genres: no images needed. With a real poster (v2),
+// A poster drawn from the movie's genres: no images needed. With a real poster,
 // the picture covers the drawing; the drawing stays underneath while it loads.
 //   later  true: the picture is fetched after the ones you can see (a billboard pick waiting its turn)
 //   later  a picture nobody can see yet (the billboard's waiting picks): fetched last

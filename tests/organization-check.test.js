@@ -13,20 +13,20 @@ test("layerOf: the top folder under src, or nothing for entry pages and other fo
 
 test("importsOf: relative imports, as paths from the repo root", () => {
   const imports = org.importsOf({
-    "src/ui/a.js": `import { x } from "../logic/b.js";\nimport y from "./c.js";\nexport { z } from "../store/d.js";\nconst e = await import("../v2/e.js");\nimport "node:fs";`,
+    "src/ui/a.js": `import { x } from "../logic/b.js";\nimport y from "./c.js";\nexport { z } from "../store/d.js";\nconst e = await import("../shared/e.js");\nimport "node:fs";`,
   });
-  assert.deepEqual(imports["src/ui/a.js"], ["src/logic/b.js", "src/ui/c.js", "src/store/d.js", "src/v2/e.js"]);
+  assert.deepEqual(imports["src/ui/a.js"], ["src/logic/b.js", "src/ui/c.js", "src/store/d.js", "src/shared/e.js"]);
 });
 
 test("layerBreaks: only imports that point up a layer count, per file", () => {
   const breaks = org.layerBreaks({
     "src/data/a.js": ["src/logic/x.js", "src/ui/y.js", "src/data/b.js"],
     "src/logic/b.js": ["src/data/a.js", "src/logic/c.js"],
-    "src/store/c.js": ["src/v2/x.js", "src/logic/x.js"],
-    "src/v2/d.js": ["src/store/c.js"],
+    "src/store/c.js": ["src/shared/x.js", "src/logic/x.js"],
+    "src/shared/d.js": ["src/store/c.js"],
     "src/public/u.js": ["src/ui/y.js"],
   });
-  assert.deepEqual(breaks, { "src/data/a.js": 2, "src/v2/d.js": 1 });
+  assert.deepEqual(breaks, { "src/data/a.js": 2, "src/shared/d.js": 1 });
 });
 
 test("importLoops: a circle is found, a chain isn't", () => {

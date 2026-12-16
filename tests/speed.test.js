@@ -32,7 +32,7 @@ test("posters ride along in the movie file and come back out (NOD-501)", () => {
 });
 
 test("the website's page is small: no movies or code baked in", async () => {
-  const html = await read("dist/v2/index.html");
+  const html = await read("dist/site/index.html");
   assert.ok(gzKB(html) <= 100, `page is ${gzKB(html)} KB gzipped, budget 100 KB`);
   assert.equal(html.includes("crooked-house-2017") || html.includes("Crooked House"), false, "the movie list is not in the page");
   const js = html.match(/<script src="(assets\/app\.[0-9a-f]{12}\.js)" defer><\/script>/)?.[1];
@@ -40,7 +40,7 @@ test("the website's page is small: no movies or code baked in", async () => {
   const movies = html.match(/window\.mmMovies=fetch\("(assets\/movies\.[0-9a-f]{12}\.json)"/)?.[1];
   assert.ok(movies, "the movie file starts downloading with the page when someone is signed in");
   assert.equal(html.includes(`rel="preload" href="${movies}"`), false, "a new visitor on the sign-in screen doesn't download the movies");
-  const code = await read(`dist/v2/${js}`);
+  const code = await read(`dist/site/${js}`);
   // If you do this: import something big into the website's code (the movie waves, scores.js)
   // Then this happens: this fails; every new visitor waits for it on the sign-in screen.
   assert.ok(gzKB(code) <= 360, `code is ${gzKB(code)} KB gzipped, budget 360 KB`);
@@ -48,12 +48,12 @@ test("the website's page is small: no movies or code baked in", async () => {
   assert.equal(code.includes("crooked-house-2017") || code.includes("Crooked House"), false, "no movie list inside the code");
   // The sign-in screen's first download: the page plus the code. Under the quality standard's 500 KB.
   assert.ok(gzKB(html) + gzKB(code) <= 500, `sign-in download is ${gzKB(html) + gzKB(code)} KB gzipped`);
-  const sw = await read("dist/v2/sw.js");
+  const sw = await read("dist/site/sw.js");
   assert.ok(sw.includes(JSON.stringify([js, movies])), "the service worker keeps this build's files");
 });
 
 test("the website's fonts are its own, not Google's", async () => {
-  const html = await read("dist/v2/index.html");
+  const html = await read("dist/site/index.html");
   assert.equal(/<link[^>]+fonts\.googleapis\.com/.test(html), false, "waiting on Google Fonts blocked the first paint");
   const css = await read("src/styles/fonts.css");
   const files = new Set(await readdir(new URL("../site/fonts/", import.meta.url)));
@@ -66,13 +66,13 @@ test("the website's fonts are its own, not Google's", async () => {
 
 test("publishing copies the code, the movies and the fonts", async () => {
   const wf = await read(".github/workflows/pages.yml");
-  assert.match(wf, /cp -r dist\/v2\/assets public\/assets/);
+  assert.match(wf, /cp -r dist\/site\/assets public\/assets/);
   assert.match(wf, /cp -r site\/fonts public\/fonts/);
-  assert.match(wf, /cp dist\/v2\/catalog\.json public\//, "the Roku app's server function still reads catalog.json");
+  assert.match(wf, /cp dist\/site\/catalog\.json public\//, "the Roku app's server function still reads catalog.json");
 });
 
 test("built-in movie lookups are made when first needed, not when a file loads", async () => {
-  for (const f of ["src/ui/derive.js", "src/ui/series.js", "src/ui/sheet.js", "src/ui/views/search.js"]) {
+  for (const f of ["src/ui/derive.js", "src/ui/series-pieces.js", "src/ui/sheet.js", "src/ui/views/search.js"]) {
     const src = await read(f);
     assert.equal(/^const \w+ = new (Map|Set)\(CATALOG/m.test(src), false, `${f} builds a lookup from CATALOG while it is still empty on the website`);
   }
