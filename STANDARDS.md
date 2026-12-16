@@ -283,7 +283,10 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
    live list" line to it (guarded: docs.test.js for the line) (audit for the live list itself)
 3. **Every privacy or security change updates `docs/security.md` in the same pull request.**
    (guarded: docs.test.js names any migration from 0037 on that changes a rule, a grant or a
-   SECURITY DEFINER function without being named there) (audit for server function changes)
+   SECURITY DEFINER function without being named there; security-docs-check.test.js for the
+   "Security doc check" on every pull request, which fails when a server function, its src code or
+   a rule-changing migration changes without `docs/security.md`, unless the description says
+   "Security doc: no change because <reason>")
 4. **No exact counts that go stale** (the movie bot adds movies every month): say "about 10,000
    movies", not "9,789". (guarded: docs.test.js)
 

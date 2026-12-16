@@ -1,0 +1,36 @@
+# STANDARDS Docs 3: every privacy or security change updates docs/security.md in the same pull
+# request. scripts/security-docs-check.mjs lists what this pull request changed on the server
+# side (server functions, the src code they're built from, migrations that change who can read
+# or write) and fails when docs/security.md didn't change too, unless the description has a line
+# "Security doc: no change because <reason>". Editing the description runs it again ("edited").
+#
+# If you do this: change a server function and say nothing
+# Then this happens: this check goes red and names the files.
+name: Security doc check
+
+on:
+  pull_request:
+    paths: ["supabase/**", "src/v2/**", "src/shared/**", "docs/security.md", "scripts/security-docs-check.mjs", "scripts/docs-check.mjs", ".github/workflows/security-docs.yml"]
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  security-doc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # the diff against main needs the history
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Did docs/security.md change with the server side?
+        env:
+          BASE: ${{ github.base_ref }}
+          # The description, as data in an env var (never pasted into the script).
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node scripts/security-docs-check.mjs --base "origin/$BASE"

@@ -174,6 +174,7 @@ scripts/
   mutation-check.mjs      a new test can fail: plants small bugs in what a new test runs (npm run test:mutants; on GitHub as "Mutation check")
   mutation-reporter.mjs   tells the mutation check how each test failed (an assert, or a crash)
   repeat-new-tests.mjs    runs each new test 3 more times, to find a flaky one before it lands (npm run test:repeat; on GitHub as "New tests run 3 times")
+  security-docs-check.mjs a server-side change brings a docs/security.md change, or a "Security doc: no change because ..." line (on GitHub as "Security doc check")
   docs-check.mjs          do the docs match the repo: file paths, README's map, migrations, server functions, exact counts (STANDARDS 9, run by tests/docs.test.js)
   database-check.mjs      which foreign keys lack an index, which database functions don't pin search_path (STANDARDS 13, run by tests/standards.test.js)
   github-check.mjs        the workflows read as text: rights, time limits, no push to main, Dependabot (STANDARDS 14, run by tests/standards.test.js)

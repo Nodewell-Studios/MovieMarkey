@@ -82,9 +82,12 @@ export function lastChecked(text) {
 // Then this happens: twenty old migrations from before the rule fail at once. The check starts
 // at 0037, where docs/security.md was last brought fully up to date (Dec 16 2026).
 export function unlistedRuleChanges(migrations, page, from = 37) {
-  const rules = /\b(create|alter|drop) policy\b|\bgrant\b|\brevoke\b|security definer|row level security/i;
-  return migrations.filter(({ file, sql }) => Number(file.slice(0, 4)) >= from && rules.test(sql.replace(/--[^\n]*/g, "")) && !page.includes(file.slice(0, 4))).map(({ file }) => file);
+  return migrations.filter(({ file, sql }) => Number(file.slice(0, 4)) >= from && changesRules(sql) && !page.includes(file.slice(0, 4))).map(({ file }) => file);
 }
+
+// Does this SQL change who can read or write? A rule, a grant, a SECURITY DEFINER function or
+// Row Level Security, outside comments. Also used by scripts/security-docs-check.mjs.
+export const changesRules = (sql) => /\b(create|alter|drop) policy\b|\bgrant\b|\brevoke\b|security definer|row level security/i.test(sql.replace(/--[^\n]*/g, ""));
 
 // Docs 4: exact catalog counts that go stale ("9,789 movies"). The catalog lives between 5,000
 // (the Library cap) and 12,000 (the movie bot's cap); a number in there that isn't a round
