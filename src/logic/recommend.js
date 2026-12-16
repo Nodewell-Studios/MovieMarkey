@@ -129,6 +129,94 @@ function overGenres({ genreAt, genres }, like, i) {
 // What recommend() notes about each movie before the loop: one small number per movie.
 const WATCHED = 1, WANT = 2, STATUS = 3, HIDDEN = 4, SENT = 8, FRIEND = 16, LOVED = 32;
 
+// Actors: "never rated one of theirs" (left out of the average) is not the same as "rated, came out at 0".
+function actorLikes(actorAff, actors) {
+  const actorLike = new Float64Array(actors.size);
+  const actorKnown = new Uint8Array(actors.size);
+  for (const [name, amount] of actorAff) {
+    const id = actors.get(name);
+    if (id === undefined) continue;
+    actorLike[id] = amount;
+    actorKnown[id] = 1;
+  }
+  return { actorLike, actorKnown };
+}
+
+// One note per movie: your status, Not interested, sent by a friend, rated by a friend, loved.
+function noteMovies({ facts, total, myEntries, hidden, loved, inbox, friends }) {
+  const notes = new Uint8Array(total);
+  const note = (id, bit) => {
+    const i = facts.place.get(id);
+    if (i === undefined) return;
+    notes[i] |= bit;
+    if (facts.twins?.has(id)) for (const j of facts.twins.get(id)) notes[j] |= bit;
+  };
+  for (const [id, e] of Object.entries(myEntries || {})) {
+    if (e?.s === "watched") note(id, WATCHED);
+    else if (e?.s === "want") note(id, WANT);
+  }
+  for (const [id, yes] of Object.entries(hidden || {})) if (yes) note(id, HIDDEN);
+  for (const x of loved) note(x.movie.id, LOVED);
+  const sentBy = new Map();
+  for (const r of inbox) if (!sentBy.has(r.movieId)) sentBy.set(r.movieId, r.from);
+  for (const [id, who] of sentBy) if (who) note(id, SENT);
+  // Friends' ratings, sorted by movie (friend, rating, friend, rating, ...): a movie looks up
+  // its own short list instead of asking every friend about every movie. Friends keep their order.
+  const friendRatings = new Map();
+  for (const f of friends) {
+    const fr = rated(f.entries);
+    const who = { id: f.id, weight: friendWeight(f.match), avg: average(fr.map((x) => x.rating)) ?? 3 };
+    for (const x of fr) {
+      const list = friendRatings.get(x.movieId);
+      if (list) {
+        list.push(who, x.rating);
+        continue;
+      }
+      friendRatings.set(x.movieId, [who, x.rating]);
+      note(x.movieId, FRIEND);
+    }
+  }
+  return { notes, sentBy, friendRatings };
+}
+
+// Is this movie left out of the guesses? With a pool, only the pool counts. Otherwise For You
+// guesses for movies with no status (or only your Want list when from is "want"). Not
+// interested movies stay in, ranked far down (see notInterestedSink).
+function leftOut(noted, id, pool, from) {
+  if (pool) return !pool.has(id);
+  return from === "want" ? (noted & STATUS) !== WANT : (noted & STATUS) !== 0;
+}
+
+// How much you like a movie's cast: the average over the actors you've rated (voice casts skip it).
+function overCast(facts, actorLike, actorKnown, i) {
+  if (facts.voiced[i]) return 0;
+  const { castAt, cast } = facts;
+  let known = 0;
+  let sum = 0;
+  for (let k = castAt[i]; k < castAt[i + 1]; k++) {
+    if (!actorKnown[cast[k]]) continue;
+    sum += actorLike[cast[k]];
+    known += 1;
+  }
+  return (known ? sum / known : 0) || 0;
+}
+
+// Friends who rated a movie: how far above their own average they rated it (weighted by
+// trust), and the friend who liked it most, if one gave it 4 stars or more.
+function fromFriends(theirs) {
+  let num = 0;
+  let den = 0;
+  let fan = null;
+  for (let k = 0; k < theirs.length; k += 2) {
+    const f = theirs[k];
+    const r = theirs[k + 1];
+    num += f.weight * (r - f.avg);
+    den += f.weight;
+    if (r >= 4 && (!fan || f.weight * r > fan.weight * fan.rating)) fan = { who: f.id, rating: r, weight: f.weight };
+  }
+  return { social: den ? num / (den + 0.25) : 0, fan };
+}
+
 // pool (optional): a Set of movie ids to guess for, whatever you've done with them. The group
 // picker used it to guess every person's stars for the same movies.
 export function recommend({ myEntries, friends = [], movies, inbox = [], limit = 12, from = "unwatched", starter = null, hidden = {}, pool = null, reviews = {} }) {
@@ -159,48 +247,14 @@ export function recommend({ myEntries, friends = [], movies, inbox = [], limit =
   const directorLike = byNumber(affinity(signals, (m) => [m.director], myAvg, {}, P.director), facts.numbers.director.ids);
   const decadeLike = byNumber(affinity(mine, (m) => [decadeOf(m.year)], myAvg, seeds.decades, P.decade), facts.numbers.decade.ids);
   const ageLike = byNumber(affinity(signals, ageOf, myAvg, {}, P.ageRating), facts.numbers.age.ids);
-  // Actors: "never rated one of theirs" (left out of the average) is not the same as "rated, came out at 0".
-  const actors = facts.numbers.actor.ids;
-  const actorLike = new Float64Array(actors.size);
-  const actorKnown = new Uint8Array(actors.size);
-  for (const [name, amount] of actorAff) {
-    const id = actors.get(name);
-    if (id !== undefined) { actorLike[id] = amount; actorKnown[id] = 1; }
-  }
+  const { actorLike, actorKnown } = actorLikes(actorAff, facts.numbers.actor.ids);
   const mixLike = new Float64Array(facts.numbers.mix.ids.size).fill(NaN); // NaN = not worked out yet
   const watchLike = byNumber(tilt.exposure, facts.numbers.genre.ids);
 
-  // One note per movie: your status, Not interested, sent by a friend, rated by a friend, loved.
   const total = movies.length;
-  const notes = new Uint8Array(total);
-  const note = (id, bit) => {
-    const i = facts.place.get(id);
-    if (i === undefined) return;
-    notes[i] |= bit;
-    if (facts.twins?.has(id)) for (const j of facts.twins.get(id)) notes[j] |= bit;
-  };
-  for (const [id, e] of Object.entries(myEntries || {})) {
-    if (e?.s === "watched") note(id, WATCHED); else if (e?.s === "want") note(id, WANT);
-  }
-  for (const [id, yes] of Object.entries(hidden || {})) if (yes) note(id, HIDDEN);
-  for (const x of loved) note(x.movie.id, LOVED);
-  const sentBy = new Map();
-  for (const r of inbox) if (!sentBy.has(r.movieId)) sentBy.set(r.movieId, r.from);
-  for (const [id, who] of sentBy) if (who) note(id, SENT);
-  // Friends' ratings, sorted by movie (friend, rating, friend, rating, ...): a movie looks up
-  // its own short list instead of asking every friend about every movie. Friends keep their order.
-  const friendRatings = new Map();
-  for (const f of friends) {
-    const fr = rated(f.entries);
-    const who = { id: f.id, weight: friendWeight(f.match), avg: average(fr.map((x) => x.rating)) ?? 3 };
-    for (const x of fr) {
-      const list = friendRatings.get(x.movieId);
-      if (list) list.push(who, x.rating); else { friendRatings.set(x.movieId, [who, x.rating]); note(x.movieId, FRIEND); }
-    }
-  }
+  const { notes, sentBy, friendRatings } = noteMovies({ facts, total, myEntries, hidden, loved, inbox, friends });
 
   const W = WEIGHTS;
-  const { castAt, cast } = facts;
   const at = new Int32Array(total);       // each candidate's place in `movies`
   const ranks = new Float64Array(total);  // its real guess, used for the order
   const fans = new Map();                 // candidate -> the friend who liked it most, weighted by trust
@@ -208,17 +262,11 @@ export function recommend({ myEntries, friends = [], movies, inbox = [], limit =
   let count = 0;
   for (let i = 0; i < total; i++) {
     const noted = notes[i];
-    if (pool) { if (!pool.has(movies[i].id)) continue; } else if (from === "want" ? (noted & STATUS) !== WANT : (noted & STATUS) !== 0) continue; // Not interested movies stay in, ranked far down (see notInterestedSink)
+    if (leftOut(noted, movies[i].id, pool, from)) continue;
 
     const g = overGenres(facts, genreLike, i);
     const d = directorLike[facts.director[i]];
-    let a = 0;
-    if (!facts.voiced[i]) {
-      let known = 0;
-      let sum = 0;
-      for (let k = castAt[i]; k < castAt[i + 1]; k++) if (actorKnown[cast[k]]) { sum += actorLike[cast[k]]; known += 1; }
-      a = (known ? sum / known : 0) || 0;
-    }
+    const a = overCast(facts, actorLike, actorKnown, i);
     const dec = decadeLike[facts.decade[i]];
     const age = ageLike[facts.age[i]];
     let mixed = mixLike[facts.mix[i]];
@@ -229,21 +277,12 @@ export function recommend({ myEntries, friends = [], movies, inbox = [], limit =
     const nudge = (facts.lv[i] === facts.lv[i] ? bandTilt(tilt, facts.lv[i]) : 0) + overGenres(facts, watchLike, i) + eraTilt(tilt, facts.year[i]);
     if (facts.gem[i] && g > 0) gems.push(count);
 
-    let num = 0;
-    let den = 0;
+    let social = 0;
     if (noted & FRIEND) {
-      const theirs = friendRatings.get(movies[i].id);
-      let fan = null;
-      for (let k = 0; k < theirs.length; k += 2) {
-        const f = theirs[k];
-        const r = theirs[k + 1];
-        num += f.weight * (r - f.avg);
-        den += f.weight;
-        if (r >= 4 && (!fan || f.weight * r > fan.weight * fan.rating)) fan = { who: f.id, rating: r, weight: f.weight };
-      }
-      if (fan) fans.set(count, fan);
+      const pull = fromFriends(friendRatings.get(movies[i].id));
+      social = pull.social;
+      if (pull.fan) fans.set(count, pull.fan);
     }
-    const social = den ? num / (den + 0.25) : 0;
     // rank: the real guess, used for the order. score: the guess that's shown, never above 5.
     at[count] = i;
     ranks[count] = myAvg + content + fame + nudge + W.social * social + (noted & SENT ? W.sentByFriend : 0)

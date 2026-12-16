@@ -182,8 +182,8 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 
 8. **No function over 120 lines, and none with more than 30 paths through it** (ESLint's
    `max-lines-per-function` and `complexity`). If a function grows past that, split it by what it
-   does, never by joining lines. (guarded: `npm run lint`; the functions still over are listed in
-   `eslint-suppressions.json`, and standards.test.js lets that list only shrink)
+   does, never by joining lines. (guarded: `npm run lint`; nothing is let off, and standards.test.js
+   fails if an `eslint-suppressions.json` comes back)
 9. **The strict checker set passes with 0 warnings**: no empty `catch`, no name that hides an
    outer name (`no-shadow`), and no rule switched off with a comment (`noInlineConfig`).
    (guarded: `npm run lint` on every pull request, settings pinned by standards.test.js)
@@ -205,7 +205,9 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
    At least one test file in the suite opens the built site in a real browser and checks tap sizes,
    sideways scroll and the fold, and every server function has a test that runs it.
    (guarded: real-browser.test.js, server-functions.test.js, standards.test.js)
-3. **A test never locks in a bug.**
+3. **A test never locks in a bug.** A known bug lives in a Linear issue, never in a test: no test is
+   marked `todo`, `skip` or `only`. (guarded: the code checker refuses them, eslint.config.js;
+   standards.test.js "Tests 3")
 4. **Each test file's name contains a src file or folder name, or a feature from the code map**,
    never the session that wrote it. The rest of the code counts too: scripts, server functions,
    migrations, workflows, site and docs. (guarded: standards.test.js "Tests 4"; the features
@@ -217,7 +219,8 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
    (guarded: standards.test.js for one run, no retry and the clock; test.yml's gate job fails a
    pull request over 6 minutes and warns from 4:30)
 6. **No `todo` test without a Linear issue**, and none older than 14 days.
-   (guarded: standards.test.js counts them) (audit for the issue and the age)
+   (guarded: standards.test.js counts them, and the code checker refuses a new one, so none waits
+   for an issue or grows old)
 
 **A+ rules for Tests**
 

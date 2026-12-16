@@ -54,14 +54,8 @@ const KNOWN_GAPS = {
   workflowsKeepingToken: [],
   // Performance 10: published pictures over 150 KB.
   bigImages: [],
-  // Code 1: lines over 200 characters in src (most allowed, total). The one left is in
-  // src/logic/recommend.js, which the For You work is changing; it goes when that lands.
-  longLines: { total: 1 },
-  // Code 1 and 8: what the checker still lets off, per rule (the totals of eslint-suppressions.json),
-  // all in src/logic/recommend.js: one function with more than 30 paths, one long line and 6 lines
-  // with more than one statement. No function is over 120 lines any more, so that rule isn't
-  // listed: one can't come back. Adding a line to eslint-suppressions.json to hide a new break fails here.
-  checkerLetOff: { complexity: 1, "max-len": 1, "max-statements-per-line": 5 },
+  // Code 1: lines over 200 characters in src (most allowed, total). None left (NOD-528).
+  longLines: {},
   // Code 11: type errors and code checker problems in the server functions. The total of KNOWN in
   // scripts/check-functions.mjs, so adding a line there to hide a new problem fails here. All 43
   // were fixed in one batch (NOD-528): none may come back.
@@ -167,8 +161,9 @@ test("Code 5: the checker refuses a bare number as a cap", async () => {
 });
 
 // The code checker holds Code 1 (line length, one statement a line), Code 8 (function size and
-// paths) and Code 9 (a comment can't switch a rule off). This pins its settings, and the list of
-// breaks it lets off can only shrink.
+// paths) and Code 9 (a comment can't switch a rule off). This pins its settings. Nothing is let
+// off any more (the last breaks, in src/logic/recommend.js, were fixed in NOD-528), so there is no
+// eslint-suppressions.json: making one to hide a break fails here.
 test("Code 1, 8 and 9: the checker limits every line and function, and no comment can switch a rule off", async () => {
   const config = (await import(join(ROOT, "eslint.config.js"))).default;
   const options = config.map((c) => c.linterOptions).filter(Boolean);
@@ -181,14 +176,7 @@ test("Code 1, 8 and 9: the checker limits every line and function, and no commen
   assert.deepEqual(rule("max-len"), ["error", { code: 200 }], "src: no line over 200 characters");
   assert.deepEqual(rule("max-statements-per-line"), ["error", { max: 1 }], "src: one statement per line");
   assert.match(read("package.json"), /"lint": "eslint \. --max-warnings 0"/, "npm run lint fails on any warning");
-  const letOff = {};
-  for (const [file, rules] of Object.entries(JSON.parse(read("eslint-suppressions.json")))) {
-    for (const [name, { count }] of Object.entries(rules)) {
-      assert.ok(name in KNOWN_GAPS.checkerLetOff, `eslint-suppressions.json lets ${file} off ${name}: only the Code 1 and 8 limits may be listed there`);
-      letOff[name] = (letOff[name] || 0) + count;
-    }
-  }
-  ratchet("breaks of the Code 1 and 8 limits (eslint-suppressions.json)", letOff, KNOWN_GAPS.checkerLetOff);
+  assert.ok(!existsSync(join(ROOT, "eslint-suppressions.json")), "eslint-suppressions.json lets breaks off: fix them instead");
 });
 
 const TESTS = walk("tests", (p) => p.endsWith(".js"));
@@ -286,6 +274,18 @@ test("Tests 11: each new test runs 3 more times on its pull request", () => {
   assert.match(yml, /run: npm run test:repeat -- --base "origin\/\$BASE"/);
   assert.doesNotMatch(yml, /continue-on-error|\|\|/, "nothing lets it pass quietly");
   assert.equal(JSON.parse(read("package.json")).scripts["test:repeat"], "node scripts/repeat-new-tests.mjs");
+});
+
+// Tests 3: a test never parks a bug. The checker refuses todo, skip and only, as calls and as
+// options; a test with other options (a timeout) is let through.
+test("Tests 3: the checker refuses todo, skip and only in a test file", async () => {
+  const { ESLint } = await import("eslint");
+  const code = ['import test from "node:test";', 'test.todo("a");', 'test.skip("b", () => {});', 'test.only("c", () => {});',
+    'test("d", { todo: true }, () => {});', 'test("e", (t) => { t.skip(); });', 'test("f", { timeout: 5 }, () => {});'].join("\n") + "\n";
+  const [result] = await new ESLint({ cwd: ROOT }).lintText(code, { filePath: join(ROOT, "tests/parked-check.test.js") });
+  const parked = result.messages.filter((m) => m.ruleId === "no-restricted-syntax");
+  assert.deepEqual(parked.map((m) => m.line), [2, 3, 4, 5, 6], "todo, skip and only are refused; a timeout is not");
+  assert.ok(parked.every((m) => m.message.includes("Linear issue")), "the message says where a known bug lives");
 });
 
 test("Tests 6 and 10: no todo test and no skipped test", () => {
