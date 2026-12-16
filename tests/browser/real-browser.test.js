@@ -72,7 +72,7 @@ after(async () => { await browser?.close(); server?.close(); });
 
 // One fresh visit. `signedIn: false` opens the page as published, which shows the sign-in screen.
 // screen "movie" opens Home's first movie, "settings" opens Settings from the gear.
-async function visit({ width, height, touch = true, hash = "home", signedIn = true }) {
+async function visit({ width, height, touch = true, hash = "home", signedIn = true, tips = false }) {
   const screen = hash;
   if (screen === "movie" || screen === "settings") hash = "home";
   // bypassCSP: testPage() puts the app's code inside the page, which the real page's policy
@@ -80,6 +80,8 @@ async function visit({ width, height, touch = true, hash = "home", signedIn = tr
   const context = await browser.newContext({ viewport: { width, height }, isMobile: touch, hasTouch: touch, bypassCSP: true, serviceWorkers: "block" });
   await context.route((url) => !url.href.startsWith(origin), (route) => route.abort()); // no posters, no Supabase: nothing leaves this machine
   if (signedIn) await context.addInitScript(fakeWorld);
+  // tips: true turns the starter tips back on (fakeWorld puts them away so they cover nothing).
+  if (tips) await context.addInitScript(() => localStorage.setItem("moviemarkey:device", JSON.stringify({ tips: true })));
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
@@ -141,6 +143,23 @@ for (const screen of SCREENS) {
     assert.deepEqual(found, [], `${screen}: buttons whose words stick out`);
   });
 }
+
+test("a starter tip never covers a button: it sits in the page above the tab (Ease 1)", async () => {
+  for (const tab of ["home", "search", "library", "friends", "taste"]) {
+    const { context, page } = await visit({ ...PHONE, hash: tab, tips: true });
+    try {
+      await page.waitForSelector("#tip:not([hidden]) .tip-card");
+      const covered = await page.evaluate(() => {
+        const tip = document.querySelector("#tip").getBoundingClientRect();
+        return [...document.querySelectorAll("#view button, #view a[href], .tabs a, .top button")].filter((el) => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.left < tip.right && r.right > tip.left && r.top < tip.bottom && r.bottom > tip.top;
+        }).map((el) => el.textContent.trim().replace(/\s+/g, " ").slice(0, 30));
+      });
+      assert.deepEqual(covered, [], `${tab}: buttons under the tip`);
+    } finally { await context.close(); }
+  }
+});
 
 test("no tab scrolls sideways on a 320 px phone", async () => {
   const found = [];

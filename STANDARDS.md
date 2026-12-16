@@ -138,7 +138,8 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 
 1. **One welcome, one message.** Markey's words and every counter name the same number, taken
    from one constant (if Markey says 3, the counter says "0 of 3"). A tip never shows on the same
-   visit as the tutorial, and never covers a button. (guarded in part: onboarding.test.js) (audit)
+   visit as the tutorial, and never covers a button: it sits in the page above the tab. (guarded in part:
+   onboarding.test.js, real-browser.test.js) (audit for Markey's words matching the counters)
 2. **The main button of every screen is on screen without scrolling** at 360 x 640, 375 x 667,
    1024 x 768 and 1366 x 768, the sign-in page included. **No button's words are wider than the
    button** at 360, 375, 390 and 414 px wide. Every tab, the movie page and Settings. (guarded: real-browser.test.js)
