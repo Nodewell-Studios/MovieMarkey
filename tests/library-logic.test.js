@@ -85,7 +85,8 @@ test("library wording: how long ago, and movie lengths", () => {
 
 // Round 2 (NOD-426)
 test("library sort: longest first and oldest release put unknowns last", () => {
-  const list = [mk("mid", "M", { runtime: 120, year: 1990 }), mk("unknown", "U", { runtime: null, year: null }), mk("long", "L", { runtime: 200, year: 2020 }), mk("old", "O", { runtime: 90, year: 1941 })];
+  const list = [mk("mid", "M", { runtime: 120, year: 1990 }), mk("unknown", "U", { runtime: null, year: null }), mk("long", "L", { runtime: 200, year: 2020 }), mk("old", "O", { runtime: 90,
+    year: 1941 })];
   assert.deepEqual(ids(sortList(list, "long")), ["long", "mid", "old", "unknown"]);
   assert.deepEqual(ids(sortList(list, "year-old")), ["old", "mid", "long", "unknown"]);
   assert.ok(SORTS.watched.long && SORTS.want.long && SORTS.watched["year-old"] && SORTS.want["year-old"]);
@@ -97,7 +98,8 @@ test("library filters: Not for me, This month, and the Marked list's own filters
   assert.deepEqual(ids(applyFilter(list, "low", opts)), ["bad"], "2 stars or fewer; unrated is not a dislike");
   assert.deepEqual(ids(applyFilter(list, "month", opts)), ["bad"]);
 
-  const marked = [mk("great", "G", { runtime: 150 }, { s: "want", at: NOW - DAY }), mk("quick", "Q", { runtime: 95 }, { s: "want", at: NOW - 90 * DAY }), mk("nolen", "X", { runtime: null }, { s: "want", at: NOW - 90 * DAY })];
+  const marked = [mk("great", "G", { runtime: 150 }, { s: "want", at: NOW - DAY }), mk("quick", "Q", { runtime: 95 }, { s: "want", at: NOW - 90 * DAY }), mk("nolen", "X", { runtime: null },
+    { s: "want", at: NOW - 90 * DAY })];
   const guess = { great: 4.5, quick: 3.5 };
   const wopts = { now: NOW, guessFor: (id) => guess[id] ?? null };
   assert.equal(filtersFor("want"), WANT_FILTERS);

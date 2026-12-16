@@ -58,6 +58,16 @@ export function retryHandle(h, rand = Math.random) {
   return `${base}-${100 + Math.floor(rand() * 900)}`;
 }
 
+// After you block someone (NOD-539): the link name with 6 random letters or numbers on the
+// end, "titus" -> "titus-k3x9qa". 36^6 is about 2 billion endings, so the person you blocked
+// can't guess their way back to your page (retryHandle's 900 endings they could).
+const ENDING = "abcdefghijklmnopqrstuvwxyz0123456789";
+const randomBytes = (n) => globalThis.crypto.getRandomValues(new Uint8Array(n));
+export function blockHandle(h, bytes = randomBytes) {
+  const base = String(h || "").slice(0, LIMITS.handle.max - 7).replace(/-+$/, "") || "movie-fan"; // room for "-k3x9qa"
+  return `${base}-${[...bytes(6)].map((b) => ENDING[b % ENDING.length]).join("")}`;
+}
+
 // The site's address. tests/public-profile.test.js checks it still matches SITE_URL in
 // src/share.js.
 export const SITE = "https://moviemarkey.com/";

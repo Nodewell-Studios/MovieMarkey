@@ -189,7 +189,8 @@ test("accepting a request can't swap who sent it (no forced friendships)", async
 
 test("signed-out visitors can't read or write anything", async () => {
   const db = await setup();
-  for (const table of ["profiles", "people", "friendships", "reviews", "recs", "movies", "details", "private_prefs", "movie_nights", "movie_night_invites", "movie_night_comments", "lists", "list_movies", "reactions", "public_profiles"]) {
+  for (const table of ["profiles", "people", "friendships", "reviews", "recs", "movies", "details", "private_prefs", "movie_nights", "movie_night_invites", "movie_night_comments", "lists",
+    "list_movies", "reactions", "public_profiles"]) {
     await fails(as(db, null, `select * from ${table}`, [], "anon"));
   }
   await fails(as(db, null, "insert into movies (id, doc) values ('x-2000', '{}')", [], "anon"));
@@ -234,7 +235,8 @@ test("people can only change the parts of their profile the site edits", async (
 test("people can add, change and delete their own reviews", async () => {
   const db = await setup();
   await as(db, TITUS, "insert into reviews (person_id, movie_id, text, at) values ($1, 'heat-1995', 'Great', 1)", [TITUS]);
-  await as(db, TITUS, "insert into reviews (person_id, movie_id, text, at) values ($1, 'heat-1995', 'Even better', 2) on conflict (person_id, movie_id) do update set text = excluded.text, at = excluded.at", [TITUS]);
+  await as(db, TITUS,
+    "insert into reviews (person_id, movie_id, text, at) values ($1, 'heat-1995', 'Even better', 2) on conflict (person_id, movie_id) do update set text = excluded.text, at = excluded.at", [TITUS]);
   assert.equal((await as(db, TITUS, "select text from reviews where person_id = $1", [TITUS])).rows[0].text, "Even better");
   await as(db, TITUS, "delete from reviews where person_id = $1 and movie_id = 'heat-1995'", [TITUS]);
   assert.equal((await as(db, TITUS, "select 1 from reviews where person_id = $1", [TITUS])).rows.length, 0);
@@ -682,7 +684,8 @@ test("public profile: made-up words can't ride along as a favourite's title", as
   // An id keeps only 80 letters of a title, so words tacked on after them must not pass.
   const long = "a".repeat(80);
   await db.query("insert into posters (movie_id, path) values ($1, null)", [`${long}-1999`]);
-  await as(db, TITUS, "update public_profiles set favs = (favs - 0) || $2::jsonb where owner_id = $1", [TITUS, JSON.stringify([{ id: `${long}-1999`, title: `${long} call 555-0199 for a good time tonight`, year: 1999 }])]);
+  await as(db, TITUS, "update public_profiles set favs = (favs - 0) || $2::jsonb where owner_id = $1", [TITUS, JSON.stringify([{ id: `${long}-1999`,
+    title: `${long} call 555-0199 for a good time tonight`, year: 1999 }])]);
   const p = (await as(db, null, "select public.public_profile('titus-k') as p", [], "anon")).rows[0].p;
   assert.deepEqual(p.favs.map((f) => [f.id, f.title]), [["amelie-2001", "Amélie"], ["my-home-movie-2020", "My Home Movie"]]);
 });
@@ -702,7 +705,8 @@ test("the database makes a movie's id from its title the same way the site does"
 test("a pop-up device must be a real push service address", async () => {
   const db = await setup();
   const add = "insert into push_subs (endpoint, person_id, p256dh, auth) values ($1, $2, 'BKq1x1x1x1x1x1x1x1x1x1x1', 'abcdefgh1234')";
-  for (const ok of ["https://web.push.apple.com/abc", "https://updates.push.services.mozilla.com/wpush/v2/abc", "https://wns2-by3p.notify.windows.com/w/?token=abc"]) await as(db, TITUS, add, [ok, TITUS]);
+  for (const ok of ["https://web.push.apple.com/abc", "https://updates.push.services.mozilla.com/wpush/v2/abc", "https://wns2-by3p.notify.windows.com/w/?token=abc"]) await as(db, TITUS, add, [ok,
+    TITUS]);
   for (const bad of ["https://attacker.example/hook", "https://fcm.googleapis.com.evil.example/x", "https://evil.example/fcm.googleapis.com/"]) await fails(as(db, TITUS, add, [bad, TITUS]));
 });
 
@@ -714,7 +718,8 @@ test("private settings: only you read them; friends get your taste without them 
   const all = {
     entries: { "heat-1995": { s: "watched", r: 5 } },
     ignored: [STRANGER], hidden: { "nope-2022": 1 }, starter: { love: ["Drama"], skip: [], era: "any" }, ai: { used: 2 }, picks: null, seen: { r1: "dismissed" }, welcomed: false, toured: false,
-    settings: { exclude: { people: ["Someone"], genres: [], movies: [] }, maxRating: "PG-13", hideUnrated: true, excludeInSearch: true, profileVisibility: "friends", findable: false, bellOff: ["recs"] },
+    settings: { exclude: { people: ["Someone"], genres: [], movies: [] }, maxRating: "PG-13", hideUnrated: true, excludeInSearch: true, profileVisibility: "friends", findable: false,
+      bellOff: ["recs"] },
   };
   await as(db, TITUS, "update people set doc = $2 where id = $1", [TITUS, all]);
   const kept = (await db.query("select doc from people where id = $1", [TITUS])).rows[0].doc;
@@ -766,7 +771,8 @@ test("private settings: the move takes what's in people records now and leaves t
 
 test("private settings: the website's save (insert, or update on a second save) works for the owner (0027)", async () => {
   const db = await setup();
-  const save = "insert into private_prefs (owner_id, doc, updated_at) values ($1, $2, now()) on conflict (owner_id) do update set owner_id = excluded.owner_id, doc = excluded.doc, updated_at = excluded.updated_at";
+  const save = "insert into private_prefs (owner_id, doc, updated_at) values ($1, $2, now()) "
+    + "on conflict (owner_id) do update set owner_id = excluded.owner_id, doc = excluded.doc, updated_at = excluded.updated_at";
   await as(db, TITUS, save, [TITUS, { hidden: { a: 1 } }]);
   await as(db, TITUS, save, [TITUS, { hidden: { b: 2 } }]);
   assert.deepEqual((await as(db, TITUS, "select doc from private_prefs")).rows[0].doc, { hidden: { b: 2 } });
@@ -779,7 +785,8 @@ const docOf = async (db, id) => (await db.query("select doc from people where id
 
 test("patch_me: changes one movie and leaves the rest of the record alone", async () => {
   const db = await setup();
-  await db.query("update people set doc = $2 where id = $1", [TITUS, { joinedAt: 1, entries: { "heat-1995": { s: "watched", r: 5, at: 1 }, "up-2009": { s: "want", r: null, at: 2 } }, profile: { tagline: "hi" } }]);
+  await db.query("update people set doc = $2 where id = $1", [TITUS, { joinedAt: 1, entries: { "heat-1995": { s: "watched", r: 5, at: 1 }, "up-2009": { s: "want", r: null, at: 2 } },
+    profile: { tagline: "hi" } }]);
   await patch(db, TITUS, { entries: { "nope-2022": { s: "watched", r: 4.5, at: 3, l: true }, "up-2009": null }, set: { badgesSince: 7 } });
   const d = await docOf(db, TITUS);
   assert.deepEqual(Object.keys(d.entries).sort(), ["heat-1995", "nope-2022"]);

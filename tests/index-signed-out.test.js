@@ -39,9 +39,9 @@ test("website: signed out shows the Google sign-in screen, with the legal links"
 });
 
 test("website: talks to our own Supabase project, with no secret key in the page", async () => {
-  const v2 = await websitePage();
-  assert.ok(v2.includes("bzrdmpwpobqgackirbao.supabase.co"));
-  assert.equal(/sb_secret_[A-Za-z0-9_-]{10,}/.test(v2), false, "no secret key in the page");
+  const page = await websitePage();
+  assert.ok(page.includes("bzrdmpwpobqgackirbao.supabase.co"));
+  assert.equal(/sb_secret_[A-Za-z0-9_-]{10,}/.test(page), false, "no secret key in the page");
 });
 
 test("website: the AI code and its prompts are not in the page while AI is off (NOD-493)", async () => {

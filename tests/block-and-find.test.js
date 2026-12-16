@@ -10,6 +10,7 @@ import { validatePerson } from "../src/logic/validate.js";
 import { buildInbox, BELL_GROUPS } from "../src/logic/inbox.js";
 import { createStore } from "../src/store/store.js";
 import { fakeClock } from "./wait.js";
+import { blockHandle, handleProblem } from "../src/logic/public-profile.js";
 
 const now = Date.now();
 function ctxWith({ friends = ["u_a"], requests = [], blocked = [], ui = {}, canBlock = true, canReact = true } = {}) {
@@ -132,4 +133,57 @@ test("store: Block takes them off your friends, keeps a list, and Unblock takes 
   assert.deepEqual(calls.filter((c) => c[0] !== "find"), [["block", "u_x"], ["unblock", "u_x"]]);
   await clock.advance(700);
   assert.deepEqual(saved.at(-1).friends, ["u_s"], "the friend list without them is saved");
+});
+
+// NOD-539: the public page works without signing in, so the only way to shut someone you
+// block out of it is a new link name. Without this, they still see your first name.
+test("store: blocking gives your public link a new, hard-to-guess name", async () => {
+  let peopleCb = null;
+  const saves = [];
+  let row = { handle: "titus", favs: [], genres: ["Crime"], badges: [], accent: "red", watched: 4 };
+  let firstFails = true;
+  const a = {
+    kind: "shared",
+    async connect() { return { meId: "u_me", canWrite: true }; },
+    watchPeople(cb) { peopleCb = cb; }, watchReviews() {}, watchSentTo() {}, watchMovies() {},
+    async saveMe() {}, async saveReview() {}, async names() { return {}; },
+    async blockedList() { return []; },
+    async block() {}, async unblock() {},
+    async readPublic() { return row; },
+    async savePublic(id, r) {
+      saves.push([id, r]);
+      if (firstFails) { firstFails = false; throw { code: "taken" }; }
+      row = r;
+    },
+  };
+  const store = createStore(async () => a);
+  await store.start();
+  peopleCb([{ id: "u_me", data: { joinedAt: 1, friends: ["u_x"] } }], { confirmed: true });
+  assert.equal(await store.block("u_x"), true);
+  assert.equal(saves.length, 2, "a name someone has: another one is tried");
+  assert.match(row.handle, /^titus-[a-z0-9]{6}$/);
+  assert.equal(handleProblem(row.handle), "");
+  assert.notEqual(saves[0][1].handle, saves[1][1].handle);
+  assert.equal(row.watched, 4, "only the name changes");
+  assert.equal(store.state.linkAfterBlock, row.handle, "Settings and the toast learn the new name");
+
+  row = null; // link off: nothing to rename
+  assert.equal(await store.block("u_y"), true);
+  assert.equal(store.state.linkAfterBlock, null);
+  assert.equal(saves.length, 2);
+
+  row = { handle: "titus", favs: [], genres: [], badges: [], accent: "red", watched: 0 };
+  a.savePublic = async () => { throw new Error("offline"); };
+  assert.equal(await store.block("u_z"), true, "the block itself still counts");
+  assert.equal(store.state.linkAfterBlock, false, "the toast says to change it in Settings");
+});
+
+test("blockHandle: 6 random letters or numbers on the end, never past 30", () => {
+  const zeros = (n) => new Uint8Array(n);
+  assert.equal(blockHandle("titus", zeros), "titus-aaaaaa");
+  assert.equal(blockHandle("titus", (n) => new Uint8Array(n).fill(35)), "titus-999999");
+  const long = blockHandle("a".repeat(30));
+  assert.ok(long.length <= 30 && handleProblem(long) === "", long);
+  assert.equal(blockHandle("abc-def-ghi-jkl-mno-pq-rstu", zeros), "abc-def-ghi-jkl-mno-pq-aaaaaa", "no double dash");
+  assert.notEqual(blockHandle("titus"), blockHandle("titus"));
 });

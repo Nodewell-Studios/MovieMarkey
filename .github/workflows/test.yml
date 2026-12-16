@@ -14,13 +14,15 @@ name: Tests
 #
 # Every 6 hours it also runs on main (Titus's yes, Dec 14 2026): more runs find a flaky test
 # sooner, so "Main stays green" (Tests 11) reaches 30 green runs in days, not weeks. These runs
-# never publish: pages.yml only publishes a run started by a push.
+# never publish: pages.yml only publishes a run started by a push. GitHub drops some of those
+# clock runs, so tests-catch-up.yml starts Tests by hand when the newest run on main is over 5 hours old.
 on:
   push:
     branches: [main]
   pull_request:
   schedule:
     - cron: "41 */6 * * *" # 00:41, 06:41, 12:41 and 18:41 UTC
+  workflow_dispatch: # started by hand, or by tests-catch-up.yml when GitHub dropped a clock run; never publishes
 
 permissions:
   contents: read

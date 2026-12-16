@@ -69,7 +69,8 @@ test("Code 6: the billboard moves only its own slides, and with animations off n
   await walk("member", async (step, p) => {
     if (step !== "start") return;
     const seen = await changes(p, () => leftAlone(p));
-    for (const c of seen) kinds.add(`${c.el.closest(".bb-slide") ? "slide" : c.el.closest(".bb-dot") ? "dot" : c.el.closest(".bb-next") ? "next" : c.el.className} ${c.type}${c.name ? ` ${c.name}` : ""}`);
+    for (const c of seen) kinds.add(`${c.el.closest(".bb-slide") ? "slide" : c.el.closest(".bb-dot") ? "dot" : c.el.closest(".bb-next") ? "next" : c.el.className} ${c.type}${c.name ? ` ${c.name}`
+      : ""}`);
     moves = seen.filter((c) => c.type === "childList" && c.el.closest(".bb-next")).length; // "Next: <title>" changes with each move
   });
   assert.deepEqual([...kinds].sort(), ["billboard attributes style", "dot attributes aria-current", "dot attributes class", "next childList", "slide attributes class", "slide attributes inert"]);

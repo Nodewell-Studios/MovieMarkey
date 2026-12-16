@@ -141,7 +141,7 @@ test("a movie opened a second time is quick again: page first, rows a moment lat
 
 // Opening a movie is often the first tap of a visit. Two slow first-time jobs are kept out of it.
 test("the sound maker is switched on at the first touch, before the tap counts (and not at all when muted)", async () => {
-  const open = async (device) => {
+  const openPage = async (device) => {
     const html = await testPage();
     let made = 0;
     const dom = new JSDOM(html, {
@@ -155,14 +155,14 @@ test("the sound maker is switched on at the first touch, before the tap counts (
     const touch = () => dom.window.document.body.dispatchEvent(new dom.window.Event("pointerdown", { bubbles: true }));
     return { window: dom.window, touch, made: () => made };
   };
-  const on = await open(null);
+  const on = await openPage(null);
   assert.equal(on.made(), 0, "nothing before a touch");
   on.touch();
   assert.equal(on.made(), 1, "the first touch switches it on");
   on.touch();
   assert.equal(on.made(), 1, "once");
   on.window.close();
-  const muted = await open({ muted: true });
+  const muted = await openPage({ muted: true });
   muted.touch();
   assert.equal(muted.made(), 0, "sounds off: never switched on");
   muted.window.close();

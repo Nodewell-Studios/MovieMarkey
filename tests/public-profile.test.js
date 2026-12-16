@@ -69,7 +69,8 @@ test("what comes back from the database is checked before it's drawn", () => {
 
 test("the public page: name, favourite four, genres, badges, and everything escaped", () => {
   assert.deepEqual(ACCENT_COLOURS, TASTE_ACCENTS); // the same colours as the Taste page
-  const p = readProfile({ handle: "titus", name: "<script>x</script>", favs: [{ id: "heat-1995", title: "Heat <i>", year: 1995, poster: "/heat.jpg" }, { id: "nope-2022", title: "Nope", year: null, poster: null }],
+  const p = readProfile({ handle: "titus", name: "<script>x</script>", favs: [{ id: "heat-1995", title: "Heat <i>", year: 1995, poster: "/heat.jpg" }, { id: "nope-2022", title: "Nope", year: null,
+    poster: null }],
     genres: ["Crime", "Horror"], badges: ["favs-4"], accent: "teal", watched: 1 });
   const html = profileHtml(p);
   assert.ok(!html.includes("<script>x"));
@@ -130,7 +131,8 @@ test("the public page: asks for one handle, and handles not found, offline and n
 
 test("the public page's file: link preview tags, not listed by search engines, no tracking", async () => {
   const html = await readFile(new URL("../src/public/u.html", import.meta.url), "utf8");
-  for (const tag of ['property="og:title"', 'property="og:image" content="https://moviemarkey.com/og.png"', 'name="twitter:card"', '<meta name="robots" content="noindex">', "<!--CSS-->", "<!--JS-->"]) {
+  for (const tag of ['property="og:title"', 'property="og:image" content="https://moviemarkey.com/og.png"', 'name="twitter:card"', '<meta name="robots" content="noindex">', "<!--CSS-->",
+    "<!--JS-->"]) {
     assert.ok(html.includes(tag), tag);
   }
   assert.ok(stateHtml("missing").includes("Go to MovieMarkey"));
@@ -219,7 +221,7 @@ async function pubPage(t, { row = null, read, save = async () => ({ ok: true }),
   const { window, document } = useBrowser(t);
   if (shareSheet) Object.defineProperty(window.navigator, "share", { configurable: true, value: async (what) => { shared.push(what); } });
   const shared = [];
-  const { bindPublicProfile, publicBlock } = await import("../src/ui/public-profile.js");
+  const { bindPublicProfile } = await import("../src/ui/public-profile.js");
   const listeners = [];
   const saves = [];
   const store = {
@@ -231,15 +233,15 @@ async function pubPage(t, { row = null, read, save = async () => ({ ok: true }),
     names,
   };
   const ui = {};
-  const ctx = { state: store.state, ui, taste: { genres: [{ name: "Crime" }], watchedCount: 12 }, byId: new Map([["heat-1995", { id: "heat-1995", title: "Heat", year: 1995 }]]) };
+  const pageCtx = { state: store.state, ui, taste: { genres: [{ name: "Crime" }], watchedCount: 12 }, byId: new Map([["heat-1995", { id: "heat-1995", title: "Heat", year: 1995 }]]) };
   const toasts = [];
-  const render = () => { document.body.innerHTML = publicBlock(ctx); };
-  bindPublicProfile({ store, ui, render, toast: (m) => toasts.push(m), getCtx: () => ctx });
+  const render = () => { document.body.innerHTML = publicBlock(pageCtx); };
+  bindPublicProfile({ store, ui, render, toast: (m) => toasts.push(m), getCtx: () => pageCtx });
   const emit = async (mode = "shared") => { store.state.mode = mode; listeners.forEach((f) => f()); await pause(0); };
   const settle = () => pause(0);
   const q = (sel) => document.querySelector(sel);
   const flip = async (on) => { const box = q("#set-public"); box.checked = on; box.dispatchEvent(new window.Event("change", { bubbles: true })); await settle(); await settle(); };
-  return { window, document, store, ui, ctx, saves, toasts, shared, emit, settle, q, flip };
+  return { window, document, store, ui, ctx: pageCtx, saves, toasts, shared, emit, settle, q, flip };
 }
 
 test("Settings: the link is read once you're connected, and the switch waits until then", async (t) => {
@@ -331,8 +333,8 @@ test("Settings: Share opens the phone's share sheet when there is one", async (t
 
 test("Settings: changing the link name checks it, refuses taken and blocked names, and keeps the old one on Cancel", async (t) => {
   const row = { handle: "titus", favs: [], genres: [], badges: [], accent: "red", watched: 0 };
-  let answer = { ok: false, code: "taken" };
-  const { emit, document, q, saves, toasts, ui, window, settle } = await pubPage(t, { row, save: async () => answer });
+  let nextAnswer = { ok: false, code: "taken" };
+  const { emit, document, q, saves, toasts, ui, window, settle } = await pubPage(t, { row, save: async () => nextAnswer });
   await emit();
   tap(document, '[data-pub="edit"]');
   assert.equal(q("#pub-handle").value, "titus");
@@ -351,17 +353,17 @@ test("Settings: changing the link name checks it, refuses taken and blocked name
   await submit("Film-Buff");
   assert.equal(saves[0].handle, "film-buff", "tidied to lower case");
   assert.equal(q("#pub-handle-msg").textContent, "Someone already has “film-buff”. Try another.");
-  answer = { ok: false, code: "words" };
+  nextAnswer = { ok: false, code: "words" };
   await submit("film-fan");
   assert.equal(q("#pub-handle-msg").textContent, WORDS_MSG);
-  answer = { ok: false };
+  nextAnswer = { ok: false };
   await submit("film-fan");
   assert.match(q("#pub-handle-msg").textContent, /Couldn't save it/);
   tap(document, '[data-pub="cancel"]');
   assert.equal(q("#pub-handle"), null);
   assert.equal(ui.pub.row.handle, "titus", "Cancel keeps the old name");
   tap(document, '[data-pub="edit"]');
-  answer = { ok: true };
+  nextAnswer = { ok: true };
   await submit("film-fan");
   assert.equal(ui.pub.row.handle, "film-fan");
   assert.deepEqual(toasts, ["Link name changed"]);

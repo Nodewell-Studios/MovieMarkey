@@ -61,7 +61,8 @@ test("deleting an account needs a sign-in from the last 10 minutes", async () =>
   assert.equal(signedInRecently(at(2), now), true);
   assert.equal(signedInRecently(at(9), now), true);
   assert.equal(signedInRecently(at(11), now), false, "a token kept fresh for days doesn't count");
-  assert.equal(signedInRecently(token({ amr: [{ method: "password", timestamp: Math.floor(now / 1000) - 3600 }, { method: "totp", timestamp: Math.floor(now / 1000) - 60 }] }), now), true, "the latest step counts");
+  assert.equal(signedInRecently(token({ amr: [{ method: "password", timestamp: Math.floor(now / 1000) - 3600 }, { method: "totp", timestamp: Math.floor(now / 1000) - 60 }] }), now), true,
+    "the latest step counts");
   assert.equal(signedInRecently(token({}), now), false);
   assert.equal(signedInRecently("Bearer junk", now), false);
   assert.equal(signedInRecently(at(-30), now), false, "a time in the future is nonsense");

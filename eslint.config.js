@@ -37,7 +37,8 @@ export default [
     files: ["src/**/*.js"],
     languageOptions: { globals: { ...globals.browser, __CATALOG_URL__: "readonly" } },
     // If you do this: name an inner variable the same as one outside it (`open` inside a function that already has `open`)
-    // Then this happens: the inner one quietly wins, and the next edit changes the wrong thing. The checker stops it here.
+    // Then this happens: the inner one quietly wins, and the next edit changes the wrong thing. The checker stops it here
+    // (and in tests/, scripts/ and the build file: see the block below).
     //
     // STANDARDS Code 8: no function over 120 lines (blank lines and comments don't count) and
     // none with more than 30 paths through it. None is let off: there is no
@@ -90,6 +91,12 @@ export default [
     // Tests, the build and the scripts run in Node (tests also use jsdom's browser names).
     files: ["tests/**/*.js", "scripts/**/*.mjs", "*.mjs", "*.js"],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
+  {
+    // The same two rules as src (Code 1 and 8): no line over 200 characters, and no inner name
+    // that hides an outer one, in the tests, the scripts and the top-level files too.
+    files: ["tests/**/*.js", "scripts/**/*.mjs", "*.mjs", "*.js"],
+    rules: { "max-len": ["error", { code: 200 }], "no-shadow": "error" },
   },
   {
     // STANDARDS Tests 9: a test waits for a thing, never for a time. Every wait comes from

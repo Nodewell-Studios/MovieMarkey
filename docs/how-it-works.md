@@ -27,6 +27,34 @@ only (`moviemarkey:device` in this browser's storage).
 There is one build, the website (`npm run build`). The old v1 page, which ran inside Claude and
 saved to Claude's database, was removed in Dec 2026 (NOD-519).
 
+## The adapter contract
+
+Every adapter returns an object with at least these functions (the Supabase one adds more
+groups: movie nights, custom lists, Find by name and Block, and your account). `store/store.js` checks every
+piece of data that comes back, so an adapter only moves data and never needs its own checks.
+`tests/store.test.js` has a fake adapter you can copy as a starting point. The real one is
+`store/adapters/supabase.js`, which gathers the method groups from the other files in that folder.
+
+| Function | Does |
+| --- | --- |
+| `kind` | `"shared"` (signed in, friends work) or `"offline"` (the copy on this device, `store/offline.js`) |
+| `connect()` | Returns `{ meId, canWrite, note? }` for whoever is signed in |
+| `watchPeople(cb, onError)` | Calls `cb(rows, { confirmed })` now and whenever any person record changes. `rows` is `[{ id, data }]` |
+| `watchReviews(personId, cb)` | Calls `cb(rows)` with that person's reviews (`id` is the movie id) |
+| `watchSentTo(personId, myId, cb)` | Calls `cb(rows)` with recommendations that person sent to me |
+| `watchMovies(cb)` | Calls `cb(rows)` with movies people added |
+| `saveMe(myId, doc, changes)` | Saves my person record: only `changes` (store/changes.js, through `patch_me`, migration 0029) when given, the whole record when `changes` is null |
+| `saveReview(myId, movieId, review)` | Saves `{ text, at }`, or deletes it when `review` is `null` |
+| `sendRec(myId, rec)` | Adds `{ to, movieId, note, at }` |
+| `watchMySent(myId, cb)` / `watchReplies(cb)` | Movie notes: movies I sent, and replies under sent movies I'm on |
+| `sendReply(myId, { recId, text, at })` / `deleteReply(myId, replyId)` | Movie notes: add a reply under a sent movie, or delete my own |
+| `findMovies(query)` / `addFromTmdb(tmdbId)` | "Find it on TMDB": the movies server function adds a movie for everyone (nobody can type one in, migration 0035) |
+| `getDetails(movieId)` | Reads overview, cast and tags (the server writes them) |
+| `names(ids)` | Returns `{ id: { name, avatarUrl } }`. Names are never saved |
+
+Errors are thrown as `{ code }`: `"invalid_argument"` (not allowed), `"quota_exceeded"`,
+`"unavailable"` (try again). The store retries `"unavailable"` once.
+
 ## The For You algorithm (`logic/recommend.js`)
 
 For every movie you haven't watched:

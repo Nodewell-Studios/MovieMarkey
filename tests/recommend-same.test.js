@@ -75,7 +75,8 @@ test("same picks with a pool, a short limit, and a list people added movies to",
 
 // Lists that break the shortcuts the fast math takes (genres as bits, one place per id).
 test("same picks for odd movie lists: a genre twice, 9 genres, 40 different genres, an id twice", () => {
-  const odd = (id, genres, more = {}) => ({ id, title: id, year: 1990 + (id.length % 30), genres, director: `Dir ${id.length % 4}`, cast: [`Actor ${id.length % 5}`, "Shared Star"], runtime: 100, rating: "PG", ...more });
+  const odd = (id, genres, more = {}) => ({ id, title: id, year: 1990 + (id.length % 30), genres, director: `Dir ${id.length % 4}`, cast: [`Actor ${id.length % 5}`, "Shared Star"], runtime: 100,
+    rating: "PG", ...more });
   const many = Array.from({ length: 40 }, (_, i) => `Genre ${i}`);
   const list = [
     odd("twice-a", ["Drama", "Drama"]), odd("once-a", ["Drama"]), odd("mixed-order", ["Comedy", "Drama"]), odd("order-mixed", ["Drama", "Comedy"]),
@@ -83,10 +84,13 @@ test("same picks for odd movie lists: a genre twice, 9 genres, 40 different genr
     ...many.map((g, i) => odd(`g-${i}`, [g, many[(i + 7) % 40]], { tmdbScore: 5 + (i % 5), tmdbVotes: 100 * i })),
     odd("same-id", ["Drama"]), odd("same-id", ["Comedy", "Horror"]), odd("cartoon", ["Animation", "Comedy"]), odd("no-cast", ["Horror"], { cast: undefined, rating: undefined }),
   ];
-  const entries = { "twice-a": { s: "watched", r: 5 }, "mixed-order": { s: "watched", r: 4.5 }, "g-3": { s: "watched", r: 1 }, "g-33": { s: "watched", r: 4 }, "g-35": { s: "watched", r: 5 }, nine: { s: "watched", r: 4 }, "same-id": { s: "want" }, "g-9": { s: "want" } };
-  const friends = [{ id: "f", entries: { "same-id": { s: "watched", r: 5 }, "g-12": { s: "watched", r: 4.5 }, "twice-a": { s: "watched", r: 4 }, "mixed-order": { s: "watched", r: 5 }, "g-3": { s: "watched", r: 1 } }, match: { score: 90, shared: 3 } }];
+  const entries = { "twice-a": { s: "watched", r: 5 }, "mixed-order": { s: "watched", r: 4.5 }, "g-3": { s: "watched", r: 1 }, "g-33": { s: "watched", r: 4 }, "g-35": { s: "watched", r: 5 },
+    nine: { s: "watched", r: 4 }, "same-id": { s: "want" }, "g-9": { s: "want" } };
+  const friends = [{ id: "f", entries: { "same-id": { s: "watched", r: 5 }, "g-12": { s: "watched", r: 4.5 }, "twice-a": { s: "watched", r: 4 }, "mixed-order": { s: "watched", r: 5 },
+    "g-3": { s: "watched", r: 1 } }, match: { score: 90, shared: 3 } }];
   for (const from of ["unwatched", "want"]) {
-    const args = { myEntries: entries, movies: list, friends, from, limit: 1e6, hidden: { "g-20": 1, "same-id": 1 }, inbox: [{ movieId: "g-21", from: "f" }, { movieId: "g-22", from: "" }], starter: { love: ["Genre 5"], skip: ["Genre 6"], era: "new" } };
+    const args = { myEntries: entries, movies: list, friends, from, limit: 1e6, hidden: { "g-20": 1, "same-id": 1 }, inbox: [{ movieId: "g-21", from: "f" }, { movieId: "g-22", from: "" }],
+      starter: { love: ["Genre 5"], skip: ["Genre 6"], era: "new" } };
     assert.deepEqual(recommend(args), recommendPlain(args));
   }
   const pool = new Set(["twice-a", "same-id", "g-3", "cartoon"]);

@@ -170,7 +170,10 @@ function friendActions({ store, ui, render, toast, did, getCtx }) {
       const done = await store.block(d.id);
       if (done === true) {
         if (ui.friend === d.id) ui.friend = null;
-        toast(`${name} is blocked`);
+        const link = store.state.linkAfterBlock; // NOD-539: the new public link name, null or false
+        if (link && ui.pub?.row) ui.pub.row = { ...ui.pub.row, handle: link };
+        if (link === false) toast(`${name} is blocked. Your public link couldn't get a new name: change it in Settings.`);
+        else toast(link ? `${name} is blocked. Your public link has a new name.` : `${name} is blocked`);
       } else if (!done) toast("Couldn't block right now. Try again."); // "full": the note at the top says why
       render();
     },

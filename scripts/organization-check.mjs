@@ -99,7 +99,7 @@ export function pageTouches(text) {
 }
 
 // Organization 2: files and folders named after a version, a draft or a copy. A folder is named
-// once ("src/v2/"), not once for every file in it.
+// once ("src/shared/"), not once for every file in it.
 export function datedNames(paths) {
   const out = new Set();
   for (const p of paths) {
@@ -117,7 +117,7 @@ export function crowdedFolders(paths) {
   return Object.fromEntries(Object.entries(count).filter(([, n]) => n > RULES.maxFilesPerFolder));
 }
 
-// Organization 4: two files with the same name in the same src layer (ui/series.js and
+// Organization 4: two files with the same name in the same src layer (ui/series-pieces.js and
 // ui/views/series.js), as "layer/name". The same name in two layers is fine: that's one
 // feature's logic and its screen.
 export function sameLayerTwins(paths) {

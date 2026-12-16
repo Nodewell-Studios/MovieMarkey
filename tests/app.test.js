@@ -32,7 +32,8 @@ const ATTACK = '"><img src=x onerror="window.__pwned=1"><script>window.__pwned=1
 function fakeDb() {
   const rows = {
     people: [
-      { id: "u_me", data: { joinedAt: 1, welcomed: true, friends: ["u_evil"], entries: { "heat-1995": { s: "watched", r: 4, at: 2 }, "up-2009": { s: "watched", r: 3, at: 2 }, "alien-1979": { s: "watched", r: 5, at: 2 } } } },
+      { id: "u_me", data: { joinedAt: 1, welcomed: true, friends: ["u_evil"], entries: { "heat-1995": { s: "watched", r: 4, at: 2 }, "up-2009": { s: "watched", r: 3, at: 2 },
+        "alien-1979": { s: "watched", r: 5, at: 2 } } } },
       { id: "u_stranger", data: { joinedAt: 1, friends: ["u_me"] } }, // a friend request, name is attack text
       { id: "u_evil", data: {
         joinedAt: 1,
@@ -243,7 +244,7 @@ test("taste page: badges unlock with a toast, get equipped, and the page can be 
   const { window } = dom;
   const doc = window.document;
   const $ = (s) => doc.querySelector(s);
-  const ATTACK = '<img src=x onerror="window.__pwned=1">';
+  const ATTACK_TAG = '<img src=x onerror="window.__pwned=1">';
   await homeReady(doc, '[data-action="welcome-done"]');
   $('[data-action="welcome-done"]').click();
   await pause(50);
@@ -265,10 +266,10 @@ test("taste page: badges unlock with a toast, get equipped, and the page can be 
   $('[data-action="profile-edit"]').click();
   await pause(50);
   const line = $("#pe-tagline");
-  line.value = ATTACK;
+  line.value = ATTACK_TAG;
   line.dispatchEvent(new window.Event("input", { bubbles: true }));
   const bio = $("#pe-bio");
-  bio.value = `First paragraph ${ATTACK}\n\n\n\nSecond paragraph`;
+  bio.value = `First paragraph ${ATTACK_TAG}\n\n\n\nSecond paragraph`;
   bio.dispatchEvent(new window.Event("input", { bubbles: true }));
   assert.equal($("#pe-bio-count").textContent, String(bio.value.length));
   $('[data-action="pe-fav-add"][data-id="the-dark-knight-2008"]').click();

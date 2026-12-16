@@ -163,7 +163,7 @@ test("trust: a match from many shared movies counts more than from a few", () =>
 });
 
 test("taste: recent ratings count more than old ones, and what you keep watching counts too", async () => {
-  const { computeTaste, recencyWeight } = await import("../src/logic/taste.js");
+  const { recencyWeight } = await import("../src/logic/taste.js");
   const NOW = Date.parse("2026-12-09T12:00:00Z");
   const YEAR = 365 * 864e5;
   assert.equal(recencyWeight(NOW, NOW), 1);
@@ -174,7 +174,7 @@ test("taste: recent ratings count more than old ones, and what you keep watching
   const mk = (id, genre, extra = {}) => ({ id, title: id, year: 2000, genres: [genre], director: `Dir ${id}`, runtime: 100, cast: [`Actor ${id}`], ...extra });
   const movies = [];
   for (const g of ["Comedy", "Horror", "Drama", "Western"]) for (let i = 0; i < 10; i++) movies.push(mk(`${g.toLowerCase()}-${i}`, g));
-  const byId = new Map(movies.map((m) => [m.id, m]));
+  const smallById = new Map(movies.map((m) => [m.id, m]));
   const e = (r, at) => ({ s: "watched", r, at });
 
   // Same 5-star ratings, but Horror's are recent and Comedy's are 3 years old.
@@ -184,18 +184,17 @@ test("taste: recent ratings count more than old ones, and what you keep watching
     "comedy-0": e(5, NOW - 3 * YEAR), "comedy-1": e(5, NOW - 3 * YEAR), "comedy-2": e(5, NOW - 3 * YEAR),
     "drama-0": e(1, NOW), "drama-1": e(1, NOW), "drama-2": e(1, NOW),
   };
-  const t = computeTaste(recency, byId, NOW);
+  const t = computeTaste(recency, smallById, NOW);
   assert.deepEqual(t.genres.map((g) => g.name), ["Horror", "Comedy", "Drama"]);
 
   // Westerns watched again and again without rating beat a single well-rated Drama.
   const volume = { "drama-0": e(4, NOW) };
   for (let i = 0; i < 6; i++) volume[`western-${i}`] = e(null, NOW);
-  assert.equal(computeTaste(volume, byId, NOW).genres[0].name, "Western");
-  assert.equal(computeTaste(volume, byId, NOW).genres[0].avg, null, "no ratings: no average shown");
+  assert.equal(computeTaste(volume, smallById, NOW).genres[0].name, "Western");
+  assert.equal(computeTaste(volume, smallById, NOW).genres[0].avg, null, "no ratings: no average shown");
 });
 
 test("taste: actors, hours by genre, this year's hours and taste words", async () => {
-  const { computeTaste } = await import("../src/logic/taste.js");
   const NOW = Date.parse("2026-12-09T12:00:00Z");
   const lastYear = Date.parse("2025-06-01T00:00:00Z");
   const t = computeTaste({
