@@ -3,7 +3,7 @@
 // draft: { tagline, bio, favs: [ids], hide: [sections], accent, favQuery }
 import { esc, ICONS, avatar } from "./dom.js";
 import { AVATAR_KEYS, avatarUrlOf, avatarLabel, presetOf } from "./avatars.js";
-import { NAME_MAX } from "../logic/profile-look.js";
+import { NAME_MAX } from "../logic/friends/profile-look.js";
 import { ACCENTS, BIO_MAX, PROFILE_SECTIONS } from "../logic/validate.js";
 import { ACCENT_COLOURS, sectionLabel } from "./views/profile.js";
 import { LIMITS } from "../logic/limits.js";

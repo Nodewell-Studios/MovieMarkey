@@ -245,7 +245,7 @@ function onSettingChange(ev, deps) {
       excludeTyped(el, deps);
       break;
     default: {
-      // Notifications: one switch per kind of bell line (logic/inbox.js BELL_GROUPS).
+      // Notifications: one switch per kind of bell line (logic/friends/inbox.js BELL_GROUPS).
       const g = el.id.startsWith("set-bell-") ? el.id.slice(9) : "";
       if (g) {
         const off = store.state.me.settings.bellOff.filter((x) => x !== g);

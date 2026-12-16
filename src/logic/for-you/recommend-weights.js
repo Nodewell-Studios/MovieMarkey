@@ -1,4 +1,4 @@
-// For You's weights: how much each signal counts (logic/recommend.js, logic/recommend-tilts.js).
+// For You's weights: how much each signal counts (logic/for-you/recommend.js, logic/for-you/recommend-tilts.js).
 // How much each signal counts. Change these to tune the recommendations, then check the
 // change with the test lab (`npm run lab`, or the "For You lab" check on a pull request).
 // Dec 2026 lab runs (NOD-469), with the real TMDB scores: genre 0.6->0.85, genreMix 0.25->0.13,
@@ -15,7 +15,7 @@ export const WEIGHTS = {
   decade: 0.3,
   ageRating: 0.4,       // G, PG, PG-13, R: love mostly PG movies and R-rated ones sink a little
   wellKnown: 0.5,       // up to this many stars for a famous movie (earlier in the catalog = better known)
-  quality: 1.0,         // stars lost per TMDB point BELOW the usual score for its genres, at most 2 points (logic/quality.js)
+  quality: 1.0,         // stars lost per TMDB point BELOW the usual score for its genres, at most 2 points (logic/for-you/quality.js)
   neutral: 3,           // a new person's ratings are compared with 3 stars...
   neutralFor: 6,        // ...which counts like 6 ratings, so it fades as your own average takes over
   // "Proof needed": how many average-rated movies each group is assumed to already have.

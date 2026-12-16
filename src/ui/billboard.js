@@ -1,6 +1,6 @@
 // Home's billboard: the big pick at the top moves through Markey's top 5 picks, a new one
 // fading in every 8 seconds. ui/shelves.js draws it (billboard); this file decides WHEN it
-// moves. The picks are the same ranking as before (logic/recommend.js): no AI here.
+// moves. The picks are the same ranking as before (logic/for-you/recommend.js): no AI here.
 //
 // It waits while you:
 //   - point at it, use the keyboard on it, or hold a finger on it (so it never moves mid-tap)

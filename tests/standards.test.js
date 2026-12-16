@@ -80,7 +80,7 @@ const KNOWN_GAPS = {
   // Organization 3: folders over 50 files of their own (Dec 16: src/logic 57, src/ui 89, tests 142).
   // Listed by name, not by count, so a new test file or logic file doesn't stop every other pull
   // request: the folder is a broken rule until it's split, and a new folder can't join the list.
-  crowdedFolders: ["src/logic", "src/ui", "tests"],
+  crowdedFolders: ["src/ui", "tests"],
   // Organization 4: two files with one name in one layer. None left (NOD-540).
   sameLayerTwins: [],
   // Code organization 1: imports that point up the layers, per file (data reaching into logic).
@@ -179,7 +179,7 @@ test("Code 5: the checker refuses a bare number as a cap", async () => {
 
 // The code checker holds Code 1 (line length, one statement a line), Code 8 (function size and
 // paths) and Code 9 (a comment can't switch a rule off). This pins its settings. Nothing is let
-// off any more (the last breaks, in src/logic/recommend.js, were fixed in NOD-528), so there is no
+// off any more (the last breaks, in src/logic/for-you/recommend.js, were fixed in NOD-528), so there is no
 // eslint-suppressions.json: making one to hide a break fails here.
 test("Code 1, 8 and 9: the checker limits every line and function, and no comment can switch a rule off", async () => {
   const config = (await import(join(ROOT, "eslint.config.js"))).default;

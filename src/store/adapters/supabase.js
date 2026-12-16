@@ -6,7 +6,7 @@
 //
 // Friends: v1 kept them in each person's record (`friends`: who I added). The website keeps them
 // in the friendships table, which the database uses to decide who can see what. This
-// adapter translates both ways, so logic/friends.js and the Friends tab don't change:
+// adapter translates both ways, so logic/friends/friends.js and the Friends tab don't change:
 //   reading: `friends` in every record is rebuilt from friendships
 //   saving:  changes to my `friends` list become requests, accepts and removals
 //

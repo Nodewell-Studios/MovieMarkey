@@ -1,4 +1,4 @@
-// Seven more Home rows (NOD-424), on top of the ones in logic/rows.js:
+// Seven more Home rows (NOD-424), on top of the ones in logic/for-you/rows.js:
 //   "With actors you love"            unseen movies with actors you rate 4 stars or more
 //   "New and recent for you"          good guesses from the last three years
 //   "The big ones you haven't seen"   the best-known movies still missing from your list
@@ -12,10 +12,10 @@
 // same two rules as rows.js: skip movies already on the page (`used`), and don't show a
 // row with too few movies in it.
 //
-// If you do this: put these inside logic/rows.js
+// If you do this: put these inside logic/for-you/rows.js
 // Then this happens: nothing breaks, but rows.js is also packed into the Roku app's server
 // function, so every edit there asks for a redeploy. This file is website only.
-import { GENRES } from "../data/genres.js";
+import { GENRES } from "../../data/genres.js";
 
 const LOOK_AT = 800;         // only the best-guess movies are considered, like rows.js
 const ACTOR_LOVED = 4;

@@ -33,18 +33,12 @@ The movie waves in `src/data/waves/` are left out.
 - `catalog.js`: Pure helpers for movie ids, search and genres.
 - `commas.js`: 1500 -> "1,500".
 - `diary.js`: The diary (#diary, opened from Library): every time you watched a movie, by day, rewatches included.
-- `diversify.js`: For You's last step: turning the ranked list into a row with some variety (logic/recommend.js ranks; this picks).
-- `exclude.js`: Your exclude settings: actors, directors, genres, movies and an age-rating limit.
 - `features.js`: The list of MovieMarkey's "extra" features, in one place (NOD-464), so the tile shelves on Home and Taste and the feature tiles in Search all agree on names and where each one...
 - `feedback.js`: Feedback (NOD-458): when to ask for it, and what a valid one looks like.
 - `filter.js`: The Search tab's filters: several genres (any or all), actors and directors, decades, and your status.
 - `first-moments.js`: First moments: your first Watched, first rating, first Mark, first friend, first review.
 - `franchises.js`: The franchise tracker's math (NOD-432): how far you are through each movie series, what's up next, and which movies go in Home's "Finish the series" row.
-- `friend-lists.js`: Small list helpers for the Friends tab: the order friends are listed in, when a friend was last active, which lines of Lately to show, and the order of a friend's movies.
-- `friends.js`: Friend requests, Watch together, You vs them, and the activity feed.
-- `home-extra.js`: Seven more Home rows (NOD-424), on top of the ones in logic/rows.js: "With actors you love" unseen movies with actors you rate 4 stars or more "New and recent for you" good...
 - `hover-preview.js`: The thinking behind the hover preview (ui/hover-preview.js draws it): how big the card is, where it sits, how long you have to point before it opens, and the words in it.
-- `inbox.js`: The notification bell's thinking: one list of everything friends did that involves you.
 - `letterboxd-match.js`: Import from Letterboxd, step 3: each Letterboxd film -> a movie in MovieMarkey's catalog, by title and year (logic/letterboxd.js has the other steps; tests/letterboxd.test.js...
 - `letterboxd.js`: Import from Letterboxd: the thinking part.
 - `library.js`: The Library tab's thinking: which orders you can sort by, the quick filters, the find box, and the "Did you watch it?" check-ins.
@@ -54,24 +48,12 @@ The movie waves in `src/data/waves/` are left out.
 - `look.js`: A movie card that looks like its movie: colours sampled from the poster, and a title style picked from the genre.
 - `marathon.js`: The marathon planner's math (NOD-431): pick a series, a director or your Marked list, and get a schedule: when each movie starts, the breaks between them, and when it ends.
 - `movie-check.js`: The checker every movie in a wave file passes before it joins MovieMarkey (scripts/add-wave.mjs).
-- `nights.js`: Movie nights: the thinking behind the planner.
-- `notes.js`: Movie notes: the small back-and-forth under a movie a friend sent you.
 - `people-search.js`: People in Search: type a name ("Nolan", "Keanu Reeves") and get a row of that person's movies, without opening the Filters panel.
 - `person.js`: Actor and director pages (NOD-433): everything a person's page shows, worked out from the catalog's own cast and director names plus your lists.
-- `privacy.js`: What a viewer sees of a friend's watched movies, reviews included.
 - `private-prefs.js`: Private settings (NOD-485, migration 0027_private_prefs.sql).
-- `profile-look.js`: Your display name and picture (NOD-461): checked here before they're saved to the profiles table, so every friend's screen gets something sensible.
-- `public-profile.js`: The public profile link (NOD-443): rules shared by Settings (ui/public-profile.js) and the public page itself (public/u.js).
 - `qr.js`: QR codes, drawn by the page itself.
-- `quality.js`: How good TMDB's voters think a movie is, used to SINK famous-but-bad movies in For You (NOD-414).
-- `reactions.js`: Reactions (NOD-399): 🍿, 😂 or 😱 on a friend's movie news.
 - `recap.js`: "Your year at the movies": the December recap.
 - `recent.js`: Recent searches as a plain list, newest first.
-- `recommend-facts.js`: The For You picks' "facts" (NOD-516): everything about a movie list that's the same for every person, worked out once per list and stored as numbers.
-- `recommend-tilts.js`: For You's per-person nudges (NOD-529), on top of the guess in logic/recommend.js.
-- `recommend-weights.js`: For You's weights: how much each signal counts (logic/recommend.js, logic/recommend-tilts.js).
-- `recommend.js`: The "For you" recommendation algorithm.
-- `rows.js`: The extra rows on Home, like a streaming site: "Because you loved Se7en" movies close to one you rated highly "Your top Thriller picks" your best-guess movies in a genre you...
 - `series-badges.js`: WATCHED SERIES badges (NOD-449): finish every movie in a series and you earn a goofy badge for it, like "Reviewer of Ogre Layers" for Shrek.
 - `share-card.js`: The share card's words and numbers (NOD-435).
 - `sheet-text.js`: Small lines of text on the movie page that are worked out, not just printed.
@@ -81,11 +63,35 @@ The movie waves in `src/data/waves/` are left out.
 - `taste.js`: Taste math: turns a person's ratings and watches into a taste profile and compares two people.
 - `themes.js`: The looks you can pick in Settings.
 - `tmdb-wave.js`: The movie bot's rules (scripts/movie-bot.mjs, NOD-499): which TMDB movies are worth adding, and how one TMDB answer becomes a wave entry.
-- `tonight.js`: "Pick for tonight": you say how much time you have, Markey picks ONE movie.
 - `unzip.js`: Opens a .zip file in the browser, with no extra library.
 - `validate.js`: The checkpoint for data we didn't write ourselves.
 - `watch-links.js`: Where to watch, tidied for the movie page.
 - `words.js`: The word check (NOD-497): does this text use a word from the block list?
+
+## src/logic/for-you/
+
+- `diversify.js`: For You's last step: turning the ranked list into a row with some variety (logic/for-you/recommend.js ranks; this picks).
+- `exclude.js`: Your exclude settings: actors, directors, genres, movies and an age-rating limit.
+- `home-extra.js`: Seven more Home rows (NOD-424), on top of the ones in logic/for-you/rows.js: "With actors you love" unseen movies with actors you rate 4 stars or more "New and recent for you"...
+- `quality.js`: How good TMDB's voters think a movie is, used to SINK famous-but-bad movies in For You (NOD-414).
+- `recommend-facts.js`: The For You picks' "facts" (NOD-516): everything about a movie list that's the same for every person, worked out once per list and stored as numbers.
+- `recommend-tilts.js`: For You's per-person nudges (NOD-529), on top of the guess in logic/for-you/recommend.js.
+- `recommend-weights.js`: For You's weights: how much each signal counts (logic/for-you/recommend.js, logic/for-you/recommend-tilts.js).
+- `recommend.js`: The "For you" recommendation algorithm.
+- `rows.js`: The extra rows on Home, like a streaming site: "Because you loved Se7en" movies close to one you rated highly "Your top Thriller picks" your best-guess movies in a genre you...
+- `tonight.js`: "Pick for tonight": you say how much time you have, Markey picks ONE movie.
+
+## src/logic/friends/
+
+- `friend-lists.js`: Small list helpers for the Friends tab: the order friends are listed in, when a friend was last active, which lines of Lately to show, and the order of a friend's movies.
+- `friends.js`: Friend requests, Watch together, You vs them, and the activity feed.
+- `inbox.js`: The notification bell's thinking: one list of everything friends did that involves you.
+- `nights.js`: Movie nights: the thinking behind the planner.
+- `notes.js`: Movie notes: the small back-and-forth under a movie a friend sent you.
+- `privacy.js`: What a viewer sees of a friend's watched movies, reviews included.
+- `profile-look.js`: Your display name and picture (NOD-461): checked here before they're saved to the profiles table, so every friend's screen gets something sensible.
+- `public-profile.js`: The public profile link (NOD-443): rules shared by Settings (ui/public-profile.js) and the public page itself (public/u.js).
+- `reactions.js`: Reactions (NOD-399): 🍿, 😂 or 😱 on a friend's movie news.
 
 ## src/public/
 
@@ -213,7 +219,7 @@ The movie waves in `src/data/waves/` are left out.
 - `marathon-events.js`: The marathon planner's own clicks and typing (NOD-431).
 - `my-profile.js`: Saving your display name and picture (NOD-461).
 - `near-posters.js`: Posters near the screen (the website only: it has real poster pictures).
-- `nights.js`: Movie nights on the page (the thinking is logic/nights.js, the saving is store/store.js): nightBlock "Plan a movie night" on a movie: day and time, a note, which friends...
+- `nights.js`: Movie nights on the page (the thinking is logic/friends/nights.js, the saving is store/store.js): nightBlock "Plan a movie night" on a movie: day and time, a note, which...
 - `panel-focus.js`: Keyboard focus for the panels that open over the page: Settings, What we store, the taste starter and Customize.
 - `parts.js`: A tab drawn as parts (NOD-516).
 - `person-events.js`: The taps on an actor's or director's page (ui/views/person.js), and getting to one.
@@ -292,10 +298,10 @@ A test file named after one of these checks it (STANDARDS Tests 4).
 - `a11y`: Accessibility: MovieMarkey works by keyboard and screen reader, with strong colour contrast (STANDARDS 6). In `src/ui/panel-focus.js`, `src/styles/base.css`.
 - `blank-canvas`: "Blank canvas?": skip Home's quick start for good, after a confirm. In `src/ui/taste-actions.js`, `src/ui/views/home.js`.
 - `empty-states`: One look for empty spots and pages that can't show, and the first-moment toasts. In `src/ui/dom.js`, `src/logic/first-moments.js`.
-- `for-you`: For You: the picks made for you from your ratings and your friends' (never AI). In `src/logic/recommend.js`, `src/logic/recommend-facts.js`.
+- `for-you`: For You: the picks made for you from your ratings and your friends' (never AI). In `src/logic/for-you/recommend.js`, `src/logic/for-you/recommend-facts.js`.
 - `install`: Add to Home Screen: MovieMarkey installs on a phone like an app. In `src/share.js`, `site/manifest.webmanifest`, `site/sw.js`.
-- `more-like-this`: The "More like this" row inside a movie's page. In `src/logic/rows.js`, `src/ui/sheet-later.js`.
+- `more-like-this`: The "More like this" row inside a movie's page. In `src/logic/for-you/rows.js`, `src/ui/sheet-later.js`.
 - `movie-page`: A movie's page, the sheet that opens when you tap a poster. In `src/ui/sheet.js`, `src/ui/sheet-events.js`, `src/styles/sheet.css`.
-- `onboarding`: A brand new person's first picks, from the quick start. In `src/data/quick-start.js`, `src/logic/recommend.js`.
+- `onboarding`: A brand new person's first picks, from the quick start. In `src/data/quick-start.js`, `src/logic/for-you/recommend.js`.
 - `one-red`: One red button per screen: red means the main thing to do there. In `src/styles/components.css`.
 - `phone`: Phones: Back closes a movie, nothing is wider than the screen, and nothing zooms. In `src/ui/closing.js`, `src/ui/chrome.js`.

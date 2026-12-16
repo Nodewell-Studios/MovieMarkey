@@ -3,7 +3,7 @@
 // nights, and the people you blocked. Each one only where the adapter can do it.
 import { validateRec, validateReply, validateMovie, validateNight } from "../logic/validate.js";
 import { validateList } from "../logic/lists.js";
-import { validateReaction } from "../logic/reactions.js";
+import { validateReaction } from "../logic/friends/reactions.js";
 
 // Connects, then starts every live read. onPeople is the store's: it takes everyone's records.
 export async function connectAndWatch(core, onPeople) {

@@ -8,10 +8,10 @@
 //     Feed        your own and your friends' marks, ratings and reviews, newest first
 //     Friends     find box, movie nights, your friends, waiting, add friends
 import { esc, avatar, starText, timeAgo, ICONS, whoTap, emptyState } from "../dom.js";
-import { activityFeed, matchWord, watchTogether, MAX_PEOPLE } from "../../logic/friends.js";
+import { activityFeed, matchWord, watchTogether, MAX_PEOPLE } from "../../logic/friends/friends.js";
 import { LIMITS } from "../../logic/limits.js";
-import { friendView } from "../../logic/privacy.js";
-import { sortFriends, bestMatch, lastActive, feedOfKind, FEED_KINDS, snippet } from "../../logic/friend-lists.js";
+import { friendView } from "../../logic/friends/privacy.js";
+import { sortFriends, bestMatch, lastActive, feedOfKind, FEED_KINDS, snippet } from "../../logic/friends/friend-lists.js";
 import { invitedBy } from "../../shared/friend-link.js";
 import { qrSvg } from "../../logic/qr.js";
 import { friendProfile, blockConfirm } from "./friend-profile.js";

@@ -1,5 +1,5 @@
 // The For You math in its plain, slow form: one movie at a time, the way you'd say it out
-// loud. It is the math src/logic/recommend.js used until Dec 2026 (NOD-516), kept here only
+// loud. It is the math src/logic/for-you/recommend.js used until Dec 2026 (NOD-516), kept here only
 // as a CHECK: tests/recommend-same.test.js runs both on the same people and the picks, their
 // order, the stars and the reasons must match exactly.
 //
@@ -9,8 +9,8 @@
 // that test together.
 import { decadeOf } from "../../src/logic/catalog.js";
 import { rated, average } from "../../src/logic/taste.js";
-import { quality, typicalFor } from "../../src/logic/quality.js";
-import { WEIGHTS, baseline, wellKnown, starterSeeds, friendWeight, tasteTilts, bandTilt, eraTilt, liftGems, listStats } from "../../src/logic/recommend.js";
+import { quality, typicalFor } from "../../src/logic/for-you/quality.js";
+import { WEIGHTS, baseline, wellKnown, starterSeeds, friendWeight, tasteTilts, bandTilt, eraTilt, liftGems, listStats } from "../../src/logic/for-you/recommend.js";
 
 // "How much do I like X compared with my baseline?" for every genre/director/actor/decade.
 // Dividing by (count + proof) keeps one lucky movie from counting too much.

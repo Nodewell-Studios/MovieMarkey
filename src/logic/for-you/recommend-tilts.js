@@ -1,4 +1,4 @@
-// For You's per-person nudges (NOD-529), on top of the guess in logic/recommend.js.
+// For You's per-person nudges (NOD-529), on top of the guess in logic/for-you/recommend.js.
 import { WEIGHTS } from "./recommend-weights.js";
 import { listStats } from "./recommend-facts.js";
 

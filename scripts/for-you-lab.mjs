@@ -44,7 +44,7 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { CATALOG } from "../src/data/movies.js";
 import { makeMovieId } from "../src/logic/catalog.js";
-import { recommend, diversify, WEIGHTS } from "../src/logic/recommend.js";
+import { recommend, diversify, WEIGHTS } from "../src/logic/for-you/recommend.js";
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);

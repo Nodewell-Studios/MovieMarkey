@@ -1,9 +1,9 @@
-// "Pick for tonight": the math (logic/tonight.js), then the button in the real built page.
+// "Pick for tonight": the math (logic/for-you/tonight.js), then the button in the real built page.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { CATALOG } from "../src/data/movies.js";
-import { pickTonight, fitsTime, TIMES, POOL } from "../src/logic/tonight.js";
+import { pickTonight, fitsTime, TIMES, POOL } from "../src/logic/for-you/tonight.js";
 import { testPage, homeReady } from "./built-page.js";
 import { pause, timeoutForFakes } from "./wait.js";
 

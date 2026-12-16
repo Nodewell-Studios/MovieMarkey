@@ -1,10 +1,10 @@
-// The notification bell: what goes in the list (src/logic/inbox.js) and how the bell
+// The notification bell: what goes in the list (src/logic/friends/inbox.js) and how the bell
 // behaves on the real page (src/ui/bell.js).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
-import { buildInbox, cleanMemory, markRead, unreadCount, agoShort, lineWords, bellSections, INBOX_MAX } from "../src/logic/inbox.js";
+import { buildInbox, cleanMemory, markRead, unreadCount, agoShort, lineWords, bellSections, INBOX_MAX } from "../src/logic/friends/inbox.js";
 import { testPage, homeReady, tabReady } from "./built-page.js";
 import { pause, until, timeoutForFakes } from "./wait.js";
 

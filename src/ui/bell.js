@@ -2,7 +2,7 @@
 // you. Friend requests, movies sent to you, replies to movie notes, movie night invites and
 // answers, and reviews you're allowed to read. The bell's number is the
 // ONLY "something's waiting" number on the site (the browser tab's "(3)" is the same one).
-//   what goes in the list    logic/inbox.js (worked out from data the site already has)
+//   what goes in the list    logic/friends/inbox.js (worked out from data the site already has)
 //   what you've read         kept on THIS device only (localStorage), never in the database
 //
 // A line counts as read when you tap it or press one of its buttons, not when you open the
@@ -20,9 +20,9 @@
 // Then this happens: it becomes stored data about you, which needs a database change and a
 // new row in the Privacy Policy and "What we store".
 import { esc, avatar, poster, starText, markey, ICONS, setAttr, setHidden, setText } from "./dom.js";
-import { buildInbox, cleanMemory, markRead, unreadCount, agoShort, lineWords, bellSections } from "../logic/inbox.js";
-import { whenText } from "../logic/nights.js";
-import { snippet } from "../logic/friend-lists.js";
+import { buildInbox, cleanMemory, markRead, unreadCount, agoShort, lineWords, bellSections } from "../logic/friends/inbox.js";
+import { whenText } from "../logic/friends/nights.js";
+import { snippet } from "../logic/friends/friend-lists.js";
 import { motionOff } from "./prefs.js";
 import { pushStatus, turnOnPush, turnOffPush } from "./push.js";
 

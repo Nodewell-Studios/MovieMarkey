@@ -15,7 +15,7 @@
 // Then this happens: someone pressing the same button over and over buzzes a friend's
 // phone every time.
 
-// Which Settings > Notifications switch (BELL_GROUPS in logic/inbox.js) covers each pop-up.
+// Which Settings > Notifications switch (BELL_GROUPS in logic/friends/inbox.js) covers each pop-up.
 export const PUSH_KINDS = { request: "friends", accepted: "friends", sent: "recs", invite: "nights" };
 export const FRESH_MS = 10 * 60 * 1000; // only news from the last 10 minutes pops up
 const TITLE_MAX = 100;

@@ -16,7 +16,7 @@ import { CATALOG } from "../src/data/movies.js";
 import { SCORES } from "../src/data/scores.js";
 import { checkWave, findDuplicate } from "../src/logic/movie-check.js";
 import { makeMovieId } from "../src/logic/catalog.js";
-import { packScore } from "../src/logic/quality.js";
+import { packScore } from "../src/logic/for-you/quality.js";
 import { floorFor, waveEntry, sameFilmByDirector, MAX_PER_RUN, MAX_CATALOG } from "../src/logic/tmdb-wave.js";
 import { writeScores } from "./scores-file.mjs";
 import { POSTERS } from "../src/data/posters.js";

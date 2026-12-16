@@ -155,7 +155,7 @@ test("watching or rating a marked movie remembers it came from your list", async
 
 // ---- NOD-472: the logic audit ---------------------------------------------------------
 test("someone who vanishes from the people list is emptied out, not left as a ghost request", async () => {
-  const { relationships } = await import("../src/logic/friends.js");
+  const { relationships } = await import("../src/logic/friends/friends.js");
   const { a, store } = await started();
   const sam = { joinedAt: 1, friends: ["u_me"], entries: { "heat-1995": { s: "watched", r: 5, at: 1 } } };
   a.push([{ id: "u_me", data: { joinedAt: 1, friends: ["u_sam"] } }, { id: "u_sam", data: sam }]);

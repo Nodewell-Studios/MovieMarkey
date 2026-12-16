@@ -1,9 +1,9 @@
-// Movie nights: the thinking (logic/nights.js), the checker, saving through the Supabase
+// Movie nights: the thinking (logic/friends/nights.js), the checker, saving through the Supabase
 // adapter with a pretend database, and what the planner and the Friends list draw.
 // The database rules themselves (who can see a night) are in tests/migrations-sql.test.js.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { upcomingNights, waitingOnMe, checkNight, isOver, whenText, toLocalInput, fromLocalInput, defaultNightTime, NIGHT_LASTS } from "../src/logic/nights.js";
+import { upcomingNights, waitingOnMe, checkNight, isOver, whenText, toLocalInput, fromLocalInput, defaultNightTime, NIGHT_LASTS } from "../src/logic/friends/nights.js";
 import { validateNight } from "../src/logic/validate.js";
 import { createSupabaseAdapter } from "../src/store/adapters/supabase.js";
 import { createStore } from "../src/store/store.js";

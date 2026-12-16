@@ -10,17 +10,17 @@
 //         + how much friends with similar taste liked it                                ("social")
 //         + a bonus if a friend sent it to you
 //         + small nudges sized to you: your usual fame, what you watch a lot of, the era you
-//           picked, and a few hidden gems while you're new       (logic/recommend-tilts.js)
+//           picked, and a few hidden gems while you're new       (logic/for-you/recommend-tilts.js)
 //
 // Movies you marked "Not interested" count as mild dislikes, so similar ones sink.
 // Then it sorts by the guess, explains each pick ("Because you like Keanu Reeves"),
-// and diversify() (logic/diversify.js) keeps a row from being one director, genre or film series.
+// and diversify() (logic/for-you/diversify.js) keeps a row from being one director, genre or film series.
 //
 // New people (NOD-412): someone with 3 ratings has only told Markey what they love. So their
 // ratings are compared with a neutral 3 stars, not with their own (tiny) average, and one
 // movie alone isn't enough to decide they like an actor or a decade.
-import { decadeOf } from "./catalog.js";
-import { rated, average } from "./taste.js";
+import { decadeOf } from "../catalog.js";
+import { rated, average } from "../taste.js";
 import { factsFor, mixKey } from "./recommend-facts.js";
 import { WEIGHTS } from "./recommend-weights.js";
 import { tasteTilts, bandTilt, eraTilt, liftGems } from "./recommend-tilts.js";

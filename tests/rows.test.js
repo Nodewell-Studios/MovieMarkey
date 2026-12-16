@@ -1,12 +1,12 @@
 // The extra Home rows: "Because you loved X", "Your top <genre> picks", directors you love,
 // Hidden gems, Under 100 minutes and your best decade, and the
-// "More like this" row inside a movie's page (src/logic/rows.js).
+// "More like this" row inside a movie's page (src/logic/for-you/rows.js).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { similarity, becauseRows, genreRows, bestReason, moreLikeThis, whyAlike, directorRow, moreRows, GEM_FROM, GEM_TO } from "../src/logic/rows.js";
+import { similarity, becauseRows, genreRows, bestReason, moreLikeThis, whyAlike, directorRow, moreRows, GEM_FROM, GEM_TO } from "../src/logic/for-you/rows.js";
 import { CATALOG } from "../src/data/movies.js";
 import { computeTaste } from "../src/logic/taste.js";
-import { recommend, diversify } from "../src/logic/recommend.js";
+import { recommend, diversify } from "../src/logic/for-you/recommend.js";
 
 const m = (id, { director = "D" + id, cast = [], genres = ["Drama"], year = 2000 } = {}) => ({ id, title: id, director, cast, genres, year });
 const ranked = (movies) => movies.map((movie, i) => ({ movie, score: 5 - i * 0.05, reasons: [] }));

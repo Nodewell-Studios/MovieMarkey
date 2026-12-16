@@ -6,7 +6,7 @@
 // and you haven't added them, that's a request. the website uses a friendships table instead
 // (supabase/migrations), with the same meaning.
 import { friendView } from "./privacy.js";
-import { LIMITS } from "./limits.js";
+import { LIMITS } from "../limits.js";
 
 // The most people (you included) whose records and reviews one page reads: each costs two live
 // subscriptions, and a page may hold 64. The Friends tab says so when you pass it.

@@ -4,7 +4,7 @@
 // If you do this: raise NAME_MAX past 60
 // Then this happens: the database refuses the save (profiles.display_name is at most 60).
 
-import { LIMITS } from "./limits.js";
+import { LIMITS } from "../limits.js";
 
 export const NAME_MAX = LIMITS.displayName.max;
 

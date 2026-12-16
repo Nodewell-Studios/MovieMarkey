@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
-import { recommend, diversify, baseline, wellKnown } from "../src/logic/recommend.js";
+import { recommend, diversify, baseline, wellKnown } from "../src/logic/for-you/recommend.js";
 import { CATALOG, QUICK_START_IDS, QUICK_RATINGS, QUICK_START_GOAL } from "../src/data/movies.js";
 import { testPage, homeReady, savedWhen } from "./built-page.js";
 import { pause } from "./wait.js";

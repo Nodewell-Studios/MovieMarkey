@@ -1,6 +1,6 @@
 // Settings → Privacy → "Public profile link" (NOD-443), website only.
 // Off by default. Turning it on saves a copy of the safe parts of your taste (see
-// logic/public-profile.js) under a handle, and gives you a link anyone can open
+// logic/friends/public-profile.js) under a handle, and gives you a link anyone can open
 // (src/public/u.js draws it). Turning it off deletes that copy, so the link stops at once.
 //
 // While it's on, the copy follows your record: change your favourite four or equip a
@@ -12,7 +12,7 @@
 import { esc, ICONS } from "./dom.js";
 import { equippedBadges } from "./views/achievements.js";
 import { WORDS_MSG } from "../logic/words.js";
-import { snapshot, sameSnapshot, publicLink, cleanHandle, handleProblem, suggestHandle, retryHandle, SEES, NEVER } from "../logic/public-profile.js";
+import { snapshot, sameSnapshot, publicLink, cleanHandle, handleProblem, suggestHandle, retryHandle, SEES, NEVER } from "../logic/friends/public-profile.js";
 import { LIMITS } from "../logic/limits.js";
 
 const SETTLE = 2500;

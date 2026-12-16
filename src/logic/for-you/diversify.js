@@ -1,4 +1,4 @@
-// For You's last step: turning the ranked list into a row with some variety (logic/recommend.js
+// For You's last step: turning the ranked list into a row with some variety (logic/for-you/recommend.js
 // ranks; this picks). Used by Home, the tutorial, the TV app and the lab.
 // Picks `limit` from a ranked list, skipping ahead when the same director, lead actor or main
 // genre would repeat too much. Each repeat costs a little, so a much better pick still wins.

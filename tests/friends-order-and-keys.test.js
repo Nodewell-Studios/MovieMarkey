@@ -7,7 +7,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
-import { sortFriends, bestMatch, lastActive, feedOfKind, sortTheirMovies, snippet } from "../src/logic/friend-lists.js";
+import { sortFriends, bestMatch, lastActive, feedOfKind, sortTheirMovies, snippet } from "../src/logic/friends/friend-lists.js";
 import { pageTitle, toastTime, TAB_KEYS } from "../src/ui/chrome.js";
 import { nextStop } from "../src/ui/panel-focus.js";
 import { friendsView } from "../src/ui/views/friends.js";

@@ -9,7 +9,7 @@ import { runtimeText } from "../shelves.js";
 import { seriesData } from "../series-pieces.js";
 import { hasStoryOrder, franchiseById, lengthOf, ORDERS } from "../../logic/franchises.js";
 import { SOURCES, BREAKS, LONG, directorList, marathonMovies, planMarathon, clockText } from "../../logic/marathon.js";
-import { toLocalInput, whenText } from "../../logic/nights.js";
+import { toLocalInput, whenText } from "../../logic/friends/nights.js";
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 

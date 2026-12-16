@@ -10,9 +10,9 @@
 // Then this happens: the database refuses every save (it only accepts the fields above),
 // so the copy stops updating. Change the migration, the privacy policy, "What we store"
 // and SEES (below) together.
-import { wordProblem } from "./words.js";
-import { GENRES } from "../data/genres.js";
-import { LIMITS } from "./limits.js";
+import { wordProblem } from "../words.js";
+import { GENRES } from "../../data/genres.js";
+import { LIMITS } from "../limits.js";
 
 const FAV_TITLE_CHARS = 200; // a favourite's title on the public page
 

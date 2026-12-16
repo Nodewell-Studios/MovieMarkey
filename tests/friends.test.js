@@ -1,7 +1,7 @@
-// Friend requests, Watch together, You vs them and the activity feed (src/logic/friends.js).
+// Friend requests, Watch together, You vs them and the activity feed (src/logic/friends/friends.js).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { relationships, watchTogether, youVsThem, activityFeed } from "../src/logic/friends.js";
+import { relationships, watchTogether, youVsThem, activityFeed } from "../src/logic/friends/friends.js";
 
 const person = (doc) => ({ doc: { joinedAt: 1, ...doc } });
 

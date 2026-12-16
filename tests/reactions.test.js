@@ -2,8 +2,8 @@
 // The database rules are tested in reactions-sql.test.js.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateReaction, canReact, myReaction, tapResult, reactionsToMe, onMyMovie, bellGroups, targetWords, KINDS } from "../src/logic/reactions.js";
-import { buildInbox, lineWords } from "../src/logic/inbox.js";
+import { validateReaction, canReact, myReaction, tapResult, reactionsToMe, onMyMovie, bellGroups, targetWords, KINDS } from "../src/logic/friends/reactions.js";
+import { buildInbox, lineWords } from "../src/logic/friends/inbox.js";
 import { createStore } from "../src/store/store.js";
 import { reactBar, reactedLine, bindReactions } from "../src/ui/reactions.js";
 import { useBrowser, tap } from "./helpers/browser.js";

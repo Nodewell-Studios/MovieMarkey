@@ -55,7 +55,7 @@ piece of data that comes back, so an adapter only moves data and never needs its
 Errors are thrown as `{ code }`: `"invalid_argument"` (not allowed), `"quota_exceeded"`,
 `"unavailable"` (try again). The store retries `"unavailable"` once.
 
-## The For You algorithm (`logic/recommend.js`)
+## The For You algorithm (`logic/for-you/recommend.js`)
 
 For every movie you haven't watched:
 
@@ -63,7 +63,7 @@ For every movie you haven't watched:
 guess = your baseline (your average rating; for a new person, pulled toward a neutral 3 stars)
       + genre, genre mix, director, actor, decade and age-rating bonus (from how you rated similar movies)
       + up to 0.5 star for being well known (earlier in the catalog = better known), less if you rate small films
-      + nudges sized to you (logic/recommend-tilts.js): see below
+      + nudges sized to you (logic/for-you/recommend-tilts.js): see below
       + friend bonus (friends with high taste match who rated it above their own average)
       + 0.5 if a friend sent it to you
 ```
@@ -79,7 +79,7 @@ The nudges (NOD-529) each fix a person the old math got wrong (`tests/for-you-pe
 - **Hidden gems.** Titus's choice for new people: your best 3 lesser-known movies that beat the
   usual score for their genres get a small lift, fading as you rate.
 
-Then `diversify()` (`logic/diversify.js`) makes the row: no director, lead actor or main genre
+Then `diversify()` (`logic/for-you/diversify.js`) makes the row: no director, lead actor or main genre
 too often, and one film per series. A series is the same title root ("Toy Story 2") or 2 of the
 top 3 actors, same main genre, within 12 years (the Harry Potters).
 
@@ -171,7 +171,7 @@ half of an old iPhone's power on Search, with nothing on screen moving. Posters 
 are still the only ones looked up (`ui/near-posters.js`). `tests/posters.test.js` checks no
 poster rule brings the shimmer back.
 
-## More like this (`logic/rows.js`)
+## More like this (`logic/for-you/rows.js`)
 
 Every movie's page has a row of up to 12 movies close to it. No AI: each other movie gets points for how alike it is.
 
@@ -187,7 +187,7 @@ Highest points first. Two rules keep the row honest: a movie has to share at lea
 If you do this: raise `SAME_DIRECTOR_MAX` from 4 to 12 in `rows.js`
 Then this happens: The Dark Knight's row is all Christopher Nolan movies and nothing else.
 
-## Friends' reviews (`logic/privacy.js`)
+## Friends' reviews (`logic/friends/privacy.js`)
 
 Friends can read all of each other's reviews, watched or not (NOD-479, Dec 13). The database
 decides who is a friend: the reviews policy "read if friend" (migration 0025) refuses anyone

@@ -1,8 +1,8 @@
 // Your exclude settings: actors, directors, genres, movies and an age-rating limit.
 // Excluded movies never appear in For You, Up next, Ask Markey picks or the quick start,
 // and also leave Search if you turn that on. Pure functions, tested in tests/settings.test.js.
-import { hasPerson } from "./filter.js";
-import { RATING_ORDER } from "../data/ratings.js";
+import { hasPerson } from "../filter.js";
+import { RATING_ORDER } from "../../data/ratings.js";
 
 export const DEFAULT_SETTINGS = Object.freeze({
   exclude: Object.freeze({ people: [], genres: [], movies: [] }),

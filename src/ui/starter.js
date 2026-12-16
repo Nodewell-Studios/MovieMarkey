@@ -1,6 +1,6 @@
 // The optional taste starter: tell Markey which genres you love or skip, and whether
 // you lean newer or classic. It gives the For You algorithm a head start before you've
-// rated much, and fades out as your real ratings take over (see logic/recommend.js).
+// rated much, and fades out as your real ratings take over (see logic/for-you/recommend.js).
 import { esc, ICONS, markeySays, genreColour } from "./dom.js";
 import { GENRES } from "../logic/catalog.js";
 

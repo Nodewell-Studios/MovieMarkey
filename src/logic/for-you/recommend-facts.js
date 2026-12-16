@@ -1,6 +1,6 @@
 // The For You picks' "facts" (NOD-516): everything about a movie list that's the same for
-// every person, worked out once per list and stored as numbers. logic/recommend.js reads them.
-import { decadeOf } from "./catalog.js";
+// every person, worked out once per list and stored as numbers. logic/for-you/recommend.js reads them.
+import { decadeOf } from "../catalog.js";
 import { quality, typicalFor, pulledScore } from "./quality.js";
 
 // 0 to 1: how well known a movie is, from its place in the list (the catalog runs from the
@@ -150,7 +150,7 @@ export function warmFacts(movies, slice = 2500) {
 // If you do this: call any movie with few votes a hidden gem
 // Then this happens: a brand-new person's row fills with forgotten movies nobody liked. A gem
 // must beat the usual score for its genres by GEM_UP even after its score is pulled toward the
-// usual (logic/quality.js), so a 9.5 from 12 votes doesn't count.
+// usual (logic/for-you/quality.js), so a 9.5 from 12 votes doesn't count.
 const GEM_UP = 0.3;
 const statsCache = new WeakMap();
 export function listStats(movies) {

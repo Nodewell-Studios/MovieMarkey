@@ -54,26 +54,15 @@ src/
     catalog.js            movie ids, search, cleaning up added movies
     taste.js              taste profile math and taste match %
     taste-extras.js       your own Taste page's extras: next milestone, this year vs last, records, genres not tried
-    privacy.js            shapes friends' reviews (friendView)
-    recommend.js          the For You algorithm: genres, directors, actors, friends, Not interested, variety
-    recommend-facts.js    each movie's facts as numbers, worked out once per movie list, so the picks are quick (NOD-516)
-    recommend-weights.js  how much each For You signal counts (tune here, check with npm run lab)
-    recommend-tilts.js    For You nudges sized to you: usual fame, what you watch, your era, a few hidden gems (NOD-529)
-    diversify.js          For You's row: variety, and one film per series (NOD-529)
     commas.js             1500 -> "1,500", written by hand because the browser's own way is slow at start-up
     limits.js             every cap a person can hit (5,000 movies, 280-letter notes...) with the words they read at it
-    rows.js               Home's extra rows ("Because you loved X", "Your top Thriller picks", directors you love, Hidden gems, Under 100 minutes, your best decade) and a movie's "More like this"
     filter.js             the Search tab's filters
     recent.js             the recent searches list: newest first, last 5
     themes.js             the list of themes (Marquee, Midnight, Noir, Neon, Emerald City) and the preview colours
-    friends.js            friend requests, Watch together, You vs them, activity feed
     stats.js              the Stats page's numbers: months, the calendar, genres over time, streaks, headlines (math only, saves nothing)
     share-card.js         what goes on the share card: the switches, and only the parts that are on (math only, saves nothing)
     recap.js              "Your year at the movies": the year's numbers (math only, saves nothing)
-    nights.js             movie nights: which ones to show, the checks before saving, how the time reads
-    inbox.js              the notification bell: one list of what friends did that involves you, and what counts as new
     person.js             actor and director pages: who is in the catalog, "7 of 12 seen", your average for them, who they work with
-    tonight.js            "Pick for tonight": one movie from your Marked list that fits your time (math only)
     franchises.js         the franchise tracker's math: progress through each series, up next, Home's "Finish the series" row
     letterboxd.js         Import from Letterboxd: reads the export's .csv files, plans what changes
     letterboxd-match.js   Import from Letterboxd: matches each film to a movie in the catalog (title and year)
@@ -81,6 +70,19 @@ src/
     movie-check.js        the checker every new movie passes (waves and the Add form)
     first-moments.js      first Watched, rating, Mark, friend: what the badge toast adds (the next step)
     links.js              links to other sites (Where to watch)
+    for-you/              For You: everything that picks movies for you (never AI)
+      recommend.js        the For You algorithm: genres, directors, actors, friends, Not interested, variety
+      recommend-facts.js  each movie's facts as numbers, worked out once per movie list, so the picks are quick (NOD-516)
+      recommend-weights.js how much each For You signal counts (tune here, check with npm run lab)
+      recommend-tilts.js  For You nudges sized to you: usual fame, what you watch, your era, a few hidden gems (NOD-529)
+      diversify.js        For You's row: variety, and one film per series (NOD-529)
+      rows.js             Home's extra rows ("Because you loved X", "Your top Thriller picks", directors you love, Hidden gems, Under 100 minutes, your best decade) and a movie's "More like this"
+      tonight.js          "Pick for tonight": one movie from your Marked list that fits your time (math only)
+    friends/              friends: requests, the bell, notes, movie nights, reactions, what friends see, your profile
+      privacy.js          shapes friends' reviews (friendView)
+      friends.js          friend requests, Watch together, You vs them, activity feed
+      nights.js           movie nights: which ones to show, the checks before saving, how the time reads
+      inbox.js            the notification bell: one list of what friends did that involves you, and what counts as new
   store/
     store.js              your data and everyone's; saves your changes (your record, friends' data)
     marks.js              your marks, ratings and diary
