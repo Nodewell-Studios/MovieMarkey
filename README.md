@@ -178,6 +178,7 @@ scripts/
   docs-check.mjs          do the docs match the repo: file paths, README's map, migrations, server functions, exact counts (STANDARDS 9, run by tests/docs.test.js)
   database-check.mjs      which foreign keys lack an index, which database functions don't pin search_path (STANDARDS 13, run by tests/standards.test.js)
   github-check.mjs        the workflows read as text: rights, time limits, no push to main, Dependabot (STANDARDS 14, run by tests/standards.test.js)
+  github-tidy.mjs         tidy pull requests and branches: a Linear issue and Suggestions in each description, no old branch or quiet pull request (STANDARDS 14; on GitHub as "Tidy GitHub", and the "Clean old branches" button)
   organization-check.mjs  is the repo easy to find your way around, and is the code split cleanly? (STANDARDS 11 and 12, run by tests/standards.test.js)
   visible-check.mjs       did anything you can see change? main's screens against this branch's (npm run test:visible; on GitHub as "Visible change check")
 roku/                     the Roku TV app (on the back burner for now); Roku's code checker runs in the tests

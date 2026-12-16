@@ -1,11 +1,21 @@
 # Checks weekly for updates to the build tools and the GitHub Actions above.
+# Small updates (minor and patch) come together in one pull request a week per kind, so they
+# don't pile up (STANDARDS GitHub 7). A big version jump still gets its own pull request.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
+    groups:
+      small-npm-updates:
+        patterns: ["*"]
+        update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      small-action-updates:
+        patterns: ["*"]
+        update-types: [minor, patch]
