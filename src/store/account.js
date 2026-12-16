@@ -2,7 +2,7 @@
 // link, your name and picture, phone pop-ups on this device, feedback and Contact us. Each answers { ok, code } or false
 // when it can't happen, and none of them stop the rest of the site saving.
 import { validFeedback, validContact } from "../logic/feedback.js";
-import { validProfileLook } from "../logic/profile-look.js";
+import { validProfileLook } from "../logic/friends/profile-look.js";
 import { validateReview, isSafeId } from "../logic/validate.js";
 
 export function accountMethods(core) {
@@ -54,7 +54,7 @@ function importMethods(core) {
 function extraMethods(core) {
   const { state, canChange } = core;
   return {
-    // Everything saved about you, for "Copy my data" and the move to v2.
+    // Everything saved about you, for "Copy my data".
     // `me` and `reviews` are already in memory. The rest (your name, email and photo,
     // recommendations you sent, linked TVs...) is fetched by the core.adapter when you ask.
     // If that fetch fails you still get me + reviews, with couldNotRead saying what's missing.
@@ -120,7 +120,7 @@ function extraMethods(core) {
     // code "limit" = 5 already sent today, "invalid" = no stars picked.
     canFeedback: () => Boolean(core.adapter?.sendFeedback),
 
-    // ---- phone pop-ups on this device (ui/push.js, migration 0019) ----
+    // ---- phone pop-ups on this device (ui/settings/push.js, migration 0019) ----
     async pushKey() {
       if (state.mode !== "shared" || !core.adapter?.pushKey) return null;
       return core.adapter.pushKey();

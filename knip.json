@@ -1,7 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
-    "src/ui/app.js",
+    "src/ui/app/app.js",
     "src/public/u.js",
     "src/tv/tv-home.js",
     "src/data/genres.js",
@@ -10,11 +10,11 @@
     "src/logic/validate.js",
     "src/logic/limits.js",
     "src/logic/commas.js",
-    "src/v2/tmdb.js",
-    "src/v2/triggers.js",
-    "src/v2/push-server.js",
-    "src/v2/two-step.js",
-    "src/v2/rate.js",
+    "src/shared/tmdb.js",
+    "src/shared/triggers.js",
+    "src/shared/push-server.js",
+    "src/shared/two-step.js",
+    "src/shared/rate.js",
     "scripts/*.mjs",
     "tests/**/*.js"
   ],

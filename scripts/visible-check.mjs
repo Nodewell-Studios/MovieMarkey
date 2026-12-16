@@ -85,7 +85,7 @@ function mulberry32(seed) {
 // Opens `html` with the clock stopped. setUp(window) runs before the page's own code.
 // Returns { window, doc, frames(n), seconds(n), errors, close() }: frames moves the clock 16 ms
 // at a time; seconds moves it n seconds, 100 ms at a time (for a screen left alone a long while,
-// tests/app-idle.test.js).
+// tests/app/app-idle.test.js).
 //
 // If you do this: move the clock a whole second at a time
 // Then this happens: a timer that repeats every half second runs once a second instead (the
@@ -193,10 +193,10 @@ function build(dir) {
 function builtFiles(dir) {
   const out = {};
   const each = (sub) => {
-    for (const n of readdirSync(join(dir, "dist/v2", sub), { withFileTypes: true })) {
+    for (const n of readdirSync(join(dir, "dist/site", sub), { withFileTypes: true })) {
       const rel = sub ? `${sub}/${n.name}` : n.name;
       if (n.isDirectory()) each(rel);
-      else out[rel.replace(/\.[0-9a-f]{12}\./, ".")] = createHash("sha256").update(readFileSync(join(dir, "dist/v2", rel))).digest("hex");
+      else out[rel.replace(/\.[0-9a-f]{12}\./, ".")] = createHash("sha256").update(readFileSync(join(dir, "dist/site", rel))).digest("hex");
     }
   };
   each("");

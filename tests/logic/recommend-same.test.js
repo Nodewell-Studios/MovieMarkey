@@ -1,0 +1,113 @@
+// The fast For You math (src/logic/for-you/recommend.js) must give exactly the picks of the plain
+// version it replaced (tests/helpers/recommend-plain.js): same movies, same order, same
+// stars to the last decimal, same reasons. NOD-516 made it fast; it must not change a pick.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { recommend, warmFacts } from "../../src/logic/for-you/recommend.js";
+import { recommendPlain } from "../helpers/recommend-plain.js";
+import { tasteMatch } from "../../src/logic/taste.js";
+import { CATALOG, QUICK_START_IDS } from "../../src/data/movies.js";
+
+// A made-up person: `n` rated movies picked by stepping through the catalog, some Marked.
+// The same numbers every run, so a failure can be repeated.
+function person(seed, n, { want = 0 } = {}) {
+  const entries = {};
+  let x = seed * 7919 + 13;
+  const next = (max) => { x = (x * 1103515245 + 12345) % 2147483648; return x % max; };
+  for (let i = 0; i < n; i++) entries[CATALOG[next(Math.min(CATALOG.length, 1500))].id] = { s: "watched", r: (1 + next(9)) / 2, at: 1 + i };
+  for (let i = 0; i < want; i++) { const id = CATALOG[next(3000)].id; if (!entries[id]) entries[id] = { s: "want", at: 1 }; }
+  for (let i = 0; i < 3; i++) { const id = CATALOG[next(800)].id; if (!entries[id]) entries[id] = { s: "watched", r: null, at: 1 }; } // watched, no stars
+  return entries;
+}
+const friend = (id, mine, seed, n) => { const entries = person(seed, n); return { id, entries, match: tasteMatch(mine, entries) }; };
+const quick = Object.fromEntries(QUICK_START_IDS.slice(0, 3).map((id, i) => [id, { s: "watched", r: 5 - i * 0.5, at: 1 }]));
+
+const mine = person(1, 40, { want: 12 });
+const big = person(2, 400, { want: 60 });
+// A friend who shares movies with you (so there's a real taste match) and one who doesn't.
+const close = { id: "f-close", entries: { ...Object.fromEntries(Object.entries(mine).slice(0, 20)), ...person(9, 30) }, match: null };
+close.match = tasteMatch(mine, close.entries);
+const CASES = {
+  "nobody (no ratings at all)": { myEntries: {} },
+  "3 quick-start ratings and a taste starter": { myEntries: quick, starter: { love: ["Sci-Fi", "Animation"], skip: ["Musical"], era: "new" } },
+  "a taste starter only": { myEntries: {}, starter: { love: ["Horror"], skip: [], era: "classic" } },
+  "40 ratings": { myEntries: mine },
+  "40 ratings, friends, a sent movie, Not interested, reviews": {
+    myEntries: mine,
+    friends: [close, friend("f2", mine, 3, 60), friend("f3", mine, 4, 5), { id: "f4", entries: person(5, 25) }],
+    inbox: [{ movieId: CATALOG[40].id, from: "f2" }, { movieId: CATALOG[41].id, from: "f-close" }, { movieId: CATALOG[40].id, from: "f3" }],
+    hidden: { [CATALOG[10].id]: 5, [CATALOG[300].id]: 6, "not-a-movie": 1 },
+    reviews: { [Object.keys(mine)[0]]: { text: "Loved it" }, [Object.keys(mine)[1]]: { text: "  " } },
+    starter: { love: ["Thriller"], skip: ["Romance"], era: "any" },
+  },
+  "400 ratings with friends": { myEntries: big, friends: [friend("f1", big, 6, 300), friend("f2", big, 7, 80)] },
+};
+
+for (const [name, input] of Object.entries(CASES)) {
+  for (const from of ["unwatched", "want"]) {
+    test(`same picks as the plain math: ${name} (${from})`, () => {
+      const args = { ...input, movies: CATALOG, from, limit: 1e6 };
+      const fast = recommend(args);
+      const plain = recommendPlain(args);
+      assert.equal(fast.length, plain.length);
+      assert.deepEqual(fast.map((r) => r.movie.id), plain.map((r) => r.movie.id), "same movies in the same order");
+      for (let i = 0; i < plain.length; i++) {
+        assert.ok(Object.is(fast[i].rank, plain[i].rank) && Object.is(fast[i].score, plain[i].score), `${plain[i].movie.id}: the guess differs`);
+        assert.deepEqual(fast[i].reasons, plain[i].reasons, `${plain[i].movie.id}: the reasons differ`);
+        assert.deepEqual(Object.keys(fast[i]), ["movie", "score", "rank", "reasons"]);
+      }
+    });
+  }
+}
+
+test("same picks with a pool, a short limit, and a list people added movies to", () => {
+  const added = [...CATALOG.slice(0, 2000), { id: "home-video-2024", title: "Home Video", year: 2024, genres: ["Drama"], director: "Unknown", cast: [], runtime: 80 },
+    { id: "no-year", title: "No Year", year: null, genres: [], director: "", rating: "NR" }];
+  const pool = new Set(CATALOG.slice(100, 400).map((m) => m.id));
+  for (const args of [
+    { myEntries: mine, movies: CATALOG, pool, limit: Infinity },
+    { myEntries: mine, movies: CATALOG, limit: 12 },
+    { myEntries: mine, movies: CATALOG },
+    { myEntries: mine, movies: CATALOG, limit: 0 },
+    { myEntries: big, movies: added, limit: 1e6, hidden: { "home-video-2024": 1 } },
+  ]) assert.deepEqual(recommend(args), recommendPlain(args));
+});
+
+// Lists that break the shortcuts the fast math takes (genres as bits, one place per id).
+test("same picks for odd movie lists: a genre twice, 9 genres, 40 different genres, an id twice", () => {
+  const odd = (id, genres, more = {}) => ({ id, title: id, year: 1990 + (id.length % 30), genres, director: `Dir ${id.length % 4}`, cast: [`Actor ${id.length % 5}`, "Shared Star"], runtime: 100,
+    rating: "PG", ...more });
+  const many = Array.from({ length: 40 }, (_, i) => `Genre ${i}`);
+  const list = [
+    odd("twice-a", ["Drama", "Drama"]), odd("once-a", ["Drama"]), odd("mixed-order", ["Comedy", "Drama"]), odd("order-mixed", ["Drama", "Comedy"]),
+    odd("nine", many.slice(0, 9)), odd("nine-too", many.slice(0, 9).reverse()),
+    ...many.map((g, i) => odd(`g-${i}`, [g, many[(i + 7) % 40]], { tmdbScore: 5 + (i % 5), tmdbVotes: 100 * i })),
+    odd("same-id", ["Drama"]), odd("same-id", ["Comedy", "Horror"]), odd("cartoon", ["Animation", "Comedy"]), odd("no-cast", ["Horror"], { cast: undefined, rating: undefined }),
+  ];
+  const entries = { "twice-a": { s: "watched", r: 5 }, "mixed-order": { s: "watched", r: 4.5 }, "g-3": { s: "watched", r: 1 }, "g-33": { s: "watched", r: 4 }, "g-35": { s: "watched", r: 5 },
+    nine: { s: "watched", r: 4 }, "same-id": { s: "want" }, "g-9": { s: "want" } };
+  const friends = [{ id: "f", entries: { "same-id": { s: "watched", r: 5 }, "g-12": { s: "watched", r: 4.5 }, "twice-a": { s: "watched", r: 4 }, "mixed-order": { s: "watched", r: 5 },
+    "g-3": { s: "watched", r: 1 } }, match: { score: 90, shared: 3 } }];
+  for (const from of ["unwatched", "want"]) {
+    const args = { myEntries: entries, movies: list, friends, from, limit: 1e6, hidden: { "g-20": 1, "same-id": 1 }, inbox: [{ movieId: "g-21", from: "f" }, { movieId: "g-22", from: "" }],
+      starter: { love: ["Genre 5"], skip: ["Genre 6"], era: "new" } };
+    assert.deepEqual(recommend(args), recommendPlain(args));
+  }
+  const pool = new Set(["twice-a", "same-id", "g-3", "cartoon"]);
+  assert.deepEqual(recommend({ myEntries: entries, movies: list, pool, limit: 1e6 }), recommendPlain({ myEntries: entries, movies: list, pool, limit: 1e6 }));
+});
+
+test("getting a list ready in slices (warmFacts) changes no pick, and a half-ready list still works", () => {
+  const list = CATALOG.slice(0, 3000);
+  const args = { myEntries: mine, movies: list, limit: 1e6 };
+  assert.equal(warmFacts(list, 1000), false, "the first call only sets up");
+  assert.equal(warmFacts(list, 1000), false);
+  assert.deepEqual(recommend(args), recommendPlain(args), "recommend() finishes a half-ready list itself");
+  assert.equal(warmFacts(list, 1000), true);
+  const other = CATALOG.slice(0, 2500);
+  let steps = 0;
+  while (!warmFacts(other, 1000)) steps += 1;
+  assert.equal(steps, 3, "set up, then 1,000 + 1,000 + 500");
+  assert.deepEqual(recommend({ ...args, movies: other }), recommendPlain({ ...args, movies: other }));
+  assert.equal(warmFacts([]), true);
+});

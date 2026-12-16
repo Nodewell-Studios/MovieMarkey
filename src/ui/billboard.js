@@ -1,6 +1,6 @@
 // Home's billboard: the big pick at the top moves through Markey's top 5 picks, a new one
 // fading in every 8 seconds. ui/shelves.js draws it (billboard); this file decides WHEN it
-// moves. The picks are the same ranking as before (logic/recommend.js): no AI here.
+// moves. The picks are the same ranking as before (logic/for-you/recommend.js): no AI here.
 //
 // It waits while you:
 //   - point at it, use the keyboard on it, or hold a finger on it (so it never moves mid-tap)
@@ -15,7 +15,7 @@
 // row of posters loses its scroll arrows and hover for a blink.
 // So a move only flips classes on what's already drawn, and saves the spot in ui.billboard
 // so the next real redraw shows the same pick.
-import { motionOff, getPrefs } from "./prefs.js";
+import { motionOff, getPrefs } from "./settings/prefs.js";
 
 export const BILLBOARD_PICKS = 5;
 const EVERY = 8000; // how long each pick shows, in ms

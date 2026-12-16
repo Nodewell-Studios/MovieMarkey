@@ -1,4 +1,4 @@
-/* Sign-in choices (ui/signin-options.js) and Settings → Account → 2FA (ui/two-step.js).
+/* Sign-in choices (ui/sign-in/signin-options.js) and Settings → Account → 2FA (ui/settings/two-step.js).
    Theme variables only, so every look (themes.css) applies. */
 .si-choices{display:grid;gap:10px;width:100%}
 .si-choices .btn.big{width:100%;justify-content:center}

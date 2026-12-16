@@ -3,7 +3,7 @@
    same as when they were one file. */
 /* ---- Home, streaming-site style ----------------------------------------------------- */
 /* The hero: Markey's #1 pick, full width under the header. The poster, blurred, is the
-   background (v2); v1 has no images, so its genre colours glow there instead. */
+   background; v1 has no images, so its genre colours glow there instead. */
 .hero{position:relative;isolation:isolate;display:flex;align-items:center;margin:-4px calc(-1 * var(--g)) 0;min-height:min(64vh,580px);overflow:hidden}
 .hero-bg{position:absolute;inset:0;z-index:-1;
   background:radial-gradient(70% 90% at 78% 40%,color-mix(in oklab,var(--a) 70%,transparent),transparent 70%),

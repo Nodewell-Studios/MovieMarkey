@@ -28,11 +28,11 @@
 //   First 3       Each person cut down to their first 3 ratings: the brand-new-person test.
 //   Rows          Famous-but-mediocre picks per row (should be 0) and the middle pick's votes.
 // "Row had a liked movie" favours famous films (people mostly rate films they've heard of), so
-// don't use it to judge a change that cuts fame. tests/for-you-personas.test.js covers what the
+// don't use it to judge a change that cuts fame. tests/logic/for-you-personas.test.js covers what the
 // lab can't see (starter answers, harsh raters, film series).
 //
 // The lab only sees people with 15+ ratings. Tuned numbers must still pass the brand-new-person
-// tests (tests/onboarding.test.js, tests/logic.test.js): a decade weight of 0.45 scored a bit
+// tests (tests/app/onboarding.test.js, tests/logic/logic.test.js): a decade weight of 0.45 scored a bit
 // better here but gave a Pixar fan Superbad, so it was left at 0.3.
 //
 // If you do this: tune the numbers and grade them on the same people
@@ -44,7 +44,7 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { CATALOG } from "../src/data/movies.js";
 import { makeMovieId } from "../src/logic/catalog.js";
-import { recommend, diversify, WEIGHTS } from "../src/logic/recommend.js";
+import { recommend, diversify, WEIGHTS } from "../src/logic/for-you/recommend.js";
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);

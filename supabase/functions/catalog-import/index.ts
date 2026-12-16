@@ -1,4 +1,4 @@
-// v2 server function: turns pages of TMDB's most-voted movies into MovieMarkey wave entries,
+// Server function: turns pages of TMDB's most-voted movies into MovieMarkey wave entries,
 // with exact title, year, genres, director, runtime, top cast and US age rating.
 // Used to grow the catalog in bulk (docs/adding-movies.md, "Big waves from TMDB").
 //
@@ -19,7 +19,7 @@ import { SUPABASE_URL, secretKey } from "../_lib/keys.ts";
 import { makeMovieId } from "../_shared/src/logic/catalog.js";
 import { validateDetails } from "../_shared/src/logic/validate.js";
 import { GENRES } from "../_shared/src/data/genres.js";
-import { posterUrl, shortOverview, pickTrailer } from "../_shared/src/v2/tmdb.js";
+import { posterUrl, shortOverview, pickTrailer } from "../_shared/src/shared/tmdb.js";
 
 const AT_ONCE = 5;
 const GENRE_MAP: Record<string, string> = { "Science Fiction": "Sci-Fi", Music: "Musical" };

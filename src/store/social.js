@@ -1,11 +1,11 @@
 // You and your friends: Find by name and Block, sending a movie, movie notes, reactions and
 // movie nights. Each answers false (or what went wrong, in plain words) when it can't happen.
 import { isSafeId, text as cleanText } from "../logic/validate.js";
-import { checkNight } from "../logic/nights.js";
-import { kindOf, tapResult, myReaction } from "../logic/reactions.js";
+import { checkNight } from "../logic/friends/nights.js";
+import { kindOf, tapResult, myReaction } from "../logic/friends/reactions.js";
 import { WORDS_MSG, wordProblem } from "../logic/words.js";
 import { LIMITS, fullSays } from "../logic/limits.js";
-import { blockHandle } from "../logic/public-profile.js";
+import { blockHandle } from "../logic/friends/public-profile.js";
 
 // Blocking also gives your public profile link a new name (NOD-539), so a copy of the link
 // the person you blocked has stops working. The public page works without signing in, so
@@ -14,7 +14,7 @@ import { blockHandle } from "../logic/public-profile.js";
 //
 // If you do this: take this out
 // Then this happens: someone you blocked who has your link still sees your first name,
-// and the privacy policy's block promise is untrue. tests/block-and-find.test.js fails.
+// and the privacy policy's block promise is untrue. tests/app/block-and-find.test.js fails.
 async function freshLink({ adapter, state }) {
   if (!adapter?.readPublic || !adapter.savePublic) return null;
   let row;
@@ -125,7 +125,7 @@ function friendMethods(core) {
       }
     },
 
-    // ---- reactions (v2) ----
+    // ---- reactions ----
     // Tap an emoji on a friend's update: adds it, swaps it for another, or (same emoji
     // again) takes it away. Shown at once; put back as it was if the database says no.
     //
@@ -160,7 +160,7 @@ function friendMethods(core) {
   };
 }
 
-// Movie nights (v2).
+// Movie nights.
 function nightMethods(core) {
   const { state, emit, problem, retryOnce, canChange } = core;
   return {

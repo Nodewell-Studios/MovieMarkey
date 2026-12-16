@@ -8,11 +8,11 @@
 //     Feed        your own and your friends' marks, ratings and reviews, newest first
 //     Friends     find box, movie nights, your friends, waiting, add friends
 import { esc, avatar, starText, timeAgo, ICONS, whoTap, emptyState } from "../dom.js";
-import { activityFeed, matchWord, watchTogether, MAX_PEOPLE } from "../../logic/friends.js";
+import { activityFeed, matchWord, watchTogether, MAX_PEOPLE } from "../../logic/friends/friends.js";
 import { LIMITS } from "../../logic/limits.js";
-import { friendView } from "../../logic/privacy.js";
-import { sortFriends, bestMatch, lastActive, feedOfKind, FEED_KINDS, snippet } from "../../logic/friend-lists.js";
-import { invitedBy } from "../../v2/friend-link.js";
+import { friendView } from "../../logic/friends/privacy.js";
+import { sortFriends, bestMatch, lastActive, feedOfKind, FEED_KINDS, snippet } from "../../logic/friends/friend-lists.js";
+import { invitedBy } from "../../shared/friend-link.js";
 import { qrSvg } from "../../logic/qr.js";
 import { friendProfile, blockConfirm } from "./friend-profile.js";
 import { nightsSection } from "../nights.js";
@@ -26,7 +26,7 @@ const FRESH = 3 * 24 * 3600 * 1000; // active this recently: a gold ring round t
 // Whose page is open, if any: a friend, or someone whose page is open to everyone.
 const openPerson = (ctx) => ctx.ui.friend && (ctx.friends.find((f) => f.id === ctx.ui.friend) || ctx.publicPeople.find((f) => f.id === ctx.ui.friend));
 
-// A friend's page as a part (ui/parts.js): one element, written in a step of its own and
+// A friend's page as a part (ui/app/parts.js): one element, written in a step of its own and
 // put on the page a few pieces per frame (NOD-517). The Friends list and Feed answer null:
 // they're light, and are drawn the plain way.
 export function friendsParts(ctx) {

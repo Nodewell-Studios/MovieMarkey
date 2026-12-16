@@ -11,7 +11,7 @@
 //
 // If you do this: fix a known problem
 // Then this happens: the check fails with "fixed": lower that number in KNOWN (delete it at 0),
-// and lower KNOWN_GAPS.functionProblems in tests/standards.test.js, so it can't come back.
+// and lower KNOWN_GAPS.functionProblems in tests/checks/standards.test.js, so it can't come back.
 import { spawnSync } from "node:child_process";
 import { readdirSync, existsSync } from "node:fs";
 import { resolve, relative } from "node:path";
@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(fileURLToPath(new URL("../", import.meta.url)));
 const FUNCTIONS = "supabase/functions";
 
-// Made by npm run v2:shared from website files ESLint already checks, so deno lint skips them.
+// Made by npm run functions:shared from website files ESLint already checks, so deno lint skips them.
 export const MADE = [`${FUNCTIONS}/_shared`, `${FUNCTIONS}/tv/logic.js`, `${FUNCTIONS}/catalog-fill/catalog.js`];
 
 export const KNOWN = {};
@@ -80,7 +80,7 @@ export const total = (list) => Object.values(list).reduce((sum, rules) => sum + 
 const deno = (args) => spawnSync(resolve(ROOT, "node_modules/.bin/deno"), args, { cwd: ROOT, encoding: "utf8", env: { ...process.env, NO_COLOR: "1" } });
 
 function main() {
-  // The functions import the shared website files from _shared, which only npm run v2:shared makes.
+  // The functions import the shared website files from _shared, which only npm run functions:shared makes.
   const copy = spawnSync(process.execPath, ["scripts/sync-shared.mjs", "--copy-only"], { cwd: ROOT, encoding: "utf8" });
   if (copy.status !== 0) { console.error(copy.stderr); return 1; }
 

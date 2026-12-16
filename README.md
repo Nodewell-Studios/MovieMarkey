@@ -49,31 +49,20 @@ src/
     waves/                movie waves added later, one file each (docs/adding-movies.md)
     genres.js             every genre MovieMarkey knows
     franchises.js         movie series, checked by hand: which movies belong together, in release order (and story order)
-  logic/                  pure logic, no page code: tested, and moves to v2 unchanged
+  logic/                  pure logic, no page code: tested on its own
     validate.js           THE CHECKPOINT: every piece of data we didn't write goes through here
     catalog.js            movie ids, search, cleaning up added movies
     taste.js              taste profile math and taste match %
     taste-extras.js       your own Taste page's extras: next milestone, this year vs last, records, genres not tried
-    privacy.js            shapes friends' reviews (friendView)
-    recommend.js          the For You algorithm: genres, directors, actors, friends, Not interested, variety
-    recommend-facts.js    each movie's facts as numbers, worked out once per movie list, so the picks are quick (NOD-516)
-    recommend-weights.js  how much each For You signal counts (tune here, check with npm run lab)
-    recommend-tilts.js    For You nudges sized to you: usual fame, what you watch, your era, a few hidden gems (NOD-529)
-    diversify.js          For You's row: variety, and one film per series (NOD-529)
     commas.js             1500 -> "1,500", written by hand because the browser's own way is slow at start-up
     limits.js             every cap a person can hit (5,000 movies, 280-letter notes...) with the words they read at it
-    rows.js               Home's extra rows ("Because you loved X", "Your top Thriller picks", directors you love, Hidden gems, Under 100 minutes, your best decade) and a movie's "More like this"
     filter.js             the Search tab's filters
     recent.js             the recent searches list: newest first, last 5
     themes.js             the list of themes (Marquee, Midnight, Noir, Neon, Emerald City) and the preview colours
-    friends.js            friend requests, Watch together, You vs them, activity feed
     stats.js              the Stats page's numbers: months, the calendar, genres over time, streaks, headlines (math only, saves nothing)
     share-card.js         what goes on the share card: the switches, and only the parts that are on (math only, saves nothing)
     recap.js              "Your year at the movies": the year's numbers (math only, saves nothing)
-    nights.js             movie nights: which ones to show, the checks before saving, how the time reads
-    inbox.js              the notification bell: one list of what friends did that involves you, and what counts as new
     person.js             actor and director pages: who is in the catalog, "7 of 12 seen", your average for them, who they work with
-    tonight.js            "Pick for tonight": one movie from your Marked list that fits your time (math only)
     franchises.js         the franchise tracker's math: progress through each series, up next, Home's "Finish the series" row
     letterboxd.js         Import from Letterboxd: reads the export's .csv files, plans what changes
     letterboxd-match.js   Import from Letterboxd: matches each film to a movie in the catalog (title and year)
@@ -81,6 +70,19 @@ src/
     movie-check.js        the checker every new movie passes (waves and the Add form)
     first-moments.js      first Watched, rating, Mark, friend: what the badge toast adds (the next step)
     links.js              links to other sites (Where to watch)
+    for-you/              For You: everything that picks movies for you (never AI)
+      recommend.js        the For You algorithm: genres, directors, actors, friends, Not interested, variety
+      recommend-facts.js  each movie's facts as numbers, worked out once per movie list, so the picks are quick (NOD-516)
+      recommend-weights.js how much each For You signal counts (tune here, check with npm run lab)
+      recommend-tilts.js  For You nudges sized to you: usual fame, what you watch, your era, a few hidden gems (NOD-529)
+      diversify.js        For You's row: variety, and one film per series (NOD-529)
+      rows.js             Home's extra rows ("Because you loved X", "Your top Thriller picks", directors you love, Hidden gems, Under 100 minutes, your best decade) and a movie's "More like this"
+      tonight.js          "Pick for tonight": one movie from your Marked list that fits your time (math only)
+    friends/              friends: requests, the bell, notes, movie nights, reactions, what friends see, your profile
+      privacy.js          shapes friends' reviews (friendView)
+      friends.js          friend requests, Watch together, You vs them, activity feed
+      nights.js           movie nights: which ones to show, the checks before saving, how the time reads
+      inbox.js            the notification bell: one list of what friends did that involves you, and what counts as new
   store/
     store.js              your data and everyone's; saves your changes (your record, friends' data)
     marks.js              your marks, ratings and diary
@@ -110,18 +112,9 @@ src/
       db-rows.js          what every read shares: Supabase's errors as plain codes, reading past 1,000 rows
       batch-reads.js      one shared reader for everyone's reviews and for movies sent to you
   ui/
-    app.js                START HERE: drawing the current tab and the panel over it
-    app-start.js          getting going: the built-in movies, friends' names, the store's first answer
-    ui-state.js           what's on screen that isn't saved: the tab, what's typed, which panel is open
-    routes.js             the pages and their addresses (#home, #series/<name>, #friends/<id>, ...)
-    bind-screens.js       wires up every screen's own taps once, at start-up
     toast.js              the gold pill at the bottom, and the same words for screen readers
     derive.js             taste, friends, inbox and picks worked out for the screens, and the short steps they can be worked out in
-    in-steps.js           long work done in short steps so an old phone doesn't freeze: think first, then draw (NOD-516)
-    parts.js              the long screens go on the page a part at a time, and a redraw changes only the pieces that differ
-    tab-parts.js          the wiring between app.js and parts.js (which tabs are drawn in parts: Home, Search, Library, Series, Stats, Diary, Taste, a friend's page); says "mm-landed" when a whole tab is on the page
     near-posters.js       posters near the screen: only those are looked up when they have no picture (NOD-517)
-    keeping.js            what a redraw would lose and gets back: the keyboard's cursor, a row's sideways scroll
     search-warm.js        gets Search ready ahead of the tap, a slice at a time
     events.js             every tap and form: opening and closing a movie, Mark it, keyboard shortcuts
     tap-events.js         taps on data-open, data-status, data-rate, Search's filters, a friend's page
@@ -131,42 +124,58 @@ src/
     refused.js            what a toast says when a change is refused (still loading, read-only, or a full Library)
     cap-notes.js          a text box that is full says so, once (its data-cap names its cap in logic/limits.js)
     shortcuts.js          keyboard shortcuts: / for search, M to Mark, and when they stay quiet
-    chrome.js             what every tab shares: the browser tab's title, the offline strip, Reload buttons,
                           tap-the-tab-to-go-up, the header that slides away on phones, Skip to content
     dom.js                helpers: escaping, posters, stars, icons, Markey's drawing, and the two shared
                           "nothing here" pieces: emptyState() for an empty spot, oopsPage() for a page that can't show
-    sheet.js              the movie sheet (opens when you tap a poster), with its "More like this" row
-    sheet-later.js        puts the movie sheet's two bottom rows into the page already showing, a moment after it opens (NOD-517)
     rails.js              the sideways rows on Home: arrows, no scrollbar
     snappy.js             snappy taps: a tapped Mark it / Watched / star lights up before the redraw (NOD-477)
     billboard.js          Home's billboard: when the big pick moves to the next one, and when it waits
     recent-searches.js    your last 5 searches under the Search box, kept in this browser only
     nights.js             movie nights: the planner on a movie, the list and chat on Friends, the calendar button on cards
     bell.js               the notification bell in the header: the list, its buttons, and the "read" note kept on this device
-    push.js               phone pop-ups on this device: the Turn on / Turn off switch at the bottom of the bell
-    series.js             franchise tracker pieces on other screens: Home's row, the strip on a movie's page, Library's button
-    series-events.js      the Series page's clicks, its find box, and reading #series/<id> from the address
     starter.js            the optional taste starter
-    privacy.js            the "What we store" panel, with Copy my data
     person-events.js      the taps on an actor's or director's page (filters, sort, Mark the rest, Share)
     person-link.js        a name that opens that person's page, used by Home and the billboard
-    letterboxd.js         Import from Letterboxd: the full-screen steps (drop the file, check the preview, import, undo)
-    letterboxd-views.js   what each of those steps looks like (letterboxd.js handles the taps and saving)
-    letterboxd-file.js    opens the chosen file in the browser (a .zip is unzipped here), never uploading it
     views/                one file per tab: home, search, library, friends (+ friend-profile), profile (Taste)
                           stats.js: the Stats page (#stats, opened from Taste): your watching as charts; its taps are ui/stats-events.js
                           share-card.js: the Share card page (#share, opened from Taste and Stats): a picture of your taste to save or send;
-                          painted by ui/share-card-draw.js (its frame in ui/share-card-frame.js, its fonts, colours and canvas tools in ui/share-card-paint.js), taps and saving in ui/share-card-events.js
+                          painted by ui/share-card/share-card-draw.js (its frame in ui/share-card/share-card-frame.js, its fonts, colours and canvas tools in ui/share-card/share-card-paint.js), taps and saving in ui/share-card/share-card-events.js
                           person.js: an actor's or director's page (#person/christopher-nolan), opened by tapping a name
                           recap.js: the "Your year at the movies" card at the top of the Stats page
                           series.js: the Series page (#series) and one series (#series/the-matrix); opens from Library
                           home.js: the billboard at the top (your top 5 picks, one at a time), then rows of posters
-  v2/                     the website's server-side pieces: TMDB, push-server.js (who gets a phone pop-up), two-step.js (the 2FA check every server function makes), rate.js (slow-down and daily budget for outside lookups)
+    app/                  how the app starts and draws: app.js (START HERE), the page addresses, drawing a tab in parts
+      app.js              START HERE: drawing the current tab and the panel over it
+      app-start.js        getting going: the built-in movies, friends' names, the store's first answer
+      ui-state.js         what's on screen that isn't saved: the tab, what's typed, which panel is open
+      routes.js           the pages and their addresses (#home, #series/<name>, #friends/<id>, ...)
+      bind-screens.js     wires up every screen's own taps once, at start-up
+      in-steps.js         long work done in short steps so an old phone doesn't freeze: think first, then draw (NOD-516)
+      parts.js            the long screens go on the page a part at a time, and a redraw changes only the pieces that differ
+      tab-parts.js        the wiring between app.js and parts.js (which tabs are drawn in parts: Home, Search, Library, Series, Stats, Diary, Taste, a friend's page); says "mm-landed" when a whole tab is on the page
+      keeping.js          what a redraw would lose and gets back: the keyboard's cursor, a row's sideways scroll
+      chrome.js           what every tab shares: the browser tab's title, the offline strip, Reload buttons,
+    movie-page/           a movie's page (the sheet) and everything inside it
+      sheet.js            the movie sheet (opens when you tap a poster), with its "More like this" row
+      sheet-later.js      puts the movie sheet's two bottom rows into the page already showing, a moment after it opens (NOD-517)
+    sign-in/              the screen you see when you're not signed in
+    settings/             the Settings panel and everything in it
+      push.js             phone pop-ups on this device: the Turn on / Turn off switch at the bottom of the bell
+      privacy.js          the "What we store" panel, with Copy my data
+    share-card/           the share card's painting and taps (the page is views/share-card.js)
+    letterboxd/           Import from Letterboxd
+      letterboxd.js       Import from Letterboxd: the full-screen steps (drop the file, check the preview, import, undo)
+      letterboxd-views.js what each of those steps looks like (letterboxd.js handles the taps and saving)
+      letterboxd-file.js  opens the chosen file in the browser (a .zip is unzipped here), never uploading it
+    series/               the franchise tracker's taps, its gold-star moment, and its pieces on other screens
+      series-pieces.js    franchise tracker pieces on other screens: Home's row, the strip on a movie's page, Library's button
+      series-events.js    the Series page's clicks, its find box, and reading #series/<id> from the address
+  shared/                 the code the website and the server functions share: TMDB, push-server.js (who gets a phone pop-up), two-step.js (the 2FA check every server function makes), rate.js (slow-down and daily budget for outside lookups)
 supabase/                 the database (migrations/) and server functions (functions/)
 scripts/
   add-wave.mjs            checks a wave file and adds it (npm run movies:check / movies:add)
   movie-bot.mjs           the movie bot: adds well-known TMDB movies we don't have yet, best known first (npm run movies:bot; runs monthly on GitHub as "Movie bot")
-  sync-shared.mjs         v2: copies shared logic into the server functions
+  sync-shared.mjs         copies shared logic into the server functions
   for-you-lab.mjs         grades For You on real MovieLens ratings (npm run lab; runs on GitHub as "For You lab")
   src-coverage.mjs        how much of src the tests ran, screens included, and the coverage gates (npm run test:coverage; on GitHub each test machine saves its count and the gate job adds them up)
   suite-time.mjs          the clock on GitHub's Tests run: over 6 minutes fails a pull request
@@ -175,62 +184,69 @@ scripts/
   mutation-reporter.mjs   tells the mutation check how each test failed (an assert, or a crash)
   repeat-new-tests.mjs    runs each new test 3 more times, to find a flaky one before it lands (npm run test:repeat; on GitHub as "New tests run 3 times")
   security-docs-check.mjs a server-side change brings a docs/security.md change, or a "Security doc: no change because ..." line (on GitHub as "Security doc check")
-  docs-check.mjs          do the docs match the repo: file paths, README's map, migrations, server functions, exact counts (STANDARDS 9, run by tests/docs.test.js)
-  database-check.mjs      which foreign keys lack an index, which database functions don't pin search_path (STANDARDS 13, run by tests/standards.test.js)
-  github-check.mjs        the workflows read as text: rights, time limits, no push to main, Dependabot (STANDARDS 14, run by tests/standards.test.js)
+  docs-check.mjs          do the docs match the repo: file paths, README's map, migrations, server functions, exact counts (STANDARDS 9, run by tests/checks/docs.test.js)
+  database-check.mjs      which foreign keys lack an index, which database functions don't pin search_path (STANDARDS 13, run by tests/checks/standards.test.js)
+  github-check.mjs        the workflows read as text: rights, time limits, no push to main, Dependabot (STANDARDS 14, run by tests/checks/standards.test.js)
   github-tidy.mjs         tidy pull requests and branches: a Linear issue and Suggestions in each description, no old branch or quiet pull request (STANDARDS 14; on GitHub as "Tidy GitHub", and the "Clean old branches" button)
-  organization-check.mjs  is the repo easy to find your way around, and is the code split cleanly? (STANDARDS 11 and 12, run by tests/standards.test.js)
+  organization-check.mjs  is the repo easy to find your way around, and is the code split cleanly? (STANDARDS 11 and 12, run by tests/checks/standards.test.js)
   visible-check.mjs       did anything you can see change? main's screens against this branch's (npm run test:visible; on GitHub as "Visible change check")
 roku/                     the Roku TV app (on the back burner for now); Roku's code checker runs in the tests
 waves/                    wave files waiting to be checked and added (TEMPLATE.json shows the format)
 tests/
   wait.js                 the only waits a test may use (STANDARDS Tests 9): until, shown, gone, pause, fakeClock
-  logic.test.js           taste, privacy gate, recommendations
-  mutation-check.test.js  the mutation check: which bugs it plants, and when it fails
-  visible-check.test.js   the visible change check: how a screen is written out and compared, and fake time
-  empty-states.test.js    one look for empty spots, and the first-moment toasts
-  tonight.test.js         "Pick for tonight": the math, and the button in the real page
-  letterboxd.test.js      Import from Letterboxd: the file reader, matching, the plan, the zip opener, and the real page
-  for-you-personas.test.js  made-up people and what their For You row must show (NOD-513, NOD-529)
-  diversify.test.js       one film of a series per row: title roots and shared actors
-  rows.test.js            Home's "Because you loved" and genre rows, and how "More like this" picks
-  more-like-this.test.js  the "More like this" row in the real page
-  validate.test.js        the checkpoint, fed junk and attack text
-  store.test.js           saving and loading, with a pretend database
-  app.test.js             the real page, with a "friend" whose data is attack text
-  v2.test.js              v2 server logic, TMDB, import and the Supabase adapter, with fakes
-  migrations-sql.test.js  v2 database rules in a real Postgres, as three different people
-  nights.test.js          movie nights: the checks, saving, and the planner and list on the page
-  franchises.test.js      the franchise tracker: every series checked against the catalog, the math, and the real page
-  filter.test.js          the Search filters
-  recent-searches.test.js recent searches: the list, the real page, and the privacy wording
-  billboard.test.js       Home's billboard: five picks, when it moves, when it waits, with time faked
-  friends.test.js         friend requests, Watch together, You vs them, activity feed
-  stats.test.js           the Stats page: the math, and every chart on the real page
-  share-card.test.js      the share card: a switched-off part is nowhere in the picture, every shape fits, the real page
-  recap.test.js           Your year at the movies: the math, and the card on the real page
-  taste-extras.test.js    the Taste extras, and the shortcuts from Taste into the Library
-  library.test.js         the Library tab: Home-style cards, 48 at a time, sorting
-  person.test.js          actor and director pages: the counting, and the page, its filters and its links in the real page
-  waves.test.js           the whole catalog passes the full check, with no duplicates
-  docs.test.js            the docs match the repo: every file a doc names exists, every migration and server function is listed
+  logic/                  the thinking: taste, For You, filters, the checkpoint (no page, no database)
+    logic.test.js         taste, privacy gate, recommendations
+    for-you-personas.test.js made-up people and what their For You row must show (NOD-513, NOD-529)
+    diversify.test.js     one film of a series per row: title roots and shared actors
+    rows.test.js          Home's "Because you loved" and genre rows, and how "More like this" picks
+    validate.test.js      the checkpoint, fed junk and attack text
+    filter.test.js        the Search filters
+    friends.test.js       friend requests, Watch together, You vs them, activity feed
+  store/                  saving and loading, the account, offline, with a pretend database
+    store.test.js         saving and loading, with a pretend database
+    supabase.test.js      shared server logic, TMDB, import and the Supabase adapter, with fakes
+  tabs/                   the real page, tab by tab: Home, Search, Library, Friends, Taste and their pages
+    tonight.test.js       "Pick for tonight": the math, and the button in the real page
+    nights.test.js        movie nights: the checks, saving, and the planner and list on the page
+    franchises.test.js    the franchise tracker: every series checked against the catalog, the math, and the real page
+    recent-searches.test.js recent searches: the list, the real page, and the privacy wording
+    billboard.test.js     Home's billboard: five picks, when it moves, when it waits, with time faked
+    stats.test.js         the Stats page: the math, and every chart on the real page
+    share-card.test.js    the share card: a switched-off part is nowhere in the picture, every shape fits, the real page
+    recap.test.js         Your year at the movies: the math, and the card on the real page
+    taste-extras.test.js  the Taste extras, and the shortcuts from Taste into the Library
+    library.test.js       the Library tab: Home-style cards, 48 at a time, sorting
+    person.test.js        actor and director pages: the counting, and the page, its filters and its links in the real page
+  app/                    the real page around the tabs: start-up, the movie page, Settings, sign-in, panels
+    empty-states.test.js  one look for empty spots, and the first-moment toasts
+    letterboxd.test.js    Import from Letterboxd: the file reader, matching, the plan, the zip opener, and the real page
+    more-like-this.test.js the "More like this" row in the real page
+    app.test.js           the real page, with a "friend" whose data is attack text
+  database/               database rules and migrations in a real Postgres (PGlite)
+    migrations-sql.test.js database rules in a real Postgres, as three different people
+  server/                 the server functions and the Roku app
+  checks/                 the rulebook's own checks (STANDARDS.md): sizes, names, speed, the checkers
+    mutation-check.test.js the mutation check: which bugs it plants, and when it fails
+    visible-check.test.js the visible change check: how a screen is written out and compared, and fake time
+    waves.test.js         the whole catalog passes the full check, with no duplicates
+    docs.test.js          the docs match the repo: every file a doc names exists, every migration and server function is listed
 docs/
   how-it-works.md         how the pieces fit, in plain words
   security.md             what protects what, and the known limits
-  v2-setup.md             the free accounts and settings only Titus can change, step by step, and how the migration files line up with the live list
+  setup.md                the free accounts and settings only Titus can change, step by step, and how the migration files line up with the live list
   adding-movies.md        how movies get added: waves and the Add form
 .github/                  tests run on every push; Dependabot watches for updates
-build.mjs                 joins src/ into the website (the only build): a small page dist/v2/index.html plus
-                          dist/v2/assets/app.<fingerprint>.js (code) and movies.<fingerprint>.json (the movies)
+build.mjs                 joins src/ into the website (the only build): a small page dist/site/index.html plus
+                          dist/site/assets/app.<fingerprint>.js (code) and movies.<fingerprint>.json (the movies)
 site/fonts/               the website's own fonts (src/styles/fonts.css), not Google Fonts
 ```
 
 ## How it's built and published
 
-- `npm run build` joins `src/` into the website (there is one build; the old v1 Claude artifact page was removed in Dec 2026, NOD-519). Speed (iPhone 8 Plus is the yardstick): the page itself stays small; the code and the ~10,000 movies are separate files named by fingerprints, which the service worker (`site/sw.js`) keeps on the phone until they change. `tests/speed.test.js` holds the size budgets. The built files (`dist/`) are NOT saved in git: GitHub builds them fresh every time.
+- `npm run build` joins `src/` into the website (there is one build; the old v1 Claude artifact page was removed in Dec 2026, NOD-519). Speed (iPhone 8 Plus is the yardstick): the page itself stays small; the code and the ~10,000 movies are separate files named by fingerprints, which the service worker (`site/sw.js`) keeps on the phone until they change. `tests/checks/speed.test.js` holds the size budgets. The built files (`dist/`) are NOT saved in git: GitHub builds them fresh every time.
 - Branch -> pull request -> GitHub runs the full tests -> Titus merges -> `.github/workflows/pages.yml` runs the tests again and publishes to https://moviemarkey.com (GitHub Pages).
 - The publish only runs when `src/`, `site/`, `roku/`, the build files or `pages.yml` change. A README-only change publishes nothing, which is correct.
-- Server functions (`supabase/functions/`: `movies`, `tv`, `catalog-fill`, `catalog-import`, `push`) and database changes are NOT deployed by GitHub. They go live through the Supabase connector, only with Titus's yes. After changing shared logic: `npm run v2:shared` first.
+- Server functions (`supabase/functions/`: `movies`, `tv`, `catalog-fill`, `catalog-import`, `push`) and database changes are NOT deployed by GitHub. They go live through the Supabase connector, only with Titus's yes. After changing shared logic: `npm run functions:shared` first.
 
 ## Database (supabase/migrations)
 
@@ -240,7 +256,7 @@ site/fonts/               the website's own fonts (src/styles/fonts.css), not Go
 0038 Row Level Security on the two tables in the private schema (the word list and the slow-down salt), each with one rule that says no to everyone.
 0039 privacy leftovers: Markey's AI fields and the empty markey_usage table are gone, and the getting-started notes moved into private_prefs (only you read them).
 
-The live database keeps its OWN list of what ran, with timestamp versions (like `20261213005249`) and the file's name (like `0021_contact`). Since Dec 16 2026 the names match the files; the order differs a little (see "How the files and the live list line up" in `docs/v2-setup.md`). Never run `supabase db push` against it.
+The live database keeps its OWN list of what ran, with timestamp versions (like `20261213005249`) and the file's name (like `0021_contact`). Since Dec 16 2026 the names match the files; the order differs a little (see "How the files and the live list line up" in `docs/setup.md`). Never run `supabase db push` against it.
 
 ## Outside services
 
@@ -272,7 +288,7 @@ npm run knip     # unused code (knip.json): any file, export or package nothing 
 npm run check:functions  # the server functions (supabase/functions) through Deno's type check and code
                          # checker. Problems already there are listed in KNOWN in scripts/check-functions.mjs,
                          # which can only shrink; fixing one means deploying that function again.
-npm run build    # make the website in dist/v2/ (not saved in git: GitHub builds it fresh when it publishes and tests)
+npm run build    # make the website in dist/site/ (not saved in git: GitHub builds it fresh when it publishes and tests)
                  # running one test file by hand? run `npm run build` first, or `npm test` does it for you
 npm run movies:check -- waves/file.json   # check a wave of movies (changes nothing)
 npm run movies:add   -- waves/file.json   # add it to the catalog
@@ -281,7 +297,7 @@ npm run movies:bot   -- --look            # the movie bot: list new TMDB movies 
 
 ## The website
 
-`npm run build` builds MovieMarkey's website (`dist/v2/index.html`; the folder kept its old
+`npm run build` builds MovieMarkey's website (`dist/site/index.html`; the folder kept its old
 name), published to https://moviemarkey.com by `.github/workflows/pages.yml`.
 Tests that click through the real page use `testPage()` in `tests/built-page.js`: the same
 page, with a pretend database and the movies handed in, because tests can't sign in to Supabase.

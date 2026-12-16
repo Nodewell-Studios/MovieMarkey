@@ -1,8 +1,8 @@
-// v2 server function: fills in what the movie screen needs from TMDB (poster, overview,
+// Server function: fills in what the movie screen needs from TMDB (poster, overview,
 // top cast with roles) for every movie in the built-in catalog (listed in ./catalog.js),
 // ahead of time, so nobody visiting the site waits on TMDB. Also saves each movie's TMDB
 // number, for the TMDB link on its card. Run it after adding a wave (docs/adding-movies.md):
-//   npm run v2:shared, redeploy this function, then POST to it until "left" is 0.
+//   npm run functions:shared, redeploy this function, then POST to it until "left" is 0.
 //
 // It takes no input: it only ever works through the fixed catalog bundled with it, and
 // skips movies already done. It answers anyone (verify_jwt off), and every call reads the
@@ -12,7 +12,7 @@ import { createClient } from "@supabase/supabase-js";
 import { tmdb } from "../_lib/tmdb.ts";
 import { SUPABASE_URL, secretKey } from "../_lib/keys.ts";
 import { CATALOG } from "./catalog.js";
-import { candidates, fillFromTmdb } from "../_shared/src/v2/tmdb.js";
+import { candidates, fillFromTmdb } from "../_shared/src/shared/tmdb.js";
 
 // catalog.js is plain JavaScript made from lists, so its fields read as "string or number".
 type Listed = { id: string; title: string; year: number; director: string };

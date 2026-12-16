@@ -2,7 +2,7 @@
 // The facts come from Wikidata (free, no key): the film is found by its TMDB number,
 // then every "award received" whose "for work" is that film. Only wins, only the
 // major acting awards below, and only for names in the movie's key cast.
-// Nothing here touches the page or the internet: src/ui/awards.js does the asking.
+// Nothing here touches the page or the internet: src/ui/movie-page/awards.js does the asking.
 
 const WIKIDATA_SPARQL = "https://query.wikidata.org/sparql";
 

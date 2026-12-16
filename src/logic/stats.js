@@ -1,7 +1,7 @@
 // The Stats page's math (the page itself is ui/views/stats.js). Pure functions: no screen,
 // nothing saved. Every number is worked out fresh from your Watched list and the movie
 // catalog, the same data the Taste tab already uses. No AI.
-// Tested in tests/stats.test.js. The share card (NOD-435) can call computeStats() and
+// Tested in tests/tabs/stats.test.js. The share card (NOD-435) can call computeStats() and
 // statsHighlights() directly: they return plain numbers and words, never HTML.
 //
 // "When" means the moment you marked a movie Watched in MovieMarkey (an entry's `at`).

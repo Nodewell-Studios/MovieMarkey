@@ -1,4 +1,4 @@
-// The website's built page (dist/v2/index.html), ready for tests that run it in jsdom.
+// The website's built page (dist/site/index.html), ready for tests that run it in jsdom.
 //
 //   websitePage()  the page as published, with its code put back inside it. The real page
 //                  loads its code from assets/app.<fingerprint>.js (build.mjs), which jsdom
@@ -20,26 +20,26 @@
 // If you do this: click something right after a fixed short wait instead of homeReady()
 // Then this happens: on a slow machine the poster isn't there yet and the test fails now and then.
 //
-// If you do this: open dist/v2/index.html in a test with runScripts and no testPage()
+// If you do this: open dist/site/index.html in a test with runScripts and no testPage()
 // Then this happens: the page shows the sign-in screen (and never loads its code).
 import { readFile, readdir } from "node:fs/promises";
 import { pause, until, gone } from "./wait.js";
 
 const root = new URL("../", import.meta.url);
 
-// from: the folder whose dist/v2 to use (another copy of the repo: the visible-change check
+// from: the folder whose dist/site to use (another copy of the repo: the visible-change check
 // compares two builds, scripts/visible-check.mjs). This repo when left out.
 export async function websitePage(from = root) {
-  const html = await readFile(new URL("dist/v2/index.html", from), "utf8");
+  const html = await readFile(new URL("dist/site/index.html", from), "utf8");
   const src = html.match(/<script src="(assets\/app\.[0-9a-f]+\.js)" defer><\/script>/)?.[1];
-  if (!src) throw new Error("dist/v2/index.html has no assets/app.*.js script: run npm run build");
-  const js = (await readFile(new URL(`dist/v2/${src}`, from), "utf8")).replace(/<\/script/gi, "<\\/script");
+  if (!src) throw new Error("dist/site/index.html has no assets/app.*.js script: run npm run build");
+  const js = (await readFile(new URL(`dist/site/${src}`, from), "utf8")).replace(/<\/script/gi, "<\\/script");
   // The last line names the file the code came from. jsdom runs it from inside the page, and
   // without the name the coverage count (scripts/src-coverage.mjs) can't tell it's our code.
   //
   // If you do this: put anything before ${js} inside the <script> tag (even a line break)
   // Then this happens: every position in the code shifts, and coverage lands on wrong lines.
-  return html.replace(`<script src="${src}" defer></script>`, () => `<script>${js}\n//# sourceURL=${new URL(`dist/v2/${src}`, from).href}</script>`);
+  return html.replace(`<script src="${src}" defer></script>`, () => `<script>${js}\n//# sourceURL=${new URL(`dist/site/${src}`, from).href}</script>`);
 }
 
 // from: as websitePage. movies: the folder whose movie file to hand in (the same one for both
@@ -48,9 +48,9 @@ const cached = new Map();
 export async function testPage({ from = root, movies: moviesFrom = from } = {}) {
   const key = `${from}|${moviesFrom}`;
   if (cached.has(key)) return cached.get(key);
-  const dir = new URL("dist/v2/assets/", moviesFrom);
+  const dir = new URL("dist/site/assets/", moviesFrom);
   const file = (await readdir(dir)).find((f) => /^movies\.[0-9a-f]+\.json$/.test(f));
-  if (!file) throw new Error("dist/v2/assets has no movies file: run npm run build");
+  if (!file) throw new Error("dist/site/assets has no movies file: run npm run build");
   const movies = JSON.stringify(await readFile(new URL(file, dir), "utf8")).replace(/<\/script/gi, "<\\/script");
   const prelude = `<script>/* tests only (tests/built-page.js) */
 window.mmMovies = Promise.resolve({ ok: true, text: async () => ${movies} });
@@ -128,7 +128,7 @@ export async function homeReady(doc, sel = "#view [data-open]") {
 }
 
 // Waits until `tab` is the tab on the page and its drawing is finished: a tab drawn in parts
-// (ui/parts.js) is marked aria-busy while some parts still wait for their frame.
+// (ui/app/parts.js) is marked aria-busy while some parts still wait for their frame.
 export async function tabReady(doc, tab) {
   const view = doc.querySelector("#view");
   await until(() => view.dataset.tab === tab && !view.hasAttribute("aria-busy") && view.childElementCount > 0, { timeout: 15000, what: `#${tab} to be drawn` });
@@ -138,7 +138,7 @@ export async function tabReady(doc, tab) {
 export const sheetClosed = (doc) => gone(doc, "#sheet .sheet, #sheet .side");
 
 // Does `act` (a tap, a key, typing) and waits for the redraw it asks for to be all on the page:
-// the app says "mm-drawn" after every redraw (ui/app.js), and a tab drawn in parts is
+// the app says "mm-drawn" after every redraw (ui/app/app.js), and a tab drawn in parts is
 // aria-busy until its last part is in.
 //
 // If you do this: act, then wait a fixed 200 ms for the redraw

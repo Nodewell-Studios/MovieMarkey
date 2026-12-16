@@ -3,8 +3,8 @@
 // They carry data-home="...", which ui/events.js doesn't look for, so the two files never
 // both act on one click.
 import { EMPTY_FILTERS } from "../logic/filter.js";
-import { SHUFFLE_PAGES } from "../logic/home-extra.js";
-import { motionOff } from "./prefs.js";
+import { SHUFFLE_PAGES } from "../logic/for-you/home-extra.js";
+import { motionOff } from "./settings/prefs.js";
 
 export function bindHome({ store, ui, render, toast }) {
   document.addEventListener("click", (ev) => {

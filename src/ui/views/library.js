@@ -14,7 +14,7 @@ import { esc, poster, starInput, ICONS, emptyState } from "../dom.js";
 import { card, fit } from "../shelves.js";
 import { PAGE } from "./search.js"; // one page size, so Library and Search feel the same
 import { diaryLink } from "./diary.js"; // the diary: every watch by month, rewatches too (#diary)
-import { seriesButton } from "../series.js"; // the way into the Series page (ui/views/series.js)
+import { seriesButton } from "../series/series-pieces.js"; // the way into the Series page (ui/views/series.js)
 import { tonightButton, tonightView } from "../tonight.js"; // "Pick for tonight" (ui/tonight.js)
 import { SORTS, filtersFor, sortFor, sortList, filterCounts, applyFilter, findIn, hoursOf, checkIns, agoText,
   genreCounts, byGenre, surprise, needStars, dateText, lengthText } from "../../logic/library.js";
@@ -25,7 +25,7 @@ const FIND_FROM = 12; // the find box and filters show once a list has this many
 //
 // If you do this: slide only in the very first drawing written after the switch
 // Then this happens: Library's HTML can be written twice for one switch (once ahead of the
-// draw, once more if something changed in between, ui/tab-parts.js), and the second writing
+// draw, once more if something changed in between, ui/app/tab-parts.js), and the second writing
 // has no slide in it: the button jumps instead of gliding.
 let drawnTab = null;
 let switchedAt = 0;
@@ -152,7 +152,7 @@ function libPanel(body, { tab, all, list, page, left, narrowed }) {
   </section>`;
 }
 
-// Library as parts (ui/parts.js): the bar, tonight's pick, the find tools, the check-in and
+// Library as parts (ui/app/parts.js): the bar, tonight's pick, the find tools, the check-in and
 // the list, each one element. Their HTML is written in a step of its own, then put on the
 // page a few pieces per frame (NOD-517).
 export function libraryParts(ctx) {

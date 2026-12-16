@@ -1,13 +1,13 @@
 // The TV app's Home, worked out on the server (supabase/functions/tv) with the SAME logic as
 // the website's Home (ui/derive.js + ui/views/home.js), so Markey picks the same movies on both.
-// Pure: no database, no network. Tested in tests/tv.test.js.
+// Pure: no database, no network. Tested in tests/server/tv.test.js.
 //
 // If you do this: change how the website picks movies (recommend.js, rows.js)
-// Then this happens: the TV follows automatically after `npm run v2:shared` and a redeploy of `tv`.
+// Then this happens: the TV follows automatically after `npm run functions:shared` and a redeploy of `tv`.
 import { computeTaste, tasteMatch } from "../logic/taste.js";
-import { recommend, diversify } from "../logic/recommend.js";
-import { isExcluded } from "../logic/exclude.js";
-import { becauseRows, genreRows, bestReason } from "../logic/rows.js";
+import { recommend, diversify } from "../logic/for-you/recommend.js";
+import { isExcluded } from "../logic/for-you/exclude.js";
+import { becauseRows, genreRows, bestReason } from "../logic/for-you/rows.js";
 import { reasonText } from "../ui/dom.js";
 
 const half = (x) => Math.round(x * 2) / 2;

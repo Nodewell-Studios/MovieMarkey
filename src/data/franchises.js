@@ -10,7 +10,7 @@
 //   story   only when the story's order differs from release order: the same ids, in the
 //           order the story happens (prequels first)
 //
-// Rules (tests/franchises.test.js checks every one):
+// Rules (tests/tabs/franchises.test.js checks every one):
 //   - every id must be a real catalog movie (src/data/movies.js and the waves)
 //   - a movie sits in ONE series only (the MCU Spider-Man movies are in the MCU, not in
 //     a Spider-Man series), so "which series is this movie in?" has one answer

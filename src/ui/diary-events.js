@@ -28,7 +28,7 @@ export function bindDiary({ store, ui, render, toast, getCtx }) {
   const d = () => (ui.diary ||= { year: "", q: "", shown: MONTHS_PAGE, edit: null });
   // Runs after the next draw (render() draws on the next animation frame, in order).
   // After the redraw just asked for is all on the page: its draw ("mm-drawn"), then the last
-  // of its pieces ("mm-landed": the Diary goes on the page over a few frames, ui/tab-parts.js).
+  // of its pieces ("mm-landed": the Diary goes on the page over a few frames, ui/app/tab-parts.js).
   //
   // If you do this: wait two frames instead (it used to)
   // Then this happens: on a slow phone the frames pass before the draw does, and the cursor

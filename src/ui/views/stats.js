@@ -316,10 +316,10 @@ export function statsView(ctx) {
   </section>`;
 }
 
-// The Stats page as a part (ui/parts.js): the page is one element, so it's one part. The app writes it
+// The Stats page as a part (ui/app/parts.js): the page is one element, so it's one part. The app writes it
 // in a step of its own, then puts it on the page a few pieces per frame, top first (NOD-517).
 //
-// If you do this: take it out of the `parts` list in ui/app.js
+// If you do this: take it out of the `parts` list in ui/app/app.js
 // Then this happens: the page still works, but it's built in one go again: a freeze of a
 // quarter to a third of a second on an old iPhone when it opens.
 export const statsParts = (ctx) => [{ key: "page", html: statsView(ctx) }];

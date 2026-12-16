@@ -1,4 +1,4 @@
-// Shared samples for tests/words.test.js and tests/words-sql.test.js (NOD-497).
+// Shared samples for tests/logic/words.test.js and tests/database/words-sql.test.js (NOD-497).
 
 // Titus's own review (Dec 14): everyday swearing in a review must save.
 export const MULAN = `My Opinion on Mulan

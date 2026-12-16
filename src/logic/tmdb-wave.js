@@ -1,6 +1,6 @@
 // The movie bot's rules (scripts/movie-bot.mjs, NOD-499): which TMDB movies are worth adding,
 // and how one TMDB answer becomes a wave entry. No AI: plain rules, so the same movie always
-// gets the same answer. Kept here (not in the script) so tests/movie-bot.test.js can check them.
+// gets the same answer. Kept here (not in the script) so tests/checks/movie-bot.test.js can check them.
 import { GENRES } from "../data/genres.js";
 import { titleKey } from "./movie-check.js";
 

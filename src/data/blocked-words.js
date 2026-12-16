@@ -18,7 +18,7 @@
 // Then this happens: normal names and reviews get refused. Use "word" or "exact" instead.
 //
 // If you do this: change this file without a new migration that changes the database's copy
-// Then this happens: the page and the database disagree, and tests/words.test.js fails.
+// Then this happens: the page and the database disagree, and tests/logic/words.test.js fails.
 // The database's copy is the table private.blocked_words (supabase/migrations/0032_block_words.sql).
 export const BLOCKED = {
   always: {

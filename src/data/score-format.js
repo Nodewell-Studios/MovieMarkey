@@ -1,5 +1,5 @@
 // How src/data/scores.js packs a TMDB score. It lives in src/data because the movie list there
-// unpacks it, and data never imports from logic. src/logic/quality.js re-exports it.
+// unpacks it, and data never imports from logic. src/logic/for-you/quality.js re-exports it.
 
 // [78, 2100] -> { tmdbScore: 7.8, tmdbVotes: 2100 }, or {} when there is no score.
 export function unpackScore(packed) {

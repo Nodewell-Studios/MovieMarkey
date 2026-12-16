@@ -6,7 +6,7 @@
 //   node scripts/security-docs-check.mjs --base <ref>    compare with another starting point
 //
 // It fails when the branch changes a server function (supabase/functions, or the server-side
-// code in src/v2 they are built from) or adds a migration that changes who can read or write,
+// code in src/shared they are built from) or adds a migration that changes who can read or write,
 // and docs/security.md didn't change, unless the pull request's description has a line
 // "Security doc: no change because <reason>".
 //
@@ -21,13 +21,13 @@ import { changesRules } from "./docs-check.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const DOC = "docs/security.md";
-// Copies `npm run v2:shared` makes from src/logic: what they say is checked where it's written.
+// Copies `npm run functions:shared` makes from src/logic: what they say is checked where it's written.
 const MADE = [/^supabase\/functions\/_shared\//, /^supabase\/functions\/tv\/logic\.js$/, /^supabase\/functions\/catalog-fill\/catalog\.js$/];
 
 // The changed files that need docs/security.md to change too. changed: paths from git;
 // sqlOf(path): a migration's text ("" when the branch deleted it).
 //
-// If you do this: count the copies `npm run v2:shared` makes as server function changes
+// If you do this: count the copies `npm run functions:shared` makes as server function changes
 // Then this happens: every For You or taste change asks for a security note it doesn't need.
 export function needsSecurityDoc(changed, sqlOf) {
   return changed.filter((path) => {

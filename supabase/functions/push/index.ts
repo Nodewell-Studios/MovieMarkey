@@ -1,5 +1,5 @@
-// v2 server function: phone pop-ups (web push, NOD-467).
-// Deploy with: npm run v2:shared && supabase functions deploy push
+// Server function: phone pop-ups (web push, NOD-467).
+// Deploy with: npm run functions:shared && supabase functions deploy push
 // The server's key pair: the VAPID_KEYS secret if one is set, otherwise the one saved in
 // the push_keys table (0020), which this function makes itself the first time it runs.
 // Never in the repo.
@@ -10,14 +10,14 @@
 //
 //   POST { key: true }   -> { key }   the public half, so a device can sign up
 //   POST { kind, ... }   -> { sent }  "I just did this": check it, then pop up for friends
-// The checking and wording live in src/v2/push-server.js (tested in tests/push.test.js).
+// The checking and wording live in src/shared/push-server.js (tested in tests/server/push.test.js).
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import * as webpush from "@negrel/webpush";
 import { SUPABASE_URL, publishableKey, secretKey } from "../_lib/keys.ts";
 import { SITE, withSite } from "../_lib/site.ts";
-import { checkAsk, plan, deliver } from "../_shared/src/v2/push-server.js";
-import { twoStepOk } from "../_shared/src/v2/two-step.js";
-import { lastingLimiter, readJson } from "../_shared/src/v2/rate.js";
+import { checkAsk, plan, deliver } from "../_shared/src/shared/push-server.js";
+import { twoStepOk } from "../_shared/src/shared/two-step.js";
+import { lastingLimiter, readJson } from "../_shared/src/shared/rate.js";
 
 // Slow down: 60 asks per 5 minutes each, counted in the database so a restart doesn't reset it
 // (rate.js lastingLimiter, 0031). One tap on the site is one ask, so nobody real gets near it.

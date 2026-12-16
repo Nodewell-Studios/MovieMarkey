@@ -3,7 +3,7 @@
 //
 // If you do this: call play() outside a tap (on page load, from a timer)
 // Then this happens: the browser blocks it silently. That's fine, but it won't play.
-import { getPrefs } from "./prefs.js";
+import { getPrefs } from "./settings/prefs.js";
 
 let ctx = null;
 function audio() {

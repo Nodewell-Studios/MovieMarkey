@@ -7,7 +7,7 @@
 //
 // If you do this: change one number in the tables below
 // Then this happens: the code still LOOKS like a QR code but phone cameras can't read it.
-// tests/qr.test.js catches that, because it compares against codes checked with a real reader.
+// tests/tabs/qr.test.js catches that, because it compares against codes checked with a real reader.
 
 const MAX_VERSION = 9;
 // Per size (version 1..9), for error correction level M:

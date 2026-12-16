@@ -1,6 +1,6 @@
 // Main cast (top-billed, up to 3) for every starter-catalog movie, keyed by movie id.
 // Used by the actor filter and the For You algorithm. Written in by hand: no AI, no cost.
-// tests/logic.test.js checks every catalog movie has an entry here.
+// tests/logic/logic.test.js checks every catalog movie has an entry here.
 export const CAST = {
   "the-godfather-1972": ["Marlon Brando", "Al Pacino", "James Caan"],
   "the-godfather-part-ii-1974": ["Al Pacino", "Robert De Niro", "Robert Duvall"],
