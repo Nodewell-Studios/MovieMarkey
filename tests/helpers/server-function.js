@@ -3,7 +3,8 @@
 // the three things it reaches for from outside are swapped for pretend ones:
 //   - `Deno` (its settings and `Deno.serve`): settings come from `env`, and the handler given to
 //     Deno.serve is handed back to the test.
-//   - `npm:@supabase/supabase-js` and `jsr:@negrel/webpush`: pretend modules (see fakeSupabase).
+//   - `@supabase/supabase-js` and `@negrel/webpush` (named in each function's deno.json):
+//     pretend modules (see fakeSupabase).
 //   - `../_shared/src/...`: read straight from `src/`, so `npm run v2:shared` isn't needed first.
 //
 //   const fn = await loadFunction("push", { env: { SUPABASE_URL: "https://x.supabase.co" }, supabase });
@@ -25,7 +26,9 @@ const outside = {
   setup(b) {
     // The shared logic the functions import is a copy of src/ (scripts/sync-shared.mjs).
     b.onResolve({ filter: /\/_shared\/src\// }, (a) => ({ path: join(ROOT, "src", a.path.split("/_shared/src/")[1]) }));
-    b.onResolve({ filter: /^(npm|jsr):/ }, (a) => ({ path: a.path, namespace: "pretend" }));
+    // If you do this: let a function's outside package resolve from node_modules
+    // Then this happens: the test runs the real Supabase client, which reaches the live server.
+    b.onResolve({ filter: /^(npm:|jsr:|@supabase\/supabase-js$|@negrel\/webpush$)/ }, (a) => ({ path: a.path, namespace: "pretend" }));
     b.onLoad({ filter: /supabase-js/, namespace: "pretend" }, () => ({ contents: "export const createClient = (...a) => globalThis.__fn.supabase.createClient(...a);" }));
     b.onLoad({ filter: /webpush/, namespace: "pretend" }, () => ({
       contents: ["exportVapidKeys", "generateVapidKeys", "importVapidKeys", "exportApplicationServerKey"].map((k) => `export const ${k} = (...a) => globalThis.__fn.webpush.${k}(...a);`).join("\n")

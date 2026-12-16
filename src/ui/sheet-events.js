@@ -16,6 +16,7 @@ import { movieLinkFor, movieFromLink } from "../logic/links.js";
 import { isTyping } from "./shortcuts.js";
 import { personHash } from "../logic/person.js";
 import { loadCatalog } from "../data/movies.js";
+import { LIMITS, REVIEW_NEAR } from "../logic/limits.js";
 
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{6,20}$/;
 const OPEN_KEY = "moviemarkey:open-movie";
@@ -223,8 +224,8 @@ function onReviewInput(ev, slot) {
   fitBox(box);
   const count = document.getElementById("rv-count");
   if (count) {
-    count.textContent = `${box.value.length} / 4000`;
-    count.classList.toggle("near", box.value.length >= 3600);
+    count.textContent = `${box.value.length} / ${LIMITS.review.max}`;
+    count.classList.toggle("near", box.value.length >= REVIEW_NEAR);
   }
   const state = document.getElementById("rv-state");
   if (state) state.textContent = box.value !== (box.dataset.saved || "") ? "Not saved yet" : state.dataset.when || "";

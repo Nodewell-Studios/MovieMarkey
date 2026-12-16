@@ -6,6 +6,7 @@ import { AVATAR_KEYS, avatarUrlOf, avatarLabel, presetOf } from "./avatars.js";
 import { NAME_MAX } from "../logic/profile-look.js";
 import { ACCENTS, BIO_MAX, PROFILE_SECTIONS } from "../logic/validate.js";
 import { ACCENT_COLOURS, sectionLabel } from "./views/profile.js";
+import { LIMITS } from "../logic/limits.js";
 
 const PICKS_SHOWN = 24;
 
@@ -31,11 +32,12 @@ export function profileEditView(ctx, draft) {
     ${nameAndPicture(ctx, draft)}
 
     <label class="h3" for="pe-tagline">Your line</label>
-    <input id="pe-tagline" maxlength="60" value="${esc(draft.tagline)}" placeholder="e.g. Horror at night, cartoons in the morning">
-    <p class="meta"><span id="pe-tagline-count">${draft.tagline.length}</span> / 60</p>
+    <input id="pe-tagline" maxlength="${LIMITS.tagline.max}" data-cap="tagline" value="${esc(draft.tagline)}" placeholder="e.g. Horror at night, cartoons in the morning">
+    <p class="meta"><span id="pe-tagline-count">${draft.tagline.length}</span> / ${LIMITS.tagline.max}</p>
 
     <label class="h3" for="pe-bio">About your taste</label>
-    <textarea id="pe-bio" rows="6" maxlength="${BIO_MAX}" placeholder="What do you love in a movie? What do you always skip? Leave a blank line between paragraphs.">${esc(draft.bio)}</textarea>
+    <textarea id="pe-bio" rows="6" maxlength="${BIO_MAX}" data-cap="bio"
+      placeholder="What do you love in a movie? What do you always skip? Leave a blank line between paragraphs.">${esc(draft.bio)}</textarea>
     <p class="meta"><span id="pe-bio-count">${draft.bio.length}</span> / ${BIO_MAX}</p>
 
     <h3>Accent colour</h3>
@@ -79,7 +81,7 @@ function nameAndPicture(ctx, draft) {
     aria-label="${esc(label)}" title="${esc(label)}">${inner}</button>`;
   return `<div class="mp-head">${avatar({ name: name || "?", avatarUrl: pic }, true)}
       <div class="mp-name"><label class="h3" for="pe-name">Display name</label>
-      <input id="pe-name" maxlength="${NAME_MAX}" value="${esc(name)}" placeholder="What friends call you" autocomplete="nickname"></div></div>
+      <input id="pe-name" maxlength="${NAME_MAX}" data-cap="displayName" value="${esc(name)}" placeholder="What friends call you" autocomplete="nickname"></div></div>
     <h3>Profile picture</h3>
     <div class="mp-pics" role="group" aria-label="Profile picture">
       ${choice("", "Just my initial", avatar({ name: name || "?", avatarUrl: "" }))}

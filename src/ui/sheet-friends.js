@@ -3,6 +3,7 @@
 import { esc, avatar, starText, timeAgo, ICONS, whoLink } from "./dom.js";
 import { reactBar } from "./reactions.js";
 import { nightButton } from "./nights.js";
+import { LIMITS } from "../logic/limits.js";
 
 // Friends sent you this movie: "Recommended by" and their names, at the top of its page,
 // with the newest note. It stays after you've watched it, so you remember who to thank.
@@ -47,7 +48,7 @@ function recButton({ id, f, name, rec, sent }) {
 function recForm({ id, f, name, rec }) {
   return `<form class="fr-rec" data-form="send" data-id="${esc(id)}" data-to="${esc(f.id)}">
         <label class="sr" for="send-note">A note for ${name} (optional)</label>
-        <input id="send-note" maxlength="280" placeholder="Add a note (optional), like “You'd love the ending”">
+        <input id="send-note" maxlength="${LIMITS.sendNote.max}" data-cap="sendNote" placeholder="Add a note (optional), like “You'd love the ending”">
         <button class="btn sm pri" type="submit" ${rec.sending ? "disabled" : ""}>${rec.sending ? "Sending…" : "Send"}</button>
         <button class="btn sm" type="button" data-sheet="rec-cancel">Cancel</button></form>`;
 }

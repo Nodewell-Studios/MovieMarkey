@@ -2,6 +2,10 @@
 // adding one, details, posters, where to watch and trigger warnings.
 import { fail } from "./db-rows.js";
 
+const SEARCH_SENT = 100;  // the most of a search sent to the movies function
+const SAID_CHARS = 120;   // the most of the server's own words shown
+const POSTERS_ASKED = 2000; // posters read in one go (the movies people added)
+
 export function movieMethods({ supabase }) {
   return {
     // Nobody signed in can write to the shared movie list (migration 0035): a movie is
@@ -12,7 +16,7 @@ export function movieMethods({ supabase }) {
     //
     // "Find it on TMDB": up to 10 matches, [{ tmdbId, title, year, posterPath }].
     async findMovies(query) {
-      const { data, error } = await supabase.functions.invoke("movies", { body: { search: String(query).slice(0, 100) } });
+      const { data, error } = await supabase.functions.invoke("movies", { body: { search: String(query).slice(0, SEARCH_SENT) } });
       if (error) throw { code: "unavailable" };
       return Array.isArray(data?.results) ? data.results : [];
     },
@@ -25,7 +29,7 @@ export function movieMethods({ supabase }) {
         try {
           message = (await error.context?.json?.())?.error ?? "";
         } catch { /* no answer body */ }
-        throw { code: "unavailable", message: typeof message === "string" ? message.slice(0, 120) : "" };
+        throw { code: "unavailable", message: typeof message === "string" ? message.slice(0, SAID_CHARS) : "" };
       }
       return data;
     },
@@ -44,7 +48,7 @@ export function movieMethods({ supabase }) {
     // If you do this: read the whole posters table again
     // Then this happens: every open downloads ~1 MB from Supabase (cold review H2).
     async getPosters(ids = []) {
-      const want = ids.filter((id) => typeof id === "string").slice(0, 2000);
+      const want = ids.filter((id) => typeof id === "string").slice(0, POSTERS_ASKED);
       const data = [];
       for (let i = 0; i < want.length; i += 150) { // keeps each address well under URL limits
         const r = await supabase.from("posters").select("movie_id, path, tmdb_id").in("movie_id", want.slice(i, i + 150));
@@ -80,7 +84,7 @@ export function movieMethods({ supabase }) {
         try {
           message = (await error.context?.json?.())?.error ?? "";
         } catch { /* no answer body */ }
-        throw { code: "unavailable", message: typeof message === "string" ? message.slice(0, 120) : "" };
+        throw { code: "unavailable", message: typeof message === "string" ? message.slice(0, SAID_CHARS) : "" };
       }
       return data;
     },

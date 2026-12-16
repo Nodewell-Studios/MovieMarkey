@@ -12,9 +12,10 @@
 // If you do this: let signed-out visitors send
 // Then this happens: anyone, or a bot, can fill the free database. Nothing guards it but sign-in.
 import { esc, ICONS, markey } from "./dom.js";
-import { tabStops, nextStop, redrawKeepingCaret } from "./panel-focus.js";
+import { tabStops, nextStop, redrawKeepingCaret, removeCard } from "./panel-focus.js";
 import { play } from "./sound.js";
 import { CONTACT_KINDS, MAX_TEXT, MIN_MESSAGE } from "../logic/feedback.js";
+import { LIMITS } from "../logic/limits.js";
 
 const fresh = () => ({ open: false, kind: "", text: "", step: "form", error: "" }); // step: form | sending | done
 
@@ -46,7 +47,7 @@ export function contactView(c) {
         aria-checked="${c.kind === k}">${esc(name)}</button>`).join("")}
     </div>
     <label class="fb-label" for="ct-text">Your message</label>
-    <textarea id="ct-text" rows="5" maxlength="${MAX_TEXT}"
+    <textarea id="ct-text" rows="5" maxlength="${MAX_TEXT}" data-cap="message"
       placeholder="${c.kind === "bug" ? "What happened, and what did you expect? Which page were you on?" : "Write it here..."}" ${sending ? "disabled" : ""}>${esc(c.text)}</textarea>
     <p class="fb-count meta" aria-live="polite">${left < 150 ? `${left} characters left` : ""}</p>
     ${c.error ? `<p class="err" role="alert">${esc(c.error)}</p>` : ""}
@@ -122,11 +123,8 @@ export function bindContact({ store, ui, render }) {
   function close() {
     if (!c.open || c.step === "sending") return;
     c = fresh();
-    root?.remove();
+    removeCard(root, cameFrom);
     root = null;
-    document.body.classList.remove("fb-on");
-    const back = cameFrom && document.querySelector(cameFrom);
-    (back || document.querySelector(".gear"))?.focus?.({ preventScroll: true });
   }
 
   async function send() {
@@ -146,7 +144,7 @@ export function bindContact({ store, ui, render }) {
       return;
     }
     Object.assign(c, { step: "form", error: r.code === "limit"
-      ? "That's 5 messages today, which is the most we take in a day. Try again tomorrow."
+      ? LIMITS.sentADay.says
       : "Couldn't send it. Check your connection and try again." });
     draw();
   }

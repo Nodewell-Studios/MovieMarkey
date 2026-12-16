@@ -2,8 +2,8 @@
 // ui/letterboxd.js opens the screen, handles taps and keys, and saves; this file only draws.
 import { esc, ICONS, markey, poster } from "./dom.js";
 import { MAX_ENTRIES } from "../logic/letterboxd.js";
-export const MAX_UPLOAD = 40 * 1024 * 1024; // a Letterboxd zip is rarely over 1 MB
 const SHOW_MISSING = 300;            // rows drawn in the "not in MovieMarkey" list
+const STRIP = 12;                   // posters in the strip above the plan
 export const n = (x) => Number(x).toLocaleString("en-US");
 export const s = (x, one, many = `${one}s`) => `${n(x)} ${x === 1 ? one : many}`;
 
@@ -120,7 +120,7 @@ export function previewView(lb, { plan, entries, byId, catalogSize }) {
     line(c.kept, "=", `already in your Library, left exactly as ${c.kept === 1 ? "it is" : "they are"}`, "quiet"),
   ].join("");
 
-  const strip = plan.changed.slice(0, 12).map((id) => byId.get(id)).filter(Boolean);
+  const strip = plan.changed.slice(0, STRIP).map((id) => byId.get(id)).filter(Boolean);
   const stripHtml = strip.length >= 4 ? `<div class="lb-strip" inert aria-hidden="true">${strip.map((m) => {
     const e = plan.entries[m.id];
     return poster(m, { badge: e.s === "watched" ? (e.r ? `★ ${e.r}` : "✓") : "Marked" });

@@ -16,6 +16,9 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
+import * as org from "../scripts/organization-check.mjs";
+import * as gh from "../scripts/github-check.mjs";
+import { uncoveredKeys, unpinnedFunctions } from "../scripts/database-check.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const read = (p) => readFileSync(join(ROOT, p), "utf8");
@@ -54,18 +57,12 @@ const KNOWN_GAPS = {
   workflowsKeepingToken: [],
   // Performance 10: published pictures over 150 KB.
   bigImages: [],
-  // Code 1: lines over 200 characters in src (most allowed, total). The one left is in
-  // src/logic/recommend.js, which the For You work is changing; it goes when that lands.
-  longLines: { total: 1 },
-  // Code 1 and 8: what the checker still lets off, per rule (the totals of eslint-suppressions.json),
-  // all in src/logic/recommend.js: one function with more than 30 paths, one long line and 6 lines
-  // with more than one statement. No function is over 120 lines any more, so that rule isn't
-  // listed: one can't come back. Adding a line to eslint-suppressions.json to hide a new break fails here.
-  checkerLetOff: { complexity: 1, "max-len": 1, "max-statements-per-line": 5 },
+  // Code 1: lines over 200 characters in src (most allowed, total). None left (NOD-528).
+  longLines: {},
   // Code 11: type errors and code checker problems in the server functions. The total of KNOWN in
-  // scripts/check-functions.mjs, so adding a line there to hide a new problem fails here. Fixing
-  // them changes the functions, so they go in one batch with a deploy (Titus's yes, Security 11).
-  functionProblems: 43,
+  // scripts/check-functions.mjs, so adding a line there to hide a new problem fails here. All 43
+  // were fixed in one batch (NOD-528): none may come back.
+  functionProblems: 0,
   // Code 1: files over 30 KB, with the most KB each may weigh until it's split.
   bigFiles: {},
   // Tests 6 and 10: `todo` tests per file (each is a written-down bug waiting for its fix).
@@ -79,6 +76,19 @@ const KNOWN_GAPS = {
   // here is how far that list is from A+: files still under 70%, and whole points the floor
   // for all of src is under 90%.
   lowCoverage: {},
+  // Organization 2 (Dec 16, NOD-530): names that say when a thing was made. "v2" meant "the new
+  // website" while v1 existed; v1 is gone (PR 159), so the name now means nothing to a newcomer.
+  datedNames: ["docs/v2-migration.md", "docs/v2-setup.md", "src/data/movies-v2.js", "src/v2/", "tests/page-v2.test.js", "tests/v2.test.js"],
+  // Organization 3: folders over 50 files of their own (Dec 16: src/logic 57, src/ui 89, tests 142).
+  // Listed by name, not by count, so a new test file or logic file doesn't stop every other pull
+  // request: the folder is a broken rule until it's split, and a new folder can't join the list.
+  crowdedFolders: ["src/logic", "src/ui", "tests"],
+  // Organization 4: two files with one name in one layer.
+  sameLayerTwins: ["ui/series.js"],
+  // Code organization 1: imports that point up the layers, per file (data reaching into logic).
+  layerBreaks: {},
+  // Code organization 3: pairs of files sharing a run of 6 code lines.
+  copiedBlocks: [],
 };
 
 // A ratchet check: `found` must equal what KNOWN_GAPS allows, no more and no less.
@@ -154,9 +164,22 @@ test("Code 7: every trap comment has both lines", () => {
   assert.ok(pairs > 400, `found only ${pairs} trap comments: is the reader still finding them?`);
 });
 
+// Code 5: a cap is a named number. The checker refuses a bare one where caps are written
+// (.slice(0, 280), .limit(50)); a small count (.slice(0, 3): the first 3 to show) is let through.
+test("Code 5: the checker refuses a bare number as a cap", async () => {
+  const { ESLint } = await import("eslint");
+  const code = ["export const a = (x) => x.slice(0, 280);", "export const b = (x) => x.slice(0, 3);",
+    "export const c = (q) => q.limit(50);", "export const d = (x, n) => x.slice(0, n);", "export const e = (x) => x.slice(0, 10);"].join("\n") + "\n";
+  const [result] = await new ESLint({ cwd: ROOT }).lintText(code, { filePath: join(ROOT, "src/logic/cap-check.js") });
+  const caps = result.messages.filter((m) => m.ruleId === "no-restricted-syntax");
+  assert.deepEqual(caps.map((m) => m.line), [1, 3, 5], "280, 50 and 10 are caps; 3 and a named n are not");
+  assert.ok(caps.every((m) => m.message.includes("src/logic/limits.js")), "the message says where caps live");
+});
+
 // The code checker holds Code 1 (line length, one statement a line), Code 8 (function size and
-// paths) and Code 9 (a comment can't switch a rule off). This pins its settings, and the list of
-// breaks it lets off can only shrink.
+// paths) and Code 9 (a comment can't switch a rule off). This pins its settings. Nothing is let
+// off any more (the last breaks, in src/logic/recommend.js, were fixed in NOD-528), so there is no
+// eslint-suppressions.json: making one to hide a break fails here.
 test("Code 1, 8 and 9: the checker limits every line and function, and no comment can switch a rule off", async () => {
   const config = (await import(join(ROOT, "eslint.config.js"))).default;
   const options = config.map((c) => c.linterOptions).filter(Boolean);
@@ -169,14 +192,7 @@ test("Code 1, 8 and 9: the checker limits every line and function, and no commen
   assert.deepEqual(rule("max-len"), ["error", { code: 200 }], "src: no line over 200 characters");
   assert.deepEqual(rule("max-statements-per-line"), ["error", { max: 1 }], "src: one statement per line");
   assert.match(read("package.json"), /"lint": "eslint \. --max-warnings 0"/, "npm run lint fails on any warning");
-  const letOff = {};
-  for (const [file, rules] of Object.entries(JSON.parse(read("eslint-suppressions.json")))) {
-    for (const [name, { count }] of Object.entries(rules)) {
-      assert.ok(name in KNOWN_GAPS.checkerLetOff, `eslint-suppressions.json lets ${file} off ${name}: only the Code 1 and 8 limits may be listed there`);
-      letOff[name] = (letOff[name] || 0) + count;
-    }
-  }
-  ratchet("breaks of the Code 1 and 8 limits (eslint-suppressions.json)", letOff, KNOWN_GAPS.checkerLetOff);
+  assert.ok(!existsSync(join(ROOT, "eslint-suppressions.json")), "eslint-suppressions.json lets breaks off: fix them instead");
 });
 
 const TESTS = walk("tests", (p) => p.endsWith(".js"));
@@ -279,7 +295,8 @@ test("Tests 11: each new test runs 3 more times on its pull request", () => {
 test("Tests 6 and 10: no todo test and no skipped test", () => {
   const todo = {};
   const skipped = [];
-  for (const f of TESTS.filter((p) => p !== "tests/standards.test.js")) {
+  // These two hold todo and skip on purpose: as words to find, and as code the checker must refuse.
+  for (const f of TESTS.filter((p) => p !== "tests/standards.test.js" && p !== "tests/standards-parked-tests.test.js")) {
     const src = read(f);
     const n = (src.match(/^\s*todo:/gm) || []).length + (src.match(/\btest\.todo\(/g) || []).length;
     if (n) todo[f] = n;
@@ -449,12 +466,12 @@ test("Code 3: removed features leave no code behind", () => {
 // If you do this: bring an AI button or an AI server function back
 // Then this happens: this test fails. Bringing AI back is Titus's call (it costs money to run).
 test("Code 3: Markey's switched-off AI left no code behind", () => {
-  for (const gone of ["src/ai", "src/ui/markey-actions.js", "src/v2/markey-server.js", "src/logic/limits.js", "supabase/functions/markey"]) {
+  for (const gone of ["src/ai", "src/ui/markey-actions.js", "src/v2/markey-server.js", "supabase/functions/markey"]) {
     assert.equal(existsSync(join(ROOT, gone)), false, `${gone} is back`);
   }
   const found = {};
   for (const f of CODE) {
-    const n = read(f).split("\n").filter((l) => /"(ask-markey|write-summary|get-details|add-lookup|pick-add)"|aiReady|\/ai\//.test(l)).length;
+    const n = read(f).split("\n").filter((l) => /"(ask-markey|write-summary|get-details|add-lookup|pick-add)"|aiReady|AI_LIMITS|canUseAi|\/ai\//.test(l)).length;
     if (n) found[f] = n;
   }
   assert.deepEqual(found, {}, "lines still wired to Markey's AI");
@@ -578,9 +595,85 @@ test("Security 9: no workflow keeps GitHub's write key after checkout", () => {
   ratchet("workflows keeping the write key", asCounts(found), asCounts(KNOWN_GAPS.workflowsKeepingToken));
 });
 
+// GitHub 2, 4 and 5 read the workflow files as text: a job is a line with two spaces, a name and a
+// colon under `jobs:`.
+const WORKFLOW_TEXTS = WORKFLOWS.map((n) => [n, read(`.github/workflows/${n}`)]);
+
+test("GitHub 2: Dependabot checks the npm packages and the Actions every week", () => {
+  const weekly = gh.weeklyUpdates(read(".github/dependabot.yml"));
+  assert.deepEqual(["npm", "github-actions"].filter((kind) => !weekly.includes(kind)), [], "Dependabot doesn't check these every week");
+});
+
+test("GitHub 4: every workflow names its rights, and every job has a time limit", () => {
+  assert.deepEqual(WORKFLOW_TEXTS.filter(([, t]) => !gh.namesRights(t)).map(([n]) => n), [], "workflows without `permissions:` at the top");
+  assert.deepEqual(WORKFLOW_TEXTS.flatMap(([n, t]) => gh.jobsWithoutLimit(t).map((job) => `${n} ${job}`)), [], "jobs without `timeout-minutes:`");
+  assert.ok(WORKFLOW_TEXTS.every(([, t]) => gh.jobsOf(t).length > 0), "every workflow has jobs");
+});
+
+test("GitHub 5: no workflow pushes to main", () => {
+  assert.deepEqual(WORKFLOW_TEXTS.flatMap(([n, t]) => gh.pushesToMain(t).map((line) => `${n}: ${line}`)), [], "write to the bot's own branch instead");
+});
+
 test("Performance 10: no published picture over 150 KB", () => {
   const found = walk("site", (p) => /\.(png|jpe?g|webp|gif)$/.test(p)).filter((p) => statSync(join(ROOT, p)).size > 150 * 1024);
   ratchet("pictures over 150 KB", asCounts(found), asCounts(KNOWN_GAPS.bigImages));
+});
+
+// ---- Organization and Code organization (STANDARDS 11 and 12, scripts/organization-check.mjs) ----
+const SRC_FILES = walk("src", (p) => /\.(js|css|html)$/.test(p) && !p.startsWith("src/data/waves/"));
+const SRC_JS = org.readAll(ROOT, SRC_FILES.filter((p) => p.endsWith(".js")));
+const SRC_IMPORTS = org.importsOf(SRC_JS);
+// The folders a person browses. The movie waves and the migrations are lists that grow by design.
+const BROWSED = ["src", "scripts", "site", "tests", "docs", "supabase", "roku", ".github"]
+  .flatMap((d) => walk(d, () => true))
+  .filter((p) => !p.startsWith("src/data/waves/") && !p.startsWith("supabase/migrations/") && !p.startsWith("supabase/functions/_shared/"));
+// Organization 6: what may sit at the top of the repo. A new entry here is a choice, not an accident.
+// The second line is what tools make and .gitignore keeps out of git.
+const ROOT_ENTRIES = [".env.example", ".git", ".github", ".gitignore", "CLAUDE.md", "README.md", "STANDARDS.md", "build.mjs", "docs",
+  "eslint-suppressions.json", "eslint.config.js", "knip.json", "package-lock.json", "package.json", "roku", "scripts", "site", "src", "supabase", "tests", "waves",
+  ".env", ".cache", "dist", "node_modules", "public", "shard-coverage"];
+
+test("Organization 1: README's map names every top folder and doc, and every src file says what it's for", () => {
+  const readme = read("README.md"), map = read("docs/code-map.md");
+  const folders = ROOT_ENTRIES.slice(0, ROOT_ENTRIES.indexOf(".env")).filter((n) => !n.startsWith(".") && existsSync(join(ROOT, n)) && statSync(join(ROOT, n)).isDirectory());
+  assert.deepEqual(folders.filter((d) => !new RegExp(`^${d}/`, "m").test(readme)), [], "README's map doesn't name these folders");
+  const docs = readdirSync(join(ROOT, "docs")).filter((n) => n.endsWith(".md"));
+  assert.deepEqual(docs.filter((d) => !readme.includes(d)), [], "README's map doesn't name these docs");
+  assert.doesNotMatch(map, /\(no description yet\)/, "a src file has no top comment saying what it's for");
+});
+
+test("Organization 2: no file or folder is named after a version, a draft or a copy", () => {
+  ratchet("dated names", asCounts(org.datedNames(BROWSED)), asCounts(KNOWN_GAPS.datedNames));
+});
+
+test("Organization 3: no folder holds more than 50 files of its own", () => {
+  ratchet("crowded folders", asCounts(Object.keys(org.crowdedFolders(BROWSED))), asCounts(KNOWN_GAPS.crowdedFolders));
+});
+
+test("Organization 4: one name, one file in each layer of src", () => {
+  ratchet("same name twice in a layer", asCounts(org.sameLayerTwins(SRC_FILES)), asCounts(KNOWN_GAPS.sameLayerTwins));
+});
+
+test("Organization 6: the top of the repo holds only entry files and the main folders", () => {
+  assert.deepEqual(readdirSync(ROOT).filter((n) => !ROOT_ENTRIES.includes(n)), [], "move these into a folder (or name them in ROOT_ENTRIES on purpose)");
+});
+
+test("Code organization 1: imports only point down the layers (ui > store > v2 > logic > data)", () => {
+  ratchet("imports pointing up", org.layerBreaks(SRC_IMPORTS), KNOWN_GAPS.layerBreaks);
+});
+
+test("Code organization 2: no import loops", () => {
+  assert.deepEqual(org.importLoops(SRC_IMPORTS), [], "these files import each other in a circle");
+});
+
+test("Code organization 3: no run of 6 code lines is copied into two files", () => {
+  const code = Object.fromEntries(Object.entries(SRC_JS).filter(([p]) => !p.startsWith("src/data/")));
+  ratchet("copied code", asCounts(org.copiedBlocks(code)), asCounts(KNOWN_GAPS.copiedBlocks));
+});
+
+test("Code organization 4: src/logic never touches the page, the device or the network", () => {
+  const found = Object.entries(SRC_JS).filter(([p]) => p.startsWith("src/logic/")).map(([p, t]) => [p, org.pageTouches(t)]).filter(([, n]) => n);
+  assert.deepEqual(found, [], "move these lines into src/ui or src/store, and pass the answer in");
 });
 
 // ---- The database, built from supabase/migrations in a real Postgres (PGlite) -----------
@@ -620,6 +713,28 @@ test("Security 2: database rules ask who you are once per query, not once per ro
   // A wrapped call shows up as "( SELECT auth.uid() AS uid)". Take those out; any auth.uid() left is per row.
   const found = rows.filter((r) => /auth\.uid\(\)/.test(r.body.replace(/\(\s*SELECT auth\.uid\(\) AS uid\)/gi, ""))).map((r) => `${r.tablename}.${r.policyname}`);
   ratchet("slow database rules", asCounts(found), asCounts(KNOWN_GAPS.slowPolicies));
+});
+
+// The tables and functions of our own schemas (Supabase's own auth schema is theirs).
+const OWN = "n.nspname in ('public', 'private')";
+
+test("Database 2: every table has a primary key, and every foreign key has an index", async () => {
+  const pg = await db();
+  const { rows: noKey } = await pg.query(`select n.nspname || '.' || c.relname as t from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where c.relkind = 'r' and ${OWN} and not exists (select 1 from pg_constraint k where k.conrelid = c.oid and k.contype = 'p')`);
+  assert.deepEqual(noKey.map((r) => r.t), [], "tables without a primary key");
+  const { rows: keys } = await pg.query(`select k.conrelid::regclass::text || ' ' || k.conname as name, k.conrelid::int as table, k.conkey as columns
+    from pg_constraint k join pg_class c on c.oid = k.conrelid join pg_namespace n on n.oid = c.relnamespace where k.contype = 'f' and ${OWN}`);
+  const { rows: indexes } = await pg.query("select indrelid::int as table, indkey::int2[] as columns from pg_index");
+  assert.ok(keys.length > 10, "the database has its foreign keys");
+  assert.deepEqual(uncoveredKeys(keys, indexes), [], "foreign keys without an index: add one in a new migration");
+});
+
+test("Database 3: every database function pins its search_path", async () => {
+  const { rows } = await (await db()).query(`select n.nspname || '.' || p.proname as name, p.proconfig as config
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace where ${OWN}`);
+  assert.ok(rows.length > 20, "the database has its functions");
+  assert.deepEqual(unpinnedFunctions(rows), [], "functions without `set search_path = ...`");
 });
 
 test("Security 10: signed-in people can't write the shared movie list or skip patch_me", async () => {

@@ -13,6 +13,8 @@ import js from "@eslint/js";
 import globals from "globals";
 
 const TIMER_MESSAGE = "Tests wait for a thing (tests/wait.js: until, shown, gone, pause up to 100 ms, fakeClock), never for a time.";
+const PARKED_MESSAGE = "A known bug lives in a Linear issue, never in a test: no todo, skip or only (STANDARDS Tests 3, 6 and 10).";
+const TEST_CALL = "/^(test|it|describe|suite)$/";
 
 export default [
   // Built files, downloaded packages and the server functions (Deno TypeScript) aren't ours to check here.
@@ -38,9 +40,8 @@ export default [
     // Then this happens: the inner one quietly wins, and the next edit changes the wrong thing. The checker stops it here.
     //
     // STANDARDS Code 8: no function over 120 lines (blank lines and comments don't count) and
-    // none with more than 30 paths through it. The ones that were already over are listed in
-    // eslint-suppressions.json; that list can only shrink (a fixed one left in it fails the
-    // checker too, so take it out: npx eslint . --prune-suppressions).
+    // none with more than 30 paths through it. None is let off: there is no
+    // eslint-suppressions.json, and standards.test.js fails if one comes back.
     //
     // If you do this: grow a function past 120 lines or 30 paths
     // Then this happens: `npm run lint` fails. Split it by what it does, never by joining lines.
@@ -62,6 +63,22 @@ export default [
     rules: {
       "max-len": ["error", { code: 200 }],
       "max-statements-per-line": ["error", { max: 1 }],
+      // STANDARDS Code 5: a cap is a named number. A person's caps live in src/logic/limits.js,
+      // with the words they read when they hit one; any other cut gets a name where it is.
+      // Small counts (.slice(0, 3): the first 3 to show) are a choice of how many to show, not a cap.
+      //
+      // If you do this: write .slice(0, 280) or .limit(50)
+      // Then this happens: `npm run lint` fails. Use LIMITS.<name>.max, or a named const.
+      "no-restricted-syntax": ["error",
+        {
+          selector: "CallExpression[callee.property.name='slice'][arguments.length=2][arguments.0.value=0][arguments.1.type='Literal'][arguments.1.value>=10]",
+          message: "A cap is a named number: LIMITS in src/logic/limits.js for a person's cap (with its words), or a named const (STANDARDS Code 5).",
+        },
+        {
+          selector: "CallExpression[callee.property.name='limit'][arguments.0.type='Literal']",
+          message: "A cap is a named number: LIMITS in src/logic/limits.js for a person's cap (with its words), or a named const (STANDARDS Code 5).",
+        },
+      ],
     },
   },
   {
@@ -82,12 +99,23 @@ export default [
     // If you do this: `await new Promise((r) => setTimeout(r, 300))` in a test
     // Then this happens: the checker fails with "Tests wait for a thing (tests/wait.js)".
     // Wait for what the 300 ms was for: until(() => ...), shown(doc, sel), gone(doc, sel).
+    //
+    // STANDARDS Tests 3, 6 and 10: a test never parks a bug. todo and skip hide a test that
+    // fails; only quietly drops every other test in the file.
+    //
+    // If you do this: write test.todo(...), test.skip(...), test.only(...), t.skip(),
+    // or test("...", { todo: true }, ...)
+    // Then this happens: the checker fails with "A known bug lives in a Linear issue". Fix the
+    // bug (or delete the test) and write the bug down in Linear instead.
     files: ["tests/**/*.js"],
     ignores: ["tests/wait.js"],
     rules: {
       "no-restricted-globals": ["error", ...["setTimeout", "setInterval", "setImmediate"].map((name) => ({ name, message: TIMER_MESSAGE }))],
       "no-restricted-syntax": ["error",
         { selector: "CallExpression > MemberExpression.callee[property.name=/^(setTimeout|setInterval|setImmediate|waitForTimeout)$/]", message: TIMER_MESSAGE },
+        { selector: `CallExpression > MemberExpression.callee[object.name=${TEST_CALL}][property.name=/^(todo|skip|only)$/]`, message: PARKED_MESSAGE },
+        { selector: "CallExpression > MemberExpression.callee[object.name='t'][property.name=/^(todo|skip|runOnly)$/]", message: PARKED_MESSAGE },
+        { selector: `CallExpression[callee.name=${TEST_CALL}] > ObjectExpression > Property[key.name=/^(todo|skip|only)$/]`, message: PARKED_MESSAGE },
       ],
       "no-restricted-imports": ["error", { paths: ["timers", "node:timers", "timers/promises", "node:timers/promises"].map((name) => ({ name, message: TIMER_MESSAGE })) }],
     },

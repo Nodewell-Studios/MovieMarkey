@@ -2,6 +2,17 @@
 // the quick start, the taste starter, hiding a movie, the taste page's editor and badges.
 // ui/actions.js puts them in with every other action (makeActions).
 import { wordProblem } from "../logic/words.js";
+import { LIMITS } from "../logic/limits.js";
+
+// Not interested in one more: past LIMITS.notInterested the oldest goes, so the record stays
+// the size logic/validate.js reads back (it keeps the newest), and `full` says so.
+function notInterested(before, id, now = Date.now()) {
+  const hidden = { ...before, [id]: now };
+  const ids = Object.keys(hidden);
+  const full = ids.length > LIMITS.notInterested.max;
+  if (full) delete hidden[ids.reduce((a, b) => (hidden[b] < hidden[a] ? b : a))];
+  return { hidden, full };
+}
 
 // The first visit and the quick start, the taste starter, hiding a movie.
 export function startActions({ store, ui, render, did, close }) {
@@ -44,7 +55,8 @@ export function startActions({ store, ui, render, did, close }) {
       }
     },
     hide: (d) => {
-      if (did(store.patchMe({ hidden: { ...store.state.me.hidden, [d.id]: Date.now() } }), "Got it. Fewer like that.")) {
+      const { hidden, full } = notInterested(store.state.me.hidden, d.id);
+      if (did(store.patchMe({ hidden }), full ? LIMITS.notInterested.says : "Got it. Fewer like that.")) {
         if (ui.sheet === d.id && !d.stay) close(); // the movie's own thumbs-down keeps it open (lit)
         else if (d.stay) render();
       }
@@ -130,13 +142,13 @@ export function profileActions({ store, ui, render, toast, did, cancelClose }) {
       });
       render();
     },
-    // Equip or take off one of your earned badges (up to 3, saved as profile.showcase).
+    // Equip or take off one of your earned badges (up to LIMITS.badges, saved as profile.showcase).
     "badge-equip": (d) => {
       const profile = store.state.me.profile;
       const on = profile.showcase.includes(d.id);
       if (!on && !(d.id in (store.state.me.badges || {}))) return;
-      if (!on && profile.showcase.length >= 3) {
-        toast("All 3 slots are full. Take one off first.");
+      if (!on && profile.showcase.length >= LIMITS.badges.max) {
+        toast(LIMITS.badges.says);
         return;
       }
       const showcase = on ? profile.showcase.filter((x) => x !== d.id) : [...profile.showcase, d.id];

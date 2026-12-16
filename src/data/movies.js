@@ -2,12 +2,12 @@
 // To add more movies, don't edit this file: add a wave (docs/adding-movies.md).
 // Format per row: [title, year, "Genre|Genre", director, runtime in minutes]
 // Movies people add themselves live in the shared database (see store/store.js).
-import { makeMovieId } from "../logic/catalog.js";
+import { makeMovieId } from "./movie-id.js";
 import { CAST } from "./cast.js";
 import { RATINGS } from "./ratings.js";
 import { WAVES } from "./waves/index.js";
 import { SCORES } from "./scores.js";
-import { unpackScore } from "../logic/quality.js";
+import { unpackScore } from "./score-format.js";
 
 const ROWS = [
   ["The Godfather", 1972, "Crime|Drama", "Francis Ford Coppola", 175],

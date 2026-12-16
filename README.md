@@ -61,6 +61,7 @@ src/
     recommend-tilts.js    For You nudges sized to you: usual fame, what you watch, your era, a few hidden gems (NOD-529)
     diversify.js          For You's row: variety, and one film per series (NOD-529)
     commas.js             1500 -> "1,500", written by hand because the browser's own way is slow at start-up
+    limits.js             every cap a person can hit (5,000 movies, 280-letter notes...) with the words they read at it
     rows.js               Home's extra rows ("Because you loved X", "Your top Thriller picks", directors you love, Hidden gems, Under 100 minutes, your best decade) and a movie's "More like this"
     filter.js             the Search tab's filters
     recent.js             the recent searches list: newest first, last 5
@@ -128,6 +129,7 @@ src/
     taste-actions.js      the data-action taps for first steps (welcome, quick start) and your taste page and badges
     typing-events.js      forms and typing: replies, Search's box, Find by name
     refused.js            what a toast says when a change is refused (still loading, read-only, or a full Library)
+    cap-notes.js          a text box that is full says so, once (its data-cap names its cap in logic/limits.js)
     shortcuts.js          keyboard shortcuts: / for search, M to Mark, and when they stay quiet
     chrome.js             what every tab shares: the browser tab's title, the offline strip, Reload buttons,
                           tap-the-tab-to-go-up, the header that slides away on phones, Skip to content
@@ -171,7 +173,11 @@ scripts/
   mutation-check.mjs      a new test can fail: plants small bugs in what a new test runs (npm run test:mutants; on GitHub as "Mutation check")
   mutation-reporter.mjs   tells the mutation check how each test failed (an assert, or a crash)
   repeat-new-tests.mjs    runs each new test 3 more times, to find a flaky one before it lands (npm run test:repeat; on GitHub as "New tests run 3 times")
+  database-check.mjs      which foreign keys lack an index, which database functions don't pin search_path (STANDARDS 13, run by tests/standards.test.js)
+  github-check.mjs        the workflows read as text: rights, time limits, no push to main, Dependabot (STANDARDS 14, run by tests/standards.test.js)
+  organization-check.mjs  is the repo easy to find your way around, and is the code split cleanly? (STANDARDS 11 and 12, run by tests/standards.test.js)
   visible-check.mjs       did anything you can see change? main's screens against this branch's (npm run test:visible; on GitHub as "Visible change check")
+roku/                     the Roku TV app (on the back burner for now); Roku's code checker runs in the tests
 waves/                    wave files waiting to be checked and added (TEMPLATE.json shows the format)
 tests/
   wait.js                 the only waits a test may use (STANDARDS Tests 9): until, shown, gone, pause, fakeClock
@@ -252,9 +258,9 @@ npm run test:visible  # did anything you can see change? opens ~40 screens with 
                       # under fake time, and lists the ones that differ (GitHub runs it on pull requests that change src/).
                       # On GitHub it fails when a screen differs, unless the pull request's description has
                       # a line "Visible change: <what people will see>".
-npm run lint     # the code checker (eslint.config.js). In src no function may pass 120 lines or 30 paths;
-                 # the ones still over are listed in eslint-suppressions.json, which can only shrink
-                 # (fixed one? npx eslint . --prune-suppressions). A comment can't switch a rule off.
+npm run lint     # the code checker (eslint.config.js). In src no function may pass 120 lines or 30 paths,
+                 # and nothing is let off (no eslint-suppressions.json). A comment can't switch a rule off.
+                 # In tests it refuses todo, skip and only.
 npm run knip     # unused code (knip.json): any file, export or package nothing uses. Stopped exporting
                  # something? `npx knip --fix --fix-type exports` drops the word export for you.
 npm run check:functions  # the server functions (supabase/functions) through Deno's type check and code

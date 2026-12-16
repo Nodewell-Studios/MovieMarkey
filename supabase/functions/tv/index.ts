@@ -14,7 +14,7 @@
 // The movie list isn't packed in here (it's 2 MB): the function reads catalog.json from the
 // website once and keeps it. The picking logic is src/tv/tv-home.js, bundled into logic.js
 // by `npm run v2:shared`. Don't edit logic.js by hand.
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_URL, publishableKey, secretKey } from "../_lib/keys.ts";
 import { SITE, withSite } from "../_lib/site.ts";
 import { twoStepOk } from "../_shared/src/v2/two-step.js";
@@ -36,7 +36,7 @@ const TV_IDLE_DAYS = 90;
 // them. Codes last 15 minutes, so one address holds at most 20 at once, nowhere near
 // 2,000: one person can't fill the waiting list and lock every other TV out (NOD-487). It
 // would take about 100 addresses working together; codes run out after 15 minutes anyway.
-const startOk = lastingLimiter((name, args) => admin().rpc(name, args), "tv-start", 10, 10 * 60_000);
+const startOk = lastingLimiter((name: string, args: Record<string, unknown>) => admin().rpc(name, args), "tv-start", 10, 10 * 60_000);
 const CODES_WAITING_MAX = 2000;
 const ID = /^[a-z0-9][a-z0-9:_-]{0,119}$/;
 
@@ -93,8 +93,10 @@ async function siteUser(req: Request) {
   return data?.user?.id ?? null;
 }
 
-async function allRows(q: () => any) {
-  const out: any[] = [];
+// A query that can be read a page at a time (the web API sends at most 1,000 rows at once).
+type Pages<T> = { range(from: number, to: number): PromiseLike<{ data: T[] | null; error: unknown }> };
+async function allRows<T>(q: () => Pages<T>) {
+  const out: T[] = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await q().range(from, from + 999);
     if (error) throw error;
@@ -130,13 +132,15 @@ async function load(db: ReturnType<typeof admin>, userId: string) {
 
 // Adds real posters (where the site already has them) to every movie in an answer. A TV shows
 // the title on a coloured card otherwise.
-async function withPosters(db: ReturnType<typeof admin>, out: any) {
-  const movies: any[] = [];
-  const walk = (v: any) => {
+type Card = { id: string; title: string; poster?: string };
+async function withPosters<T>(db: ReturnType<typeof admin>, out: T) {
+  const movies: Card[] = [];
+  const walk = (v: unknown) => {
     if (Array.isArray(v)) v.forEach(walk);
     else if (v && typeof v === "object") {
-      if (typeof v.id === "string" && typeof v.title === "string") movies.push(v);
-      Object.values(v).forEach(walk);
+      const o = v as Record<string, unknown>;
+      if (typeof o.id === "string" && typeof o.title === "string") movies.push(o as Card);
+      Object.values(o).forEach(walk);
     }
   };
   walk(out);
@@ -155,7 +159,7 @@ Deno.serve(async (req) => withSite(req, await handle(req)));
 async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return reply(405, { error: "POST only" });
-  let body: any;
+  let body: Record<string, unknown>; // what the TV sent: every field is checked before it is used
   // Counted in real bytes, not the sender's Content-Length (rate.js readJson, NOD-487).
   try { body = await readJson(req, 5_000); }
   catch (e) { return (e as { status?: number })?.status === 413 ? reply(413, { error: "Too big" }) : reply(400, { error: "Bad request" }); }
@@ -233,14 +237,17 @@ async function handle(req: Request): Promise<Response> {
       case "mark": {
         const userId = await tvOwner(db, body.token);
         if (!userId) return reply(401, { error: "unlinked" });
-        const screens: Record<string, (d: any) => any> = {
-          home: (d) => tvHome(d),
+        // logic.js is minified JavaScript, so TypeScript guesses what home and friends take from
+        // their defaults (no friends reads as "a list of nothing"): they're told it here.
+        const screens: Record<string, (d: Awaited<ReturnType<typeof load>>) => unknown> = {
+          home: (d) => tvHome(d as Parameters<typeof tvHome>[0]),
           library: (d) => tvLibrary(d),
           search: (d) => tvSearch({ ...d, q: String(body.q ?? "").slice(0, 60) }),
           taste: (d) => tvTaste(d),
-          friends: (d) => tvFriends(d),
+          friends: (d) => tvFriends(d as Parameters<typeof tvFriends>[0]),
         };
-        if (screens[body.action]) return reply(200, await withPosters(db, screens[body.action](await load(db, userId))));
+        const screen = screens[body.action as string];
+        if (screen) return reply(200, await withPosters(db, screen(await load(db, userId))));
         const id = String(body.id ?? "");
         if (!ID.test(id)) return reply(400, { error: "Bad movie" });
         if (body.action === "movie") {

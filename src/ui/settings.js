@@ -14,6 +14,8 @@ import { contactButton } from "./contact.js"; // NOD-468
 import { BELL_GROUPS } from "../logic/inbox.js"; // which notifications you get (NOD-465)
 import TMDB_LOGO from "../assets/tmdb-logo.svg";
 
+// A TV's link code: 6 letters and digits, with room for a space or dash typed between.
+const TV_CODE_BOX = 9;
 const AGES = [["any", "Any"], ["G", "G"], ["PG", "PG"], ["PG-13", "PG-13"], ["R", "R"]];
 
 const toggle = (id, on, label, sub = "") => `<label class="tgl" for="${id}">
@@ -199,7 +201,7 @@ function tvBlock(ui) {
     </div>
     <label class="tvlabel" for="tv-code">Code on your TV</label>
     <div class="tvcode">
-      <input id="tv-code" value="${esc(ui.tvCode || "")}" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123" aria-describedby="tv-msg">
+      <input id="tv-code" value="${esc(ui.tvCode || "")}" maxlength="${TV_CODE_BOX}" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123" aria-describedby="tv-msg">
       <button class="btn sm" data-action="tv-link" ${ui.tvBusy ? "disabled" : ""}>${ui.tvBusy ? "Linking..." : "Link TV"}</button>
     </div>
     <p id="tv-msg" class="${ui.tvErr ? "err" : "meta"}"${ui.tvMsg ? "" : " hidden"}>${esc(ui.tvMsg || "")}</p>

@@ -130,8 +130,9 @@ function extraMethods(core) {
       try {
         await core.adapter.savePushDevice(state.meId, sub);
         return true;
-      } catch {
-        return false;
+      } catch (e) {
+        // The database's own "at most 10 devices" (migration 0019) answers push_limit.
+        return /push_limit/.test(String(e?.message)) ? "full" : false;
       }
     },
     async forgetPushDevice(endpoint) {

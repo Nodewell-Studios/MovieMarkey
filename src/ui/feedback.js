@@ -19,9 +19,10 @@
 // annoying kind of "rate us" box. busy() below must stay strict.
 import { esc, ICONS, markey } from "./dom.js";
 import { panelOpen } from "./closing.js";
-import { tabStops, nextStop, redrawKeepingCaret } from "./panel-focus.js";
+import { tabStops, nextStop, redrawKeepingCaret, removeCard } from "./panel-focus.js";
 import { play } from "./sound.js";
 import { shouldAsk, afterAsk, countAsk, cleanAskState, usage, MAX_TEXT, STAR_WORDS } from "../logic/feedback.js";
+import { LIMITS } from "../logic/limits.js";
 
 export const ASK_KEY = "moviemarkey:feedback-ask";
 const IDLE_MS = 4000; // the page must sit still this long before it asks by itself
@@ -72,7 +73,7 @@ export function feedbackView(fb, { movies = 0 } = {}) {
     <p class="fb-lede" id="fb-lede">${fb.auto && movies ? `You've marked ${movies} movies, so you know the place. ` : ""}Tell us what's great, what's broken, and what you'd love next.</p>
     ${starsRow(fb)}
     <label class="fb-label" for="fb-text">What should we build or fix next?</label>
-    <textarea id="fb-text" rows="4" maxlength="${MAX_TEXT}" placeholder="A feature you wish existed, a bug that bugs you..." ${sending ? "disabled" : ""}>${esc(fb.text)}</textarea>
+    <textarea id="fb-text" rows="4" maxlength="${MAX_TEXT}" data-cap="message" placeholder="A feature you wish existed, a bug that bugs you..." ${sending ? "disabled" : ""}>${esc(fb.text)}</textarea>
     <p class="fb-count meta" aria-live="polite">${left < 150 ? `${left} characters left` : ""}</p>
     ${fb.error ? `<p class="err" role="alert">${esc(fb.error)}</p>` : ""}
     <p class="fb-fine meta">This goes to the MovieMarkey team, linked to your account. It shows in Copy my data, and Delete my account erases it.</p>
@@ -155,11 +156,8 @@ export function bindFeedback({ store, ui, render }) {
     if (fb.auto && how !== "close") writeAsk(afterAsk(readAsk(), how));
     else if (how === "sent") writeAsk(afterAsk(readAsk(), "sent")); // sent by hand: no need to ask later
     fb = fresh();
-    root?.remove();
+    removeCard(root, cameFrom);
     root = null;
-    document.body.classList.remove("fb-on");
-    const back = cameFrom && document.querySelector(cameFrom);
-    (back || document.querySelector(".gear"))?.focus?.({ preventScroll: true });
   }
 
   async function send() {
@@ -179,7 +177,7 @@ export function bindFeedback({ store, ui, render }) {
       return;
     }
     Object.assign(fb, { step: "form", error: r.code === "limit"
-      ? "That's 5 notes today, which is the most we take in a day. Try again tomorrow."
+      ? LIMITS.sentADay.says
       : "Couldn't send it. Check your connection and try again." });
     draw();
   }

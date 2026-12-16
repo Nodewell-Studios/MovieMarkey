@@ -2,6 +2,7 @@
 // ui/recent-searches.js keeps the list in the browser.
 export const MAX_RECENT = 5;
 const MAX_LENGTH = 60;
+const READ_BACK = 20; // the most pieces looked at in what was stored (only MAX_RECENT are kept)
 
 const tidy = (q) => String(q ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_LENGTH);
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
@@ -23,6 +24,6 @@ export function addRecent(list, q, replace = null) {
 export function cleanRecent(raw) {
   if (!Array.isArray(raw)) return [];
   let out = [];
-  for (const x of raw.slice(0, 20).reverse()) if (typeof x === "string") out = addRecent(out, x);
+  for (const x of raw.slice(0, READ_BACK).reverse()) if (typeof x === "string") out = addRecent(out, x);
   return out;
 }

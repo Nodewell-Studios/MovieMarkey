@@ -9,6 +9,7 @@ import { validatePerson, isSafeId, MAX_ENTRIES } from "../logic/validate.js";
 import { mergePending, diaryAfterPending } from "./offline.js";
 import { changesBetween } from "./changes.js";
 import { WORDS_MSG } from "../logic/words.js";
+import { fullSays } from "../logic/limits.js";
 import { socialMethods } from "./social.js";
 import { listMethods } from "./list-saves.js";
 import { movieInfoMethods } from "./movie-info.js";
@@ -66,6 +67,8 @@ async function retryOnce(fn) {
 function noteFor(state, e) {
   if (e?.code === "words") {
     state.note = WORDS_MSG; // the database refused a blocked word (NOD-497); everything else still saves
+  } else if (e?.code === "full") {
+    state.note = fullSays(e.table); // a table's most per person (migration 0023); everything else still saves
   } else if (e?.code === "invalid_argument") {
     state.canWrite = false;
     state.note = "MovieMarkey isn't letting you save right now. Sign out and back in, then try again.";

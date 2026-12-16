@@ -13,6 +13,13 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
   tag is left there, apart from rules about GitHub's own settings or the live site. And the rules
   under "A+ rules" in its section hold. Code and Tests have A+ rules (Titus, Dec 14: "the code and
   tests have to be at A+"); the other areas aim for B+ until he says otherwise.
+- **The graded areas** are the fourteen sections below: Privacy, Security, Performance, Visual
+  design, Ease of use, Accessibility, Code, Tests, Docs, Shipping, Organization, Code
+  organization, Database and GitHub. Titus added Organization and Code organization on Dec 16 ("I
+  want organization and code organization added"), then Database and GitHub ("Add database and
+  GitHub to the things that are graded"). Code (section 7) is how well each piece is written;
+  Code organization (section 12) is how the pieces are split up and fit together. A rule that
+  belongs to two areas counts in both: a broken one lowers both grades.
 - **Known gaps count as broken rules.** `KNOWN_GAPS` in `tests/standards.test.js` lists every rule
   break we know about. An area with a gap there is not B+ yet, however close it is.
 - A rule tagged **guarded** names the test file that fails when the rule breaks, and `tests/standards.test.js` checks that the file exists, so a rule can't claim a
@@ -164,7 +171,11 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 3. **A removed feature leaves nothing running**: no code, no styles, no 60-second checks, no
    live-update entries, and (after Titus's yes) no tables. (guarded: standards.test.js)
 4. **One build.** Nothing is built or tested that nobody uses (the old v1 page included). (guarded: standards.test.js)
-5. **No silent limits**: when a cap is hit, the person is told in plain words.
+5. **No silent limits: every cap is a named number in one limits file, and a test hits each cap
+   and reads its plain-words message.** A person's caps live in `src/logic/limits.js` with the
+   words they read; every capped text box carries `data-cap` and says so when full. (guarded:
+   limits.test.js hits every cap; `npm run lint` refuses `.slice(0, n)` with a bare n of 10 or
+   more and `.limit(n)` with a bare n, pinned by standards.test.js "Code 5")
 6. **An idle screen changes nothing, and one tap redraws only its own part.** Home's billboard is
    the one thing that moves on its own (a new pick every 8 seconds), and it moves only its own
    slides; with animations off it holds still. (guarded: app-idle.test.js leaves every screen the
@@ -178,8 +189,8 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 
 8. **No function over 120 lines, and none with more than 30 paths through it** (ESLint's
    `max-lines-per-function` and `complexity`). If a function grows past that, split it by what it
-   does, never by joining lines. (guarded: `npm run lint`; the functions still over are listed in
-   `eslint-suppressions.json`, and standards.test.js lets that list only shrink)
+   does, never by joining lines. (guarded: `npm run lint`; nothing is let off, and standards.test.js
+   fails if an `eslint-suppressions.json` comes back)
 9. **The strict checker set passes with 0 warnings**: no empty `catch`, no name that hides an
    outer name (`no-shadow`), and no rule switched off with a comment (`noInlineConfig`).
    (guarded: `npm run lint` on every pull request, settings pinned by standards.test.js)
@@ -189,9 +200,9 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
     exports and packages; standards.test.js "Code 10" finds code for an older database or the old
     Claude version)
 11. **The server functions are checked like the rest**: Deno's code checker and type check run on
-    `supabase/functions` on every pull request (see 2). (guarded: `npm run check:functions` in test.yml; the
-    problems still there are listed in its KNOWN list, which standards.test.js "Code 11" lets only
-    shrink. Fixing them changes the functions, so they go in one batch with a deploy, Security 11)
+    `supabase/functions` on every pull request (see 2). (guarded: `npm run check:functions` in test.yml finds 0
+    problems; its KNOWN list is empty and standards.test.js "Code 11" keeps it that way. Each
+    function names its outside packages in its own `deno.json`)
 
 ## 8. Tests
 
@@ -201,7 +212,9 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
    At least one test file in the suite opens the built site in a real browser and checks tap sizes,
    sideways scroll and the fold, and every server function has a test that runs it.
    (guarded: real-browser.test.js, server-functions.test.js, standards.test.js)
-3. **A test never locks in a bug.**
+3. **A test never locks in a bug.** A known bug lives in a Linear issue, never in a test: no test is
+   marked `todo`, `skip` or `only`. (guarded: the code checker refuses them, eslint.config.js;
+   standards-parked-tests.test.js)
 4. **Each test file's name contains a src file or folder name, or a feature from the code map**,
    never the session that wrote it. The rest of the code counts too: scripts, server functions,
    migrations, workflows, site and docs. (guarded: standards.test.js "Tests 4"; the features
@@ -213,7 +226,8 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
    (guarded: standards.test.js for one run, no retry and the clock; test.yml's gate job fails a
    pull request over 6 minutes and warns from 4:30)
 6. **No `todo` test without a Linear issue**, and none older than 14 days.
-   (guarded: standards.test.js counts them) (audit for the issue and the age)
+   (guarded: standards.test.js counts them, and the code checker refuses a new one, so none waits
+   for an issue or grows old)
 
 **A+ rules for Tests**
 
@@ -273,6 +287,101 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 5. **A cold review runs once a month** (the moviemarkey-audit skill), and every finding becomes
    either a fix or a stricter rule here.
 6. **Merged branches are deleted**: GitHub's "Automatically delete head branches" setting stays on. (audit)
+
+## 11. Organization (easy to find)
+
+Titus's test: if you have to hunt for where something lives, it isn't organized enough.
+
+1. **Every place has a map.** README's map names every top folder and every file in `docs/`, and
+   `docs/code-map.md` names every file in `src` with one sentence on what it's for, taken from the
+   file's own top comment. (guarded: code-map.test.js, standards.test.js "Organization 1")
+2. **Names say what's inside, never when it was made.** No file or folder is named after a version,
+   a draft or a copy (`v2`, `old`, `temp`, `final`, `copy`, `backup`, `draft`). The dated movie
+   waves and the numbered migrations are lists, so they don't count. (guarded: standards.test.js
+   "Organization 2", scripts/organization-check.mjs)
+3. **No folder holds more than 50 files of its own.** A folder that grows past that is split into
+   folders by feature, so it can be scanned on one screen. The movie waves and the migrations
+   don't count. (guarded: standards.test.js "Organization 3")
+4. **One name, one file in each layer.** Two files share a name only when they are one feature's
+   parts in different layers (`logic/diary.js` works it out, `ui/views/diary.js` draws it), never
+   twice in one layer. (guarded: standards.test.js "Organization 4")
+5. **A feature is found by its name.** Searching the repo for a feature's name from the code map
+   finds its logic, its screen, its styles and its tests (a test file is named after what it checks,
+   Tests 4). (audit)
+6. **The top of the repo holds only entry files** (README, CLAUDE.md, STANDARDS.md, the package and
+   checker settings, build.mjs) and the main folders. No loose notes, pictures or scratch files.
+   (guarded: standards.test.js "Organization 6")
+7. **On the site, every feature lives where its name says** (Friends things under Friends) and is
+   at most two taps from a tab. (audit)
+8. **Linear is tidy.** Every piece of work has one issue in the MovieMarkey project, no two open
+   issues are about the same thing, nothing sits "In Progress" for over 7 days without an update,
+   and an issue is Done only once its pull request is merged and live. (audit)
+
+## 12. Code organization (how the code is split up)
+
+1. **Code only points down the layers**: `ui` > `store` > `v2` (the code shared with the server
+   functions) > `logic` > `data`. A lower folder never imports a higher one, so data and logic can
+   be tested without a screen or a database. The entry pages (`src/public`, `src/tv`,
+   `src/share.js`) may import any layer. (guarded: standards.test.js "Code organization 1")
+2. **No import loops.** No file ends up importing itself through other files. (guarded:
+   standards.test.js "Code organization 2")
+3. **No copied code.** No run of 6 code lines (comments, imports and blank lines left out) appears
+   in two files; shared code goes in one helper that both import. The server functions share code
+   only through `supabase/functions/_lib` and `npm run v2:shared`. (guarded in part:
+   standards.test.js "Code organization 3" reads `src`) (audit for the server functions)
+4. **Logic decides, the store saves, the screens draw.** `src/logic` never touches the page, the
+   device or the network (no `document`, `window`, `localStorage` or `fetch`), `src/store` draws
+   nothing, and a screen asks logic for any answer a test needs. (guarded in part:
+   standards.test.js "Code organization 4" for `src/logic`) (audit for the rest)
+5. **One job per file.** A file's top comment names its one job in one sentence, and the file does
+   that job and nothing else. A file whose sentence needs "and also" for two unrelated jobs is
+   split. (audit; the sentence itself is guarded by code-map.test.js)
+6. **One home per helper.** Escaping (`esc()`), photos (`safePhoto()`), TMDB calls, the test waits
+   (`tests/wait.js`) and each shared number live in one file, and nothing writes its own copy. (audit)
+7. **A feature's files sit together and are named alike**: its logic, its screen, its taps
+   (`...-events.js`) and its styles carry the feature's name. (audit)
+
+## 13. Database
+
+1. **The repo can rebuild the live database, name for name.** Every migration applied live has a
+   file in `supabase/migrations` with the same body, and the live list and the folder read the
+   same (Docs 2). A migration file never changes once it's applied: a fix is a new numbered file.
+   (audit: `list_migrations` against the folder)
+2. **Every table has a primary key and Row Level Security** (Security 2), **and every foreign key
+   has an index**, so deleting a person or a list never scans a whole table. (guarded:
+   standards.test.js "Database 2")
+3. **Every database function pins its `search_path`**, so nobody can slip in a look-alike table,
+   and every SECURITY DEFINER function is listed in `docs/security.md` (Security 3). (guarded:
+   standards.test.js "Database 3") (audit for the list)
+4. **Supabase's security and performance advisors show 0 warnings**, apart from ones
+   `docs/security.md` lists with the reason. (audit)
+5. **Every migration runs in the tests' own database** (PGlite, in standards.test.js), and a
+   migration that changes who can read or write has a SQL test as two different people.
+   (guarded: standards.test.js builds the database from every file) (audit for the people tests)
+6. **The free plan has room to grow.** The database stays under 250 MB (half of the free 500 MB),
+   and every table that grows with each tap or visit (sent pushes, slow-down counters, feedback)
+   has a cap or a cleanup. (audit)
+7. **No table nobody uses.** Every table is read or written by the site, a server function or a
+   workflow; a removed feature's tables are dropped after Titus's yes (Code 3). (audit)
+
+## 14. GitHub
+
+1. **main is locked** (Security 12): no direct pushes, Tests must pass before a merge. (audit)
+2. **GitHub's guards are on**: secret scanning, push protection, Dependabot alerts and security
+   updates, and `.github/dependabot.yml` checks both the npm packages and the Actions every week.
+   (guarded: standards.test.js "GitHub 2" for dependabot.yml) (audit for the settings)
+3. **Every Action is pinned to an exact commit and no checkout keeps the write key** (Security 9).
+   (guarded: standards.test.js)
+4. **Every workflow names the least rights it needs** (`permissions:` at the top) **and every job
+   has a time limit** (`timeout-minutes`), so a stuck job can't eat the free minutes.
+   (guarded: standards.test.js "GitHub 4")
+5. **No workflow pushes to main.** A bot writes to its own branch (`movie-bot-data`, the scores
+   branch) and the site reads it from there. (guarded: standards.test.js "GitHub 5")
+6. **Branches are tidy.** Merged branches are deleted (Shipping 6), and no branch without an open
+   pull request is older than 14 days. (audit)
+7. **Pull requests are tidy.** Each names its Linear issue, lists "Suggestions" (Shipping 3), has a
+   `Visible change:` line when a screen changes (Tests 13), and none sits open for over 7 days
+   without an update. (audit)
 
 ## Titus's exceptions (on purpose)
 

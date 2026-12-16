@@ -16,12 +16,14 @@ The movie waves in `src/data/waves/` are left out.
 - `catalog-index.js`: Lookups over the built-in movies, made the first time they're needed.
 - `franchises.js`: Movie series ("franchises"), written and checked by hand (NOD-432).
 - `genres.js`: Every genre MovieMarkey knows.
+- `movie-id.js`: How a movie's id is made from its title and year.
 - `movies-v2.js`: The website's (v2) stand-in for data/movies.js.
 - `movies.js`: Starter catalog: well-known movies so search works right away.
 - `pack.js`: The website's movie file (assets/movies.<fingerprint>.json), packed small.
 - `posters.js`: Each built-in movie's TMDB poster: id -> [poster path or null, TMDB number or 0].
 - `quick-start.js`: Shown on the quick-start screen for brand new people: famous movies picked to SPLIT tastes, about 3 for each kind (horror, Pixar, arthouse, action, sci-fi, comedy, romance,...
 - `ratings.js`: US MPA age ratings for every starter-catalog movie, keyed by movie id.
+- `score-format.js`: How src/data/scores.js packs a TMDB score.
 - `scores.js`: TMDB's score for each built-in movie: id -> [average x 10, number of votes].
 
 ## src/logic/
@@ -46,6 +48,7 @@ The movie waves in `src/data/waves/` are left out.
 - `letterboxd-match.js`: Import from Letterboxd, step 3: each Letterboxd film -> a movie in MovieMarkey's catalog, by title and year (logic/letterboxd.js has the other steps; tests/letterboxd.test.js...
 - `letterboxd.js`: Import from Letterboxd: the thinking part.
 - `library.js`: The Library tab's thinking: which orders you can sort by, the quick filters, the find box, and the "Did you watch it?" check-ins.
+- `limits.js`: Every cap a person can hit, in one place, each with the plain words they see when they hit it (STANDARDS Code 5: no silent limits).
 - `links.js`: Links to other sites.
 - `lists.js`: Custom lists (NOD-393): the thinking behind them.
 - `look.js`: A movie card that looks like its movie: colours sampled from the poster, and a title style picked from the genre.
@@ -171,6 +174,7 @@ The movie waves in `src/data/waves/` are left out.
 - `bell.js`: The notification bell in the header: one place for everything friends did that involves you.
 - `billboard.js`: Home's billboard: the big pick at the top moves through Markey's top 5 picks, a new one fading in every 8 seconds.
 - `bind-screens.js`: Every screen's own taps and forms, wired up once at start-up.
+- `cap-notes.js`: A text box that is full says so (STANDARDS Code 5: no silent limits).
 - `cast-awards.js`: One "Key cast" row on the movie page, with any major acting award the person won for this role underneath (NOD-448; the awards come from Wikidata, see ui/awards.js).
 - `chrome.js`: The parts of the page every tab shares: the browser tab's title, the "you're offline" strip, Reload buttons, tapping the tab you're already on, the header that slides away on...
 - `closing.js`: Two phone ways to close what's open (a movie, Settings, What we store...), besides ✕: Back the phone's Back button, or a Back swipe from the screen's edge swipe down drag a...
