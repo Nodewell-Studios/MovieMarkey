@@ -173,7 +173,11 @@ scripts/
   mutation-check.mjs      a new test can fail: plants small bugs in what a new test runs (npm run test:mutants; on GitHub as "Mutation check")
   mutation-reporter.mjs   tells the mutation check how each test failed (an assert, or a crash)
   repeat-new-tests.mjs    runs each new test 3 more times, to find a flaky one before it lands (npm run test:repeat; on GitHub as "New tests run 3 times")
+  database-check.mjs      which foreign keys lack an index, which database functions don't pin search_path (STANDARDS 13, run by tests/standards.test.js)
+  github-check.mjs        the workflows read as text: rights, time limits, no push to main, Dependabot (STANDARDS 14, run by tests/standards.test.js)
+  organization-check.mjs  is the repo easy to find your way around, and is the code split cleanly? (STANDARDS 11 and 12, run by tests/standards.test.js)
   visible-check.mjs       did anything you can see change? main's screens against this branch's (npm run test:visible; on GitHub as "Visible change check")
+roku/                     the Roku TV app (on the back burner for now); Roku's code checker runs in the tests
 waves/                    wave files waiting to be checked and added (TEMPLATE.json shows the format)
 tests/
   wait.js                 the only waits a test may use (STANDARDS Tests 9): until, shown, gone, pause, fakeClock
@@ -255,9 +259,9 @@ npm run test:visible  # did anything you can see change? opens ~40 screens with 
                       # under fake time, and lists the ones that differ (GitHub runs it on pull requests that change src/).
                       # On GitHub it fails when a screen differs, unless the pull request's description has
                       # a line "Visible change: <what people will see>".
-npm run lint     # the code checker (eslint.config.js). In src no function may pass 120 lines or 30 paths;
-                 # the ones still over are listed in eslint-suppressions.json, which can only shrink
-                 # (fixed one? npx eslint . --prune-suppressions). A comment can't switch a rule off.
+npm run lint     # the code checker (eslint.config.js). In src no function may pass 120 lines or 30 paths,
+                 # and nothing is let off (no eslint-suppressions.json). A comment can't switch a rule off.
+                 # In tests it refuses todo, skip and only.
 npm run knip     # unused code (knip.json): any file, export or package nothing uses. Stopped exporting
                  # something? `npx knip --fix --fix-type exports` drops the word export for you.
 npm run check:functions  # the server functions (supabase/functions) through Deno's type check and code

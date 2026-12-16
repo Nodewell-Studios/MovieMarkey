@@ -5,6 +5,7 @@
     "src/public/u.js",
     "src/tv/tv-home.js",
     "src/data/genres.js",
+    "src/data/movie-id.js",
     "src/logic/catalog.js",
     "src/logic/validate.js",
     "src/logic/limits.js",

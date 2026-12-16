@@ -27,6 +27,19 @@ export function redrawKeepingCaret(root, html, boxId) {
   if (t && caret != null) t.setSelectionRange(caret, caret);
 }
 
+// Takes the feedback or Contact us card off the page and puts the keyboard's cursor back on the
+// button that opened it (`cameFrom` is a selector for it), or on the gear if it can't be found.
+// The caller sets its own `root` to null afterwards.
+//
+// If you do this: skip the focus step
+// Then this happens: closing the card drops a keyboard user at the very top of the page.
+export function removeCard(root, cameFrom) {
+  root?.remove();
+  document.body.classList.remove("fb-on");
+  const back = cameFrom && document.querySelector(cameFrom);
+  (back || document.querySelector(".gear"))?.focus?.({ preventScroll: true });
+}
+
 // Where Tab should go next, or null to let the browser do its usual thing.
 export function nextStop(stops, at, back) {
   if (!stops.length) return null;
