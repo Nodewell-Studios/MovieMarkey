@@ -115,7 +115,6 @@ test("nobody can change someone else's things", async () => {
   const r = await as(db, TITUS, "update people set doc = '{}' where id = $1", [SAM]);
   assert.equal(r.affectedRows, 0);
   await fails(as(db, TITUS, "insert into reviews (person_id, movie_id, text, at) values ($1, 'up-2009', 'fake', 1)", [SAM]));
-  await fails(as(db, TITUS, "insert into markey_usage (user_id, used) values ($1, 0)", [TITUS]));
   await fails(as(db, TITUS, "insert into details (movie_id, doc) values ('heat-1995', '{}')"));
 });
 
@@ -190,7 +189,7 @@ test("accepting a request can't swap who sent it (no forced friendships)", async
 
 test("signed-out visitors can't read or write anything", async () => {
   const db = await setup();
-  for (const table of ["profiles", "people", "friendships", "reviews", "recs", "movies", "details", "markey_usage", "movie_nights", "movie_night_invites", "movie_night_comments", "lists", "list_movies", "reactions", "public_profiles"]) {
+  for (const table of ["profiles", "people", "friendships", "reviews", "recs", "movies", "details", "private_prefs", "movie_nights", "movie_night_invites", "movie_night_comments", "lists", "list_movies", "reactions", "public_profiles"]) {
     await fails(as(db, null, `select * from ${table}`, [], "anon"));
   }
   await fails(as(db, null, "insert into movies (id, doc) values ('x-2000', '{}')", [], "anon"));
@@ -714,12 +713,12 @@ test("private settings: only you read them; friends get your taste without them 
   // An old page that still sends everything in one record: the private parts never land there.
   const all = {
     entries: { "heat-1995": { s: "watched", r: 5 } },
-    ignored: [STRANGER], hidden: { "nope-2022": 1 }, starter: { love: ["Drama"], skip: [], era: "any" }, ai: { used: 2 }, picks: null, seen: { r1: "dismissed" },
+    ignored: [STRANGER], hidden: { "nope-2022": 1 }, starter: { love: ["Drama"], skip: [], era: "any" }, ai: { used: 2 }, picks: null, seen: { r1: "dismissed" }, welcomed: false, toured: false,
     settings: { exclude: { people: ["Someone"], genres: [], movies: [] }, maxRating: "PG-13", hideUnrated: true, excludeInSearch: true, profileVisibility: "friends", findable: false, bellOff: ["recs"] },
   };
   await as(db, TITUS, "update people set doc = $2 where id = $1", [TITUS, all]);
   const kept = (await db.query("select doc from people where id = $1", [TITUS])).rows[0].doc;
-  for (const k of ["ignored", "hidden", "starter", "ai", "picks", "seen"]) assert.equal(k in kept, false, k);
+  for (const k of ["ignored", "hidden", "starter", "ai", "picks", "seen", "welcomed", "toured"]) assert.equal(k in kept, false, k);
   assert.deepEqual(kept.settings, { profileVisibility: "friends", findable: false, bellOff: ["recs"] });
   assert.equal(kept.entries["heat-1995"].r, 5);
 
@@ -781,12 +780,12 @@ const docOf = async (db, id) => (await db.query("select doc from people where id
 test("patch_me: changes one movie and leaves the rest of the record alone", async () => {
   const db = await setup();
   await db.query("update people set doc = $2 where id = $1", [TITUS, { joinedAt: 1, entries: { "heat-1995": { s: "watched", r: 5, at: 1 }, "up-2009": { s: "want", r: null, at: 2 } }, profile: { tagline: "hi" } }]);
-  await patch(db, TITUS, { entries: { "nope-2022": { s: "watched", r: 4.5, at: 3, l: true }, "up-2009": null }, set: { toured: true } });
+  await patch(db, TITUS, { entries: { "nope-2022": { s: "watched", r: 4.5, at: 3, l: true }, "up-2009": null }, set: { badgesSince: 7 } });
   const d = await docOf(db, TITUS);
   assert.deepEqual(Object.keys(d.entries).sort(), ["heat-1995", "nope-2022"]);
   assert.equal(d.entries["heat-1995"].r, 5);
   assert.equal(d.entries["nope-2022"].r, 4.5);
-  assert.equal(d.toured, true);
+  assert.equal(d.badgesSince, 7);
   assert.equal(d.profile.tagline, "hi");
   // A record with no entries yet gets them.
   await db.query("update people set doc = '{}' where id = $1", [SAM]);

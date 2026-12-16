@@ -105,7 +105,6 @@ const PARTS = {
   popUpDevices: async ({ supabase, id, rows }) => {
     return rows(() => supabase.from("push_subs").select("endpoint, created_at").eq("person_id", id), "endpoint");
   },
-  markeyUsage: async ({ supabase, id, rows }) => rows(() => supabase.from("markey_usage").select("*").eq("user_id", id), "user_id"),
   // Only the tv server function can read the TV table, so it's asked. An older copy
   // of that function answers with just the count; the newer one adds the dates.
   linkedTvs: async ({ supabase }) => {

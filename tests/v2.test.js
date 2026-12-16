@@ -536,7 +536,7 @@ test("private settings: saved to private_prefs, not the record friends read, and
   store.setStatus("heat-1995", "want");
   await clock.advance(700);
   const save = sb.writes.find(saved);
-  for (const k of ["hidden", "ignored", "starter", "ai", "picks", "seen"]) assert.equal(k in save.payload.doc, false, k);
+  for (const k of ["hidden", "ignored", "starter", "seen", "welcomed", "friendTipDone", "blankCanvas", "toured"]) assert.equal(k in save.payload.doc, false, k);
   assert.equal("maxRating" in (save.payload.doc.settings ?? {}), false);
   assert.equal(save.payload.doc.entries["heat-1995"].s, "want");
   // The private half is sent once (tidied up), then only when it changes.

@@ -25,9 +25,7 @@ export function privacyView(ui) {
       <li>If you brought your data over from the old MovieMarkey: the taste summary Markey wrote for you there, and when it was written</li>
       <li>Your taste starter (genres you love or skip), if you fill it in</li>
       <li>Getting started: when you joined, whether you've closed the welcome card and the friends tip, whether you finished or skipped Markey's tutorial,
-        and whether you skipped the quick start</li>
-      <li>Left over from Markey's AI, which is switched off here: if you ever used it, how many times you asked it on one day and the picks it gave you.
-        Nothing new is saved for it.</li>
+        and whether you skipped the quick start. The getting-started notes are kept in your private settings, so they're only yours</li>
       <li>Your display name and email, and your profile picture, so friends know who you are and you can sign in.
         The name starts as the one from Google (or the one you typed) and you can change it in Edit profile. The picture is your Google photo,
         a drawn movie picture you pick (only its name, like "popcorn", is saved), or just your initial. You can't upload photos, so no picture of you is ever stored unless Google gave one.
@@ -78,9 +76,9 @@ export function privacyView(ui) {
     <ul class="plain">
       <li>Friends (people you've both added) see your taste page (what you write there too), your badges, your ratings,
         what you've watched and your diary (the days you watched and rewatched). People you're linked to by a request or a friend link see your name and photo.
-        The record a friend's app downloads to show all that also holds when you joined and the getting-started notes above. No screen shows those to them.</li>
+        The record a friend's app downloads to show all that also holds when you joined. No screen shows that to them.</li>
       <li>Only you see your settings (exclude lists, age-rating limit and filters), your taste starter, your Not interested list,
-        whose friend requests you ignored and which recommendations you dismissed. Friends never get them. The database keeps them apart, not just the page.
+        whose friend requests you ignored, which recommendations you dismissed, and your getting-started notes. Friends never get them. The database keeps them apart, not just the page.
         Your other settings (who can see your profile, finding you by name, which bell notifications you get) are in the record friends see.</li>
       <li>People can find you by searching your name on the Friends tab only if you turn on "Let people find me by name" in Settings. It's off unless you do,
         and the search shows only your name and photo.</li>

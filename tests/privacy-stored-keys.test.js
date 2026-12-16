@@ -50,17 +50,15 @@ const RECORD = {
   badges: "badges you've earned",
   badgesSince: "when your badges were first worked out",
   joinedAt: "when you joined",
+  // Only you (private_prefs):
   welcomed: "closed the welcome card",
   friendTipDone: "the friends tip",
   toured: "finished or skipped Markey's tutorial",
   blankCanvas: "skipped the quick start",
-  // Only you (private_prefs):
   starter: "taste starter",
   hidden: "Not interested",
   ignored: "friend requests you ignored",
   seen: "which recommendations you dismissed",
-  ai: "how many times you asked it on one day",
-  picks: "the picks it gave you",
 };
 // In the record's shape but never saved: the database's patch_me drops it (0029), and
 // friendships live in their own table.
@@ -133,7 +131,6 @@ const TABLES = {
   tv_devices: { token_hash: "a scrambled copy of", user_id: WHOSE, created_at: "linked", last_seen: "last" },
   tv_links: { code: "the code on its screen", secret_hash: "the code on its screen", user_id: "which account typed it in", created_at: "runs out after 15 minutes" },
   fn_rate: { key: "saved under a scrambled key", started: "after it is an hour old", n: "count" },
-  markey_usage: { user_id: WHOSE, day: "Left over from Markey's AI", used: "how many times you asked it on one day", picks_day: "the picks it gave you", summary_at: "Left over from Markey's AI" },
   movies: { id: WHOSE, doc: "movies you add", added_by: "movies you add" },
 };
 // Tables that hold nothing about a person: movie facts, the site's own counters and keys.

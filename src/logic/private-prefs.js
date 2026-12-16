@@ -2,8 +2,9 @@
 //
 // Your record (people.doc) is what your friends download to see your taste. Some things in
 // it are nobody's business but yours: whose friend requests you ignored, your Not interested
-// list, your exclude lists and age-rating limit, your taste starter, your Markey usage and
-// picks, and which sent movies you dismissed. On the website those live in their own table,
+// list, your exclude lists and age-rating limit, your taste starter, which sent movies you
+// dismissed, and your getting-started notes (welcome card, friends tip, quick start, tutorial;
+// NOD-533, migration 0039). On the website those live in their own table,
 // private_prefs, which only you can read. This file says which parts move, and splits a
 // record in two (to save) and joins it back (after reading).
 //
@@ -13,7 +14,10 @@
 //
 // If you do this: move entries, profile, badges, diary or tasteSummary here
 // Then this happens: friends' Taste pages go blank, because that's what they read.
-const PRIVATE_KEYS = Object.freeze(["ignored", "hidden", "starter", "ai", "picks", "seen"]);
+//
+// If you do this: move joinedAt here
+// Then this happens: friends' lists can't tell who joined when (Friends logic reads it).
+const PRIVATE_KEYS = Object.freeze(["ignored", "hidden", "starter", "seen", "welcomed", "friendTipDone", "blankCanvas", "toured"]);
 // Inside settings. profileVisibility and findable stay (they're copied to profiles anyway),
 // and so does bellOff (the push server function reads it from your record).
 const PRIVATE_SETTINGS = Object.freeze(["exclude", "maxRating", "hideUnrated", "excludeInSearch"]);
