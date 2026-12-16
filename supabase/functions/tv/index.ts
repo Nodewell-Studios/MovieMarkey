@@ -44,9 +44,10 @@ const CODES_WAITING_MAX = 2000;
 // If you do this: take claimOk out
 // Then this happens: someone signed in can try link codes as fast as they like until one
 // fits, and a stranger's TV then shows the guesser's movies.
-const claimOk = lastingLimiter((name, args) => admin().rpc(name, args), "tv-claim", 10, 10 * 60_000);
-const pollOk = lastingLimiter((name, args) => admin().rpc(name, args), "tv-poll", 400, 10 * 60_000);
-const useOk = lastingLimiter((name, args) => admin().rpc(name, args), "tv-use", 300, 5 * 60_000);
+const count = (name: string, args: Record<string, unknown>) => admin().rpc(name, args);
+const claimOk = lastingLimiter(count, "tv-claim", 10, 10 * 60_000);
+const pollOk = lastingLimiter(count, "tv-poll", 400, 10 * 60_000);
+const useOk = lastingLimiter(count, "tv-use", 300, 5 * 60_000);
 const SLOW = { error: "Slow down a little. Try again in a few minutes." };
 const ID = /^[a-z0-9][a-z0-9:_-]{0,119}$/;
 

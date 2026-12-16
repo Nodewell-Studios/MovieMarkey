@@ -53,21 +53,22 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 ## 2. Security
 
 1. **No secrets or passwords in the repo.**
-2. **Row Level Security is on for every table, and every rule asks who you are once per query**
+2. **Row Level Security is on for every table, the private schema's included, and every rule asks who you are once per query**
    (`(select auth.uid())`, never a bare `auth.uid()`). (guarded: the sql tests for RLS; migrations-auth-uid.test.js for `(select auth.uid())` from 0033 on; files 0001-0032 aren't checked)
 3. **Every SECURITY DEFINER function is listed in `docs/security.md`** with who may call it and why.
-   The Supabase security advisor shows nothing that isn't on that list. (audit)
+   The Supabase security advisor shows nothing that isn't on that list.
+   (guarded: standards.test.js names any function missing from the page) (audit for the advisor)
 4. **The Content Security Policy lists only what the page really uses**: no host that nothing
    loads any more (for example Google Fonts after the fonts moved in-house). **No published page
    can be put in another site's frame**: every HTML file the build publishes carries the policy and
    the frame check, the legal pages and the 404 page included.
-   (guarded in part: security-hardening.test.js) (audit for leftover hosts and the other pages)
+   (guarded: security-hardening.test.js checks every page the publish step copies) (audit for leftover hosts)
 5. **Everything a person typed goes through `esc()`**; photos go through `safePhoto()`.
 6. **Size checks count real bytes**, never a header the sender wrote. (guarded: security-hardening.test.js)
 7. **Every guessable thing has a per-person slow-down that survives restarts**: sign-in codes,
-   TV link codes, friend codes, and every server function (`push` included). No one person can
-   lock everyone else out.
-   (guarded in part: security-hardening.test.js)
+   TV link codes (asking for one, typing one, waiting on one), friend codes, and every server
+   function (`push` included). No one person can lock everyone else out.
+   (guarded in part: security-hardening.test.js and server-functions.test.js for the server functions)
 8. **Deleting an account needs a recent sign-in.** (guarded: security-hardening.test.js)
 9. **`npm audit` shows 0 high problems, GitHub Actions are pinned to exact commits, and no workflow
    keeps GitHub's write key after checkout** (`persist-credentials: false`). (guarded: standards.test.js)

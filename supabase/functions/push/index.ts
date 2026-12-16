@@ -11,7 +11,7 @@
 //   POST { key: true }   -> { key }   the public half, so a device can sign up
 //   POST { kind, ... }   -> { sent }  "I just did this": check it, then pop up for friends
 // The checking and wording live in src/v2/push-server.js (tested in tests/push.test.js).
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import * as webpush from "@negrel/webpush";
 import { SUPABASE_URL, publishableKey, secretKey } from "../_lib/keys.ts";
 import { SITE, withSite } from "../_lib/site.ts";
@@ -25,8 +25,8 @@ import { lastingLimiter, readJson } from "../_shared/src/v2/rate.js";
 // If you do this: take this limiter out
 // Then this happens: one signed-in person with a loop can make this function read the
 // database thousands of times a minute, on MovieMarkey's free allowance.
-let limiterDb: ReturnType<typeof createClient> | null = null;
-const allow = lastingLimiter((name, args) => (limiterDb ??= createClient(SUPABASE_URL, secretKey())).rpc(name, args), "push", 60, 5 * 60_000);
+let limiterDb: SupabaseClient | null = null;
+const allow = lastingLimiter((name: string, args: Record<string, unknown>) => (limiterDb ??= createClient(SUPABASE_URL, secretKey())).rpc(name, args), "push", 60, 5 * 60_000);
 
 const cors = {
   "Access-Control-Allow-Origin": SITE,
