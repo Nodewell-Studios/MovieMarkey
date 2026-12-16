@@ -53,9 +53,9 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
    Copy my data, site/privacy.html and docs/security.md. A claim in docs/security.md about who a
    database function answers for has a SQL test proving it. (guarded: privacy-panel.test.js) (audit)
 6. **Every stored key has a sentence.** Each key the app can save (in your record, in your private
-   settings, or as a table column) is named in site/privacy.html and in "What we store". A new key
-   ships in the same pull request as its sentence, and a sentence about something the site no
-   longer offers is removed. (audit)
+   settings, as a table column, or as a note on your device) is named in site/privacy.html and in
+   "What we store". A new key ships in the same pull request as its sentence, and a sentence about
+   something the site no longer offers is removed. (guarded: privacy-stored-keys.test.js)
 
 ## 2. Security
 
