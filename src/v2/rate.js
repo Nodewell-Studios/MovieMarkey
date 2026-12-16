@@ -1,34 +1,12 @@
 // v2 server logic: "slow down" for the server functions (NOD-470).
 //
-// Counts each person's requests in the function's own memory. Nothing is saved anywhere,
-// so nothing about who asked for what is kept. A server function can run as several
-// copies and each forgets when it restarts, so this is a speed bump, not a wall: the wall
-// is the daily budget in the database (supabase/migrations/0023_limits.sql).
+// Each person's asks are counted in the database (lastingLimiter, below), so a restart or a
+// second copy of a server function doesn't hand out a fresh allowance. On top of that, the
+// daily budget in the database (supabase/migrations/0023_limits.sql) caps the whole site.
 //
 // If you do this: take the limiter out of a server function
 // Then this happens: one person with a loop in the browser console can make thousands of
 // outside lookups a minute on MovieMarkey's free allowances.
-
-// makeLimiter(120, 60_000) -> allow(id): true for the first 120 asks a minute from `id`.
-export function makeLimiter(max, windowMs, maxPeople = 5000) {
-  const seen = new Map(); // id -> { start, n }
-  function allow(id, now = Date.now()) {
-    const key = String(id);
-    let row = seen.get(key);
-    if (!row || now - row.start >= windowMs) {
-      if (!row && seen.size >= maxPeople) {
-        for (const [k, v] of seen) if (now - v.start >= windowMs) seen.delete(k);
-        if (seen.size >= maxPeople) seen.clear(); // memory stays small, whatever happens
-      }
-      row = { start: now, n: 0 };
-      seen.set(key, row);
-    }
-    row.n += 1;
-    return row.n <= max;
-  }
-  allow.size = () => seen.size; // how many people it is holding, for the tests
-  return allow;
-}
 
 // The site-wide lookups allowed per day (UTC), counted by spend_budget() in the database.
 //   triggers: asks sent to DoesTheDogDie (a movie takes up to 3). They give 5,000 a month;
@@ -37,8 +15,8 @@ export function makeLimiter(max, windowMs, maxPeople = 5000) {
 export const DAILY_BUDGET = { triggers: 150, add: 1000 };
 
 // ---- limits that last (NOD-487) ---------------------------------------------------
-// makeLimiter above forgets everything when the server function restarts, and each copy of
-// the function counts on its own. lastingLimiter counts in the database instead
+// A count kept in the function's own memory would be forgotten at every restart, and each copy
+// of the function would count on its own. lastingLimiter counts in the database instead
 // (public.take_turn, supabase/migrations/0031_lasting_limits.sql), so a restart or a second
 // copy doesn't hand out a fresh allowance. The database keeps only a scrambled (hashed) key
 // and a count, and forgets it about an hour later.
@@ -51,15 +29,12 @@ export const DAILY_BUDGET = { triggers: 150, add: 1000 };
 // Then this happens: every restart of the function gives everyone a fresh allowance, and
 // a busy day (several copies running) multiplies it.
 //
-// Before 0031 is applied there is no take_turn (PostgREST answers PGRST202), and the
-// in-memory limiter stands in. Any other error says no: a count that can't be read must
-// never mean "no limit".
-export function lastingLimiter(rpc, kind, max, windowMs, memory = makeLimiter(max, windowMs)) {
+// Any error says no: a count that can't be read must never mean "no limit".
+export function lastingLimiter(rpc, kind, max, windowMs) {
   return async (id) => {
     try {
       const { data, error } = await rpc("take_turn", { k: `${kind}:${id}`, cap: max, secs: Math.max(1, Math.round(windowMs / 1000)) });
-      if (error) return error?.code === "PGRST202" ? memory(id) : false;
-      return data !== false;
+      return !error && data !== false;
     } catch { return false; } // the database couldn't be reached at all: still "no"
   };
 }

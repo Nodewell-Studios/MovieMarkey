@@ -28,7 +28,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { chromium } from "playwright";
 import { testPage, websitePage } from "../built-page.js";
-import { fakeWorld, tapKinds, squeezedButtons, mainButton, settled } from "./in-page.js";
+import { fakeWorld, tapKinds, squeezedButtons, mainButton, settled, sheetStill } from "./in-page.js";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
@@ -168,7 +168,7 @@ test("Home and the movie page pass axe-core with real colours and sizes", async 
     ratchet("axe on Home", await axe(), KNOWN.axe.home || []);
     await page.evaluate(() => document.querySelector("#view [data-open]").click());
     await page.waitForSelector("#sheet .sheet");
-    await page.waitForFunction(settled);
+    await page.waitForFunction(sheetStill);
     ratchet("axe on the movie page", await axe(), KNOWN.axe.movie || []);
   } finally { await context.close(); }
 });

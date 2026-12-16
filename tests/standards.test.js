@@ -49,8 +49,7 @@ const KNOWN_GAPS = {
   // Code 3: lines per file that still name removed features (challenges).
   removedFeatureCode: {},
   // Code 10: lines per file that still handle an older database or the old Claude version.
-  // src/v2/rate.js is shared with the server functions, so it changes with their next deploy.
-  oldCode: { "src/v2/rate.js": 2 },
+  oldCode: {},
   // Docs 2: README's Database list stops at this migration (2nd review M11). "" once it's current.
   readmeStopsAt: "",
   // Security 9: workflows whose checkout keeps GitHub's write key.
@@ -256,6 +255,12 @@ test("Tests 5: the suite runs once, dealt over the shard machines, and the run i
   assert.match(yml, /\n {4}needs: \[checks, shard, browser\]/, "the gate job waits for every other job, so its clock covers the whole suite");
   assert.match(yml, /node scripts\/src-coverage\.mjs --merge /, "the gate job adds up the shards' coverage");
   assert.match(yml, /node scripts\/suite-time\.mjs/, "the gate job times the whole run");
+  // The lock on main needs `gate`, and GitHub counts a skipped check as passed (NOD-537).
+  const gate = (yml.match(/\n {2}gate:\n((?: {4}.*\n| {6,}.*\n)+)/) || [])[1] || "";
+  assert.match(gate, /^ {4}if: always\(\)$/m, "the gate job runs even when a job before it failed");
+  const first = (gate.match(/\n {4}steps:\n {6}(?:#.*\n {6})*- (.*\n(?: {8}.*\n)*)/) || [])[1] || "";
+  for (const result of ["failure", "cancelled", "skipped"]) assert.ok(first.includes(`contains(needs.*.result, '${result}')`), `the gate's first step fails when a job before it ended "${result}"`);
+  assert.match(first, /\n {8}run: exit 1\n/, "and that first step fails the gate");
 });
 
 test("Tests 5: over 6 minutes fails a pull request; on main it only warns (a red main stops publishing)", async () => {
