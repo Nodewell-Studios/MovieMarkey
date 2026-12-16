@@ -162,10 +162,12 @@ test("the website wires it up: Settings shows 2FA, connect asks for the code", a
 test("the privacy policy, What we store and the sign-in small print match what's kept", async () => {
   const policy = await read("site/privacy.html");
   assert.doesNotMatch(policy, /Microsoft/, "Microsoft sign-in is gone, so the policy no longer lists it");
-  assert.match(policy, /scrambled copy \(a hash\)/);
+  // A password is described only while email sign-in is switched on (Privacy 6: no sentence
+  // about something the site doesn't offer). Flip the switch and both texts need it back.
+  assert.equal(/scrambled copy \(a hash\)/.test(policy), SIGN_IN_SWITCHES.email);
   assert.match(policy, /Two-step sign-in \(2FA\)/);
   const panel = await read("src/ui/privacy.js");
   assert.match(panel, /two-step sign-in \(2FA\)/);
-  assert.match(panel, /password, only as a scrambled copy/);
+  assert.equal(/password, only as a scrambled copy/.test(panel), SIGN_IN_SWITCHES.email);
   assert.match(await read("src/ui/signin.js"), /We keep your name, email, photo \(if your sign-in has one\)/);
 });
