@@ -141,13 +141,15 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
    visit as the tutorial, and never covers a button. (guarded in part: onboarding.test.js) (audit)
 2. **The main button of every screen is on screen without scrolling** at 360 x 640, 375 x 667,
    1024 x 768 and 1366 x 768, the sign-in page included. **No button's words are wider than the
-   button** at 360, 375, 390 and 414 px wide. (guarded in part: real-browser.test.js) (audit for the movie page and Settings)
+   button** at 360, 375, 390 and 414 px wide. Every tab, the movie page and Settings. (guarded: real-browser.test.js)
 3. **Every tap target is at least 44 x 44 px on touch screens**, text links in footers included.
    It is measured in a real browser by where a finger lands, so a widened invisible area only
-   counts when nothing clips it. (guarded in part: real-browser.test.js, tips.test.js) (audit for the movie page and Settings)
+   counts when nothing clips it. Every tab, the movie page and Settings. (guarded: real-browser.test.js, tips.test.js)
 4. **No sideways scroll at 320 px wide.** (guarded: phone-width.test.js, real-browser.test.js)
-5. **Same words everywhere:** failures end "Try again.", confirms say "Yes, <verb> it", forms close
-   with "Cancel". Titus's own wording is kept.
+5. **Same words everywhere:** failures end "Try again." (or "...and try again.", "Try again in a
+   minute."); when trying again can't help, they name the step that will, ending "instead.".
+   Confirms say "Yes, <verb> it", forms close with "Cancel". Titus's own wording is kept.
+   (guarded in part: same-words.test.js) (audit for confirms and Cancel)
 6. **Offline mode works on a real phone**: the service worker registers without errors. (audit)
 7. **The word filter never refuses a movie title or a cast or director name from the catalog**, in
    a review, a list name or a display name, and its message names the word it refused. (audit)

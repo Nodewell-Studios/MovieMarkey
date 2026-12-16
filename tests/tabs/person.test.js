@@ -389,7 +389,7 @@ test("Share: the phone's share sheet with the page's link, or a copied link else
   assert.deepEqual(computer.toasts, ["Link copied"]);
   const blocked = await personTaps(t, { clipboard: "fails" });
   await blocked.press1("share");
-  assert.deepEqual(blocked.toasts, ["Couldn't copy the link"]);
+  assert.deepEqual(blocked.toasts, ["Couldn't copy the link. Try again."]);
 });
 
 test("Share on a page for nobody, and Mark the rest when saving fails", async (t) => {

@@ -64,11 +64,14 @@ export function sheetStill() {
   return !moving && !document.querySelector("#view[aria-busy], #sheet .sh-later") && document.fonts?.status !== "loading";
 }
 
+// The screen being looked at: Settings when its panel is open, else the movie page when one is
+// open, else the whole page. (Each in-page function below repeats this line: see the top.)
+//
 // The kinds of control ("tag.class") on this screen that a 44 px finger can miss. For each
 // control it asks the browser what a finger would hit to the left, right, above and below its
 // middle, so an invisible widened area (::after) counts, but only when nothing clips it.
 export function tapKinds() {
-  const top = document.querySelector("#sheet")?.children.length ? document.querySelector("#sheet") : document.body;
+  const top = document.querySelector("#settings-panel") || (document.querySelector("#sheet")?.children.length ? document.querySelector("#sheet") : document.body);
   const shown = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && Number(s.opacity) > 0.05; };
   const kinds = new Set();
   for (const el of top.querySelectorAll("a[href], button, [role=button], input:not([type=hidden]), select, textarea")) {
@@ -93,8 +96,9 @@ export function tapKinds() {
 
 // The words of every button on the page whose words are wider than the button itself.
 export function squeezedButtons() {
+  const top = document.querySelector("#settings-panel") || (document.querySelector("#sheet")?.children.length ? document.querySelector("#sheet") : document.querySelector("#view"));
   const out = new Set();
-  for (const el of document.querySelectorAll("#view .btn")) {
+  for (const el of top.querySelectorAll(".btn")) {
     const box = el.getBoundingClientRect();
     if (box.width > 0 && el.scrollWidth > el.clientWidth + 1) out.add((el.getAttribute("aria-label") || el.textContent).trim().replace(/\s+/g, " ").slice(0, 30));
   }
@@ -104,7 +108,7 @@ export function squeezedButtons() {
 // The screen's main button (the one red button, STANDARDS Visual 3): its words and how far down
 // the page it ends. null when the screen has none.
 export function mainButton() {
-  const top = document.querySelector("#sheet")?.children.length ? document.querySelector("#sheet") : document;
+  const top = document.querySelector("#settings-panel") || (document.querySelector("#sheet")?.children.length ? document.querySelector("#sheet") : document);
   const el = [...top.querySelectorAll(".btn.pri")].find((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
   if (!el) return null;
   return { words: el.textContent.trim().replace(/\s+/g, " ").slice(0, 30), bottom: Math.round(el.getBoundingClientRect().bottom + window.scrollY) };

@@ -75,3 +75,32 @@ html[data-textsize] .top{overflow-x:clip} /* the theme's header light runs to 10
    rounds all four (the scrollbar included), and the scrollbar is thin with no track. */
 .sheet{clip-path:inset(0 round 20px 20px 0 0);scrollbar-width:thin;scrollbar-color:var(--t-edge,var(--line)) transparent}
 @media (min-width:760px){.sheet{clip-path:inset(0 round 20px)}}
+
+/* Touch screens, round 3 (NOD-547): the last controls a finger could miss. The Dec 14 cold
+   review measured them in a real browser (tests/browser/real-browser.test.js): each one is now
+   44 px in its OWN box, because an invisible ::after only helps when nothing cuts it off, and
+   a scrolling row, a clipped caption or the next line often did.
+   Where a control sits inside a sentence or a heading (a name link, the ⓘ), it gets padding
+   and the same negative margin, so its box is 44 px but the words around it don't move.
+
+   If you do this: give one of these a smaller min-height in its own file
+   Then this happens: that file loads earlier, so this block still wins on touch screens. If it
+   loads later (glass.css, stats.css, diary.css, share-card.css), its own coarse block is the one
+   to change: the real-browser test names the control that shrank. */
+@media (pointer:coarse){
+  .mm-legal a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 6px}
+  .brand{min-height:44px}
+  .bb-dot,.bb-dot.on{width:44px;height:44px;margin-block:-8px}
+  .bb-dot.on::after{left:11px;top:18px} /* the gold fill sits on the pill again, now in the middle of a bigger button */
+  .info-i{width:44px;height:44px;margin:-9px -5px -9px 3px;border:5px solid transparent;background-clip:padding-box;box-shadow:inset 0 0 0 1px var(--line)}
+  .info-i:hover,.info-i:focus-visible,.info-i[aria-expanded=true]{border-color:transparent;box-shadow:inset 0 0 0 1px var(--gold)}
+  .info-i::after{content:none}
+  .chip,.fpanel .chip,.seg.small button,.set-nav button,.hr-h .link,.rec-m{min-height:44px}
+  .bl-go{padding-block:11px;margin-block:0}
+  .cap .sr-cap{min-height:44px;align-content:center}
+  .shelf-h .seed{display:inline-block;padding-block:8px;margin-block:-8px}
+  .eyebrow a,.sheet .plink,.who-link,.side .meta a{display:inline-block;padding-block:12px;margin-block:-12px}
+  .side .meta a{min-width:44px;text-align:center}
+  .mt-title{padding-block:11px;margin-block:-11px}
+  .side .credit a{display:inline-block;min-height:44px}
+}

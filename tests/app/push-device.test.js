@@ -121,7 +121,7 @@ test("Turn on with no server key, or a browser that fails, says so in words", as
   assert.equal(await (await freshPush()).turnOnPush(pushStore({ key: null })), "Pop-ups aren't available right now.");
   const browser = pushBrowser(t);
   browser.Notification.requestPermission = async () => { throw new Error("not allowed here"); };
-  assert.equal(await (await freshPush()).turnOnPush(pushStore()), "This browser couldn't turn pop-ups on.");
+  assert.equal(await (await freshPush()).turnOnPush(pushStore()), "This browser couldn't turn pop-ups on. Allow notifications for MovieMarkey in its settings, then try again.");
 });
 
 test("Turn off forgets this device on the server and leaves the push service", async (t) => {

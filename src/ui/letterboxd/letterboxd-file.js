@@ -21,7 +21,7 @@ export async function readFiles(files) {
       const name = String(f.name || "");
       if (/\.zip$/i.test(name) || /zip/i.test(f.type || "")) {
         const bytes = new Uint8Array(await readAs(f, "bytes"));
-        if (!looksLikeZip(bytes)) return { error: "That .zip file couldn't be opened. Download it from Letterboxd again." };
+        if (!looksLikeZip(bytes)) return { error: "That .zip file couldn't be opened. Download a fresh copy from Letterboxd and try again." };
         if (!canUnzip()) return { error: "This browser can't open .zip files. Unzip it yourself, then choose the .csv files inside (watched, ratings, diary, reviews, watchlist)." };
         // Only the five movie lists are opened. Everything else in the zip is passed over by name.
         texts.push(...(await readZip(bytes, (inside) => Boolean(fileKind(inside)))));
@@ -30,7 +30,7 @@ export async function readFiles(files) {
       }
     }
   } catch {
-    return { error: "That file couldn't be read. Download it from Letterboxd again and try once more." };
+    return { error: "That file couldn't be read. Download a fresh copy from Letterboxd and try again." };
   }
   return { texts };
 }

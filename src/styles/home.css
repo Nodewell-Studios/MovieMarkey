@@ -74,7 +74,14 @@
   .hero-by{display:none} /* director and cast are one tap away in More info; here they pushed the buttons down */
   .hero-why{margin-top:12px}
   .hero-btns{width:100%;margin-top:18px}
-  .hero-btns .btn.pri,.hero-btns .btn.glass{flex:1}
+  /* Both words buttons start at their own width and share what's left, so "Mark it" is never
+     squeezed narrower than its words (cold review H5: it was 71 px for 98 px of words at 360).
+     Slimmer sides and gaps keep all three on one line from 360 px up; on a 320 px phone the
+     ✕ moves to a second line rather than squeezing the words. */
+  .hero-btns{gap:8px}
+  .hero-btns .btn.pri,.hero-btns .bb-seen{flex:1 1 auto}
+  .hero-btns .btn.big{padding-inline:10px;gap:6px}
+  .hero-btns .btn.big.icon{width:44px;padding-inline:0}
 }
 
 .btn.big{min-height:52px;padding:12px 26px;font-size:var(--fs-6);border-radius:var(--r-lg)}

@@ -18,7 +18,7 @@ export function twoStepBlock(ui) {
   const t = ui.tfa || {};
   const on = Boolean(t.factor);
   // Each one ends in its own stop: "On." and "Off.", but never "later.." or "Checking…."
-  const status = !t.ready ? "Checking…" : t.broken ? "Couldn't check right now. Try again later." : on ? "On." : "Off.";
+  const status = !t.ready ? "Checking…" : t.broken ? "Couldn't check right now. Try again." : on ? "On." : "Off.";
   const push = !on && t.ready && t.method === "email";
   let body = "";
   if (t.setup) {
