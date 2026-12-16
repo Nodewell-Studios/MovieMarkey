@@ -814,6 +814,32 @@ test("privacy leftovers: a friend reading your record gets no getting-started no
   assert.equal((await as(db, SAM, "select * from private_prefs")).rows.length, 0);
 });
 
+// The private list lives twice: src/logic/private-prefs.js (the page) and private.pick_private /
+// strip_private (the database). If they drift, the page saves a field where the database
+// strips it (lost), or friends get one the page thinks is private.
+test("privacy leftovers: the database and the website agree on which fields are private (0039)", async () => {
+  const db = await setup();
+  const { splitPrivate, joinPrivate } = await import("../src/logic/private-prefs.js");
+  const doc = {
+    entries: { "heat-1995": { s: "watched", r: 5 } }, joinedAt: 5, profile: { tagline: "hi" }, diary: {},
+    ignored: [SAM], hidden: { x: 1 }, starter: { love: [] }, seen: { r1: "added" },
+    welcomed: true, friendTipDone: false, blankCanvas: true, toured: true,
+    settings: { exclude: { people: [] }, maxRating: "R", hideUnrated: true, excludeInSearch: false, profileVisibility: "friends", findable: true, bellOff: [] },
+  };
+  const { pub, priv } = splitPrivate(doc);
+  const { rows } = await db.query("select private.pick_private($1) as p, private.strip_private($1) as s", [doc]);
+  assert.deepEqual(rows[0].p, priv);
+  assert.deepEqual(rows[0].s, pub);
+  for (const k of NOTES) assert.equal(k in pub, false, k);
+  assert.equal(pub.joinedAt, 5);
+  // Read back as one, your own record is whole again.
+  assert.deepEqual(joinPrivate(rows[0].s, rows[0].p), doc);
+  // A record with no settings: the page and the database still agree.
+  const bare = { joinedAt: 1, toured: true };
+  const r2 = (await db.query("select private.pick_private($1) as p, private.strip_private($1) as s", [bare])).rows[0];
+  assert.deepEqual({ pub: r2.s, priv: r2.p }, splitPrivate(bare));
+});
+
 test("privacy leftovers: an old page saving its private half can't undo a finished tutorial (0039)", async () => {
   const db = await setup();
   const save = "insert into private_prefs (owner_id, doc, updated_at) values ($1, $2, now()) on conflict (owner_id) do update set owner_id = excluded.owner_id, doc = excluded.doc, updated_at = excluded.updated_at";
