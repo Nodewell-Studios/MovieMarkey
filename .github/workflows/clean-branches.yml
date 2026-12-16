@@ -1,0 +1,33 @@
+# The "Clean old branches" button (STANDARDS GitHub 6): Actions tab -> "Clean old branches" ->
+# Run workflow. It deletes every branch whose pull request was merged with nothing added after,
+# and every branch the daily "Tidy GitHub" check lists (no open pull request, over 14 days old).
+# main, the bots' branches and any branch with an open pull request stay. The run's log lists
+# each deleted branch with its last commit; a merged one also has "Restore branch" on its PR.
+#
+# It only runs when a person presses the button, never on a timer.
+#
+# If you do this: give it a schedule
+# Then this happens: branches disappear with nobody looking. Keep it a button.
+name: Clean old branches
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write # only to delete branches
+  pull-requests: read
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Read every branch
+        run: git fetch --no-tags --quiet origin '+refs/heads/*:refs/remotes/origin/*'
+      - name: Delete the merged and old ones
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/github-tidy.mjs clean

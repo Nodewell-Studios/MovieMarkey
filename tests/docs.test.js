@@ -60,7 +60,11 @@ test("Docs 2: the setup doc was last checked against the live list at the newest
 test("Docs 3: every migration from 0037 on that changes who can read or write is in docs/security.md", () => {
   const migrations = MIGRATIONS.map((file) => ({ file, sql: read(`supabase/migrations/${file}`) }));
   assert.deepEqual(docs.unlistedRuleChanges(migrations, read("docs/security.md")), [], "say what these protect in docs/security.md");
-  const fake = [{ file: "0040_a.sql", sql: "create policy x on t" }, { file: "0041_b.sql", sql: "-- no grant here\ncreate index i on t (a)" }, { file: "0036_c.sql", sql: "grant select on t to anon" }];
+  const fake = [
+    { file: "0040_a.sql", sql: "create policy x on t" },
+    { file: "0041_b.sql", sql: "-- no grant here\ncreate index i on t (a)" },
+    { file: "0036_c.sql", sql: "grant select on t to anon" },
+  ];
   assert.deepEqual(docs.unlistedRuleChanges(fake, "nothing"), ["0040_a.sql"]);
   assert.deepEqual(docs.unlistedRuleChanges(fake, "0040 locks t"), []);
 });

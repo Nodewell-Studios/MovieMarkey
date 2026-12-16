@@ -1,0 +1,57 @@
+# STANDARDS GitHub 6 and 7: pull requests and branches stay tidy (scripts/github-tidy.mjs).
+#
+# On every pull request ("pr-text"): its description names its Linear issue (NOD-123) and has a
+# "## Suggestions" heading (Shipping 3). Editing the description runs it again (the "edited"
+# type below). Dependabot's own pull requests are let off.
+#
+# Once a day ("tidy"): no branch without an open pull request is older than 14 days, and no open
+# pull request has gone 7 days without an update. Red here blocks nothing; the run's summary page
+# lists what to clean up.
+#
+# If you do this: put `paths:` under `on:`
+# Then this happens: a pull request that doesn't touch those paths never gets "pr-text", and the
+# lock on main, which requires it, waits for it forever (standards.test.js "GitHub 8" fails).
+name: Tidy GitHub
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  schedule:
+    - cron: "47 8 * * *" # once a day
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  pr-text:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: The description names its Linear issue and lists Suggestions
+        env:
+          # The description, as data in an env var (never pasted into the script, where a
+          # description could run as code).
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: node scripts/github-tidy.mjs pr-text
+
+  tidy:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Read every branch
+        run: git fetch --no-tags --quiet origin '+refs/heads/*:refs/remotes/origin/*'
+      - name: Old branches and quiet pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/github-tidy.mjs tidy

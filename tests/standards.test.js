@@ -293,7 +293,8 @@ test("Tests 11: a read-only workflow counts main's last 30 Tests runs, outside T
 test("Tests 11: each new test runs 3 more times on its pull request", () => {
   const yml = read(".github/workflows/new-tests.yml");
   assert.match(yml, /\nname: New tests run 3 times\n/);
-  assert.match(yml, /\non:\n {2}pull_request:\n {4}paths: \["tests\/\*\*"\]\n/, "it starts on pull requests that touch tests/");
+  assert.match(yml, /\non:\n {2}pull_request:[^\n]*\n(?! {4}paths)/, "it starts on every pull request, so the lock on main can require it (GitHub 8)");
+  assert.match(yml, /grep -q '\^tests\/' <<< "\$changed"/, "it only does the work when the pull request touches tests/");
   assert.match(yml, /fetch-depth: 0/, "it needs the history to see which tests are new");
   assert.match(yml, /run: npm run test:repeat -- --base "origin\/\$BASE"/);
   assert.doesNotMatch(yml, /continue-on-error|\|\|/, "nothing lets it pass quietly");
@@ -356,7 +357,8 @@ test("Tests 10: no workflow runs the tests twice to get past a flaky one", () =>
 test("Tests 12: a new test must be able to fail (the mutation check)", () => {
   const yml = read(".github/workflows/mutation.yml");
   assert.match(yml, /\nname: Mutation check\n/);
-  assert.match(yml, /\non:\n {2}pull_request:\n {4}paths: \["tests\/\*\*"\]\n/, "it starts on pull requests that touch tests/");
+  assert.match(yml, /\non:\n {2}pull_request:[^\n]*\n(?! {4}paths)/, "it starts on every pull request, so the lock on main can require it (GitHub 8)");
+  assert.match(yml, /grep -q '\^tests\/' <<< "\$changed"/, "it only does the work when the pull request touches tests/");
   assert.match(yml, /fetch-depth: 0/, "it needs the history to see what the pull request added or changed");
   assert.match(yml, /run: npm run test:mutants -- --base "origin\/\$BASE"/);
   assert.doesNotMatch(yml, /continue-on-error|\|\|/, "nothing lets it pass quietly");
@@ -368,8 +370,9 @@ test("Tests 12: a new test must be able to fail (the mutation check)", () => {
 test("Tests 13: screens are compared with main's on every code change", () => {
   const yml = read(".github/workflows/visible.yml");
   assert.match(yml, /\nname: Visible change check\n/);
-  assert.match(yml, /\non:\n {2}pull_request:\n {4}paths: \["src\/\*\*", "build\.mjs", "package\.json", "package-lock\.json", "scripts\/visible-check\.mjs", "\.github\/workflows\/visible\.yml"\]\n/,
-    "it starts on pull requests that change the website's code (or the check)");
+  assert.match(yml, /\non:\n {2}pull_request:\n(?! {4}paths)/, "it starts on every pull request, so the lock on main can require it (GitHub 8)");
+  assert.match(yml, /grep -qE '\^\(src\/\|build\\\.mjs\$\|package[^']*visible\\\.yml\$\)' <<< "\$changed"/,
+    "it only compares screens when the website's code (or the check) changed");
   assert.match(yml, /fetch-depth: 0/, "main's code is built from the history");
   assert.match(yml, /run: npm run test:visible -- --base "origin\/\$BASE"/);
   // A screen that differs needs a "Visible change:" line in the description (Titus, Dec 14 2026):
@@ -623,6 +626,36 @@ test("GitHub 4: every workflow names its rights, and every job has a time limit"
 
 test("GitHub 5: no workflow pushes to main", () => {
   assert.deepEqual(WORKFLOW_TEXTS.flatMap(([n, t]) => gh.pushesToMain(t).map((line) => `${n}: ${line}`)), [], "write to the bot's own branch instead");
+});
+
+// GitHub 8: a check that only starts for some paths never reports on the other pull requests, so
+// the lock on main can't require it. The For You lab is for information only and never blocks.
+const INFO_ONLY = ["for-you-lab.yml"];
+test("GitHub 8: every pull request check starts on every pull request", () => {
+  const onPullRequests = WORKFLOW_TEXTS.filter(([n, t]) => /^ {2}pull_request\b/m.test(t) && !INFO_ONLY.includes(n));
+  assert.ok(onPullRequests.length >= 5, "Tests, Visible change, Mutation, New tests and Tidy all run on pull requests");
+  assert.deepEqual(onPullRequests.filter(([, t]) => gh.startsOnlyForSomePaths(t)).map(([n]) => n), [], "check the paths inside the job instead (see visible.yml)");
+  assert.deepEqual(INFO_ONLY.filter((n) => !gh.startsOnlyForSomePaths(read(`.github/workflows/${n}`))), [], "the exception only exists while the lab is path-filtered");
+});
+
+test("GitHub 6 and 7: the tidy check runs daily and on every pull request's description", () => {
+  const yml = read(".github/workflows/tidy.yml");
+  assert.match(yml, /\n {4}types: \[opened, synchronize, reopened, edited\]\n/, "editing the description runs it again");
+  assert.match(yml, /\n {4}- cron: /, "it looks at the branches every day");
+  assert.match(yml, /\n {10}PR_BODY: \$\{\{ github\.event\.pull_request\.body \}\}\n/, "the description is handed over in an env var");
+  assert.match(yml, /run: node scripts\/github-tidy\.mjs pr-text\n/);
+  assert.match(yml, /run: node scripts\/github-tidy\.mjs tidy\n/);
+  assert.doesNotMatch(yml, /continue-on-error|\|\|/, "nothing lets it pass quietly");
+  // The check counts the same days STANDARDS GitHub 6 and 7 name.
+  const rules = read("STANDARDS.md").match(/^## 14\. GitHub[\s\S]*?(?=^## )/m)[0];
+  assert.match(rules, /older than 14 days/);
+  assert.match(rules, /open for over 7 days/);
+  const now = Date.UTC(2026, 11, 31);
+  const hour = 60 * 60 * 1000;
+  const at = (days, extra) => now - days * 24 * hour - extra;
+  const lines = gh.untidy([{ name: "b14", at: at(14, -hour) }, { name: "b15", at: at(14, hour) }],
+    [{ number: 1, head: "x", updatedAt: at(7, -hour) }, { number: 2, head: "y", updatedAt: at(7, hour) }], now);
+  assert.deepEqual(lines.map((l) => l.split(":")[0]), ["branch b15", "pull request #2"]);
 });
 
 test("Performance 10: no published picture over 150 KB", () => {

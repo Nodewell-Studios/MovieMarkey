@@ -17,10 +17,9 @@ on:
     branches: [main]
   workflow_dispatch: # the "Run workflow" button (on main): publishes main as it is now
 
+# Only reading at the top; the publish job alone gets the right to publish (GitHub 4).
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -58,6 +57,10 @@ jobs:
     if: needs.check.outputs.newest == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}

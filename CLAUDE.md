@@ -17,6 +17,7 @@ Titus's movie website (https://moviemarkey.com, GitHub Pages) plus a Roku TV app
 ## How changes ship
 - Work on a branch and open a pull request. Never push to main. Titus merges (or asks for a specific merge).
 - A pull request that changes what a screen shows has a line `Visible change: <what people will see>` in its description, or the "Visible change check" fails.
+- A pull request that changes a server function, its src code or a migration's rules also changes `docs/security.md`, or says `Security doc: no change because <reason>` in its description, or the "Security doc check" fails.
 - Locally run only the test files for what you changed (`npm run build` first when running one file by hand). GitHub runs the whole suite on the PR and every check must pass.
 - At most 2 screenshots per piece of work.
 - If an edit fails twice, stop and say so.

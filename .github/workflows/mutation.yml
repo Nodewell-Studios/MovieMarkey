@@ -10,8 +10,7 @@
 name: Mutation check
 
 on:
-  pull_request:
-    paths: ["tests/**"]
+  pull_request: # every pull request, so the lock on main can require it (GitHub 8)
 
 permissions:
   contents: read
@@ -25,12 +24,22 @@ jobs:
         with:
           fetch-depth: 0 # the whole history, to see what the pull request added or changed
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - name: Did this pull request change a test file?
+        id: paths
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          changed=$(git diff --name-only "origin/$BASE...HEAD")
+          if grep -q '^tests/' <<< "$changed"; then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "No test file changed."; echo "run=false" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.paths.outputs.run == 'true'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - name: Plant bugs in what the new and changed tests run
+      - if: steps.paths.outputs.run == 'true'
+        run: npm ci
+      - if: steps.paths.outputs.run == 'true'
+        name: Plant bugs in what the new and changed tests run
         env:
           BASE: ${{ github.base_ref }}
         run: npm run test:mutants -- --base "origin/$BASE"
