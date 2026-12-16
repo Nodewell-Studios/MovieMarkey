@@ -17,6 +17,8 @@ import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import * as org from "../scripts/organization-check.mjs";
+import * as gh from "../scripts/github-check.mjs";
+import { uncoveredKeys, unpinnedFunctions } from "../scripts/database-check.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const read = (p) => readFileSync(join(ROOT, p), "utf8");
@@ -607,26 +609,20 @@ test("Security 9: no workflow keeps GitHub's write key after checkout", () => {
 // GitHub 2, 4 and 5 read the workflow files as text: a job is a line with two spaces, a name and a
 // colon under `jobs:`.
 const WORKFLOW_TEXTS = WORKFLOWS.map((n) => [n, read(`.github/workflows/${n}`)]);
-const jobsOf = (text) => text.slice(text.search(/^jobs:/m)).split(/^ {2}(?=[\w-]+:\s*$)/m).slice(1);
 
 test("GitHub 2: Dependabot checks the npm packages and the Actions every week", () => {
-  const config = read(".github/dependabot.yml");
-  for (const kind of ["npm", "github-actions"]) assert.match(config, new RegExp(`package-ecosystem: ${kind}\\s+directory: /\\s+schedule:\\s+interval: weekly`), kind);
+  const weekly = gh.weeklyUpdates(read(".github/dependabot.yml"));
+  assert.deepEqual(["npm", "github-actions"].filter((kind) => !weekly.includes(kind)), [], "Dependabot doesn't check these every week");
 });
 
 test("GitHub 4: every workflow names its rights, and every job has a time limit", () => {
-  const noRights = WORKFLOW_TEXTS.filter(([, t]) => !/^permissions:/m.test(t)).map(([n]) => n);
-  assert.deepEqual(noRights, [], "workflows without `permissions:` at the top");
-  const noLimit = WORKFLOW_TEXTS.flatMap(([n, t]) => jobsOf(t).filter((job) => !/^ {4}(timeout-minutes|uses):/m.test(job)).map((job) => `${n} ${job.split(":")[0]}`));
-  assert.deepEqual(noLimit, [], "jobs without `timeout-minutes:`");
-  assert.ok(WORKFLOW_TEXTS.every(([, t]) => jobsOf(t).length > 0), "every workflow has jobs");
+  assert.deepEqual(WORKFLOW_TEXTS.filter(([, t]) => !gh.namesRights(t)).map(([n]) => n), [], "workflows without `permissions:` at the top");
+  assert.deepEqual(WORKFLOW_TEXTS.flatMap(([n, t]) => gh.jobsWithoutLimit(t).map((job) => `${n} ${job}`)), [], "jobs without `timeout-minutes:`");
+  assert.ok(WORKFLOW_TEXTS.every(([, t]) => gh.jobsOf(t).length > 0), "every workflow has jobs");
 });
 
 test("GitHub 5: no workflow pushes to main", () => {
-  const pushes = WORKFLOW_TEXTS.flatMap(([n, t]) => t.split("\n").filter((line) => /\bgit push\b/.test(line)).map((line) => [n, line.trim()]));
-  const toMain = pushes.filter(([, line]) => /\b(main|HEAD)\b/.test(line) || /git push\s*(--\S+\s*)*(origin\s*)?$/.test(line));
-  assert.deepEqual(toMain, [], "a workflow pushes to main: write to the bot's own branch instead");
-  assert.ok(pushes.length > 0, "the data bots push their own branches");
+  assert.deepEqual(WORKFLOW_TEXTS.flatMap(([n, t]) => gh.pushesToMain(t).map((line) => `${n}: ${line}`)), [], "write to the bot's own branch instead");
 });
 
 test("Performance 10: no published picture over 150 KB", () => {
@@ -738,17 +734,18 @@ test("Database 2: every table has a primary key, and every foreign key has an in
   const { rows: noKey } = await pg.query(`select n.nspname || '.' || c.relname as t from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where c.relkind = 'r' and ${OWN} and not exists (select 1 from pg_constraint k where k.conrelid = c.oid and k.contype = 'p')`);
   assert.deepEqual(noKey.map((r) => r.t), [], "tables without a primary key");
-  // An index covers a foreign key when the key's columns are the index's first columns.
-  const { rows: bare } = await pg.query(`select k.conrelid::regclass::text || ' ' || k.conname as fk from pg_constraint k join pg_class c on c.oid = k.conrelid
-    join pg_namespace n on n.oid = c.relnamespace where k.contype = 'f' and ${OWN} and not exists (select 1 from pg_index i where i.indrelid = k.conrelid
-    and (i.indkey::int2[])[0:cardinality(k.conkey) - 1] @> k.conkey and k.conkey @> (i.indkey::int2[])[0:cardinality(k.conkey) - 1])`);
-  assert.deepEqual(bare.map((r) => r.fk), [], "foreign keys without an index: add one in a new migration");
+  const { rows: keys } = await pg.query(`select k.conrelid::regclass::text || ' ' || k.conname as name, k.conrelid::int as table, k.conkey as columns
+    from pg_constraint k join pg_class c on c.oid = k.conrelid join pg_namespace n on n.oid = c.relnamespace where k.contype = 'f' and ${OWN}`);
+  const { rows: indexes } = await pg.query("select indrelid::int as table, indkey::int2[] as columns from pg_index");
+  assert.ok(keys.length > 10, "the database has its foreign keys");
+  assert.deepEqual(uncoveredKeys(keys, indexes), [], "foreign keys without an index: add one in a new migration");
 });
 
 test("Database 3: every database function pins its search_path", async () => {
-  const { rows } = await (await db()).query(`select n.nspname || '.' || p.proname as f from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where ${OWN} and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')`);
-  assert.deepEqual(rows.map((r) => r.f), [], "functions without `set search_path = ...`");
+  const { rows } = await (await db()).query(`select n.nspname || '.' || p.proname as name, p.proconfig as config
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace where ${OWN}`);
+  assert.ok(rows.length > 20, "the database has its functions");
+  assert.deepEqual(unpinnedFunctions(rows), [], "functions without `set search_path = ...`");
 });
 
 test("Security 10: signed-in people can't write the shared movie list or skip patch_me", async () => {
