@@ -17,7 +17,16 @@ import { SUPABASE_URL, publishableKey, secretKey } from "../_lib/keys.ts";
 import { SITE, withSite } from "../_lib/site.ts";
 import { checkAsk, plan, deliver } from "../_shared/src/v2/push-server.js";
 import { twoStepOk } from "../_shared/src/v2/two-step.js";
-import { readJson } from "../_shared/src/v2/rate.js";
+import { lastingLimiter, readJson } from "../_shared/src/v2/rate.js";
+
+// Slow down: 60 asks per 5 minutes each, counted in the database so a restart doesn't reset it
+// (rate.js lastingLimiter, 0031). One tap on the site is one ask, so nobody real gets near it.
+//
+// If you do this: take this limiter out
+// Then this happens: one signed-in person with a loop can make this function read the
+// database thousands of times a minute, on MovieMarkey's free allowance.
+let limiterDb: ReturnType<typeof createClient> | null = null;
+const allow = lastingLimiter((name, args) => (limiterDb ??= createClient(SUPABASE_URL, secretKey())).rpc(name, args), "push", 60, 5 * 60_000);
 
 const cors = {
   "Access-Control-Allow-Origin": SITE,
@@ -71,6 +80,7 @@ async function handle(req: Request): Promise<Response> {
   // Counted in real bytes, not the sender's Content-Length (rate.js readJson, NOD-487).
   try { body = await readJson(req, 4_000); }
   catch (e) { return (e as { status?: number })?.status === 413 ? reply(413, { error: "Too big" }) : reply(400, { error: "Bad request" }); }
+  if (!(await allow(auth.user.id))) return reply(429, { error: "Slow down a little. Try again in a few minutes." });
   const srv = await appServer();
   if (body?.key === true) return srv ? reply(200, { key: srv.publicKey }) : reply(503, { error: "Pop-ups aren't set up yet." });
   if (!srv) return reply(200, { sent: 0 });

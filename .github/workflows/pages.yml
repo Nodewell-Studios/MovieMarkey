@@ -77,8 +77,9 @@ jobs:
         run: |
           mkdir -p public
           cp dist/v2/index.html public/index.html
-          cp site/privacy.html site/terms.html site/roku.html site/faq.html site/legal.css public/
-          cp site/404.html site/robots.txt site/sitemap.xml public/   # "page not found" page, and the two files search engines read
+          # The small pages come from dist/, where build.mjs gave each its Content-Security-Policy and frame check.
+          cp dist/v2/privacy.html dist/v2/terms.html dist/v2/roku.html dist/v2/faq.html dist/v2/404.html public/
+          cp site/legal.css site/robots.txt site/sitemap.xml public/   # the small pages' styles, and the two files search engines read
           cp site/google1ea4fc43160bd494.html public/   # proves to Google we own moviemarkey.com (Search Console), so Google sign-in can say MovieMarkey. Keep it.
           cp site/favicon.svg site/favicon.png site/apple-touch-icon.png site/og.png public/   # tab icon and link preview picture
           cp site/manifest.webmanifest site/icon-192.png site/icon-512.png site/icon-maskable-192.png site/icon-maskable-512.png public/   # "Add to Home Screen": the app's name, colours and icons
