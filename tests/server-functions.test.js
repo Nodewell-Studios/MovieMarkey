@@ -31,6 +31,7 @@ for (const [name, cap] of [["movies", 16_000], ["push", 4_000]]) {
     const fn = await loadFunction(name, { env: ENV, supabase: fakeSupabase({ user: null }) });
     assert.equal((await answer(await fn(post({}, { origin: "https://www.moviemarkey.com" })))).site, "https://www.moviemarkey.com");
     assert.equal((await answer(await fn(post({}, { origin: "https://evil.example" })))).site, SITE, "a stranger's site is never echoed back");
+    assert.equal((await answer(await fn(post({}, { origin: "https://titusmacphee7-debug.github.io" })))).site, SITE, "nor the old address, which MovieMarkey left");
   });
 
   test(`${name}: signed out gets "Sign in first." and nothing is read`, async () => {
@@ -103,6 +104,15 @@ test("push: hands out the public key when pop-ups are set up, and says so when t
   assert.deepEqual((await answer(await off(post({ kind: "rec", to: ME.id }, SIGNED_IN)))).body, { sent: 0 }, "with no keys nothing is sent and nothing breaks");
 });
 
+test("push: the per-person slow-down is counted in the database, and a full count says so", async () => {
+  const supabase = fakeSupabase({ user: ME, rpc: () => ({ data: false, error: null }) });
+  const fn = await loadFunction("push", { env: ENV, supabase });
+  const out = await answer(await fn(post({ key: true }, SIGNED_IN)));
+  assert.deepEqual([out.status, out.body.error], [429, "Slow down a little. Try again in a few minutes."]);
+  assert.deepEqual(supabase.calls.at(-1), { rpc: "take_turn", args: { k: `push:${ME.id}`, cap: 60, secs: 300 } });
+  assert.ok(!supabase.calls.some((c) => c.table), "a refused ask reads no table");
+});
+
 // ---- tv ----------------------------------------------------------------------------------------
 const tvAsk = (body, headers = {}) => post(body, { "cf-connecting-ip": "203.0.113.7", ...headers });
 
@@ -144,6 +154,30 @@ test("tv: a wrong secret, a signed-out visitor and an unlinked TV each get nothi
   for (const action of ["home", "library", "search", "taste", "friends", "movie", "mark"]) {
     assert.deepEqual(await answer(await fn(tvAsk({ action, token: "made-up" }))).then((a) => [a.status, a.body.error]), [401, "unlinked"], `${action} needs a linked TV`);
   }
+  assert.ok(!supabase.calls.some((c) => c.table === "people" || c.table === "movies"), "nobody's movies were read");
+});
+
+// If you do this: take claimOk, pollOk or useOk out of the tv function
+// Then this happens: the matching line here fails, because that ask reached the database
+// without being counted.
+test("tv: guessing a link code, waiting for a link and a linked TV's asks are each slowed down", async () => {
+  const linked = { data: { user_id: ME.id, created_at: new Date().toISOString(), last_seen: null }, error: null };
+  const supabase = fakeSupabase({ user: ME, rpc: () => ({ data: false, error: null }), table: (name) => (name === "tv_devices" ? linked : { data: null, error: null }) });
+  const fn = await loadFunction("tv", { env: ENV, supabase });
+  const lastTurn = () => supabase.calls.filter((c) => c.rpc === "take_turn").at(-1).args;
+  const refused = async (body, headers) => assert.deepEqual(await answer(await fn(tvAsk(body, headers))).then((a) => [a.status, a.body.error]), [429, "Slow down a little. Try again in a few minutes."], body.action);
+
+  await refused({ action: "claim", code: "ABC123" }, SIGNED_IN);
+  assert.deepEqual(lastTurn(), { k: `tv-claim:${ME.id}`, cap: 10, secs: 600 }, "10 guesses per 10 minutes per person");
+  await refused({ action: "poll", code: "ABC123", secret: "s" });
+  assert.deepEqual(lastTurn(), { k: "tv-poll:203.0.113.7", cap: 400, secs: 600 }, "per internet address: a waiting TV isn't signed in");
+  assert.ok(!supabase.calls.some((c) => c.table === "tv_links"), "a refused guess never reaches the codes table");
+  for (const action of ["devices", "unlink"]) {
+    await refused({ action }, SIGNED_IN);
+    assert.deepEqual(lastTurn(), { k: `tv-use:${ME.id}`, cap: 300, secs: 300 });
+  }
+  await refused({ action: "home", token: "a".repeat(64) });
+  assert.deepEqual(lastTurn(), { k: `tv-use:${ME.id}`, cap: 300, secs: 300 }, "a linked TV counts against its owner");
   assert.ok(!supabase.calls.some((c) => c.table === "people" || c.table === "movies"), "nobody's movies were read");
 });
 

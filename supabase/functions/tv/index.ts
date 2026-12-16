@@ -22,8 +22,6 @@ import { lastingLimiter, clientAddress, readJson } from "../_shared/src/v2/rate.
 import { tvHome, tvLibrary, tvSearch, tvTaste, tvFriends, markFromTv, makeCode, cleanCode } from "./logic.js";
 
 const CATALOG_URL = Deno.env.get("TV_CATALOG_URL") ?? "https://moviemarkey.com/catalog.json";
-// The same file at the old address, tried only if the new address can't be read.
-const CATALOG_OLD_URL = "https://titusmacphee7-debug.github.io/MovieMarkey/catalog.json";
 const CODE_MINUTES = 15;
 // A TV that hasn't been opened for this long is unlinked by itself (NOD-470). Link it
 // again with a new code. If you do this: take the check out of tvOwner
@@ -38,6 +36,19 @@ const TV_IDLE_DAYS = 90;
 // would take about 100 addresses working together; codes run out after 15 minutes anyway.
 const startOk = lastingLimiter((name: string, args: Record<string, unknown>) => admin().rpc(name, args), "tv-start", 10, 10 * 60_000);
 const CODES_WAITING_MAX = 2000;
+// Every other ask gets a brake too, counted the same way (Security 7):
+//   typing a code on the website: 10 tries per 10 minutes each, so codes can't be guessed
+//   a TV waiting to be linked: 400 asks per 10 minutes from one internet address
+//   a linked TV, or the website's TV settings: 300 asks per 5 minutes per person
+//
+// If you do this: take claimOk out
+// Then this happens: someone signed in can try link codes as fast as they like until one
+// fits, and a stranger's TV then shows the guesser's movies.
+const count = (name: string, args: Record<string, unknown>) => admin().rpc(name, args);
+const claimOk = lastingLimiter(count, "tv-claim", 10, 10 * 60_000);
+const pollOk = lastingLimiter(count, "tv-poll", 400, 10 * 60_000);
+const useOk = lastingLimiter(count, "tv-use", 300, 5 * 60_000);
+const SLOW = { error: "Slow down a little. Try again in a few minutes." };
 const ID = /^[a-z0-9][a-z0-9:_-]{0,119}$/;
 
 const cors = {
@@ -57,7 +68,7 @@ async function sha256(text: string) {
 // The built-in movies, read once per server instance.
 let catalog: Promise<Record<string, unknown>[]> | null = null;
 function builtIn() {
-  catalog ??= fetch(CATALOG_URL).then((r) => r.ok ? r : fetch(CATALOG_OLD_URL), () => fetch(CATALOG_OLD_URL)).then((r) => {
+  catalog ??= fetch(CATALOG_URL).then((r) => {
     if (!r.ok) throw new Error(`catalog ${r.status}`);
     return r.json();
   }).catch((e) => { catalog = null; throw e; });
@@ -182,6 +193,7 @@ async function handle(req: Request): Promise<Response> {
         return reply(503, { error: "Try again" });
       }
       case "poll": {
+        if (!(await pollOk(clientAddress(req.headers)))) return reply(429, SLOW);
         const code = cleanCode(body.code);
         if (typeof body.secret !== "string") return reply(400, { error: "Bad request" });
         const { data: link } = await db.from("tv_links").select("*").eq("code", code).maybeSingle();
@@ -201,6 +213,7 @@ async function handle(req: Request): Promise<Response> {
       case "claim": {
         const userId = await siteUser(req);
         if (!userId) return reply(401, { error: "Sign in first." });
+        if (!(await claimOk(userId))) return reply(429, SLOW);
         const code = cleanCode(body.code);
         if (code.length !== 6) return reply(400, { error: "Codes are 6 letters and numbers." });
         const { data } = await db.from("tv_links").update({ user_id: userId })
@@ -213,6 +226,7 @@ async function handle(req: Request): Promise<Response> {
       case "devices": {
         const userId = await siteUser(req);
         if (!userId) return reply(401, { error: "Sign in first." });
+        if (!(await useOk(userId))) return reply(429, SLOW);
         // The dates are for "Copy my data". The scrambled key never leaves the server.
         const { data, error } = await db.from("tv_devices").select("created_at, last_seen").eq("user_id", userId).order("created_at");
         // Saying "0 TVs" when the read failed would make the copy quietly wrong.
@@ -223,6 +237,7 @@ async function handle(req: Request): Promise<Response> {
       case "unlink": {
         const userId = await siteUser(req);
         if (!userId) return reply(401, { error: "Sign in first." });
+        if (!(await useOk(userId))) return reply(429, SLOW);
         await db.from("tv_devices").delete().eq("user_id", userId);
         return reply(200, { ok: true });
       }
@@ -237,6 +252,7 @@ async function handle(req: Request): Promise<Response> {
       case "mark": {
         const userId = await tvOwner(db, body.token);
         if (!userId) return reply(401, { error: "unlinked" });
+        if (!(await useOk(userId))) return reply(429, SLOW);
         // logic.js is minified JavaScript, so TypeScript guesses what home and friends take from
         // their defaults (no friends reads as "a list of nothing"): they're told it here.
         const screens: Record<string, (d: Awaited<ReturnType<typeof load>>) => unknown> = {

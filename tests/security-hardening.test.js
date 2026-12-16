@@ -49,6 +49,7 @@ test("no server function trusts Content-Length or the first x-forwarded-for addr
     assert.doesNotMatch(code, /get\("content-length"\)/i, `${name}: use readJson from rate.js`);
     assert.doesNotMatch(code, /req\.json\(\)/, `${name}: use readJson from rate.js`);
     assert.doesNotMatch(code, /makeLimiter\(/, `${name}: use lastingLimiter so the limit survives a restart`);
+    assert.match(code, /lastingLimiter\(/, `${name}: every server function has a slow-down (Security 7)`);
   }
   assert.doesNotMatch(await fn("tv"), /split\(","\)\[0\]/);
 });
@@ -68,15 +69,32 @@ test("deleting an account needs a sign-in from the last 10 minutes", async () =>
   assert.ok(del.indexOf("signedInRecently(") > 0 && del.indexOf("signedInRecently(") < del.indexOf("deleteUser("), "the check comes before the delete");
 });
 
+// Every HTML page the publish step copies (.github/workflows/pages.yml), as dist/ paths.
+//
+// If you do this: copy a page from site/ straight into the published folder
+// Then this happens: this fails. A page from site/ has no policy and no frame check; add it to
+// SMALL_PAGES in build.mjs and copy it from dist/v2 instead. The one exception is Google's
+// ownership proof, which must stay exactly as Google wrote it and holds no page at all.
+async function publishedPages() {
+  const yml = await readFile(new URL("../.github/workflows/pages.yml", import.meta.url), "utf8");
+  const copied = yml.split("\n").filter((l) => /^\s*cp\s/.test(l)).flatMap((l) => l.split("#")[0].match(/\S+\.html/g) ?? []);
+  const pages = copied.filter((p) => !/^site\/google[0-9a-f]+\.html$/.test(p) && !p.startsWith("public/"));
+  assert.deepEqual(pages.filter((p) => !p.startsWith("dist/v2/")), [], "published straight from site/, with no policy and no frame check");
+  return pages;
+}
+
 test("the website sends a Content-Security-Policy that allows exactly its own scripts", async () => {
-  for (const file of ["dist/v2/index.html", "dist/v2/u.html"]) {
+  const pages = await publishedPages();
+  for (const must of ["index", "u", "privacy", "terms", "faq", "roku", "404"]) assert.ok(pages.includes(`dist/v2/${must}.html`), `${must}.html is published`);
+  for (const file of pages) {
     const html = await readFile(new URL(`../${file}`, import.meta.url), "utf8");
     const meta = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
     assert.ok(meta, `${file} has a CSP`);
     const csp = meta[1];
     assert.ok(html.indexOf(meta[0]) < html.indexOf("<script"), `${file}: the CSP comes before the first script`);
-    assert.match(csp, /default-src 'self'/);
-    assert.match(csp, /object-src 'none'/);
+    assert.match(csp, /default-src '(self|none)'/);
+    assert.doesNotMatch(csp, /fonts\.g(oogleapis|static)\.com/, `${file}: a website nothing loads from any more`);
+    assert.match(csp, /object-src 'none'|default-src 'none'/);
     assert.match(csp, /base-uri 'none'/);
     const scriptSrc = csp.split(";").map((s) => s.trim()).find((s) => s.startsWith("script-src"));
     assert.doesNotMatch(scriptSrc, /unsafe-inline|unsafe-eval|\*/, `${file}: no wildcard script sources`);

@@ -6,9 +6,8 @@ Anything we didn't write ourselves is untrusted:
 
 1. **Friends' records:** their entries, reviews, notes, taste summary and starter
 2. **Movies people added**, and saved overviews and cast
-3. **Claude's answers:** they can be wrong or oddly shaped
-4. **Friends' names and avatars** from sign-in
-5. **This browser's storage**
+3. **Friends' names and avatars** from sign-in
+4. **This browser's storage**
 
 ## What protects against what
 
@@ -27,8 +26,8 @@ Anything we didn't write ourselves is untrusted:
 | One person filling the free database with rows (v2) | A most-per-person on every table people add to (`private.row_limit` in `supabase/migrations/0023_limits.sql`) | `tests/migrations-sql.test.js` |
 | One person using up the free outside lookups (v2) | The `movies` function slows each person down to 300 asks per 5 minutes, counted in the database so a restart doesn't reset it (`lastingLimiter` in `src/v2/rate.js`, `take_turn` in `supabase/migrations/0031_lasting_limits.sql`, which keeps only a salted hash of the key and a count, for about an hour), and counts a site-wide daily budget (`spend_budget`, 0023) | `tests/security-hardening.test.js`, `tests/rate.test.js`, `tests/migrations-sql.test.js` |
 | A huge request filling a server function's memory (v2) | `movies`, `push` and `tv` read the body with `readJson()` (`src/v2/rate.js`), which counts the real bytes and stops past the limit. The sender's Content-Length header is never trusted | `tests/security-hardening.test.js` |
-| Someone else's script running on the site (v2) | A Content-Security-Policy `<meta>` tag (built in `build.mjs`): scripts only from our own files or the page's own inline scripts by their sha256 fingerprint; images, fonts, connections and frames only from the few websites listed there. No `onclick=`/`onerror=` in HTML | `tests/security-hardening.test.js` |
-| The site shown inside another site's frame to trick taps (clickjacking) (v2) | A frame-buster script in `build.mjs`: inside a frame the page hides itself and tries to open on its own. GitHub Pages can't send a `frame-ancestors` header | `tests/security-hardening.test.js` |
+| Someone else's script running on the site (v2) | A Content-Security-Policy `<meta>` tag (built in `build.mjs`): scripts only from our own files or the page's own inline scripts by their sha256 fingerprint; images, fonts, connections and frames only from the few websites listed there. No `onclick=`/`onerror=` in HTML. The small pages (Privacy, Terms, FAQ, the Roku guide, "page not found") get a tighter one still: our own files only, nothing from any other website (`withSmallCsp` in `build.mjs`) | `tests/security-hardening.test.js` checks every page the publish step copies |
+| The site shown inside another site's frame to trick taps (clickjacking) (v2) | A frame-buster script in `build.mjs`: inside a frame the page hides itself and tries to open on its own. GitHub Pages can't send a `frame-ancestors` header. Every published page has it, the small pages included | `tests/security-hardening.test.js` |
 | Someone at an unlocked device, or with a stolen sign-in token, deleting the account (v2) | The `movies` function deletes only within 10 minutes of a real sign-in (`signedInRecently` in `src/v2/two-step.js`, from the token's `amr` times). Otherwise Settings offers "Sign in again" and comes back to the delete box | `tests/security-hardening.test.js` |
 | A big library that won't save (v2) | A record may be up to 1 MB, room for the 5,000 movies the site allows (0023) | `tests/migrations-sql.test.js` |
 | A blocked person still in your movie nights, or their sent movies staying (v2) | A block also deletes sent movies and takes each of you out of the other's nights; guests at a third person's night stop seeing each other's chat lines (`private.after_block`, `supabase/migrations/0024_tighten.sql`) | `tests/block-and-find-sql.test.js` |
@@ -37,21 +36,23 @@ Anything we didn't write ourselves is untrusted:
 | A vulgar name, or slurs and sexual words in a review, list name or chat (v2) | A word list (`src/data/blocked-words.js`): names and titles block swearing too, reviews and chat block slurs, hate and sexual words. The page says so before saving (`src/logic/words.js`); the database refuses it anyway (`private.words_bad`, `supabase/migrations/0032_block_words.sql`). No photo uploads at all: a picture is drawn or the Google sign-in photo | `tests/words.test.js`, `tests/words-sql.test.js` |
 | Our server made to send requests to any website (v2) | A pop-up device must be a Google, Apple, Mozilla or Microsoft push address: database check `push_subs_real_service` (0024) and `PUSH_HOST` in `src/v2/push-server.js` | `tests/push.test.js`, `tests/migrations-sql.test.js` |
 | Lookups answering before the 2FA code (v2) | `find_people` and `my_original_number` ask `two_step_ok()` too (0024) | `tests/two-step-sql.test.js` |
-| A TV key that works forever, or endless link codes (v2) | The `tv` function unlinks a TV not opened for 90 days, allows 10 codes per 10 minutes per internet address (counted in the database, `take_turn`) and 2,000 waiting at once. The address is the one Supabase's front door saw (`clientAddress` in `src/v2/rate.js`), never the first `x-forwarded-for` entry, which the sender can make up, so one person can't fill the list and lock every other TV out | `tests/security-hardening.test.js` |
+| A TV key that works forever, or endless link codes (v2) | The `tv` function unlinks a TV not opened for 90 days, allows 10 codes per 10 minutes per internet address (counted in the database, `take_turn`) and 2,000 waiting at once. The address is the one Supabase's front door saw (`clientAddress` in `src/v2/rate.js`), never the first `x-forwarded-for` entry, which the sender can make up, so one person can't fill the list and lock every other TV out | `tests/security-hardening.test.js`, `tests/server-functions.test.js` |
+| Guessing a TV link code from the website, or hammering a server function (v2) | Every ask to `tv` and `push` is counted in the database too (`lastingLimiter`, `take_turn`): typing a TV code 10 tries per 10 minutes each, a TV waiting for its link 400 asks per 10 minutes per internet address, a linked TV or the TV settings 300 asks per 5 minutes per person, pop-ups 60 asks per 5 minutes per person | `tests/server-functions.test.js`, `tests/security-hardening.test.js` |
+| A table in the private schema read by mistake after a careless grant (v2) | `private.blocked_words` and `private.rate_salt` have Row Level Security with one rule that says no to everyone; only the owner's functions read them (`supabase/migrations/0038_private_tables_locked.sql`) | `tests/standards.test.js`, `tests/words-sql.test.js` |
 | `catalog-fill` open to the internet (v2) | Live it is the "off" version (`supabase/functions/catalog-fill/off.ts`) except during a fill run | `docs/adding-movies.md` |
-| Writing into someone else's record | Database rule: each person writes only under `people/<their id>` | Set when the page is published (`people/{self}` rule) |
-| Movie titles steering Claude (prompt injection) | Titles go into prompts quoted, as data. Every answer is checked before use | `tests/validate.test.js` |
-| AI usage running up | Buttons only, daily and weekly limits, cheapest tier, details saved once | `tests/logic.test.js` |
+| Writing into someone else's record (v2) | Database rule: you can update only the `people` row whose id is your own | `tests/migrations-sql.test.js` |
+| A website we no longer own being trusted (v2) | The server functions name only `moviemarkey.com` and `www.moviemarkey.com` as allowed callers, and `tv` reads the movie list from `moviemarkey.com` only. The old github.io address is off both lists (`supabase/functions/_lib/site.ts`) | `tests/server-functions.test.js` |
 | Unsafe links | Links are built in `logic/links.js`: always `https://`, encoded, opened with `noopener` | `tests/app.test.js` checks every link |
 | A change lost while loading | Changes are refused until saved data has loaded | `tests/store.test.js` |
 | A compromised build tool or Action | Exact versions, `npm audit` in CI, Actions pinned to commits, Dependabot | `.github/` |
-| Secrets in the code | There are none. The page never holds an API key; v2 keeps the AI key on a server | |
+| Secrets in the code | There are none. The page holds only the Supabase address and its publishable key, which are public on purpose. The TMDB, DoesTheDogDie and pop-up keys live in Supabase's function secrets, never in the repo | |
 
 ## Special database functions (SECURITY DEFINER)
 
 A SECURITY DEFINER function runs with its owner's rights, so it skips the table rules. Each
 one below is there on purpose, sets `search_path = ''`, and checks what it must itself.
-`tests/migrations-sql.test.js` fails if a new function appears in `public` without being on this list.
+`tests/migrations-sql.test.js` fails if a new function appears in `public` without being on this list,
+and `tests/standards.test.js` fails if any SECURITY DEFINER function, in either schema, isn't named on this page.
 
 **Callable from the website (`public` schema):**
 
@@ -69,27 +70,22 @@ one below is there on purpose, sets `search_path = ''`, and checks what it must 
 `night_host`, `can_react`, `can_reply`,
 `on_rec`, `list_owner`, `two_step_ok`: answer one yes/no question about the signed-in person,
 so a rule can ask it without being able to read the table behind it.
+`my_people`, `my_lists`, `my_nights`, `my_recs` (0037): each answers "which ids are mine to
+read?" once per read (you and your friends; their lists and yours; the nights you host or are
+invited to; the sent movies you are on), for the signed-in person only, so a rule doesn't ask per row.
+`words_bad(text, strict)` (0032): says whether a text holds a blocked word. It reads the word
+list, which nobody else can, and gives back only yes or no.
 Triggers: `handle_new_user` (makes your profile when you sign up), `after_block` (a block
 clears shared nights and sent movies), `drop_review_reactions`, `row_limit`, `lists_limit`,
-`push_subs_limit`, `feedback_limit` (most-per-person counts), `keep_prefs_private` (takes your
-private settings out of the record friends read, and keeps a yes getting-started note in your own
-private settings), `notes_stay_done` (an old page can't undo a finished tutorial).
+`push_subs_limit`, `feedback_limit` (most-per-person counts), `keep_prefs_private` (0027, 0039: moves
+your private settings out of your record into `private_prefs` on every save, whatever a page sends,
+and keeps a yes getting-started note in your own private settings), `notes_stay_done` (0039: an
+old page can't undo a finished tutorial).
 
 If you do this: add a SECURITY DEFINER function to `public`
 Then this happens: anyone with the website's public key can call it, skipping every table
 rule. Add it to the table above (and to `ON_PURPOSE` in `tests/migrations-sql.test.js`) only after
 deciding who may call it, and check that inside the function.
-
-## Known limits of v1 (fixed in v2)
-
-- **Friends are Editors.** Claude's sharing needs friends at Editor level to save their own
-  movies, and Editors can also publish a new version of the page. Only invite people you trust.
-- **The privacy gate hides reviews; it doesn't lock them.** Someone who reads the raw data
-  directly could see every review. v2 turns it into a database rule.
-- **AI limits are counted in each person's own record**, so a determined person could reset
-  their own count. v2 checks limits on a server.
-- **Shared movies and details can be overwritten** by anyone who can save. Everything shown
-  is still checked and escaped, so the worst case is a wrong title or overview.
 
 ## Rules for new code
 

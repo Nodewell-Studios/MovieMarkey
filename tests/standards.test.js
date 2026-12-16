@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import * as org from "../scripts/organization-check.mjs";
 import * as gh from "../scripts/github-check.mjs";
-import { uncoveredKeys, unpinnedFunctions } from "../scripts/database-check.mjs";
+import { uncoveredKeys, unpinnedFunctions, unlistedFunctions } from "../scripts/database-check.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const read = (p) => readFileSync(join(ROOT, p), "utf8");
@@ -704,8 +704,21 @@ function db() {
 
 test("Security 2: every table has Row Level Security on", async () => {
   const { rows } = await (await db()).query(
-    "select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity");
-  assert.deepEqual(rows.map((r) => r.relname), [], "tables without Row Level Security");
+    "select n.nspname || '.' || c.relname as name from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public', 'private') and c.relkind = 'r' and not c.relrowsecurity");
+  assert.deepEqual(rows.map((r) => r.name), [], "tables without Row Level Security (the private schema counts too, 0038)");
+});
+
+// If you do this: write a new SECURITY DEFINER function (it skips the table rules) and don't
+// write it down
+// Then this happens: this fails and names it. Add it to docs/security.md with who may call it
+// and what it checks itself, so the next review knows it is there on purpose.
+test("Security 3: every SECURITY DEFINER function is named in docs/security.md", async () => {
+  const { rows } = await (await db()).query(
+    "select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.prosecdef and n.nspname in ('public', 'private')");
+  const doc = read("docs/security.md");
+  const special = doc.slice(doc.indexOf("## Special database functions"));
+  assert.ok(rows.length >= 30, "the database really was built");
+  assert.deepEqual(unlistedFunctions(rows.map((r) => r.proname), special), [], "SECURITY DEFINER functions missing from docs/security.md");
 });
 
 test("Security 2: database rules ask who you are once per query, not once per row", async () => {

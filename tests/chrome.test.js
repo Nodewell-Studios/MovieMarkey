@@ -83,7 +83,11 @@ test("the website opens its lines to the database and the poster server early", 
 
 test("every extra page the site needs is published, and 'page not found' works at any depth", async () => {
   const workflow = await read(".github/workflows/pages.yml");
-  for (const f of ["404.html", "robots.txt", "sitemap.xml", "privacy.html", "terms.html", "roku.html", "faq.html", "legal.css"]) {
+  // The pages come from dist/v2, where build.mjs gave each its Content-Security-Policy (Security 4).
+  for (const f of ["404.html", "privacy.html", "terms.html", "roku.html", "faq.html"]) {
+    assert.ok(workflow.includes(`dist/v2/${f}`), `${f} is copied into the published site`);
+  }
+  for (const f of ["robots.txt", "sitemap.xml", "legal.css"]) {
     assert.ok(workflow.includes(`site/${f}`), `${f} is copied into the published site`);
   }
   // GitHub shows 404.html for any wrong address, so its own links must start at the top ("/").
