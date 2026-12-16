@@ -253,8 +253,9 @@ test("privacy: the texts describe the sign-ins that are switched on, and no othe
 });
 
 test("privacy: the block promise names its one exception, and the flood count says when it really goes", () => {
-  mustSay("blocking with a public profile link on", "it still opens for them");
+  mustSay("blocking with a public profile link on", "blocking them gives it a new name, so any copy of it they had stops working");
   for (const [name, text] of Object.entries(TEXTS)) {
+    assert.ok(!text.includes("it still opens for them"), `${name}: the old public-link exception is gone (NOD-539)`);
     assert.ok(!text.includes("within about an hour"), `${name}: the flood count is only cleared when someone next uses the site (0031 take_turn)`);
   }
 });

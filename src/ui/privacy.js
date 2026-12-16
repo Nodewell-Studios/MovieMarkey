@@ -83,7 +83,7 @@ export function privacyView(ui) {
       <li>People can find you by searching your name on the Friends tab only if you turn on "Let people find me by name" in Settings. It's off unless you do,
         and the search shows only your name and photo.</li>
       <li>Someone you block sees nothing of you, not even your name, can't find you or send you a request, and isn't told.
-        One exception: if your public profile link is on and they have it, it still opens for them, as it does for anyone. Turn the link off or change its name to stop that.</li>
+        If your public profile link is on, blocking them gives it a new name, so any copy of it they had stops working.</li>
       <li>Your reviews show to all your friends, whether or not they've watched that movie. People who aren't your friends never see your movies,
         ratings or reviews, whatever your settings. The database itself enforces this, not just the page.</li>
       <li>Your lists show to your friends, and to nobody else.</li>
