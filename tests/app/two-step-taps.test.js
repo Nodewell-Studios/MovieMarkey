@@ -106,7 +106,7 @@ test("2FA off: asks first, Keep it on changes nothing, Yes turns it off", async 
 test("2FA when Supabase says no: each step says what failed, and a busy step ignores taps", async (t) => {
   const broken = await twoStep(t, { fails: { factor: new Error("offline") } });
   await broken.connect();
-  assert.equal(broken.status(), "Couldn't check right now. Try again later.", "one full stop, not two");
+  assert.equal(broken.status(), "Couldn't check right now. Try again.", "one full stop, not two");
   assert.equal(broken.document.querySelector('[data-tfa="start"]'), null, "no button when the state is unknown");
 
   const start = await twoStep(t, { fails: { startEnroll: new Error("offline") } });

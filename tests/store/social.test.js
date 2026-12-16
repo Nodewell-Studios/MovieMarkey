@@ -167,7 +167,7 @@ test("Planning a movie night: each refusal from the database has its own words",
     return [await store.planNight({ movieId: "heat-1995", at, invite: ["u_sam"] }), seen.problems.length];
   };
   assert.deepEqual(await plan({ code: "words" }), [WORDS_MSG, 0]);
-  assert.deepEqual(await plan({ code: "invalid_argument" }), ["That night couldn't be saved. Check everyone you picked is still your friend.", 0]);
+  assert.deepEqual(await plan({ code: "invalid_argument" }), ["That night couldn't be saved. Check everyone you picked is still your friend, then try again.", 0]);
   assert.deepEqual(await plan({ code: "unavailable" }), ["That night didn't save. Check your connection and try again.", 1]);
 });
 

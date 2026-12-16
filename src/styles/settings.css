@@ -74,7 +74,7 @@
   .set-nav button{flex:none;min-height:38px;padding:8px 14px;border:1px solid var(--line);border-radius:var(--r-pill);font-size:var(--fs-3)}
   .set-nav button[aria-current]{background:var(--w-16);border-color:var(--glass-line);color:var(--white);box-shadow:none}
   .set-body{gap:10px}
-  .set-sec .seg.small button{min-height:38px;padding:6px 3px;font-size:var(--fs-2)}
+  .set-sec .seg.small button{min-height:44px;padding:6px 3px;font-size:var(--fs-2)}
   .set-sec{padding:12px 12px;border-radius:var(--r-lg);scroll-margin-top:136px}
   .side .set-sec h3{font-size:var(--fs-7)}
 }

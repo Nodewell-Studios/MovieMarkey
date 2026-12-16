@@ -43,7 +43,7 @@
 .sc-part-t i{font-style:normal;font-size:var(--fs-2);color:var(--muted)}
 
 .sc-dots{display:flex;flex-wrap:wrap;gap:10px}
-.sc-dot{width:40px;height:40px;border-radius:var(--r-round);border:3px solid var(--bg);background:var(--c);box-shadow:0 0 0 1px var(--line);cursor:pointer;transition:transform .12s}
+.sc-dot{width:44px;height:44px;border-radius:var(--r-round);border:3px solid var(--bg);background:var(--c);box-shadow:0 0 0 1px var(--line);cursor:pointer;transition:transform .12s}
 .sc-dot:hover{transform:scale(1.08)}
 .sc-dot.on{box-shadow:0 0 0 3px var(--gold)}
 
@@ -57,10 +57,17 @@
   .sc-stage{position:sticky;top:96px}
   .sc-parts{grid-template-columns:1fr 1fr}
 }
-/* Phones: Save and Share stay within thumb reach, above the tab bar. */
-@media (max-width:759px){
-  .sc-actions{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:5;margin:0 -8px;padding:10px 8px;border-radius:var(--r-lg);
-    background:color-mix(in srgb,var(--bg) 95%,transparent);backdrop-filter:blur(8px);border:1px solid var(--line)}
-  .sc-story .sc-canvas{max-height:62vh}
+/* Save and Share stay on screen: a bar that sticks to the bottom of the window while you scroll
+   the settings (STANDARDS Ease 2: the main button is on screen without scrolling). */
+.sc-actions{position:sticky;bottom:16px;z-index:5;margin:0 -8px;padding:10px 8px;border-radius:var(--r-lg);
+  background:color-mix(in srgb,var(--bg) 95%,transparent);backdrop-filter:blur(8px);border:1px solid var(--line)}
+/* One column (phones and small tablets): the settings column melts into the page's grid, so the
+   bar can rise above the picture's bottom edge instead of waiting below it. */
+@media (max-width:979px){
+  .sc-side{display:contents}
+  .sc-wrap{gap:18px}
+  .sc-story .sc-canvas{max-height:52vh}
 }
+/* Phones: above the tab bar. */
+@media (max-width:759px){.sc-actions{bottom:calc(72px + env(safe-area-inset-bottom,0px))}}
 @media (forced-colors:active){.sc-box,.sc-dot{border:1px solid ButtonText}}

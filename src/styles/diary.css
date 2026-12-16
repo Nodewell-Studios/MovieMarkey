@@ -53,7 +53,7 @@
 .dy-r{white-space:nowrap;text-align:right;min-width:6.2em}
 .dy-gold{color:var(--gold);font-size:var(--fs-6);letter-spacing:.04em}
 .dy-acts{display:flex;gap:6px;justify-content:flex-end}
-.dy-acts .btn{min-height:40px;padding:6px 12px;font-size:var(--fs-3)}
+.dy-acts .btn{min-height:44px;padding:6px 12px;font-size:var(--fs-3)}
 .dy-acts .btn[disabled]{opacity:.45;cursor:not-allowed}
 /* A rewatch hangs off a gold thread on the left */
 .dy-row.re{box-shadow:inset 3px 0 0 var(--gold)}

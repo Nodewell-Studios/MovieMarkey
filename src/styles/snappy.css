@@ -23,10 +23,16 @@
    contain-intrinsic-size is a stand-in height (about one row) so the scrollbar stays right,
    and "auto" makes the browser remember each row's real height once it has seen it.
 
-   If you do this: put this on a row whose pop-up or glow is drawn outside its own box
-   Then this happens: that part is cut off at the row's edge. The hover preview is safe: it
-   lives in its own layer on <body> (ui/hover-preview.js). */
-#view[data-tab=home] > .shelf,#view[data-tab=search] > .shelf{content-visibility:auto;contain-intrinsic-size:auto 256px}
+   It sits on the poster row, not the whole shelf, because it cuts off everything drawn past the
+   box it's on. On the shelf it cut the invisible tap area of the heading's links and ⓘ, so a
+   finger on the edge of "See all" missed (STANDARDS Ease 3). The row already scrolls, so
+   nothing of it shows past its edge anyway.
+
+   If you do this: put it back on .shelf
+   Then this happens: tests/browser/real-browser.test.js finds Home's "See all", "Shuffle" and
+   ⓘ under 44 px again. The hover preview is safe either way: it lives in its own layer on
+   <body> (ui/hover-preview.js). */
+#view[data-tab=home] > .shelf > .row,#view[data-tab=search] > .shelf > .row{content-visibility:auto;contain-intrinsic-size:auto 228px}
 
 /* A Home row whose posters are still waiting to be built (ui/later-rows.js): grey stand-ins
    the same size as real posters, so the row is already its real height and nothing jumps

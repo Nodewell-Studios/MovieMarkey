@@ -16,7 +16,7 @@
 .st-promo span{grid-column:1;color:var(--muted);font-size:var(--fs-3)}
 .st-promo i{grid-column:2;grid-row:1/3;font:400 var(--fs-8)/1 var(--disp);color:var(--gold);font-style:normal}
 
-.st-back{display:inline-flex;align-items:center;gap:4px;min-height:40px;margin-bottom:2px;color:var(--muted);text-decoration:none;font-weight:700;font-size:var(--fs-4)}
+.st-back{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin-bottom:2px;color:var(--muted);text-decoration:none;font-weight:700;font-size:var(--fs-4)}
 .st-back:hover{color:var(--ink)}
 .st-range{padding-top:10px}
 .st-range .chip{flex:none}
@@ -105,6 +105,7 @@
 .st-keys.cols .meta{min-width:2.5em}
 .st-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
 button.st-name,.st-fact-m{color:var(--ink);text-decoration:none;min-height:36px;padding:4px 0}
+@media (pointer:coarse){button.st-name{min-height:44px}} /* a finger needs 44 px (STANDARDS Ease 3) */
 button.st-name:hover,.st-fact-m:hover{text-decoration:underline;color:var(--gold)}
 
 /* Ranked names and sideways bars */

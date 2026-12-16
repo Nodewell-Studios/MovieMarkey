@@ -45,7 +45,7 @@ async function sharePerson({ ui, toast, getCtx }) {
     await navigator.clipboard.writeText(url);
     toast("Link copied");
   }
-  catch { toast("Couldn't copy the link"); }
+  catch { toast("Couldn't copy the link. Try again."); }
 }
 
 export function bindPerson({ store, ui, render, toast, getCtx }) {

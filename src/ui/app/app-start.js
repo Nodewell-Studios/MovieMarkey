@@ -27,7 +27,7 @@ export function createCatalog(render) {
   };
   // The tabs aren't drawn yet, so the note is put up here directly.
   c.note = () => {
-    $("#note-text").textContent = "MovieMarkey couldn't load its movies. Check your internet, then reload.";
+    $("#note-text").textContent = "MovieMarkey couldn't load its movies. Check your connection, then reload the page to try again.";
     $("#note-reload").hidden = false;
     $("#note").hidden = false;
   };
@@ -83,7 +83,7 @@ export function startStore({ store, ui, render }) {
       return;
     }
     console.error(e);
-    store.state.note = "MovieMarkey couldn't start. Reload the page.";
+    store.state.note = "MovieMarkey couldn't start. Reload the page to try again.";
     render();
   });
 }

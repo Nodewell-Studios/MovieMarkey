@@ -65,7 +65,7 @@ export async function turnOnPush(store) {
     }
     return "";
   } catch {
-    return "This browser couldn't turn pop-ups on.";
+    return "This browser couldn't turn pop-ups on. Allow notifications for MovieMarkey in its settings, then try again.";
   }
 }
 
