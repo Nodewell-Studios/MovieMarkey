@@ -1,6 +1,6 @@
 // Save one movie at a time (NOD-488, migration 0029): a tap sends only what changed, two
 // devices can't wipe each other's marks, and a live update re-reads only the row it names.
-// The database side (patch_me itself) is tested in a real Postgres in sql.test.js.
+// The database side (patch_me itself) is tested in a real Postgres in migrations-sql.test.js.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createStore } from "../src/store/store.js";

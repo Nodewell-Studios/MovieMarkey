@@ -1,6 +1,6 @@
 // NOD-465, Snapchat-easy friends: find people by name, Block and Unblock, the Settings
 // switches (find me by name, which notifications), and reacting on a friend's profile.
-// The database side is in tests/block-find-sql.test.js.
+// The database side is in tests/block-and-find-sql.test.js.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";

@@ -1,6 +1,6 @@
 // Find by name and Block (NOD-465): the database rules in
 // supabase/migrations/0018_block_and_find.sql, run in a real Postgres (PGlite), the same
-// way sql.test.js does it.
+// way migrations-sql.test.js does it.
 // Titus and Sam are friends. Sam's taste is open to everyone. Stranger is nobody's friend.
 import test from "node:test";
 import assert from "node:assert/strict";

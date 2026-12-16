@@ -1,7 +1,7 @@
 # Setting up v2, step by step
 
 The code for v2's database, server functions, TMDB movie data and v1 import already exists
-and is tested (`tests/v2.test.js`, `tests/sql.test.js`). What's left needs accounts that only
+and is tested (`tests/v2.test.js`, `tests/migrations-sql.test.js`). What's left needs accounts that only
 you can make. Do these in order. Each step says what you'll have when it's done.
 
 ## The free plan

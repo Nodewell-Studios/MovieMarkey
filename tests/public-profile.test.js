@@ -1,6 +1,6 @@
 // Public profile link (NOD-443): the rules (logic/public-profile.js), the public page
 // (src/public/), the Settings switch (ui/public-profile.js) and the adapter's part.
-// The database side is in tests/sql.test.js ("public profile: ...").
+// The database side is in tests/migrations-sql.test.js ("public profile: ...").
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";

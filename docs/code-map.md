@@ -277,3 +277,18 @@ The movie waves in `src/data/waves/` are left out.
 - `tmdb.js`: v2: turns TMDB (The Movie Database) answers into MovieMarkey's movie shape.
 - `triggers.js`: v2: trigger warnings from DoesTheDogDie.com ("Does the dog die?", "Is there self-harm?" ...).
 - `two-step.js`: v2 server logic: two-step sign-in (2FA) for the server functions (NOD-470).
+
+## Features spread over many files
+
+A test file named after one of these checks it (STANDARDS Tests 4).
+
+- `a11y`: Accessibility: MovieMarkey works by keyboard and screen reader, with strong colour contrast (STANDARDS 6). In `src/ui/panel-focus.js`, `src/styles/base.css`.
+- `blank-canvas`: "Blank canvas?": skip Home's quick start for good, after a confirm. In `src/ui/taste-actions.js`, `src/ui/views/home.js`.
+- `empty-states`: One look for empty spots and pages that can't show, and the first-moment toasts. In `src/ui/dom.js`, `src/logic/first-moments.js`.
+- `for-you`: For You: the picks made for you from your ratings and your friends' (never AI). In `src/logic/recommend.js`, `src/logic/recommend-facts.js`.
+- `install`: Add to Home Screen: MovieMarkey installs on a phone like an app. In `src/share.js`, `site/manifest.webmanifest`, `site/sw.js`.
+- `more-like-this`: The "More like this" row inside a movie's page. In `src/logic/rows.js`, `src/ui/sheet-later.js`.
+- `movie-page`: A movie's page, the sheet that opens when you tap a poster. In `src/ui/sheet.js`, `src/ui/sheet-events.js`, `src/styles/sheet.css`.
+- `onboarding`: A brand new person's first picks, from the quick start. In `src/data/quick-start.js`, `src/logic/recommend.js`.
+- `one-red`: One red button per screen: red means the main thing to do there. In `src/styles/components.css`.
+- `phone`: Phones: Back closes a movie, nothing is wider than the screen, and nothing zooms. In `src/ui/closing.js`, `src/ui/chrome.js`.

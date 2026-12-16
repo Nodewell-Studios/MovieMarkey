@@ -10,7 +10,7 @@ import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
 import { buildSync } from "esbuild";
-import { count, problems, shardCount, addUp, nodeBlocks, nodeSummary } from "../scripts/src-coverage.mjs";
+import { count, problems, shardCount, addUp, nodeBlocks, nodeSummary, nodeProblems } from "../scripts/src-coverage.mjs";
 
 const FILES = {
   // The page's code: uses one function of b.js, and nothing of c.js's spare().
@@ -151,4 +151,15 @@ test("Tests 7 numbers: the add-up counts lines, branches and functions the way N
   const ours = nodeSummary(nodeBlocks(v8, dir), dir).totals;
   assert.deepEqual([ours.lines, ours.branches, ours.functions].map((n) => n.toFixed(2)), node.slice(1, 4));
   assert.ok(ours.lines < 100 && ours.functions < 100, "never() was not run, so the file is not at 100%");
+});
+
+// Tests 7's floor per file: the folders together can be over 95% while one file sits far under.
+test("Tests 7: the gate also fails any one file in logic, store or v2 under 80% of its lines", () => {
+  const summary = (files) => ({ totals: { lines: 99, branches: 99, functions: 99 }, files });
+  const file = (name, lines) => ({ file: name, lines, branches: 100, functions: 100 });
+  assert.deepEqual(nodeProblems(summary([file("src/store/a.js", 80), file("src/logic/b.js", 100)])), []);
+  assert.deepEqual(nodeProblems(summary([file("src/store/a.js", 79.94), file("src/logic/b.js", 100)])),
+    ["src/store/a.js is at 79.9% of its lines, under 80% (add tests that import it)"]);
+  const both = nodeProblems({ totals: { lines: 94, branches: 99, functions: 99 }, files: [file("src/v2/c.js", 12)] });
+  assert.equal(both.length, 2, "the folders' floor and the file's floor are each named");
 });

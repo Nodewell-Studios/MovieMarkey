@@ -1,6 +1,6 @@
 // Feedback (NOD-458): when the site asks (logic/feedback.js), the card (ui/feedback.js),
 // the database rules (supabase/migrations/0016_feedback.sql, run in a real Postgres the
-// way sql.test.js does), the adapter's part, and the privacy wording.
+// way migrations-sql.test.js does), the adapter's part, and the privacy wording.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";

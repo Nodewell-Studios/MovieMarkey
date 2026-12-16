@@ -1,6 +1,6 @@
 // Custom lists (NOD-393): the thinking (logic/lists.js), saving through the Supabase
 // adapter with a pretend database, what the page draws, and the privacy texts.
-// The database rules themselves (friends see, strangers don't) are in tests/sql.test.js.
+// The database rules themselves (friends see, strangers don't) are in tests/migrations-sql.test.js.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -63,7 +63,7 @@ test("lists: whose lists, which hold a movie, what a card shows, and the address
 // ---- saving, with a pretend Supabase ----------------------------------------------
 // Tables in memory, with real inserts and deletes so a saved list can be read back.
 // Like the real tables, a new row gets its time from the database. (It has no rules of
-// its own; those are tested in sql.test.js.)
+// its own; those are tested in migrations-sql.test.js.)
 function fakeSupabase(tables, userId = ME) {
   const writes = [];
   const from = (table) => {

@@ -1,5 +1,5 @@
 // Movie notes (NOD-420): replies under a movie a friend sent you.
-// The database rules are tested in sql.test.js; this covers which threads show on Home,
+// The database rules are tested in migrations-sql.test.js; this covers which threads show on Home,
 // the checkpoint for replies, the store, and how the thread is drawn.
 import test from "node:test";
 import assert from "node:assert/strict";

@@ -1,5 +1,5 @@
 // Privacy rules worked out once per read (supabase/migrations/0037_rules_once_per_read.sql),
-// run in a real Postgres (PGlite) the same way sql.test.js does it.
+// run in a real Postgres (PGlite) the same way migrations-sql.test.js does it.
 // Titus and Sam are friends. Blocked Bo was Titus's friend until Titus blocked him.
 // Stranger is nobody's friend.
 //
