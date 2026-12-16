@@ -293,7 +293,8 @@ test("Tests 11: each new test runs 3 more times on its pull request", () => {
 test("Tests 6 and 10: no todo test and no skipped test", () => {
   const todo = {};
   const skipped = [];
-  for (const f of TESTS.filter((p) => p !== "tests/standards.test.js")) {
+  // These two hold todo and skip on purpose: as words to find, and as code the checker must refuse.
+  for (const f of TESTS.filter((p) => p !== "tests/standards.test.js" && p !== "tests/standards-parked-tests.test.js")) {
     const src = read(f);
     const n = (src.match(/^\s*todo:/gm) || []).length + (src.match(/\btest\.todo\(/g) || []).length;
     if (n) todo[f] = n;
