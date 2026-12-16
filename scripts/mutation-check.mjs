@@ -350,7 +350,8 @@ function report(files, verdict, left) {
   const lines = ["## Mutation check (STANDARDS Tests 12)", "",
     "Small bugs planted in the code each new test file (or a changed file's new tests) runs, one at a time. Each must catch at least one.", "",
     "| Test file | Bugs | Caught | Result |", "| --- | --- | --- | --- |",
-    ...files.map((f) => `| ${f.test}${f.only ? ` (${f.only.length} new ${f.only.length === 1 ? "test" : "tests"})` : ""} | ${f.outcomes.length} | ${f.outcomes.filter((o) => o === "caught").length} | ${f.verdict}${f.note ? ` (${f.note})` : ""} |`), ""];
+    ...files.map((f) => `| ${f.test}${f.only ? ` (${f.only.length} new ${f.only.length === 1 ? "test" : "tests"})`
+      : ""} | ${f.outcomes.length} | ${f.outcomes.filter((o) => o === "caught").length} | ${f.verdict}${f.note ? ` (${f.note})` : ""} |`), ""];
   const missed = files.flatMap((f) => f.missed.map((b) => `- ${f.test} missed \`${b.from}\` → \`${b.to}\` at ${b.file}:${b.line + 1}`));
   if (missed.length) lines.push("Bugs no test caught:", ...missed, "");
   if (left.length) lines.push(`Not checked this time (at most ${RULES.maxFiles} files per run): ${left.join(", ")}`, "");

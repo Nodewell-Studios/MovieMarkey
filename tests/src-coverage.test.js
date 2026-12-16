@@ -27,7 +27,8 @@ function pretendProject() {
   mkdirSync(join(root, "src"));
   mkdirSync(join(root, "v8"));
   for (const [name, text] of Object.entries(FILES)) writeFileSync(join(root, name), text);
-  const pack = (treeShaking) => buildSync({ absWorkingDir: root, entryPoints: ["src/a.js"], bundle: true, format: "iife", minify: true, write: false, sourcemap: "external", outfile: "app.js", treeShaking }).outputFiles;
+  const pack = (treeShaking) => buildSync({ absWorkingDir: root, entryPoints: ["src/a.js"], bundle: true, format: "iife", minify: true, write: false, sourcemap: "external", outfile: "app.js",
+    treeShaking }).outputFiles;
   const out = pack(true);
   const text = out.find((f) => f.path.endsWith(".js")).text;
   const mapOf = (files) => JSON.parse(files.find((f) => f.path.endsWith(".map")).text);
@@ -45,8 +46,8 @@ if (dom.window.document.body.textContent !== "n2k") throw new Error("the page co
   const plainRun = 'import { called } from "./src/d.js";\ncalled();\n';
   // One process doing both (one machine), and the same two jobs as two processes in two
   // folders (two shards on two machines).
-  const runInto = (dir, script, text) => {
-    writeFileSync(join(root, script), text);
+  const runInto = (dir, script, code) => {
+    writeFileSync(join(root, script), code);
     mkdirSync(join(root, dir), { recursive: true });
     const run = spawnSync(process.execPath, [script], { cwd: root, env: { ...process.env, NODE_V8_COVERAGE: join(root, dir) }, encoding: "utf8" });
     assert.equal(run.status, 0, run.stderr);

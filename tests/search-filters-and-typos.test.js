@@ -215,9 +215,9 @@ test("Search: one letter finds titles and words starting with it, title starts f
   const found = searchMovies(CATALOG, "d", 500);
   assert.ok(found.length > 50);
   assert.ok(found.every((m) => word(m).some((w) => w[0] === "d")), "every one has a word that starts with d");
-  const titles = searchMovies(CATALOG, "d", 10000).map((m) => m.title);
-  assert.ok(titles.includes("Dune") && titles.includes("The Dark Knight"), "Dune and The Dark Knight are both there");
-  assert.ok(!titles.includes("Inception"), "a movie with a d only inside a name (Leonardo) or nowhere in its title isn't");
+  const names = titles(searchMovies(CATALOG, "d", 10000));
+  assert.ok(names.includes("Dune") && names.includes("The Dark Knight"), "Dune and The Dark Knight are both there");
+  assert.ok(!names.includes("Inception"), "a movie with a d only inside a name (Leonardo) or nowhere in its title isn't");
   // Titles that start with it (not counting The, A, An) come before titles with it later on.
   const starts = (m) => { const w = word(m); return w[/^(the|an|a)$/.test(w[0]) && w.length > 1 ? 1 : 0][0] === "d"; };
   const all = searchMovies(CATALOG, "d", 10000);

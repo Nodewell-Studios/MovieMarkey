@@ -110,7 +110,8 @@ test("privacy: the getting-started notes hold only yes or no, and when you joine
 const WHOSE = "";
 const WHEN = "when it was made or last changed";
 const TABLES = {
-  profiles: { id: WHOSE, display_name: "display name", avatar_url: "profile picture", profile_visibility: "who can see your profile", findable: "find you by name", created_at: "when your account was made" },
+  profiles: { id: WHOSE, display_name: "display name", avatar_url: "profile picture", profile_visibility: "who can see your profile", findable: "find you by name",
+    created_at: "when your account was made" },
   people: { id: WHOSE, doc: "Movies you mark Watched or Marked", updated_at: WHEN },
   private_prefs: { owner_id: WHOSE, doc: "exclude lists", updated_at: WHEN },
   reviews: { person_id: WHOSE, movie_id: WHOSE, text: "reviews", at: WHEN },
@@ -124,7 +125,8 @@ const TABLES = {
   movie_nights: { id: WHOSE, host_id: WHOSE, movie_id: "the movie, the day and time, your note", starts_at: "the day and time", note: "your note", created_at: WHEN },
   movie_night_invites: { night_id: WHOSE, person_id: "which friends you invited", reply: "Can't make it" },
   movie_night_comments: { id: WHOSE, night_id: WHOSE, person_id: WHOSE, text: "night's chat", created_at: WHEN },
-  public_profiles: { owner_id: WHOSE, handle: "the name at the end of", favs: "favourite four", genres: "top 3 genres", badges: "equipped", accent: "accent colour", watched: "how many movies you've watched", updated_at: WHEN },
+  public_profiles: { owner_id: WHOSE, handle: "the name at the end of", favs: "favourite four", genres: "top 3 genres", badges: "equipped", accent: "accent colour",
+    watched: "how many movies you've watched", updated_at: WHEN },
   push_subs: { endpoint: "push", person_id: WHOSE, p256dh: "public lock keys", auth: "public lock keys", created_at: "when you turned it on" },
   push_sent: { key: "which pop-ups were already sent", at: "for 30 days" },
   feedback: { id: WHOSE, person_id: WHOSE, stars: "stars", text: "what you wrote", kind: "Bug, Suggestion, Question or Other", app_version: "a note that it came from the website", created_at: WHEN },

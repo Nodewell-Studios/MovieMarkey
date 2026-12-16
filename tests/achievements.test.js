@@ -49,7 +49,8 @@ test("achievements: hours, marking, watching from your list, genres and ratings 
   assert.equal(s.epics, 1);
   assert.equal(s.hours, Math.floor((201 + 170 + 127) / 60));
   const done = new Set(evaluateAchievements(s).filter((a) => a.done).map((a) => a.id));
-  for (const id of ["watched-1", "hours-5", "from-list-1", "marked-1", "rated-1", "reviews-1", "five-stars-1", "half-star-1", "epic-1", "genre-horror-5"].filter((x) => x !== "genre-horror-5")) assert.ok(done.has(id), id);
+  for (const id of ["watched-1", "hours-5", "from-list-1", "marked-1", "rated-1", "reviews-1", "five-stars-1", "half-star-1", "epic-1",
+    "genre-horror-5"].filter((x) => x !== "genre-horror-5")) assert.ok(done.has(id), id);
   assert.ok(!done.has("genre-horror-5"), "one horror movie isn't five");
   assert.ok(!done.has("watched-5"));
 });

@@ -22,7 +22,7 @@ async function signInPage(t, url = "https://moviemarkey.com/") {
   const { supabase } = authFile;
   const calls = [];
   // Nothing may reach the real Supabase from a test.
-  t.mock.method(globalThis, "fetch", async (url) => { throw new Error(`a test tried the internet: ${url}`); });
+  t.mock.method(globalThis, "fetch", async (address) => { throw new Error(`a test tried the internet: ${address}`); });
   const was = { auth: { ...supabase.auth }, mfa: supabase.auth.mfa.getAuthenticatorAssuranceLevel };
   t.after(() => { Object.assign(supabase.auth, was.auth); delete supabase.functions; supabase.auth.mfa.getAuthenticatorAssuranceLevel = was.mfa; });
   const answers = { invoke: { data: { ok: true }, error: null }, session: null, level: { currentLevel: "aal1", nextLevel: "aal1" } };

@@ -9,7 +9,8 @@ test("the Roku zip has the manifest at the top and every screen", async () => {
   const zip = await rokuZip("roku");
   const text = zip.toString("latin1");
   assert.equal(zip.readUInt32LE(0), 0x04034b50, "starts like a zip file");
-  for (const f of ["manifest", "source/main.brs", "components/MainScene.xml", "components/LinkView.xml", "components/HomeView.xml", "components/DetailsView.xml", "components/PosterItem.xml", "components/ApiTask.xml", "images/icon_fhd.png", "images/splash_fhd.jpg"]) {
+  for (const f of ["manifest", "source/main.brs", "components/MainScene.xml", "components/LinkView.xml", "components/HomeView.xml", "components/DetailsView.xml", "components/PosterItem.xml",
+    "components/ApiTask.xml", "images/icon_fhd.png", "images/splash_fhd.jpg"]) {
     assert.ok(text.includes(f), `${f} is in the zip`);
   }
   assert.deepEqual(await rokuZip("roku"), zip, "the same folder always makes the same zip");

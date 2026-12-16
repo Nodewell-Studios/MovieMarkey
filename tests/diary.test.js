@@ -31,7 +31,8 @@ test("days: your own time zone, real dates only, and the middle of the day", () 
 
 test("validate: a diary with junk in it is cleaned, never trusted", () => {
   const d = validateDiary({
-    "heat-1995": { r1: 4.5, again: [{ id: "abcd1234", d: "2026-12-01", r: 5 }, { id: "abcd1234", d: "2026-12-02" }, { id: "<b>", d: "2026-12-03" }, { id: "efgh5678", d: "yesterday" }, { id: "ijkl9012", d: "2026-12-04", r: 9 }] },
+    "heat-1995": { r1: 4.5, again: [{ id: "abcd1234", d: "2026-12-01", r: 5 }, { id: "abcd1234", d: "2026-12-02" }, { id: "<b>", d: "2026-12-03" }, { id: "efgh5678", d: "yesterday" },
+      { id: "ijkl9012", d: "2026-12-04", r: 9 }] },
     "up-2009": { again: [] },               // nothing left: dropped
     "__proto__": { again: [{ id: "abcd", d: "2026-01-01" }] },
     "jaws-1975": "often",
@@ -68,7 +69,8 @@ test("every watched movie lands under the right month, newest first; no day goes
   assert.deepEqual(months[1].items.map((w) => w.movieId), ["heat-1995"]);
   assert.deepEqual(undated.map((w) => w.movieId), ["jaws-1975"]);
   const totals = diaryTotals(list, at("2026-12-12"));
-  assert.deepEqual({ watches: totals.watches, movies: totals.movies, rewatches: totals.rewatches, thisYear: totals.thisYear, years: totals.years }, { watches: 4, movies: 3, rewatches: 1, thisYear: 3, years: ["2026"] });
+  assert.deepEqual({ watches: totals.watches, movies: totals.movies, rewatches: totals.rewatches, thisYear: totals.thisYear, years: totals.years }, { watches: 4, movies: 3, rewatches: 1, thisYear: 3,
+    years: ["2026"] });
 });
 
 test("DONE: a rewatch shows as a second entry without losing the first rating", () => {

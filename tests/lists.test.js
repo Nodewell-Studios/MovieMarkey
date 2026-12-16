@@ -70,14 +70,14 @@ function fakeSupabase(tables, userId = ME) {
     const q = { filters: [], op: "select", payload: null };
     const match = (r) => q.filters.every(([k, v]) => (Array.isArray(v) ? v.includes(r[k]) : r[k] === v));
     const run = () => {
-      const list = (tables[table] ||= []);
-      if (q.op === "select") return { data: list.filter(match), error: null };
+      const rows = (tables[table] ||= []);
+      if (q.op === "select") return { data: rows.filter(match), error: null };
       writes.push({ table, op: q.op, payload: q.payload, filters: q.filters });
       const now = new Date().toISOString();
-      if (q.op === "insert") list.push(...[].concat(q.payload).map((r) => ({ ...(table === "lists" ? { created_at: now } : table === "list_movies" ? { added_at: now } : {}), ...r })));
-      if (q.op === "update") for (const r of list.filter(match)) Object.assign(r, q.payload);
+      if (q.op === "insert") rows.push(...[].concat(q.payload).map((r) => ({ ...(table === "lists" ? { created_at: now } : table === "list_movies" ? { added_at: now } : {}), ...r })));
+      if (q.op === "update") for (const r of rows.filter(match)) Object.assign(r, q.payload);
       if (q.op === "delete") {
-        tables[table] = list.filter((r) => !match(r));
+        tables[table] = rows.filter((r) => !match(r));
         if (table === "lists") { const left = new Set(tables.lists.map((l) => l.id)); tables.list_movies = (tables.list_movies || []).filter((m) => left.has(m.list_id)); }
       }
       return { data: null, error: null };
@@ -172,7 +172,8 @@ test("lists: a save that fails is put back on screen", async () => {
 test("lists: Copy my data has my lists only", async () => {
   const { store } = await started({
     lists: [{ id: "mine", owner_id: ME, name: "Comfort", created_at: at(1000) }, { id: "sams", owner_id: SAM, name: "Sam's secret list", created_at: at(2000) }],
-    list_movies: [{ list_id: "mine", movie_id: "up-2009", added_at: at(4000) }, { list_id: "mine", movie_id: "heat-1995", added_at: at(3000) }, { list_id: "sams", movie_id: "nope-2022", added_at: at(5000) }],
+    list_movies: [{ list_id: "mine", movie_id: "up-2009", added_at: at(4000) }, { list_id: "mine", movie_id: "heat-1995", added_at: at(3000) }, { list_id: "sams", movie_id: "nope-2022",
+      added_at: at(5000) }],
   });
   const out = (await store.exportMine()).lists;
   assert.deepEqual(out, [{ id: "mine", name: "Comfort", madeAt: at(1000), movies: [{ movieId: "heat-1995", addedAt: at(3000) }, { movieId: "up-2009", addedAt: at(4000) }] }]);
@@ -224,7 +225,8 @@ test("list cards: mine on Taste (with an empty state), a friend's only when they
   assert.match(empty, /data-list-act="new-open"\s+data-from="shelf"/);
   assert.equal(listsShelf(ctxWith(), SAM, { name: "Sam" }), "", "a friend with no lists: no empty heading");
 
-  const sams = listsShelf(ctxWith({ lists: [list({ id: "s1", owner: SAM, name: ATTACK, movies: [{ id: HEAT.id, at: 1 }, { id: UP.id, at: 2 }] })], entries: { [UP.id]: { s: "watched" } } }), SAM, { name: ATTACK });
+  const sams = listsShelf(ctxWith({ lists: [list({ id: "s1", owner: SAM, name: ATTACK, movies: [{ id: HEAT.id, at: 1 }, { id: UP.id, at: 2 }] })], entries: { [UP.id]: { s: "watched" } } }), SAM,
+    { name: ATTACK });
   assert.match(sams, /href="#list\/s1"/);
   assert.match(sams, /2 movies · you've seen 1/);
   assert.equal(sams.includes("<img src=x"), false);
@@ -293,7 +295,8 @@ async function listPage(t, { url = "https://moviemarkey.com/#home", saves = true
     b.remove();
     await pause(0);
   };
-  const box = (field, value = "") => { document.body.insertAdjacentHTML("beforeend", `<input data-list-field="${field}" id="lst-${field === "new" ? "new-name" : field}">`); const el = document.body.lastElementChild; if (value) type(el, value); return el; };
+  const box = (field, value = "") => { document.body.insertAdjacentHTML("beforeend",
+    `<input data-list-field="${field}" id="lst-${field === "new" ? "new-name" : field}">`); const el = document.body.lastElementChild; if (value) type(el, value); return el; };
   const submit = async (attr) => {
     document.body.insertAdjacentHTML("beforeend", `<form ${attr}></form>`);
     const form = document.body.lastElementChild;

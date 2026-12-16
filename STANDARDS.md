@@ -163,8 +163,9 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 ## 7. Code
 
 1. **No file over 400 lines** (movie data in `src/data` doesn't count), **no line over 200
-   characters and no file over 30 KB**, so the line rule can't be met by joining lines.
-   (guarded: standards.test.js)
+   characters and no file over 30 KB**, so the line rule can't be met by joining lines. The line
+   rule also holds in the server functions, `tests/`, `scripts/` and the top-level files.
+   (guarded: standards.test.js for `src` and the server functions, `npm run lint` for the rest)
 2. **The code checker runs on every pull request: ESLint on the site, Deno's checker and type
    check on the server functions**, with 0 warnings. (guarded: standards.test.js "Code 2 and 11"
    checks that test.yml's checks job runs `npm run lint` and `npm run check:functions`, that
@@ -193,8 +194,9 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
    does, never by joining lines. (guarded: `npm run lint`; nothing is let off, and standards.test.js
    fails if an `eslint-suppressions.json` comes back)
 9. **The strict checker set passes with 0 warnings**: no empty `catch`, no name that hides an
-   outer name (`no-shadow`), and no rule switched off with a comment (`noInlineConfig`).
-   (guarded: `npm run lint` on every pull request, settings pinned by standards.test.js)
+   outer name (`no-shadow`; in `src`, `tests`, `scripts` and the top-level files), and no rule
+   switched off with a comment (`noInlineConfig`). (guarded: `npm run lint` on every pull
+   request, settings pinned by standards.test.js)
 10. **No dead code.** No branch for a database older than the newest migration, no check for a
     platform that no longer exists, no code for a feature that is switched off for good, and no
     export that nothing imports. (guarded: `npm run knip` on every pull request finds unused files,
@@ -248,7 +250,8 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 10. **Nothing is switched off.** No `todo` test, no skipped test, and no workflow that runs the
     tests twice to get past a flaky one. (guarded: standards.test.js)
 11. **main stays green.** The last 30 runs of the Tests workflow on main all passed. To find a
-    flaky test sooner, Tests also runs on main every 6 hours (those runs never publish), and each
+    flaky test sooner, Tests also runs on main every 6 hours (those runs never publish; GitHub drops
+    some, so "Tests catch-up" starts one by hand when the newest is over 5 hours old), and each
     new test runs 3 more times on its pull request, where one red run of the three fails. (checked
     by GitHub: the "Main stays green" workflow reads the last 30 runs and is red until all passed;
     the "New tests run 3 times" workflow on pull requests that touch tests/) (guarded:
