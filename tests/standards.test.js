@@ -61,7 +61,7 @@ const KNOWN_GAPS = {
   // all in src/logic/recommend.js: one function with more than 30 paths, one long line and 6 lines
   // with more than one statement. No function is over 120 lines any more, so that rule isn't
   // listed: one can't come back. Adding a line to eslint-suppressions.json to hide a new break fails here.
-  checkerLetOff: { complexity: 1, "max-len": 1, "max-statements-per-line": 6 },
+  checkerLetOff: { complexity: 1, "max-len": 1, "max-statements-per-line": 5 },
   // Code 11: type errors and code checker problems in the server functions. The total of KNOWN in
   // scripts/check-functions.mjs, so adding a line there to hide a new problem fails here. Fixing
   // them changes the functions, so they go in one batch with a deploy (Titus's yes, Security 11).
@@ -69,7 +69,7 @@ const KNOWN_GAPS = {
   // Code 1: files over 30 KB, with the most KB each may weigh until it's split.
   bigFiles: {},
   // Tests 6 and 10: `todo` tests per file (each is a written-down bug waiting for its fix).
-  todoTests: { "tests/for-you-personas.test.js": 5 },
+  todoTests: {},
   // Tests 10: workflows that run the tests a second time to get past a flaky one.
   retryWorkflows: [],
   // Server functions no test runs yet.

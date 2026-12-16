@@ -10,7 +10,7 @@
 import { decadeOf } from "../../src/logic/catalog.js";
 import { rated, average } from "../../src/logic/taste.js";
 import { quality, typicalFor } from "../../src/logic/quality.js";
-import { WEIGHTS, baseline, wellKnown, starterSeeds, friendWeight } from "../../src/logic/recommend.js";
+import { WEIGHTS, baseline, wellKnown, starterSeeds, friendWeight, tasteTilts, bandTilt, eraTilt, liftGems, listStats } from "../../src/logic/recommend.js";
 
 // "How much do I like X compared with my baseline?" for every genre/director/actor/decade.
 // Dividing by (count + proof) keeps one lucky movie from counting too much.
@@ -111,6 +111,8 @@ export function recommendPlain({ myEntries, friends = [], movies, inbox = [], li
   const typical = typicalFor(movies);
   const loved = mine.filter((x) => x.rating >= 4).sort((a, b) => b.rating - a.rating);
   const explain = explainer({ loved, genreAff, starter });
+  const tilt = tasteTilts({ mine, starter, movies, knownOf: (m) => wellKnown(place.get(m.id), movies.length) });
+  const { gem } = listStats(movies);
 
   const friendData = friends.map((f) => {
     const fr = rated(f.entries);
@@ -140,7 +142,11 @@ export function recommendPlain({ myEntries, friends = [], movies, inbox = [], li
     const age = ageAff.get(movie.rating) || 0;
     const content = WEIGHTS.genre * g + WEIGHTS.genreMix * mixOf(movie.genres) + WEIGHTS.director * d
       + WEIGHTS.actor * a + WEIGHTS.decade * dec + WEIGHTS.ageRating * age;
-    const fame = WEIGHTS.wellKnown * wellKnown(place.get(movie.id), movies.length) + WEIGHTS.quality * quality(movie, typical(movie));
+    const fame = tilt.fame * wellKnown(place.get(movie.id), movies.length) + WEIGHTS.quality * quality(movie, typical(movie));
+    // NOD-529 nudges: your usual fame, what you watch, your era. Hidden gems are lifted below.
+    const watch = average(movie.genres.map((x) => tilt.exposure.get(x) || 0)) || 0;
+    const lv = movie.tmdbVotes > 0 ? Math.log10(movie.tmdbVotes) : NaN;
+    const nudge = (lv === lv ? bandTilt(tilt, lv) : 0) + watch + eraTilt(tilt, movie.year);
 
     let num = 0;
     let den = 0;
@@ -155,15 +161,18 @@ export function recommendPlain({ myEntries, friends = [], movies, inbox = [], li
     const social = den ? num / (den + 0.25) : 0;
     const sender = sentBy.get(movie.id);
     // rank: the real guess, used for the order. score: the guess that's shown, never above 5.
-    const rank = myAvg + content + fame + WEIGHTS.social * social + (sender ? WEIGHTS.sentByFriend : 0)
+    const rank = myAvg + content + fame + nudge + WEIGHTS.social * social + (sender ? WEIGHTS.sentByFriend : 0)
       - (hidden?.[movie.id] ? WEIGHTS.notInterestedSink : 0);
 
-    return { movie, score: shown(rank), rank, reasons: explain({ movie, sender, fan }), index };
+    return { movie, score: shown(rank), rank, reasons: explain({ movie, sender, fan }), index, gem: gem(movie) && g > 0 };
   });
+  const ranks = results.map((r) => r.rank);
+  liftGems(tilt, ranks, results.filter((r) => r.gem).map((r) => r.index));
+  results.forEach((r, k) => { if (ranks[k] !== r.rank) { r.rank = ranks[k]; r.score = shown(r.rank); } });
 
   // Ties keep catalog order, which starts with classics.
   results.sort((a, b) => b.rank - a.rank || a.index - b.index);
-  return results.slice(0, limit).map(({ index, ...r }) => r);
+  return results.slice(0, limit).map(({ index, gem: _gem, ...r }) => r);
 }
 
 // Up to two short reasons per pick, strongest first. The page turns them into words.
