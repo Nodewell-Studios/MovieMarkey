@@ -12,7 +12,7 @@ import { hop, center } from "./effects.js";
 import { auth } from "../store/auth.js";
 import { wordProblem } from "../logic/words.js";
 import { EMPTY_FILTERS } from "../logic/filter.js";
-import { friendLinkFor } from "../v2/friend-link.js";
+import { friendLinkFor } from "../shared/friend-link.js";
 import { addFriends } from "../logic/friends.js";
 import { libKey } from "./views/library.js";
 import { resultsKey, PAGE } from "./views/search.js";
@@ -227,7 +227,7 @@ function listActions({ store, ui, render, toast }) {
       ui.tonight = null;
       render();
     },
-    // ---- v2 only ----
+    // ---- website only ----
     "sign-in": async () => {
       ui.signingIn = "google";
       ui.signInError = "";

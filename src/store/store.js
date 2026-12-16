@@ -31,24 +31,24 @@ function newState() {
   me: emptyMe(),
   myReviews: {},
   people: new Map(),  // friendId -> { doc, reviews: {}, sentToMe: [] }
-  mySent: [],         // movies I sent to friends (v2 only; for movie notes)
-  replies: new Map(), // sent movie's own id -> replies under it, oldest first (v2 only)
-  canReply: false,    // movie notes work here (v2 website only)
+  mySent: [],         // movies I sent to friends (for movie notes)
+  replies: new Map(), // sent movie's own id -> replies under it, oldest first
+  canReply: false,    // movie notes work here (website only)
   added: new Map(),   // movieId -> movie someone added
   details: new Map(), // movieId -> { overview, cast, tags }
-  triggers: new Map(), // movieId -> { found, dtddId, topics } (v2, read when asked for)
-  watch: new Map(), // movieId -> { link, stream, free, buy } or null: where to watch, this visit only (v2)
-  posters: new Map(), // movieId -> TMDB poster path, or null when TMDB has none (v2 only)
-  tmdbIds: new Map(), // movieId -> its TMDB number, for the link on its card (v2 only)
-  nights: [],         // movie nights I host or am invited to (v2 only)
+  triggers: new Map(), // movieId -> { found, dtddId, topics } (read when asked for)
+  watch: new Map(), // movieId -> { link, stream, free, buy } or null: where to watch, this visit only
+  posters: new Map(), // movieId -> TMDB poster path, or null when TMDB has none
+  tmdbIds: new Map(), // movieId -> its TMDB number, for the link on its card
+  nights: [],         // movie nights I host or am invited to
   nightsOn: false,    // can movie nights be planned here? (only where the database has them)
-  lists: [],          // custom lists: mine and my friends' (v2 only, logic/lists.js)
+  lists: [],          // custom lists: mine and my friends' (logic/lists.js)
   listsOn: false,     // can lists be made here? (only where the database has them)
   listsReady: false,  // have the lists arrived yet? (so a list page can say "loading")
-  reactions: [],      // 🍿😂😱 I left on friends' updates, and ones left on mine (v2 only)
-  canReact: false,    // reactions work here (v2 website only)
-  blocked: [],        // people you blocked: [{ id, at }] (v2 website only, NOD-465)
-  originalNo: null,   // my place among the first 100 members, 1..100 (v2 only; Certified Original)
+  reactions: [],      // 🍿😂😱 I left on friends' updates, and ones left on mine
+  canReact: false,    // reactions work here (website only)
+  blocked: [],        // people you blocked: [{ id, at }] (website only, NOD-465)
+  originalNo: null,   // my place among the first 100 members, 1..100 (Certified Original)
   };
 }
 
@@ -81,7 +81,7 @@ function noteFor(state, e) {
   }
 }
 
-// ---- offline copy (v2 website, store/offline.js) ---------------------------
+// ---- offline copy (website, store/offline.js) ---------------------------
 // A second after things settle, your movies are copied to this device so the app can
 // open with no internet. Only the website's adapter has keepCopy; v1 never copies.
 function copier(state, adapterNow) {

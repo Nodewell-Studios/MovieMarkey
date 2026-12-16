@@ -98,7 +98,7 @@ function friendMethods(core) {
       }
     },
 
-    // ---- reactions (v2) ----
+    // ---- reactions ----
     // Tap an emoji on a friend's update: adds it, swaps it for another, or (same emoji
     // again) takes it away. Shown at once; put back as it was if the database says no.
     //
@@ -133,7 +133,7 @@ function friendMethods(core) {
   };
 }
 
-// Movie nights (v2).
+// Movie nights.
 function nightMethods(core) {
   const { state, emit, problem, retryOnce, canChange } = core;
   return {

@@ -85,7 +85,7 @@ function makeActions({ store, ui, render, toast }) {
       Object.assign(ui, { tutorialAsk: true, settings: false, sheet: null });
       render();
     },
-    // ---- v2 only ----
+    // ---- website only ----
     // Recent searches live in this browser, not your account, so leaving forgets them:
     // the next person to sign in on this device shouldn't see what you searched.
     // forgetCopy: the offline copy of your movies. forgetPush: this device stops getting your pop-ups.

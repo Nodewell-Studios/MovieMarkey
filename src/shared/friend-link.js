@@ -1,4 +1,4 @@
-// v2: friend links. A friend link is the site address with ?friend=<your account id>.
+// Friend links. A friend link is the site address with ?friend=<your account id>.
 // Whoever opens it sees you with an Add friend button once they're signed in.
 //
 // If you do this: rely on ?friend= surviving the Google sign-in trip

@@ -1,4 +1,4 @@
-// v2: the screen you see when you're not signed in. Google, plus email once
+// The screen you see when you're not signed in. Google, plus email once
 // each is switched on (logic/sign-in.js, SIGN_IN_SWITCHES).
 // Behind the card: a slow, tilted wall of real posters drifting like a game's title screen,
 // and a showcase that flips through what MovieMarkey really does. All CSS, no libraries.

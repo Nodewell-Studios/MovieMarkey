@@ -141,6 +141,6 @@ test("signed in: 2FA still to type stops it, then a reset asks for the new passw
   const adapter = await chooseAdapter();
   assert.equal(adapter.kind, "shared");
   assert.equal(typeof adapter.keepCopy, "function", "it keeps a copy for offline");
-  const { invitedBy } = await import("../src/v2/friend-link.js");
+  const { invitedBy } = await import("../src/shared/friend-link.js");
   assert.equal(invitedBy(), FRIEND, "the friend link is read, so Friends can say who invited you");
 });

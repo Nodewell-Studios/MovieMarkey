@@ -1,4 +1,4 @@
-// v2: the email box on the sign-in screen (ui/signin-options.js) and the 2FA code step.
+// The email box on the sign-in screen (ui/signin-options.js) and the 2FA code step.
 // Typing never redraws (the box keeps your cursor); the draft lives in ui.authDraft.
 //
 // If you do this: keep the password in ui.authDraft after signing in

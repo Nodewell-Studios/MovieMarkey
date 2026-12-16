@@ -1,6 +1,6 @@
 // The hover preview (NOD-384): rest the mouse on a poster and it grows into a card.
 // The thinking (logic/hover-preview.js) is tested by itself; the card is tested in the
-// real built page (dist/v2/index.html) with a pretend mouse.
+// real built page (dist/site/index.html) with a pretend mouse.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";

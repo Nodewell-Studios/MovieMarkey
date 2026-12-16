@@ -52,7 +52,7 @@ test("TV codes are 6 easy-to-read letters and numbers", () => {
   assert.equal(cleanCode(" ab-c 12x9 "), "ABC12X");
 });
 
-test("the tv function's bundled logic is up to date (run npm run v2:shared if this fails)", async () => {
+test("the tv function's bundled logic is up to date (run npm run functions:shared if this fails)", async () => {
   const bundled = await import("../supabase/functions/tv/logic.js");
   const a = tvHome({ catalog: CATALOG, me: { entries } });
   const b = bundled.tvHome({ catalog: CATALOG, me: { entries } });
@@ -60,7 +60,7 @@ test("the tv function's bundled logic is up to date (run npm run v2:shared if th
   // Every tab, not only Home. The search fix in NOD-415 changed the source but not the bundle,
   // and this test didn't notice, because it only compared Home.
   //
-  // If you do this: change src/tv/tv-home.js and skip npm run v2:shared
+  // If you do this: change src/tv/tv-home.js and skip npm run functions:shared
   // Then this happens: the website's tests pass, but the TV keeps running the old code.
   const source = await import("../src/tv/tv-home.js");
   assert.deepEqual(Object.keys(bundled).sort(), Object.keys(source).sort(), "the bundle offers the same functions");

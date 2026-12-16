@@ -21,7 +21,7 @@ Titus's movie website (https://moviemarkey.com, GitHub Pages) plus a Roku TV app
 - At most 2 screenshots per piece of work.
 - If an edit fails twice, stop and say so.
 - Database change: a new numbered file in `supabase/migrations`, tests pass, apply through the Supabase connector only with Titus's yes.
-- Server function change: `npm run v2:shared`, then deploy through the connector only with Titus's yes.
+- Server function change: `npm run functions:shared`, then deploy through the connector only with Titus's yes.
 - New CSS uses the theme variables (see `src/styles/themes.css`), and new class names must be unique (a past bug: `.locked`, `.hero`).
 - Roku app: the tests run Roku's code checker; Titus checks screens on his TV.
 - Issues live in Linear (team Nodewell, project MovieMarkey). Check for an existing issue first.

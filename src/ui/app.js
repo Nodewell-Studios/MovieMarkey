@@ -348,7 +348,7 @@ const drawn = () => {
   tabParts.landed();
 };
 
-// ---- posters (v2): only the ones you can see (ui/near-posters.js) ----------
+// ---- posters: only the ones you can see (ui/near-posters.js) ----------
 const watchPosters = createPosterWatcher({ ask: (batch) => store.askPosters(batch) });
 const fillSheetLater = createSheetFiller({
   ui,

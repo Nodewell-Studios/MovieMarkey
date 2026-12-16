@@ -1,4 +1,4 @@
-// v2: turns TMDB (The Movie Database) answers into MovieMarkey's movie shape.
+// Turns TMDB (The Movie Database) answers into MovieMarkey's movie shape.
 // Runs on the server (supabase/functions/movies) so the TMDB key never reaches the page.
 // Required credit, shown in the site's About/Credits: TMDB_CREDIT below, with an approved TMDB logo.
 import { cleanMovie } from "../logic/catalog.js";

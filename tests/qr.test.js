@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { JSDOM } from "jsdom";
 import { qrMatrix, qrSvg } from "../src/logic/qr.js";
-import { friendLinkFor } from "../src/v2/friend-link.js";
+import { friendLinkFor } from "../src/shared/friend-link.js";
 import { friendsView } from "../src/ui/views/friends.js";
 import { buildCtx } from "../src/ui/derive.js";
 import { validatePerson } from "../src/logic/validate.js";

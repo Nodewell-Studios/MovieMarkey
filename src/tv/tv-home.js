@@ -3,7 +3,7 @@
 // Pure: no database, no network. Tested in tests/tv.test.js.
 //
 // If you do this: change how the website picks movies (recommend.js, rows.js)
-// Then this happens: the TV follows automatically after `npm run v2:shared` and a redeploy of `tv`.
+// Then this happens: the TV follows automatically after `npm run functions:shared` and a redeploy of `tv`.
 import { computeTaste, tasteMatch } from "../logic/taste.js";
 import { recommend, diversify } from "../logic/recommend.js";
 import { isExcluded } from "../logic/exclude.js";

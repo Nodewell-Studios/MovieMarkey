@@ -1,5 +1,5 @@
 /* The franchise tracker (NOD-432): the Series page (ui/views/series.js), the series strip on
-   a movie's page and the caption under Home's "Finish the series" posters (ui/series.js).
+   a movie's page and the caption under Home's "Finish the series" posters (ui/series-pieces.js).
    Everything here starts with .sr- so it can't collide with another screen's styles. */
 
 /* The progress bar: marquee red filling toward bulb gold; all gold once the series is done. */

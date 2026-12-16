@@ -1,7 +1,7 @@
 // The marathon planner (NOD-431):
 //   the math       logic/marathon.js: which movies, the schedule, breaks, skips, the texts
 //   the address    ui/marathon-events.js: #marathon/series/the-matrix
-//   the real page  dist/v2/index.html: the schedule, skipping, breaks, the start box, a director
+//   the real page  dist/site/index.html: the schedule, skipping, breaks, the start box, a director
 import test from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM, VirtualConsole } from "jsdom";

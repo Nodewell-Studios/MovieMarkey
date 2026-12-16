@@ -193,10 +193,10 @@ function build(dir) {
 function builtFiles(dir) {
   const out = {};
   const each = (sub) => {
-    for (const n of readdirSync(join(dir, "dist/v2", sub), { withFileTypes: true })) {
+    for (const n of readdirSync(join(dir, "dist/site", sub), { withFileTypes: true })) {
       const rel = sub ? `${sub}/${n.name}` : n.name;
       if (n.isDirectory()) each(rel);
-      else out[rel.replace(/\.[0-9a-f]{12}\./, ".")] = createHash("sha256").update(readFileSync(join(dir, "dist/v2", rel))).digest("hex");
+      else out[rel.replace(/\.[0-9a-f]{12}\./, ".")] = createHash("sha256").update(readFileSync(join(dir, "dist/site", rel))).digest("hex");
     }
   };
   each("");

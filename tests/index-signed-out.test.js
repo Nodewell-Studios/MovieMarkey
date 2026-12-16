@@ -1,4 +1,4 @@
-// Loads the REAL built website (dist/v2/index.html) in a simulated browser with nobody
+// Loads the REAL built website (dist/site/index.html) in a simulated browser with nobody
 // signed in, and checks it shows the sign-in screen and never talks to Claude.
 // `npm test` builds it first.
 import test from "node:test";
@@ -46,9 +46,9 @@ test("website: talks to our own Supabase project, with no secret key in the page
 
 test("website: the AI code and its prompts are not in the page while AI is off (NOD-493)", async () => {
   const { readdir } = await import("node:fs/promises");
-  const dir = new URL("../dist/v2/assets/", import.meta.url);
+  const dir = new URL("../dist/site/assets/", import.meta.url);
   const files = (await readdir(dir)).filter((f) => f.endsWith(".js")).map((f) => new URL(f, dir));
-  files.push(new URL("../dist/v2/index.html", import.meta.url)); // the page itself too
+  files.push(new URL("../dist/site/index.html", import.meta.url)); // the page itself too
   assert.ok(files.length > 1);
   // Text only the old AI files carried (the prompts and the sender, removed Dec 14 2026, NOD-528).
   for (const f of files) {

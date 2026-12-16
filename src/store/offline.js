@@ -1,4 +1,4 @@
-// Offline mode (v2 website): a copy of your movies kept on this device, so the installed
+// Offline mode (website): a copy of your movies kept on this device, so the installed
 // app still opens with no internet and shows your Library and Want to watch.
 //
 // How it works, in three parts:

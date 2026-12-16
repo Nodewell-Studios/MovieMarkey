@@ -11,7 +11,7 @@
 // stays full). Counting fresh on every draw can never be wrong.
 import { esc, poster, starText, avatar, ICONS, emptyState, oopsPage } from "../dom.js";
 import { runtimeText, fit } from "../shelves.js";
-import { seriesData, bar, seriesHref, hasMarked } from "../series.js";
+import { seriesData, bar, seriesHref, hasMarked } from "../series-pieces.js";
 import { franchiseById, seriesProgress, seriesTotals, findSeries, friendProgress, lengthOf, ORDERS } from "../../logic/franchises.js";
 import { seriesBadgeId } from "../../logic/series-badges.js";
 import { byAchievementId } from "../../logic/achievements.js";

@@ -1,4 +1,4 @@
-// Phone behaviour, tested in the real built page (dist/v2/index.html) with a pretend database:
+// Phone behaviour, tested in the real built page (dist/site/index.html) with a pretend database:
 //   - Back closes an open movie and stays on the same tab
 //   - closing with ✕ leaves no spare place behind in the browser's Back list
 //   - on a phone-sized screen, Search has no giant "Top result": the best match is the

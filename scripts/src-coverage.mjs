@@ -11,7 +11,7 @@
 // quarter of the tests.
 //
 // Why Node's own coverage report isn't enough: 43 test files open the whole built page in
-// jsdom. That page runs the PACKED code (dist/v2/assets/app.<fingerprint>.js), so Node's report
+// jsdom. That page runs the PACKED code (dist/site/assets/app.<fingerprint>.js), so Node's report
 // gives src/ui no credit for any of it. This script reads the raw record V8 keeps
 // (NODE_V8_COVERAGE) and uses the map the build writes (.cache/coverage/app.js.map) to walk
 // from the packed code back to the line in src.
@@ -23,7 +23,7 @@
 //
 // Two gates. Tests 8 (tests/coverage-known.json): the whole of src must stay at or above
 // "overallMin", and a file under 70% must be listed there and stay at or above its listed number.
-// Tests 7: src/logic, src/store and src/v2 at 95% of lines, 85% of branches and 90% of functions,
+// Tests 7: src/logic, src/store and src/shared at 95% of lines, 85% of branches and 90% of functions,
 // counted the way Node's own coverage table counts them (its method is copied below, so the
 // numbers match what `--test-coverage-lines` used to check before the suite was split).
 //
@@ -54,7 +54,7 @@ const LEAVE_MARGIN = 3;
 // tests/movie-info.test.js.
 export const NODE_GATE = { lines: 95, branches: 85, functions: 90 };
 export const NODE_FILE_MIN = 80;
-export const NODE_FOLDERS = ["src/logic/", "src/store/", "src/v2/"];
+export const NODE_FOLDERS = ["src/logic/", "src/store/", "src/shared/"];
 
 // --- reading a source map ------------------------------------------------------------------
 const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -185,7 +185,7 @@ export function problems(result, known) {
   return out;
 }
 
-// --- Tests 7: Node's own way of counting, for src/logic, src/store and src/v2 ---------------
+// --- Tests 7: Node's own way of counting, for src/logic, src/store and src/shared ---------------
 // Copied from Node 22's lib/internal/test_runner/coverage.js (mergeCoverage, getLines,
 // mapRangeToLines and summary), so the gate measures what `--test-coverage-lines=95` measured.
 //
@@ -326,7 +326,7 @@ export function nodeProblems(summary, gate = NODE_GATE, fileMin = NODE_FILE_MIN)
 // --- shards: each machine's small count, and adding the counts up -----------------------------
 // The packed page code and its two maps, as the last `npm run build` in root left them.
 export function packedCode(root = ROOT) {
-  const dir = join(root, "dist/v2/assets"), name = readdirSync(dir).find((n) => /^app\.[0-9a-f]+\.js$/.test(n));
+  const dir = join(root, "dist/site/assets"), name = readdirSync(dir).find((n) => /^app\.[0-9a-f]+\.js$/.test(n));
   const map = (n) => JSON.parse(readFileSync(join(root, ".cache/coverage", n), "utf8"));
   return { url: pathToFileURL(join(dir, name)).href, text: readFileSync(join(dir, name), "utf8"), map: map("app.js.map"), wholeMap: map("app-whole.js.map") };
 }

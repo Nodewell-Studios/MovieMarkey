@@ -1,5 +1,5 @@
 // Recent searches: your last 5 under the Search box, kept in the browser only.
-// The list logic is tested on its own, then the real built page (dist/v2/index.html) is
+// The list logic is tested on its own, then the real built page (dist/site/index.html) is
 // used the way a person would: type, come back, tap one, clear them.
 import test from "node:test";
 import assert from "node:assert/strict";

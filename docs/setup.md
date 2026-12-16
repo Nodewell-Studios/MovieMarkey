@@ -1,12 +1,12 @@
-# Setting up v2, step by step
+# Setting up MovieMarkey, step by step
 
-The code for v2's database, server functions, TMDB movie data and v1 import already exists
-and is tested (`tests/v2.test.js`, `tests/migrations-sql.test.js`). What's left needs accounts that only
+The code for the database, server functions, TMDB movie data and v1 import already exists
+and is tested (`tests/supabase.test.js`, `tests/migrations-sql.test.js`). What's left needs accounts that only
 you can make. Do these in order. Each step says what you'll have when it's done.
 
 ## The free plan
 
-v2 costs nothing to run. Every service below is on a free tier, and three rules keep it that way:
+MovieMarkey costs nothing to run. Every service below is on a free tier, and three rules keep it that way:
 
 - **No money, no ads.** TMDB's free API and the free hosting are for non-commercial projects only.
 - **No Apple sign-in.** It needs a paid Apple Developer account (about $99 a year). Google and Microsoft are free.
@@ -33,7 +33,7 @@ Claude set it up through the Supabase connector:
 - Ran every file in `supabase/migrations/` in order, through the connector (not the Supabase CLI). Every later file was applied the same way.
 - Supabase's security check: 0 problems. Speed check: only "index not used yet" notes,
   which go away once people use the site.
-- The website's public settings are in `src/v2/config.js`.
+- The website's public settings are in `src/shared/config.js`.
 
 To change the database later: add a NEW numbered file in `supabase/migrations/`, run
 `npm test` (the SQL tests run every file in order), then ask Claude to apply it through the
@@ -101,7 +101,7 @@ for each one (the value goes straight into the Supabase dashboard, Claude never 
 | `movies` | For signed-in people only: poster lookups for movies people add, TMDB search, and **Delete my account** |
 | `catalog-fill` | Fills poster, overview, cast and TMDB number for every catalog movie, ahead of time. Takes no input, skips what's done. All 209 filled on Dec 8, 2026 |
 
-To redeploy after a change: `npm run v2:shared`, then ask Claude to deploy it through the Supabase connector.
+To redeploy after a change: `npm run functions:shared`, then ask Claude to deploy it through the Supabase connector.
 
 Don't deploy `markey`: that's the AI, and it would need a paid key. (The AI is off on the website.)
 
@@ -117,7 +117,7 @@ it on, in GitHub: **Settings → Secrets and variables → Actions**, add two se
 | Name | Value |
 | --- | --- |
 | `SUPABASE_URL` | `https://bzrdmpwpobqgackirbao.supabase.co` |
-| `SUPABASE_PUBLISHABLE_KEY` | the `sb_publishable_...` value in `src/v2/config.js` |
+| `SUPABASE_PUBLISHABLE_KEY` | the `sb_publishable_...` value in `src/shared/config.js` |
 
 Both are public (the website uses them too), so they're fine to copy from the repo.
 

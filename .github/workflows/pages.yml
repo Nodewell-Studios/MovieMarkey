@@ -1,6 +1,6 @@
-# Publishes the website (v2) to GitHub Pages: https://moviemarkey.com/
+# Publishes the website to GitHub Pages: https://moviemarkey.com/
 # Runs once "Tests" (test.yml) has passed on main, so the tests run once per change, not twice.
-# Builds dist/v2/index.html, adds the Privacy Policy and Terms from site/, then publishes.
+# Builds dist/site/index.html, adds the Privacy Policy and Terms from site/, then publishes.
 # One-time setup in GitHub: Settings -> Pages -> Source: "GitHub Actions".
 #
 # If you do this: rename the "Tests" workflow (the name: line in test.yml)
@@ -76,19 +76,19 @@ jobs:
       - name: Put the site together
         run: |
           mkdir -p public
-          cp dist/v2/index.html public/index.html
+          cp dist/site/index.html public/index.html
           # The small pages come from dist/, where build.mjs gave each its Content-Security-Policy and frame check.
-          cp dist/v2/privacy.html dist/v2/terms.html dist/v2/roku.html dist/v2/faq.html dist/v2/404.html public/
+          cp dist/site/privacy.html dist/site/terms.html dist/site/roku.html dist/site/faq.html dist/site/404.html public/
           cp site/legal.css site/robots.txt site/sitemap.xml public/   # the small pages' styles, and the two files search engines read
           cp site/google1ea4fc43160bd494.html public/   # proves to Google we own moviemarkey.com (Search Console), so Google sign-in can say MovieMarkey. Keep it.
           cp site/favicon.svg site/favicon.png site/apple-touch-icon.png site/og.png public/   # tab icon and link preview picture
           cp site/manifest.webmanifest site/icon-192.png site/icon-512.png site/icon-maskable-192.png site/icon-maskable-512.png public/   # "Add to Home Screen": the app's name, colours and icons
-          cp dist/v2/sw.js public/                  # offline mode: opens the installed app with no internet
-          cp -r dist/v2/assets public/assets        # the site's code and movie list, named by fingerprints (build.mjs)
+          cp dist/site/sw.js public/                  # offline mode: opens the installed app with no internet
+          cp -r dist/site/assets public/assets        # the site's code and movie list, named by fingerprints (build.mjs)
           cp -r site/fonts public/fonts             # the site's own fonts (src/styles/fonts.css)
-          cp dist/v2/u.html public/                 # public profile links (NOD-443): u.html#<handle>
-          cp dist/v2/catalog.json public/           # read by the tv server function (Roku app)
-          cp -r dist/v2/roku public/roku            # the Roku app's zip (Settings > Watch on your TV)
+          cp dist/site/u.html public/                 # public profile links (NOD-443): u.html#<handle>
+          cp dist/site/catalog.json public/           # read by the tv server function (Roku app)
+          cp -r dist/site/roku public/roku            # the Roku app's zip (Settings > Watch on your TV)
           touch public/.nojekyll
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

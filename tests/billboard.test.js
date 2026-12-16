@@ -1,4 +1,4 @@
-// Home's billboard, tested in the real built page (dist/v2/index.html): the big pick at the
+// Home's billboard, tested in the real built page (dist/site/index.html): the big pick at the
 // top moves through your top 5 picks. The tests check that
 //   - five picks are stacked and only one can be seen, tabbed to or tapped
 //   - the buttons always belong to the pick that's showing

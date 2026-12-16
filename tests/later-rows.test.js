@@ -1,6 +1,6 @@
 // Home a few rows at a time (NOD-514): the first rows are drawn in full, the lower rows keep
 // their titles and grey stand-ins until you scroll near them, then get their own posters.
-// Runs the real built page (dist/v2/index.html) with a pretend IntersectionObserver, so the
+// Runs the real built page (dist/site/index.html) with a pretend IntersectionObserver, so the
 // test decides which rows are "near the screen".
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";

@@ -1,5 +1,5 @@
 // Home, round 2 (NOD-424): the seven new rows (logic/home-extra.js), and the new buttons
-// tested in the real built page (dist/v2/index.html): Shuffle, row notes, See all on a genre
+// tested in the real built page (dist/site/index.html): Shuffle, row notes, See all on a genre
 // row, the billboard's pause button, "Next:" and number keys, Home/End along a row, the
 // Seen it button on posters, and Home's last section.
 import test from "node:test";
@@ -120,7 +120,7 @@ async function page() {
     },
   });
   const doc = dom.window.document;
-  // The movies come in their own file, read a stretch at a time (data/movies-v2.js), so wait
+  // The movies come in their own file, read a stretch at a time (data/movies-file.js), so wait
   // for Home itself instead of a fixed time: a busy GitHub runner can take a few seconds.
   await until(() => doc.querySelector("#view .bb-slide .hero-t, #view [data-home=genre]"), { timeout: 15000, what: "Home's billboard" });
   await pause(100);

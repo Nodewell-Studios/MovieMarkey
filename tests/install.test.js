@@ -19,7 +19,7 @@ const published = async () => (await read(".github/workflows/pages.yml", "utf8")
   .split("\n").map((l) => l.split("#")[0].trim()).filter((l) => l.startsWith("cp ") && l.endsWith(" public/")).join("\n");
 
 test("website: points the phone at the install file", async () => {
-  const doc = new JSDOM(await read("dist/v2/index.html", "utf8")).window.document;
+  const doc = new JSDOM(await read("dist/site/index.html", "utf8")).window.document;
   assert.equal(doc.querySelector("link[rel='manifest']").getAttribute("href"), "manifest.webmanifest");
 });
 
@@ -52,7 +52,7 @@ test("the app's colours are the site's: marquee red bar on top, night background
   const m = await manifest();
   const css = await read("src/styles/themes.css", "utf8"); // the classic colours are its first block
   const colour = (name) => css.match(new RegExp(`--${name}:(#[0-9a-f]{6})`))[1];
-  const doc = new JSDOM(await read("dist/v2/index.html", "utf8")).window.document;
+  const doc = new JSDOM(await read("dist/site/index.html", "utf8")).window.document;
   // One red in three places: the header's top edge, the page's own tag, the install file.
   assert.equal(THEME_COLOR, colour("red"));
   assert.equal(doc.querySelector("meta[name='theme-color']").content, THEME_COLOR);

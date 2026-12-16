@@ -18,7 +18,7 @@ import { bestReason } from "../../logic/rows.js";
 import { commas } from "../../logic/commas.js";
 import { nameLinks } from "../person-link.js";
 import { lockedRows, shuffledPicks, SHUFFLE_PAGES } from "../../logic/home-extra.js";
-import { finishShelf, finishItems } from "../series.js";
+import { finishShelf, finishItems } from "../series-pieces.js";
 import { tileShelf, tilePics } from "./tiles.js"; // "Play and plan": the extra features, in one place (NOD-464)
 import { QUICK_START_IDS, QUICK_RATINGS, QUICK_START_GOAL } from "../../data/movies.js";
 import { LIMITS } from "../../logic/limits.js";
@@ -108,7 +108,7 @@ function pickRows(ctx, put, { ready, top, rows }) {
   // Shuffle: each press shows the next 14 picks (movies in the rows below are left out, so
   // nothing shows twice). After the last batch it comes back round to the best ones.
   const page = ready ? (ctx.ui.recsPage || 0) % SHUFFLE_PAGES : 0;
-  // Finish the series (ui/series.js): the next movie of each series you're partway through.
+  // Finish the series (ui/series-pieces.js): the next movie of each series you're partway through.
   // It gets first choice of those movies: Top picks leaves them out, and the rows further
   // down already skip them (ui/derive.js). Only the billboard and Up next come before it.
   const series = ready ? finishItems(ctx, new Set([...top, ...ctx.upNext].map((r) => r.movie.id))) : [];

@@ -1,4 +1,4 @@
-// v2: the sign-in choices under the card (NOD-351, NOD-459): Continue with Google,
+// The sign-in choices under the card (NOD-351, NOD-459): Continue with Google,
 // or email + password. Each extra choice shows only once it's switched on (logic/sign-in.js).
 // The email box walks through its steps in place (ui.authStep); the 2FA code step shows for
 // anyone who has 2FA on, whichever way they signed in. Taps and forms: ui/signin-events.js.

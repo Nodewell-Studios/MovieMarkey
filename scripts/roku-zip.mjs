@@ -1,5 +1,5 @@
 // Packs roku/ into the zip a Roku's developer page installs (the "Download for Roku" button).
-// Called by build.mjs --v2, which puts it at dist/v2/roku/MovieMarkey-Roku.zip.
+// Called by build.mjs, which puts it at dist/site/roku/MovieMarkey-Roku.zip.
 //
 // A plain zip with no compression (Roku is happy with that) and fixed file dates, so the same
 // roku/ folder always makes the exact same zip. No extra packages needed.
@@ -57,7 +57,7 @@ export async function rokuZip(src = "roku") {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  await mkdir("dist/v2/roku", { recursive: true });
-  await writeFile("dist/v2/roku/MovieMarkey-Roku.zip", await rokuZip());
-  console.log("Built dist/v2/roku/MovieMarkey-Roku.zip");
+  await mkdir("dist/site/roku", { recursive: true });
+  await writeFile("dist/site/roku/MovieMarkey-Roku.zip", await rokuZip());
+  console.log("Built dist/site/roku/MovieMarkey-Roku.zip");
 }

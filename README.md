@@ -49,7 +49,7 @@ src/
     waves/                movie waves added later, one file each (docs/adding-movies.md)
     genres.js             every genre MovieMarkey knows
     franchises.js         movie series, checked by hand: which movies belong together, in release order (and story order)
-  logic/                  pure logic, no page code: tested, and moves to v2 unchanged
+  logic/                  pure logic, no page code: tested on its own
     validate.js           THE CHECKPOINT: every piece of data we didn't write goes through here
     catalog.js            movie ids, search, cleaning up added movies
     taste.js              taste profile math and taste match %
@@ -161,12 +161,12 @@ src/
                           recap.js: the "Your year at the movies" card at the top of the Stats page
                           series.js: the Series page (#series) and one series (#series/the-matrix); opens from Library
                           home.js: the billboard at the top (your top 5 picks, one at a time), then rows of posters
-  v2/                     the website's server-side pieces: TMDB, v1 import, push-server.js (who gets a phone pop-up), two-step.js (the 2FA check every server function makes), rate.js (slow-down and daily budget for outside lookups)
+  shared/                     the code the website and the server functions share: TMDB, v1 import, push-server.js (who gets a phone pop-up), two-step.js (the 2FA check every server function makes), rate.js (slow-down and daily budget for outside lookups)
 supabase/                 the database (migrations/) and server functions (functions/)
 scripts/
   add-wave.mjs            checks a wave file and adds it (npm run movies:check / movies:add)
   movie-bot.mjs           the movie bot: adds well-known TMDB movies we don't have yet, best known first (npm run movies:bot; runs monthly on GitHub as "Movie bot")
-  sync-shared.mjs         v2: copies shared logic into the server functions
+  sync-shared.mjs         copies shared logic into the server functions
   for-you-lab.mjs         grades For You on real MovieLens ratings (npm run lab; runs on GitHub as "For You lab")
   src-coverage.mjs        how much of src the tests ran, screens included, and the coverage gates (npm run test:coverage; on GitHub each test machine saves its count and the gate job adds them up)
   suite-time.mjs          the clock on GitHub's Tests run: over 6 minutes fails a pull request
@@ -194,8 +194,8 @@ tests/
   validate.test.js        the checkpoint, fed junk and attack text
   store.test.js           saving and loading, with a pretend database
   app.test.js             the real page, with a "friend" whose data is attack text
-  v2.test.js              v2 server logic, TMDB, import and the Supabase adapter, with fakes
-  migrations-sql.test.js  v2 database rules in a real Postgres, as three different people
+  supabase.test.js        shared server logic, TMDB, import and the Supabase adapter, with fakes
+  migrations-sql.test.js  database rules in a real Postgres, as three different people
   nights.test.js          movie nights: the checks, saving, and the planner and list on the page
   franchises.test.js      the franchise tracker: every series checked against the catalog, the math, and the real page
   filter.test.js          the Search filters
@@ -212,12 +212,11 @@ tests/
 docs/
   how-it-works.md         how the pieces fit, in plain words
   security.md             what protects what, and the known limits
-  v2-migration.md         the plan for moving to our own website
-  v2-setup.md             the free accounts and commands only Titus can do, step by step
+  setup.md                the free accounts and commands only Titus can do, step by step
   adding-movies.md        how movies get added: waves and the Add form
 .github/                  tests run on every push; Dependabot watches for updates
-build.mjs                 joins src/ into the website (the only build): a small page dist/v2/index.html plus
-                          dist/v2/assets/app.<fingerprint>.js (code) and movies.<fingerprint>.json (the movies)
+build.mjs                 joins src/ into the website (the only build): a small page dist/site/index.html plus
+                          dist/site/assets/app.<fingerprint>.js (code) and movies.<fingerprint>.json (the movies)
 site/fonts/               the website's own fonts (src/styles/fonts.css), not Google Fonts
 ```
 
@@ -226,7 +225,7 @@ site/fonts/               the website's own fonts (src/styles/fonts.css), not Go
 - `npm run build` joins `src/` into the website (there is one build; the old v1 Claude artifact page was removed in Dec 2026, NOD-519). Speed (iPhone 8 Plus is the yardstick): the page itself stays small; the code and the ~10,000 movies are separate files named by fingerprints, which the service worker (`site/sw.js`) keeps on the phone until they change. `tests/speed.test.js` holds the size budgets. The built files (`dist/`) are NOT saved in git: GitHub builds them fresh every time.
 - Branch -> pull request -> GitHub runs the full tests -> Titus merges -> `.github/workflows/pages.yml` runs the tests again and publishes to https://moviemarkey.com (GitHub Pages).
 - The publish only runs when `src/`, `site/`, `roku/`, the build files or `pages.yml` change. A README-only change publishes nothing, which is correct.
-- Server functions (`supabase/functions/`: `movies`, `tv`, `catalog-fill`, `catalog-import`, `markey`, `push`) and database changes are NOT deployed by GitHub. They go live through the Supabase connector, only with Titus's yes. After changing shared logic: `npm run v2:shared` first.
+- Server functions (`supabase/functions/`: `movies`, `tv`, `catalog-fill`, `catalog-import`, `markey`, `push`) and database changes are NOT deployed by GitHub. They go live through the Supabase connector, only with Titus's yes. After changing shared logic: `npm run functions:shared` first.
 
 ## Database (supabase/migrations)
 
@@ -236,7 +235,7 @@ site/fonts/               the website's own fonts (src/styles/fonts.css), not Go
 0038 Row Level Security on the two tables in the private schema (the word list and the slow-down salt), each with one rule that says no to everyone.
 0039 privacy leftovers: Markey's AI fields and the empty markey_usage table are gone, and the getting-started notes moved into private_prefs (only you read them).
 
-The live database keeps its OWN list of what ran, with timestamp versions (like `20261213005249`), not these numbers. The two lists differ a little (see "How the files and the live list line up" in `docs/v2-setup.md`). Never run `supabase db push` against it.
+The live database keeps its OWN list of what ran, with timestamp versions (like `20261213005249`), not these numbers. The two lists differ a little (see "How the files and the live list line up" in `docs/setup.md`). Never run `supabase db push` against it.
 
 ## Outside services
 
@@ -268,7 +267,7 @@ npm run knip     # unused code (knip.json): any file, export or package nothing 
 npm run check:functions  # the server functions (supabase/functions) through Deno's type check and code
                          # checker. Problems already there are listed in KNOWN in scripts/check-functions.mjs,
                          # which can only shrink; fixing one means deploying that function again.
-npm run build    # make the website in dist/v2/ (not saved in git: GitHub builds it fresh when it publishes and tests)
+npm run build    # make the website in dist/site/ (not saved in git: GitHub builds it fresh when it publishes and tests)
                  # running one test file by hand? run `npm run build` first, or `npm test` does it for you
 npm run movies:check -- waves/file.json   # check a wave of movies (changes nothing)
 npm run movies:add   -- waves/file.json   # add it to the catalog
@@ -277,7 +276,7 @@ npm run movies:bot   -- --look            # the movie bot: list new TMDB movies 
 
 ## The website
 
-`npm run build` builds MovieMarkey's website (`dist/v2/index.html`; the folder kept its old
+`npm run build` builds MovieMarkey's website (`dist/site/index.html`; the folder kept its old
 name), published to https://moviemarkey.com by `.github/workflows/pages.yml`.
 Tests that click through the real page use `testPage()` in `tests/built-page.js`: the same
 page, with a pretend database and the movies handed in, because tests can't sign in to Supabase.
@@ -285,4 +284,4 @@ page, with a pretend database and the movies handed in, because tests can't sign
 `sheetClosed`, `savedWhen`). Every other wait comes from `tests/wait.js`: `until` (wait for
 something to be true), `shown`/`gone`, a `pause` of 100 ms at most, and `fakeClock` (fake time
 for the store's own timers). The code checker refuses a timer anywhere else in `tests/`.
-The history of the move off Claude is in `docs/v2-migration.md`.
+The history of the move off Claude is in git (`docs/v2-migration.md`, removed Dec 16 2026).

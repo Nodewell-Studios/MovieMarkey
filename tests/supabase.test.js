@@ -1,7 +1,7 @@
-// v2 groundwork: tested now, with fakes, so it works the day the new website goes live.
+// The website's server side, tested with fakes: TMDB answers, the Supabase adapter, posters, triggers and friend links.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fromTmdbMovie, fromTmdbSearch, posterUrl, cleanPosterAsks, pickPoster, pickMatch, candidates, fillFromTmdb, tmdbPage, sameDirector, shortOverview, pickTrailer } from "../src/v2/tmdb.js";
+import { fromTmdbMovie, fromTmdbSearch, posterUrl, cleanPosterAsks, pickPoster, pickMatch, candidates, fillFromTmdb, tmdbPage, sameDirector, shortOverview, pickTrailer } from "../src/shared/tmdb.js";
 import { createSupabaseAdapter } from "../src/store/adapters/supabase.js";
 import { friendLists, friendChanges } from "../src/store/adapters/friend-links.js";
 import { createStore } from "../src/store/store.js";
@@ -117,7 +117,7 @@ test("supabase adapter: a database refusal becomes read-only, not a crash", asyn
   assert.equal(store.state.canWrite, false);
 });
 
-// ---- v2 build: friends, posters, import ----------------------------------
+// ---- Friends, posters, import ----------------------------------------
 const ME = "00000000-0000-4000-8000-000000000001";
 const SAM = "00000000-0000-4000-8000-000000000002";
 const ALI = "00000000-0000-4000-8000-000000000003";
@@ -322,7 +322,7 @@ test("trailers: the main official English trailer wins, anything else is skipped
 });
 
 test("friend links: who invited you survives the sign-in trip, and odd ids are ignored", async () => {
-  const { friendLinkFor, rememberFriend, takeFriend } = await import("../src/v2/friend-link.js");
+  const { friendLinkFor, rememberFriend, takeFriend } = await import("../src/shared/friend-link.js");
   const SITE = "https://titusmacphee7-debug.github.io/MovieMarkey/#library";
   const store = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), size: () => m.size }; };
 
@@ -352,7 +352,7 @@ test("friend links: who invited you survives the sign-in trip, and odd ids are i
 });
 
 test("triggers: DoesTheDogDie answers become checked topics, and unsure ones are never called safe", async () => {
-  const { pickDtddItem, fromDtdd, needsTopicNames, validateTriggers, groupTopics, dtddPage } = await import("../src/v2/triggers.js");
+  const { pickDtddItem, fromDtdd, needsTopicNames, validateTriggers, groupTopics, dtddPage } = await import("../src/shared/triggers.js");
   // GET /items?tmdb=245891: the movie, not a TV show with the same number.
   const list = [
     { id: 77, name: "John Wick", itemTypeId: 16, itemTypeName: "TV", tmdbId: 245891 },

@@ -44,7 +44,7 @@ export const THEME_COLOR = "#de2a35";
 // A head start on the two other places the page talks to: the database (your movies) and
 // TMDB's picture server (posters). "preconnect" opens the line while the page is still
 // being read, so the first poster and your saved movies arrive a little sooner.
-import { SUPABASE_URL } from "./v2/config.js";
+import { SUPABASE_URL } from "./shared/config.js";
 export const SPEED_TAGS = `<link rel="preconnect" href="${SUPABASE_URL}" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org">`;
 

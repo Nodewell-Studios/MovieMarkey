@@ -1,4 +1,4 @@
-// v2 server logic: "slow down" for the server functions (NOD-470).
+// Server logic: "slow down" for the server functions (NOD-470).
 //
 // Each person's asks are counted in the database (lastingLimiter, below), so a restart or a
 // second copy of a server function doesn't hand out a fresh allowance. On top of that, the

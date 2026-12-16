@@ -1,5 +1,5 @@
 // Snappy taps (NOD-477): marking a movie lights its button at once, and the tab hidden under
-// a movie's page isn't rebuilt on every tap. Loads the real built page (dist/v2/index.html).
+// a movie's page isn't rebuilt on every tap. Loads the real built page (dist/site/index.html).
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";

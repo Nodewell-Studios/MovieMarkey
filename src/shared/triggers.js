@@ -1,4 +1,4 @@
-// v2: trigger warnings from DoesTheDogDie.com ("Does the dog die?", "Is there self-harm?" ...).
+// Trigger warnings from DoesTheDogDie.com ("Does the dog die?", "Is there self-harm?" ...).
 // Each topic is a community vote: how many people said yes, it's in the movie, and how many no.
 // Runs on the server (supabase/functions/movies turns DoesTheDogDie's answers into this shape)
 // and in the page (sorting topics into yes / unclear / no for the Triggers view).

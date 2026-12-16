@@ -3,7 +3,7 @@
 //
 // How friend requests work in v1: each person's record lists the people THEY added
 // (`friends`). You're friends when you've both added each other. If someone added you
-// and you haven't added them, that's a request. v2 uses a friendships table instead
+// and you haven't added them, that's a request. the website uses a friendships table instead
 // (supabase/migrations), with the same meaning.
 import { friendView } from "./privacy.js";
 import { LIMITS } from "./limits.js";

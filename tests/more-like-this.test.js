@@ -1,4 +1,4 @@
-// "More like this", tested in the real built page (dist/v2/index.html): the row inside a
+// "More like this", tested in the real built page (dist/site/index.html): the row inside a
 // movie's page, tapping a poster in it, and the movies that must never show there.
 // The picking itself (closest first, the 4-per-director limit) is in tests/rows.test.js.
 import test from "node:test";

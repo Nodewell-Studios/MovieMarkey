@@ -1,10 +1,10 @@
-// Adapter: Supabase (v2, MovieMarkey's own website).
+// Adapter: Supabase (MovieMarkey's own website).
 // The functions the store calls to read and save; tables are in supabase/migrations/.
 // `supabase` is a client from @supabase/supabase-js, passed in so tests can use a fake.
 //
 // Data handed to callbacks is RAW: store/store.js validates it, same as v1.
 //
-// Friends: v1 keeps them in each person's record (`friends`: who I added). v2 keeps them
+// Friends: v1 kept them in each person's record (`friends`: who I added). The website keeps them
 // in the friendships table, which the database uses to decide who can see what. This
 // adapter translates both ways, so logic/friends.js and the Friends tab don't change:
 //   reading: `friends` in every record is rebuilt from friendships

@@ -5,7 +5,7 @@ import { auth } from "../store/auth.js";
 
 const $ = (s) => document.querySelector(s);
 
-// The built-in movies. On the website they download next to the page (data/movies-v2.js);
+// The built-in movies. On the website they download next to the page (data/movies-file.js);
 // nothing after sign-in is drawn until they're here, so no screen ever shows an empty catalog.
 // If you do this: draw the tabs before the movies arrive
 // Then this happens: Home flashes empty rows, and anything worked out from them is wrong.

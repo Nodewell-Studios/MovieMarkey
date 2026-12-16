@@ -20,7 +20,7 @@ test("the browser tab is named after the tab you're on", () => {
 });
 
 test("before the app starts the page shows loading shapes, a skip link and a no-JavaScript note", async () => {
-  const doc = new JSDOM(await read("dist/v2/index.html")).window.document;
+  const doc = new JSDOM(await read("dist/site/index.html")).window.document;
   assert.ok(doc.querySelector("#view .skel .skel-row i"), "grey poster shapes while loading");
   assert.match(doc.querySelector("#view .skel .sr").textContent, /Loading/, "screen readers still hear 'Loading'");
   assert.equal(doc.body.firstElementChild.className, "skip", "Skip to content is the first thing Tab reaches");
@@ -74,7 +74,7 @@ test("Settings lists the keyboard shortcuts", async () => {
 });
 
 test("the website opens its lines to the database and the poster server early", async () => {
-  const head = new JSDOM(await read("dist/v2/index.html")).window.document.head;
+  const head = new JSDOM(await read("dist/site/index.html")).window.document.head;
   const hosts = [...head.querySelectorAll("link[rel=preconnect]")].map((l) => l.getAttribute("href"));
   assert.ok(hosts.includes("https://image.tmdb.org"));
   assert.ok(hosts.some((h) => h.endsWith(".supabase.co")));
@@ -83,9 +83,9 @@ test("the website opens its lines to the database and the poster server early", 
 
 test("every extra page the site needs is published, and 'page not found' works at any depth", async () => {
   const workflow = await read(".github/workflows/pages.yml");
-  // The pages come from dist/v2, where build.mjs gave each its Content-Security-Policy (Security 4).
+  // The pages come from dist/site, where build.mjs gave each its Content-Security-Policy (Security 4).
   for (const f of ["404.html", "privacy.html", "terms.html", "roku.html", "faq.html"]) {
-    assert.ok(workflow.includes(`dist/v2/${f}`), `${f} is copied into the published site`);
+    assert.ok(workflow.includes(`dist/site/${f}`), `${f} is copied into the published site`);
   }
   for (const f of ["robots.txt", "sitemap.xml", "legal.css"]) {
     assert.ok(workflow.includes(`site/${f}`), `${f} is copied into the published site`);

@@ -1,4 +1,4 @@
-// v2: reads a movie's poster colours in the browser (logic/look.js turns them into a palette).
+// Reads a movie's poster colours in the browser (logic/look.js turns them into a palette).
 // Uses the tiny w92 poster, shrunk to 24x36, so it's fast. Each movie is read once per visit.
 // TMDB's images allow this (they send Access-Control-Allow-Origin: *).
 import { paletteFromPixels } from "../logic/look.js";

@@ -1,8 +1,8 @@
-// The Triggers view: opens inside a movie's sheet (v2). First a spoiler warning you have
+// The Triggers view: opens inside a movie's sheet. First a spoiler warning you have
 // to accept, then DoesTheDogDie.com's community votes, sorted into
 // "in the movie", "unclear" and "voters say no".
 import { esc, ICONS } from "./dom.js";
-import { groupTopics, dtddPage, DTDD_CREDIT, DTDD_HOME } from "../v2/triggers.js";
+import { groupTopics, dtddPage, DTDD_CREDIT, DTDD_HOME } from "../shared/triggers.js";
 
 export function triggersView(ctx, m) {
   const t = ctx.ui.triggers;
