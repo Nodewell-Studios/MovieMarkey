@@ -197,7 +197,7 @@ test("a refused message says why in plain words, and keeps what you wrote", asyn
   type(limit.q("#ct-text"), "One more thing");
   tap(limit.document, '[data-contact="send"]');
   await pause(0);
-  assert.match(limit.q('[role="alert"]').textContent, /That's 5 messages today/);
+  assert.match(limit.q('[role="alert"]').textContent, /That's 5 sent today \(notes and messages together\)/);
   assert.equal(limit.q("#ct-text").value, "One more thing");
 
   const down = await contactPage(t, { answer: { ok: false } });

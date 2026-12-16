@@ -9,6 +9,7 @@
 // Microsoft sign-in was built and then taken out (NOD-476): Microsoft's side refused
 // personal accounts, the button had been hidden since, and hidden code still has to be
 // kept working. It's in Git history if it's ever wanted again.
+import { LIMITS } from "./limits.js";
 
 // Flip the switch to true once that sign-in is turned on in the Supabase project.
 // email: needs a free mail sender set up in Supabase → Auth → SMTP (the built-in one only
@@ -29,10 +30,11 @@ export function cleanEmail(text) {
   return String(text ?? "").trim().toLowerCase();
 }
 
+const EMAIL_CHARS = 254; // the longest an email address can be (the internet's own rule)
 export function emailProblem(text) {
   const e = cleanEmail(text);
   if (!e) return "Type your email address.";
-  if (e.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) return "That doesn't look like an email address.";
+  if (e.length > EMAIL_CHARS || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) return "That doesn't look like an email address.";
   return "";
 }
 
@@ -41,7 +43,7 @@ export function passwordProblem(pw) {
   const p = String(pw ?? "");
   if (!p) return "Type a password.";
   if (p.length < PASSWORD_MIN) return `Use at least ${PASSWORD_MIN} characters.`;
-  if (p.length > 72) return "Use 72 characters or fewer.";
+  if (p.length > LIMITS.password.max) return LIMITS.password.says;
   if (/^\d+$/.test(p) || /^[a-z]+$/i.test(p)) return "Mix in a number or a symbol, not only letters or only numbers.";
   return "";
 }
@@ -49,7 +51,7 @@ export function passwordProblem(pw) {
 export function nameProblem(text) {
   const n = String(text ?? "").trim();
   if (!n) return "Type your first name, so friends know it's you.";
-  if (n.length > 40) return "Keep it to 40 characters.";
+  if (n.length > LIMITS.firstName.max) return LIMITS.firstName.says;
   return "";
 }
 
@@ -57,6 +59,9 @@ export function nameProblem(text) {
 export function cleanCode(text) {
   return String(text ?? "").replace(/[\s-]/g, "");
 }
+// The code box takes 6 digits and room for the space some apps show in the middle ("123 456").
+export const CODE_BOX = 7;
+
 export function codeProblem(text) {
   return /^\d{6}$/.test(cleanCode(text)) ? "" : "Type the 6-digit code from your authenticator app.";
 }

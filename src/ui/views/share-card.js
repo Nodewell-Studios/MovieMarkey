@@ -88,7 +88,7 @@ export function shareCardView(ctx) {
         ${years.length ? `<div class="sc-group"><h3>Time</h3>
           <div class="chips sc-years" role="group" aria-label="Which time the card covers">${chip("all", "All time")}${years.map((y) => chip(y, String(y))).join("")}</div></div>` : ""}
         <div class="sc-group"><h3><label for="sc-name">Name on the card</label></h3>
-          <input id="sc-name" class="sc-name" type="text" maxlength="${NAME_MAX}" autocomplete="off" placeholder="Leave empty for &quot;My&quot;" value="${esc(st.name)}">
+          <input id="sc-name" class="sc-name" type="text" maxlength="${NAME_MAX}" data-cap="shareCardName" autocomplete="off" placeholder="Leave empty for &quot;My&quot;" value="${esc(st.name)}">
           <p class="meta">Only what you type here is printed. Your account name and photo are never on the card.</p></div>
         <div class="sc-group"><h3>What's on it</h3>
           <div class="sc-parts">${switches}</div>

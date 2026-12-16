@@ -334,7 +334,7 @@ test("list taps: ticking a list adds or takes off the movie, and a full list or 
   const failing = await listPage(t, { saves: false });
   await failing.act("toggle", { list: "l2", movie: "up-2009" });
   await failing.act("toggle", { list: "l1", movie: "up-2009" });
-  assert.deepEqual(failing.toasts, ["That list is full (500 movies).", "That didn't save. Try again."]);
+  assert.deepEqual(failing.toasts, ["This list is full: it holds 500 movies.", "That didn't save. Try again."]);
 });
 
 test("list page taps: rename, delete (asking first), add, take off, sort, clear the find box, and Back", async (t) => {

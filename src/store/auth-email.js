@@ -8,6 +8,7 @@
 // Typing the 6-digit code from your app lifts it to "level 2" (aal2). If you've turned 2FA
 // on, the database refuses level 1 (migration 0015), so a stolen password alone gets nothing.
 import { cleanEmail, cleanCode } from "../logic/sign-in.js";
+import { LIMITS } from "../logic/limits.js";
 
 const fail = (error) => {
   if (error) throw error;
@@ -25,7 +26,7 @@ export function emailAuth(supabase, { backHere }) {
     async signUp(email, password, name) {
       const { data, error } = await supabase.auth.signUp({
         email: cleanEmail(email), password,
-        options: { emailRedirectTo: backHere(), data: { name: String(name).trim().slice(0, 40) } },
+        options: { emailRedirectTo: backHere(), data: { name: String(name).trim().slice(0, LIMITS.firstName.max) } },
       });
       fail(error);
       return { signedIn: Boolean(data?.session) }; // true only if Confirm email is off

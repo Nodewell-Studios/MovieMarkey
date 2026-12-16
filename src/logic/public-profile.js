@@ -12,6 +12,9 @@
 // and SEES (below) together.
 import { wordProblem } from "./words.js";
 import { GENRES } from "../data/genres.js";
+import { LIMITS } from "./limits.js";
+
+const FAV_TITLE_CHARS = 200; // a favourite's title on the public page
 
 // The end of the link: 3 to 30 lower-case letters, numbers or dashes, no dash at either end.
 // The same rule as the database's.
@@ -29,14 +32,14 @@ export const NEVER = ["Your ratings or reviews", "Your Library, lists or watchli
 export function cleanHandle(raw) {
   return String(raw ?? "").trim().toLowerCase()
     .normalize("NFKD").replace(/[̀-ͯ]/g, "") // é -> e
-    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30).replace(/-+$/, "");
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, LIMITS.handle.max).replace(/-+$/, "");
 }
 
 // "" if the handle is fine, otherwise what's wrong, in plain words.
 export function handleProblem(h) {
   if (!h) return "Pick a name for your link.";
   if (h.length < 3) return "Use at least 3 letters or numbers.";
-  if (h.length > 30) return "Keep it to 30 characters or fewer.";
+  if (h.length > LIMITS.handle.max) return LIMITS.handle.says;
   if (!HANDLE.test(h)) return "Use only letters, numbers and dashes.";
   return wordProblem(h, true);
 }
@@ -51,7 +54,7 @@ export function suggestHandle(name) {
 
 // A different guess when the first one is taken: "titus" -> "titus-427".
 export function retryHandle(h, rand = Math.random) {
-  const base = h.slice(0, 26).replace(/-+$/, "") || "movie-fan";
+  const base = h.slice(0, LIMITS.handle.max - 4).replace(/-+$/, "") || "movie-fan"; // room for "-427"
   return `${base}-${100 + Math.floor(rand() * 900)}`;
 }
 
@@ -65,7 +68,7 @@ export const publicLink = (handle) => `${SITE}u.html#${handle}`;
 //   taste:   logic/taste.js computeTaste()           byId: every movie by id
 export function snapshot({ profile = {}, badges = [], taste = {}, byId = new Map() }) {
   const favs = (profile.favs || []).map((id) => byId.get(id)).filter((m) => m && MOVIE_ID.test(m.id)).slice(0, 4)
-    .map((m) => ({ id: m.id, title: String(m.title || m.id).slice(0, 200), year: Number.isInteger(m.year) && m.year >= 1870 && m.year <= 2100 ? m.year : null }));
+    .map((m) => ({ id: m.id, title: String(m.title || m.id).slice(0, FAV_TITLE_CHARS), year: Number.isInteger(m.year) && m.year >= 1870 && m.year <= 2100 ? m.year : null }));
   const genres = (taste.genres || []).map((g) => g.name).filter((g) => GENRES.includes(g)).slice(0, 3);
   return {
     favs,

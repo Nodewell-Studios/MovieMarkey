@@ -2,7 +2,9 @@
 // watch it, and trigger warnings.
 import { validateTriggers } from "../v2/triggers.js";
 import { cleanWatch } from "../v2/tmdb.js";
-import { validateMovie, validateDetails } from "../logic/validate.js";
+import { validateMovie, validateDetails, TITLE_CHARS } from "../logic/validate.js";
+
+const MATCHES = 10; // "Find it on TMDB" shows this many
 
 export function movieInfoMethods(core) {
   const { state, emit, emitPosters, problem, canChange } = core;
@@ -13,8 +15,8 @@ export function movieInfoMethods(core) {
       const list = await core.adapter.findMovies(query);
       return (Array.isArray(list) ? list : [])
         .filter((r) => Number.isInteger(r?.tmdbId) && r.tmdbId > 0 && typeof r.title === "string")
-        .slice(0, 10)
-        .map((r) => ({ tmdbId: r.tmdbId, title: r.title.slice(0, 120), year: Number.isInteger(r.year) ? r.year : null,
+        .slice(0, MATCHES)
+        .map((r) => ({ tmdbId: r.tmdbId, title: r.title.slice(0, TITLE_CHARS), year: Number.isInteger(r.year) ? r.year : null,
           posterPath: typeof r.posterPath === "string" ? r.posterPath : null }));
     },
     // The added movie, or null (problem() has said why).

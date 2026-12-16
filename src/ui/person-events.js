@@ -5,12 +5,12 @@
 //             chips, "Mark the ones you haven't seen" and Share
 // What you pick on the page (filters, sort) is screen state only: nothing is saved.
 import { PERSON_START, MARK_ALL_MAX, pageFor } from "./views/person.js";
-import { ROLES, SHOWS, SORTS } from "../logic/person.js";
+import { ROLES, SHOWS, SORTS, SLUG_CHARS } from "../logic/person.js";
 
 // Called by app.js when the address changes. Turns "#person/christopher-nolan" into the
 // page's state; a different person starts with the filters cleared.
 export function openPerson(ui, slug) {
-  const clean = String(slug || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 80);
+  const clean = String(slug || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, SLUG_CHARS);
   if (ui.person?.slug !== clean) ui.person = { ...PERSON_START, slug: clean };
 }
 

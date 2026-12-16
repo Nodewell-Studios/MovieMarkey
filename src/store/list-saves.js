@@ -1,6 +1,7 @@
 // Custom lists (v2): make, rename, delete, and put a movie on or off one of yours.
 import { isSafeId } from "../logic/validate.js";
 import { checkName, cleanName, listsOf, MAX_LISTS, MAX_MOVIES } from "../logic/lists.js";
+import { LIMITS } from "../logic/limits.js";
 
 export function listMethods(core) {
   const { state, emit, problem, retryOnce, canChange } = core;
@@ -13,7 +14,7 @@ export function listMethods(core) {
       const mine = listsOf(state.lists, state.meId);
       const wrong = checkName(name, mine);
       if (wrong) return { error: wrong };
-      if (mine.length >= MAX_LISTS) return { error: `You can have up to ${MAX_LISTS} lists. Delete one to make room.` };
+      if (mine.length >= MAX_LISTS) return { error: LIMITS.lists.says };
       const movies = isSafeId(firstMovie) ? [firstMovie] : [];
       const list = { id: crypto.randomUUID(), owner: state.meId, name: cleanName(name), at: Date.now(), movies: movies.map((id) => ({ id, at: Date.now() })) };
       const before = state.lists;

@@ -13,6 +13,7 @@ import { esc, ICONS } from "./dom.js";
 import { equippedBadges } from "./views/achievements.js";
 import { WORDS_MSG } from "../logic/words.js";
 import { snapshot, sameSnapshot, publicLink, cleanHandle, handleProblem, suggestHandle, retryHandle, SEES, NEVER } from "../logic/public-profile.js";
+import { LIMITS } from "../logic/limits.js";
 
 const SETTLE = 2500;
 
@@ -51,7 +52,7 @@ export function publicBlock(ctx) {
       ${pub.editing ? `<form class="pub-edit" data-pub-form novalidate>
           <label for="pub-handle">Your link name</label>
           <div class="pub-handle"><span class="meta" aria-hidden="true">u.html#</span>
-            <input id="pub-handle" value="${esc(pub.draft ?? pub.row.handle)}" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false"
+            <input id="pub-handle" value="${esc(pub.draft ?? pub.row.handle)}" maxlength="${LIMITS.handle.max}" data-cap="handle" autocomplete="off" autocapitalize="none" spellcheck="false"
               aria-describedby="pub-handle-msg"${pub.err ? ' aria-invalid="true"' : ""}></div>
           <p id="pub-handle-msg" class="${pub.err ? "err" : "meta"}">${esc(pub.err || "3 to 30 letters, numbers or dashes. The old link stops working.")}</p>
           <div class="btns"><button class="btn sm pri"

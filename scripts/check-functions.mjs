@@ -3,9 +3,8 @@
 // read them: Deno's own type check (deno check) and code checker (deno lint) do it instead.
 // Runs on every pull request (test.yml, the checks job). Run it yourself: npm run check:functions
 //
-// KNOWN below is every problem that was already there on Dec 14 2026, by file and by rule.
-// Fixing one changes a server function, and a changed function must be deployed again the same
-// day (STANDARDS Security 11), which needs Titus's yes. So they get fixed in one batch, with a deploy.
+// KNOWN below held every problem that was already there on Dec 14 2026, by file and by rule
+// (43). They were fixed in one batch, with a deploy (STANDARDS Security 11), and it is empty now.
 //
 // If you do this: add a new problem (a new file, a new rule, or one more of a known one)
 // Then this happens: the check fails and names the file and the rule. Fix it; never raise KNOWN.
@@ -24,13 +23,7 @@ const FUNCTIONS = "supabase/functions";
 // Made by npm run v2:shared from website files ESLint already checks, so deno lint skips them.
 export const MADE = [`${FUNCTIONS}/_shared`, `${FUNCTIONS}/tv/logic.js`, `${FUNCTIONS}/catalog-fill/catalog.js`];
 
-export const KNOWN = {
-  "supabase/functions/catalog-fill/index.ts": { TS2322: 1, TS2345: 4, "no-import-prefix": 1 },
-  "supabase/functions/catalog-import/index.ts": { "no-explicit-any": 17, "no-import-prefix": 1 },
-  "supabase/functions/movies/index.ts": { TS2345: 3, TS7006: 2, "no-import-prefix": 1 },
-  "supabase/functions/push/index.ts": { "no-import-prefix": 2 },
-  "supabase/functions/tv/index.ts": { TS7006: 2, "no-explicit-any": 8, "no-import-prefix": 1 },
-};
+export const KNOWN = {};
 
 const add = (found, file, rule) => {
   found[file] ??= {};
@@ -91,14 +84,26 @@ function main() {
   const copy = spawnSync(process.execPath, ["scripts/sync-shared.mjs", "--copy-only"], { cwd: ROOT, encoding: "utf8" });
   if (copy.status !== 0) { console.error(copy.stderr); return 1; }
 
-  const entries = readdirSync(resolve(ROOT, FUNCTIONS)).filter((name) => !name.startsWith("_") && existsSync(resolve(ROOT, FUNCTIONS, name, "index.ts")))
-    .map((name) => `${FUNCTIONS}/${name}/index.ts`);
-  const typed = deno(["check", ...entries]);
-  const check = parseCheck(`${typed.stdout}${typed.stderr}`);
-  // A failure that isn't a type error (a missing file, no network) would count as 0 problems, so it stops here.
-  if (typed.status !== 0 && (check.count === 0 || check.count !== check.total)) {
-    console.error(`deno check failed without a type error this script can read:\n${typed.stdout}${typed.stderr}`);
-    return 1;
+  const entries = readdirSync(resolve(ROOT, FUNCTIONS)).filter((name) => !name.startsWith("_") && existsSync(resolve(ROOT, FUNCTIONS, name, "index.ts")));
+  // Each function names its outside packages in its own deno.json (Supabase deploys that file
+  // with it), so each is type checked with its own.
+  //
+  // If you do this: import "npm:..." or "jsr:..." straight in a function
+  // Then this happens: deno lint's no-import-prefix fails. Name the package in that function's
+  // deno.json "imports" and import it by its name.
+  const check = { found: {}, count: 0 };
+  for (const name of entries) {
+    const dir = `${FUNCTIONS}/${name}`;
+    if (!existsSync(resolve(ROOT, dir, "deno.json"))) { console.error(`${dir} has no deno.json: it names the packages the function imports`); return 1; }
+    const typed = deno(["check", "--config", `${dir}/deno.json`, `${dir}/index.ts`]);
+    const one = parseCheck(`${typed.stdout}${typed.stderr}`);
+    // A failure that isn't a type error (a missing file, no network) would count as 0 problems, so it stops here.
+    if (typed.status !== 0 && (one.count === 0 || one.count !== one.total)) {
+      console.error(`deno check of ${dir} failed without a type error this script can read:\n${typed.stdout}${typed.stderr}`);
+      return 1;
+    }
+    check.found = merge(check.found, one.found);
+    check.count += one.count;
   }
 
   const linted = deno(["lint", "--json", `--ignore=${MADE.join(",")}`, FUNCTIONS]);

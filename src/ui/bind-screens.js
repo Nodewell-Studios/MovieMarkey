@@ -31,6 +31,7 @@ import { bindReactions } from "./reactions.js"; // 🍿😂😱 on friends' upda
 import { bindDiary } from "./diary-events.js";
 import { bindPublicProfile } from "./public-profile.js"; // Settings → Privacy → Public profile link (NOD-443)
 import { bindSignIn } from "./signin-events.js"; // email + password and the 2FA code at sign-in (NOD-459)
+import { bindCapNotes } from "./cap-notes.js"; // a full text box says so (logic/limits.js)
 import { bindTwoStep } from "./two-step.js"; // Settings → Account → 2FA
 import { bindTutorial } from "./tutorial.js"; // Markey's tutorial: brand-new accounts start here (NOD-457)
 import { bindInfo } from "./info.js";
@@ -63,6 +64,7 @@ export function bindScreens({ store, ui, render, toast, getCtx, profiles }) {
   bindDiary({ store, ui, render, toast, getCtx });
   bindPublicProfile({ store, ui, render, toast, getCtx });
   bindSignIn({ ui, render });
+  bindCapNotes({ toast });
   bindTwoStep({ store, ui, render, toast });
   const syncTutorial = bindTutorial({ store, ui, render });
   const syncTips = bindTips({ ui });

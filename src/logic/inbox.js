@@ -40,6 +40,7 @@ const KEEP_DAYS = 30;        // a line leaves the bell this long after it happen
 const REVIEW_DAYS = 14;      // reviews are small news: they leave sooner
 const FIRST_RUN_DAYS = 3;    // first time on a device: only the last few days count as new
 const SOON = DAY;            // "starts soon" = within a day
+const ASKED_KEPT = 300;            // friend requests already asked about, remembered
 const MEMORY_MAX = 600;             // most things remembered per list, so the note can't grow forever
 
 // What the device remembers, made safe. Anything odd in it is dropped.
@@ -61,7 +62,7 @@ export function cleanMemory(raw) {
     since: Number.isFinite(r.since) && r.since > 0 ? r.since : 0,
     read: times(r.read),
     first: times(r.first),
-    asked: (Array.isArray(r.asked) ? r.asked : []).filter((x) => typeof x === "string" && x.length <= 80).slice(0, 300),
+    asked: (Array.isArray(r.asked) ? r.asked : []).filter((x) => typeof x === "string" && x.length <= 80).slice(0, ASKED_KEPT),
   };
 }
 

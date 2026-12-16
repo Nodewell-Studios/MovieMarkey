@@ -3,7 +3,8 @@
 // The email box walks through its steps in place (ui.authStep); the 2FA code step shows for
 // anyone who has 2FA on, whichever way they signed in. Taps and forms: ui/signin-events.js.
 import { esc } from "./dom.js";
-import { signInChoices, SIGN_IN_SWITCHES, PASSWORD_MIN } from "../logic/sign-in.js";
+import { signInChoices, SIGN_IN_SWITCHES, PASSWORD_MIN, CODE_BOX } from "../logic/sign-in.js";
+import { LIMITS } from "../logic/limits.js";
 
 const GOOGLE_G = `<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335"
   d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4"
@@ -51,7 +52,7 @@ const FORMS = {
     </form>`,
   signup: (ui) => `<form class="si-form" data-auth-form="signup" novalidate>
       <h2>Make an account</h2>
-      ${field(ui, { id: "si-name", key: "name", label: "First name", auto: "given-name", extra: ' maxlength="40" required' })}
+      ${field(ui, { id: "si-name", key: "name", label: "First name", auto: "given-name", extra: ` maxlength="${LIMITS.firstName.max}" data-cap="firstName" required` })}
       ${email(ui)}${password(ui, "new-password")}
       <p class="meta">At least ${PASSWORD_MIN} characters, with a number or a symbol.</p>
       <button class="btn pri big" type="submit"${busy(ui)}>${ui.signingIn ? "Making it…" : "Make my account"}</button>
@@ -77,7 +78,7 @@ const FORMS = {
   code: (ui) => `<form class="si-form" data-auth-form="code" novalidate>
       <h2>Two-step sign-in</h2>
       <p class="meta">Type the 6-digit code from your authenticator app.</p>
-      ${field(ui, { id: "si-code", key: "code", label: "Code", auto: "one-time-code", extra: ' inputmode="numeric" maxlength="7" pattern="[0-9 ]*" required' })}
+      ${field(ui, { id: "si-code", key: "code", label: "Code", auto: "one-time-code", extra: ` inputmode="numeric" maxlength="${CODE_BOX}" pattern="[0-9 ]*" required` })}
       <button class="btn pri big" type="submit"${busy(ui)}>${ui.signingIn ? "Checking…" : "Confirm"}</button>
       ${err(ui)}
       <p class="si-links"><button class="link" type="button" data-auth="cancel-code">Use another account</button></p>

@@ -17,7 +17,7 @@
 //   POST { "deleteAccount": true } -> deletes the signed-in person's account. Every table
 //        points at the account with "on delete cascade", so all their data goes with it.
 //        Only within 10 minutes of really signing in; otherwise { again: true } (NOD-487).
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { tmdb } from "../_lib/tmdb.ts";
 import { SUPABASE_URL, publishableKey, secretKey } from "../_lib/keys.ts";
 import { SITE, withSite } from "../_lib/site.ts";
@@ -28,15 +28,15 @@ import { lastingLimiter, readJson, DAILY_BUDGET } from "../_shared/src/v2/rate.j
 
 // Slow down: 300 asks per 5 minutes each (a big Library asks for posters 20 at a time),
 // counted in the database so a restart doesn't reset it (rate.js lastingLimiter, 0031).
-let server: ReturnType<typeof createClient> | null = null;
-const allow = lastingLimiter((name, args) => (server ??= createClient(SUPABASE_URL, secretKey())).rpc(name, args), "movies", 300, 5 * 60_000);
+let server: SupabaseClient | null = null;
+const allow = lastingLimiter((name: string, args: Record<string, unknown>) => (server ??= createClient(SUPABASE_URL, secretKey())).rpc(name, args), "movies", 300, 5 * 60_000);
 // The biggest ask is 20 posters with their titles: a few KB. Counted in real bytes (rate.js readJson).
 const MAX_BODY = 16_000;
 // Counts one outside lookup against today's site-wide budget (0023). false = budget spent.
 // Before 0023 is applied there is no counter (PostgREST answers PGRST202, "no such function"),
 // and the lookup goes ahead as it used to. Any other error counts as "budget spent": a
 // counter that can't be read must not mean lookups without end.
-async function inBudget(admin: ReturnType<typeof createClient>, kind: "triggers" | "add") {
+async function inBudget(admin: SupabaseClient, kind: "triggers" | "add") {
   const { data, error } = await admin.rpc("spend_budget", { k: kind, cap: DAILY_BUDGET[kind] });
   if (error) return error.code === "PGRST202";
   return data !== false;

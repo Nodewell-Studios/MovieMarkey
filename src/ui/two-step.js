@@ -11,7 +11,7 @@
 // a code from the app checks out, so a bad scan changes nothing.
 import { esc } from "./dom.js";
 import { auth } from "../store/auth.js";
-import { codeProblem, friendlyError } from "../logic/sign-in.js";
+import { codeProblem, friendlyError, CODE_BOX } from "../logic/sign-in.js";
 
 // ui.tfa: { ready, broken, factor (null = off), method, setup: { id, qr, secret } | null, code, busy, err, askOff }
 export function twoStepBlock(ui) {
@@ -29,7 +29,7 @@ export function twoStepBlock(ui) {
           <div class="tfa-qr"><img src="${esc(t.setup.qr)}" width="176" height="176" alt="QR code to scan with your authenticator app"></div>
           <details><summary>Can't scan? Type this key instead</summary><code class="tfa-key">${esc(t.setup.secret)}</code></details></li>
         <li><label for="tfa-code">Type the 6-digit code it shows</label>
-          <input id="tfa-code" value="${esc(t.code || "")}" inputmode="numeric" autocomplete="one-time-code" maxlength="7"${t.err ? ' aria-invalid="true"' : ""}></li>
+          <input id="tfa-code" value="${esc(t.code || "")}" inputmode="numeric" autocomplete="one-time-code" maxlength="${CODE_BOX}"${t.err ? ' aria-invalid="true"' : ""}></li>
       </ol>
       <div class="btns"><button class="btn sm pri" type="submit"${t.busy ? " disabled" : ""}>${t.busy ? "Checking…" : "Turn on 2FA"}</button>
         <button class="btn sm" type="button" data-tfa="cancel">Cancel</button></div>

@@ -21,6 +21,7 @@ import { lockedRows, shuffledPicks, SHUFFLE_PAGES } from "../../logic/home-extra
 import { finishShelf, finishItems } from "../series.js";
 import { tileShelf, tilePics } from "./tiles.js"; // "Play and plan": the extra features, in one place (NOD-464)
 import { QUICK_START_IDS, QUICK_RATINGS, QUICK_START_GOAL } from "../../data/movies.js";
+import { LIMITS } from "../../logic/limits.js";
 
 
 // Home as a list of parts, top to bottom: [{ key, html }]. Each part is ONE element (a
@@ -294,7 +295,7 @@ function quickStart(ctx, quiet) {
 //
 // If you do this: print r.text without esc()
 // Then this happens: a friend could type HTML into a reply and it would run on your page.
-function thread(ctx, recKey, replies) {
+export function replyThread(ctx, recKey, replies) {
   if (!ctx.state.canReply) return "";
   const me = ctx.state.meId;
   const draft = ctx.ui.drafts?.[`reply:${recKey}`] || "";
@@ -302,11 +303,11 @@ function thread(ctx, recKey, replies) {
       <b>${r.from === me ? "You" : esc(ctx.nameOf(r.from))}</b> <span>${esc(r.text)}</span>
       ${r.from === me ? `<button class="link" data-action="reply-delete" data-id="${esc(r.id)}" aria-label="Delete your reply">Delete</button>` : ""}
     </li>`).join("")}</ul>` : ""}
-    <form class="reply" data-form="reply" data-rec="${esc(recKey)}">
-      <input id="reply-${esc(recKey.replace(/[^a-z0-9-]/gi, "-"))}" data-draft="reply:${esc(recKey)}" value="${esc(draft)}" maxlength="280" placeholder="Reply…"
+    ${replies.length >= LIMITS.replies.max ? `<p class="meta">${LIMITS.replies.says}</p>` : `<form class="reply" data-form="reply" data-rec="${esc(recKey)}">
+      <input id="reply-${esc(recKey.replace(/[^a-z0-9-]/gi, "-"))}" data-draft="reply:${esc(recKey)}" value="${esc(draft)}" maxlength="${LIMITS.reply.max}" data-cap="reply" placeholder="Reply…"
         aria-label="Reply about this movie" autocomplete="off">
       <button class="btn sm" type="submit">Reply</button>
-    </form>`;
+    </form>`}`;
 }
 
 function notesSection(ctx) {
@@ -324,7 +325,7 @@ function notesSection(ctx) {
           <p class="rec-who">${who}${t.yourTurn ? ` <span class="turn">New reply</span>` : ""}</p>
           <h3>${esc(m.title)} <span class="yr">${esc(m.year || "")}</span></h3>
           ${r.note ? `<p class="note">“${esc(r.note)}”</p>` : ""}
-          ${thread(ctx, r.id, t.replies)}
+          ${replyThread(ctx, r.id, t.replies)}
         </div>
       </article>`;
     }).join("")}</div>
@@ -348,7 +349,7 @@ function inboxSection(ctx) {
             <button class="btn sm see-through" data-action="inbox-add" data-rec="${esc(r.id)}" data-id="${esc(m.id)}">Mark it</button>
             <button class="btn sm" data-action="inbox-dismiss" data-rec="${esc(r.id)}">Dismiss</button>
           </div>
-          ${thread(ctx, r.id, ctx.repliesFor?.(r.id) || [])}
+          ${replyThread(ctx, r.id, ctx.repliesFor?.(r.id) || [])}
         </div>
       </article>`;
     }).join("")}</div>

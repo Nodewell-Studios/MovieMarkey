@@ -69,12 +69,13 @@ export function lastingLimiter(rpc, kind, max, windowMs, memory = makeLimiter(ma
 // sender typed, so it can be made up and used to dodge the limit or to use up someone
 // else's. Cloudflare, in front of Supabase, writes cf-connecting-ip itself; failing that, the
 // LAST x-forwarded-for address is the one the front door added.
+const ADDRESS_CHARS = 64; // longer than any real internet address (IPv6 is at most 45)
 export function clientAddress(headers) {
   const get = (k) => String(headers?.get?.(k) ?? "").trim();
   const cf = get("cf-connecting-ip");
-  if (cf) return cf.slice(0, 64);
+  if (cf) return cf.slice(0, ADDRESS_CHARS);
   const hops = get("x-forwarded-for").split(",").map((s) => s.trim()).filter(Boolean);
-  return (hops.at(-1) || "unknown").slice(0, 64);
+  return (hops.at(-1) || "unknown").slice(0, ADDRESS_CHARS);
 }
 
 // Reads a request's JSON body, counting the real bytes as they arrive (B4). The

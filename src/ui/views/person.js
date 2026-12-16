@@ -12,10 +12,11 @@
 import { esc, avatar, poster, posterUrl, starText, genreColour, ICONS, emptyState, oopsPage } from "../dom.js";
 import { card, fit, runtimeText } from "../shelves.js";
 import { findPerson, personPage, filmography, byDecade, progressText, versusUsual, roleOf, peopleDirectory, personHash } from "../../logic/person.js";
+import { LIMITS } from "../../logic/limits.js";
 
 // "Mark the ones you haven't seen" is offered up to this many. Past it, one tap would bury
 // your Marked list under one person (Clint Eastwood has 56 movies here).
-export const MARK_ALL_MAX = 25;
+export const MARK_ALL_MAX = LIMITS.markAll.max;
 
 export const PERSON_START = { role: "all", show: "all", sort: "newest", markAsk: false };
 
@@ -50,7 +51,7 @@ function ring(page) {
 // The wall behind the top: their posters, newest first. v1 has drawn posters, so its
 // tiles are the movies' genre colours instead.
 function wall(page) {
-  const tiles = page.films.slice(0, 10).map((f) => {
+  const tiles = page.films.slice(0, WALL).map((f) => {
     const src = posterUrl(f.movie.id, "w342");
     const g = f.movie.genres || [];
     return `<i style="--a:${genreColour(g[0])};--b:${genreColour(g[1] || g[0])}">${src ? `<img src="${src}" alt="" loading="lazy" decoding="async">` : ""}</i>`;
@@ -58,6 +59,7 @@ function wall(page) {
   return `<div class="pp-wall" aria-hidden="true"><div class="pp-wall-in">${tiles.join("")}</div></div>`;
 }
 
+const WALL = 10; // posters in the wall behind the name
 const NO_AVG = `<b class="none">★ –</b><span>Rate one to see it</span>`;
 
 function top(ctx, page, st) {
@@ -96,7 +98,8 @@ function top(ctx, page, st) {
         ${toMark && toMark <= MARK_ALL_MAX ? `<button class="btn big pri"
           data-pp="mark-all">${ICONS.plus}<span>${markWords}</span></button>`
           : page.done ? `<span class="btn big pri done">${ICONS.check}<span>Seen them all</span></span>`
-          : !toMark ? `<span class="btn big pri done">${ICONS.check}<span>All on your lists</span></span>` : ""}
+          : !toMark ? `<span class="btn big pri done">${ICONS.check}<span>All on your lists</span></span>`
+          : `<p class="meta pp-cap">${LIMITS.markAll.says}</p>`}
         <button class="btn big glass" data-pp="share">${ICONS.send}<span>Share</span></button>
       </div>
     </div>
