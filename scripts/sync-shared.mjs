@@ -7,6 +7,7 @@ import { cp, rm, mkdir, writeFile } from "node:fs/promises";
 
 const FILES = [
   "src/data/genres.js",
+  "src/data/movie-id.js",
   "src/logic/catalog.js",
   "src/logic/validate.js",
   "src/v2/tmdb.js",
