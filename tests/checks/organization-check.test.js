@@ -61,6 +61,13 @@ test("crowdedFolders: more than 50 files of a folder's own", () => {
   assert.deepEqual(org.crowdedFolders([...files("a", 50), ...files("b", 51), ...files("b/sub", 30)]), { b: 51 });
 });
 
+test("unfoundFeatures: a feature needs a test file named after it, in whole words", () => {
+  const tests = ["tests/tabs/movie-page.test.js", "tests/app/for-you-personas.test.js", "tests/logic/friends.test.js"];
+  assert.deepEqual(org.unfoundFeatures(["movie-page", "for-you", "friends", "page", "you-personas", "watch-party", "friends"], tests), ["watch-party"]);
+  assert.deepEqual(org.unfoundFeatures(["movie"], ["tests/a/movies.test.js", "tests/a/movie-page.test.js"]), []);
+  assert.deepEqual(org.unfoundFeatures(["page-movie"], tests), ["page-movie"], "the words must come in order");
+});
+
 test("sameLayerTwins: one name twice in one layer, not across layers", () => {
   assert.deepEqual(org.sameLayerTwins(["src/ui/series.js", "src/ui/views/series.js", "src/logic/diary.js", "src/ui/views/diary.js", "scripts/a.js", "tests/a.js"]), ["ui/series.js"]);
 });

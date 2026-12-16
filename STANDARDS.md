@@ -10,7 +10,8 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
   promise caps the area at C.
 - An area is **A+** when it is B+ and three more things hold. It has nothing in `KNOWN_GAPS`.
   Every rule in its section is checked by a machine (a test or a GitHub check), so no "(audit)"
-  tag is left there, apart from rules about GitHub's own settings or the live site. And the rules
+  tag is left there, apart from rules about GitHub's own settings, Linear or the live site (a test
+  in the repo can't read them). And the rules
   under "A+ rules" in its section hold. Code and Tests have A+ rules (Titus, Dec 14: "the code and
   tests have to be at A+"); the other areas aim for B+ until he says otherwise.
 - **The graded areas** are the fourteen sections below: Privacy, Security, Performance, Visual
@@ -319,7 +320,9 @@ Titus's test: if you have to hunt for where something lives, it isn't organized 
    twice in one layer. (guarded: standards.test.js "Organization 4")
 5. **A feature is found by its name.** Searching the repo for a feature's name from the code map
    finds its logic, its screen, its styles and its tests (a test file is named after what it checks,
-   Tests 4). (audit)
+   Tests 4). Every feature in the code map's list and every feature folder in `src` (`ui/movie-page`,
+   `logic/for-you`...) has a test file named after it. (guarded: standards.test.js "Organization 5",
+   scripts/organization-check.mjs)
 6. **The top of the repo holds only entry files** (README, CLAUDE.md, STANDARDS.md, the package and
    checker settings, build.mjs) and the main folders. No loose notes, pictures or scratch files.
    (guarded: standards.test.js "Organization 6")

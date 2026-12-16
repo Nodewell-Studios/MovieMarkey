@@ -694,6 +694,15 @@ test("Organization 3: no folder holds more than 50 files of its own", () => {
   ratchet("crowded folders", asCounts(Object.keys(org.crowdedFolders(BROWSED))), asCounts(KNOWN_GAPS.crowdedFolders));
 });
 
+test("Organization 5: every feature in the code map and every feature folder in src has a test named after it", () => {
+  const map = read("docs/code-map.md"), features = map.slice(map.indexOf("\n## Features spread over many files"));
+  const names = [...features.matchAll(/^- `([a-z0-9-]+)`:/gm)].map((m) => m[1]);
+  const folders = ["src/ui", "src/logic"].flatMap((d) => readdirSync(join(ROOT, d), { withFileTypes: true })
+    .filter((e) => e.isDirectory() && e.name !== "views").map((e) => e.name));
+  assert.ok(names.length >= 5 && folders.length >= 5, "the code map lists features and src has feature folders");
+  assert.deepEqual(org.unfoundFeatures([...names, ...folders], walk("tests", (p) => p.endsWith(".test.js"))), [], "add a test file named after each of these");
+});
+
 test("Organization 4: one name, one file in each layer of src", () => {
   ratchet("same name twice in a layer", asCounts(org.sameLayerTwins(SRC_FILES)), asCounts(KNOWN_GAPS.sameLayerTwins));
 });
