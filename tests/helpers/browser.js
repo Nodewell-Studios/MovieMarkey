@@ -3,7 +3,7 @@
 // the same as a page test (scripts/src-coverage.mjs).
 //
 //   const { window, document } = useBrowser(t, { url: "https://moviemarkey.com/#home" });
-//   const { bindContact } = await import("../src/ui/contact.js");
+//   const { bindContact } = await import("../../src/ui/contact.js");
 //
 // It puts window, document and the rest on globalThis, where src/ui looks for them, and takes
 // them off again when the test ends (t.after). extra: more globals for this test, such as a

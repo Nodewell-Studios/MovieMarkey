@@ -13,7 +13,7 @@
 //   - axe-core with real colours and sizes (Accessibility 1 and 2)
 //
 // KNOWN below lists the breaks the Dec 14 cold audit found. It is a ratchet, like KNOWN_GAPS
-// in tests/standards.test.js: it can only shrink.
+// in tests/checks/standards.test.js: it can only shrink.
 //
 // If you do this: add a 30 px tall button, or a row that is wider than a small phone
 // Then this happens: this test fails and names the screen and the control. Fix it there.
@@ -71,8 +71,8 @@ before(async () => {
   server = http.createServer((req, res) => {
     const url = decodeURIComponent(req.url.split("?")[0]);
     if (pages[url]) { res.writeHead(200, { "content-type": "text/html" }); return res.end(pages[url]); }
-    // The published site is dist/v2 and site/ laid over each other (pages.yml).
-    const file = ["dist/v2", "site"].map((dir) => path.join(ROOT, dir, url)).find((f) => f.startsWith(ROOT) && existsSync(f));
+    // The published site is dist/site and site/ laid over each other (pages.yml).
+    const file = ["dist/site", "site"].map((dir) => path.join(ROOT, dir, url)).find((f) => f.startsWith(ROOT) && existsSync(f));
     if (!file) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" });
     res.end(readFileSync(file));

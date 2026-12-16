@@ -1,4 +1,4 @@
-// Custom lists (v2): make, rename, delete, and put a movie on or off one of yours.
+// Custom lists: make, rename, delete, and put a movie on or off one of yours.
 import { isSafeId } from "../logic/validate.js";
 import { checkName, cleanName, listsOf, MAX_LISTS, MAX_MOVIES } from "../logic/lists.js";
 import { LIMITS } from "../logic/limits.js";

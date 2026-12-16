@@ -5,7 +5,7 @@
 //     Deno.serve is handed back to the test.
 //   - `@supabase/supabase-js` and `@negrel/webpush` (named in each function's deno.json):
 //     pretend modules (see fakeSupabase).
-//   - `../_shared/src/...`: read straight from `src/`, so `npm run v2:shared` isn't needed first.
+//   - `../_shared/src/...`: read straight from `src/`, so `npm run functions:shared` isn't needed first.
 //
 //   const fn = await loadFunction("push", { env: { SUPABASE_URL: "https://x.supabase.co" }, supabase });
 //   const res = await fn(post({ key: true }, { Authorization: "Bearer ..." }));

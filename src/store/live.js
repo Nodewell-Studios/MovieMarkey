@@ -3,7 +3,7 @@
 // nights, and the people you blocked. Each one only where the adapter can do it.
 import { validateRec, validateReply, validateMovie, validateNight } from "../logic/validate.js";
 import { validateList } from "../logic/lists.js";
-import { validateReaction } from "../logic/reactions.js";
+import { validateReaction } from "../logic/friends/reactions.js";
 
 // Connects, then starts every live read. onPeople is the store's: it takes everyone's records.
 export async function connectAndWatch(core, onPeople) {
@@ -38,7 +38,7 @@ export async function connectAndWatch(core, onPeople) {
 
 function watchLive(core) {
   const { state, emit, adapter } = core;
-  // Movie notes (v2 only): what I sent, and the replies under sent movies I'm on.
+  // Movie notes: what I sent, and the replies under sent movies I'm on.
   if (adapter.watchReplies && adapter.watchMySent) {
     state.canReply = true;
     adapter.watchMySent(state.meId, (rows) => {
@@ -76,9 +76,9 @@ function watchLive(core) {
       emit();
     });
   }
-  // People I blocked (v2 only). Read once; block and unblock keep it up to date.
+  // People I blocked. Read once; block and unblock keep it up to date.
   if (adapter.blockedList) loadBlocked(core);
-  // Reactions (v2 only): the database hands over mine and the ones on my updates.
+  // Reactions: the database hands over mine and the ones on my updates.
   if (adapter.watchReactions) {
     state.canReact = true;
     adapter.watchReactions((rows) => {

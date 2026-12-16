@@ -4,16 +4,16 @@
 import { CATALOG } from "../data/movies.js";
 import { catalogFame, isCatalogId } from "../data/catalog-index.js";
 import { computeTaste, tasteMatch } from "../logic/taste.js";
-import { recommend, diversify, warmFacts, factsReady } from "../logic/recommend.js";
+import { recommend, diversify, warmFacts, factsReady } from "../logic/for-you/recommend.js";
 import { warmPeople, peopleReady } from "../logic/person.js";
 import { starText } from "./dom.js";
-import { relationships } from "../logic/friends.js";
-import { isExcluded } from "../logic/exclude.js";
+import { relationships } from "../logic/friends/friends.js";
+import { isExcluded } from "../logic/for-you/exclude.js";
 import { achievementStats, evaluateAchievements } from "../logic/achievements.js";
-import { becauseRows, genreRows, directorRow, moreRows } from "../logic/rows.js";
+import { becauseRows, genreRows, directorRow, moreRows } from "../logic/for-you/rows.js";
 import { BILLBOARD_PICKS } from "./billboard.js";
-import { pickRows, watchedRows } from "../logic/home-extra.js";
-import { noteThreads, recOwnId } from "../logic/notes.js";
+import { pickRows, watchedRows } from "../logic/for-you/home-extra.js";
+import { noteThreads, recOwnId } from "../logic/friends/notes.js";
 import { allSeries, finishRow } from "../logic/franchises.js";
 
 // Working all this out takes a while with ~10,000 movies (the For You picks alone run
@@ -37,7 +37,7 @@ export function buildCtx({ store, ui, profiles }) {
 
 // ---- Think first, then draw (NOD-516) -----------------------------------------------------
 // Working everything out for ~10,000 movies in one go froze an old iPhone for over a second
-// when Home opened. So before a draw, the app (ui/app.js) runs these steps one at a time,
+// when Home opened. So before a draw, the app (ui/app/app.js) runs these steps one at a time,
 // letting the phone breathe (scroll, show a tap) between them. Each step only fills in
 // something buildCtx() remembers; when the draw then asks buildCtx(), the answers are ready.
 //
@@ -192,7 +192,7 @@ function work({ store, ui, profiles }) {
       return { id, entries, match: tasteMatch(state.me.entries, entries), taste: computeTaste(entries, byId) };
     });
 
-  // Movie notes: replies under sent movies (v2 only). Inbox cards carry their own replies;
+  // Movie notes: replies under sent movies. Inbox cards carry their own replies;
   // threads that left the inbox (marked, dismissed, or ones I sent) show under "Movie notes".
   const replies = state.replies || new Map();
   const repliesFor = (recKey) => replies.get(recOwnId(recKey)) || [];
@@ -229,7 +229,7 @@ function work({ store, ui, profiles }) {
   const firstRows = () => {
     if (taste.ratedCount < 3) return null;
     const used = new Set(recs.map((r) => r.movie.id));
-    // "Finish the series" (ui/series.js) gets first choice of the next movie in each series
+    // "Finish the series" (ui/series/series-pieces.js) gets first choice of the next movie in each series
     // you've started, so the rows below don't show those posters a second time.
     for (const x of finishRow({ going: allSeries({ entries: state.me.entries, byId, skip: (m) => isExcluded(m, settings) }).going, hidden: state.me.hidden })) used.add(x.movie.id);
     const loved = Object.entries(state.me.entries)
@@ -250,7 +250,7 @@ function work({ store, ui, profiles }) {
     if (!half) return { because: [], friendsLoved: [], genres: [], more: [], yours: [] };
     const { used, directors, because, friendsLoved, genres } = half;
     const more = [directors, ...moreRows({ ranked: unwatched, decades: taste.decades, fame: catalogFame(), used })].filter(Boolean);
-    // Seven more rows (logic/home-extra.js): five of picks, worked out last so the older rows
+    // Seven more rows (logic/for-you/home-extra.js): five of picks, worked out last so the older rows
     // keep first choice of movies, and two made from movies you've already watched.
     more.push(...pickRows({ ranked: unwatched, taste, fame: catalogFame(), skip: starter?.skip || [], used }));
     const yours = watchedRows({ entries: state.me.entries, byId });
@@ -277,7 +277,7 @@ function work({ store, ui, profiles }) {
     homeRowsHalf,
     homeRowsHalfReady,
     upNext: upNext.slice(0, UP_NEXT),
-    // "Pick for tonight" (logic/tonight.js): your whole Marked list, best guess first, and
+    // "Pick for tonight" (logic/for-you/tonight.js): your whole Marked list, best guess first, and
     // your picks to fall back on.
     tonight: { marked: upNext, picks: unwatched },
     // No guesses until Markey has something to go on.

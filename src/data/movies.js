@@ -174,16 +174,16 @@ const STARTER = ROWS.map(([title, year, genres, director, runtime]) => {
   return { id, title, year, genres: genres.split("|"), director, runtime, cast: CAST[id] || [], rating: RATINGS[id] || "NR", source: "catalog" };
 });
 
-// The starter list plus every wave (src/data/waves/), checked by tests/waves.test.js.
+// The starter list plus every wave (src/data/waves/), checked by tests/checks/waves.test.js.
 // Each movie also gets TMDB's score (tmdbScore, tmdbVotes) when src/data/scores.js has one.
 export const CATALOG = [...STARTER, ...WAVES.flatMap((w) => w.movies.map((m) => ({ ...m, source: "catalog" })))]
   .map((m) => (SCORES[m.id] ? { ...m, ...unpackScore(SCORES[m.id]) } : m));
 
 // The quick-start lists live in their own small file, so the website (which loads the
-// movies after the page, see movies-v2.js) can carry them without the whole catalog.
+// movies after the page, see movies-file.js) can carry them without the whole catalog.
 export { QUICK_START_IDS, QUICK_RATINGS, QUICK_START_GOAL } from "./quick-start.js";
 
-// v1 has every movie built in, so there is nothing to wait for (movies-v2.js loads them).
+// v1 has every movie built in, so there is nothing to wait for (movies-file.js loads them).
 export const loadCatalog = () => Promise.resolve(CATALOG);
-// v1 has no real posters; the website (data/movies-v2.js) fills this from its movie file.
+// v1 has no real posters; the website (data/movies-file.js) fills this from its movie file.
 export const BUILT_IN_POSTERS = { posters: {}, tmdbIds: {} };

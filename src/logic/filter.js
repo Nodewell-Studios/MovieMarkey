@@ -1,7 +1,7 @@
 // The Search tab's filters: several genres (any or all), actors and directors,
-// decades, and your status. Pure functions, tested in tests/filter.test.js.
+// decades, and your status. Pure functions, tested in tests/logic/filter.test.js.
 import { decadeOf, searchMovies } from "./catalog.js";
-import { isGem } from "./rows.js";
+import { isGem } from "./for-you/rows.js";
 import { LIMITS } from "./limits.js";
 
 export const EMPTY_FILTERS = Object.freeze({ genres: [], genreMode: "any", people: [], decades: [], status: "all", extras: [] });
@@ -10,7 +10,7 @@ export const GUESS_PEEK = 60; // Search offers "Markey's guess" once one of the 
 
 // The two "extra" filters (the `extras` list holds their keys):
 //   short   under 2 hours. A movie with no runtime on file is left out: we can't promise it.
-//   gems    a hidden gem, by the SAME rule as Home's "Hidden gems" row (logic/rows.js):
+//   gems    a hidden gem, by the SAME rule as Home's "Hidden gems" row (logic/for-you/rows.js):
 //           less famous, places 3,000 to 6,500 of the catalog's order. `fame` is the map
 //           of movie id -> place. Home adds "and Markey thinks you'd like it" on top;
 //           here you sort by Markey's guess for that.

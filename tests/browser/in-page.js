@@ -41,8 +41,8 @@ export function fakeWorld() {
 
 // True once the screen is whole (page.waitForFunction asks until it is). A screen is drawn in
 // steps, so "the tab is there" isn't "the tab is done": no part may still be waiting for its
-// frame (#view is aria-busy until the last one, ui/parts.js), the movie page's bottom rows
-// must be in (no .sh-later spot left, ui/sheet-later.js), and the fonts loaded.
+// frame (#view is aria-busy until the last one, ui/app/parts.js), the movie page's bottom rows
+// must be in (no .sh-later spot left, ui/movie-page/sheet-later.js), and the fonts loaded.
 //
 // If you do this: wait until the page has been still for a fixed 300 ms
 // Then this happens: on a slow machine one frame takes longer than that, and the checks

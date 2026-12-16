@@ -1,4 +1,4 @@
-// Real movie posters (v2), shared by everyone.
+// Real movie posters, shared by everyone.
 // load(builtIn) takes the built-in movies' posters, which came inside the movie file
 // (NOD-501), and asks Supabase only for the posters of movies people added.
 // ask() is called with the movies just drawn on screen that have none yet: the server looks

@@ -1,7 +1,7 @@
 // Extra numbers for your own Taste page: the next milestone, this year against last
 // year, your records, and the genres you haven't tried. Pure functions (no screen,
 // nothing saved): everything is worked out from the Watched list you already have.
-// Tested in tests/taste-extras.test.js. views/profile.js draws what these return.
+// Tested in tests/tabs/taste-extras.test.js. views/profile.js draws what these return.
 
 // The next round number to aim for.
 const MILESTONES = [5, 10, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500, 750, 1000];

@@ -2,7 +2,7 @@
 //   reactBar     the three emoji buttons under a friend's update (Lately, a movie's page)
 //   reactedLine  "🍿 Sam and 😂 Ana reacted to your rating", on your own movie's page
 //   bindReactions  the taps
-// The thinking (who may react to what) is in logic/reactions.js; the database rules are in
+// The thinking (who may react to what) is in logic/friends/reactions.js; the database rules are in
 // supabase/migrations/0012_reactions.sql. Only the website has reactions: on the Claude
 // artifact (v1) and in "saved on this device only" mode, none of this draws.
 //
@@ -10,7 +10,7 @@
 // Then this happens: buttons inside a button are broken HTML; the browser moves them out
 // and taps open the movie instead. The bar always sits next to the line, never inside it.
 import { esc, avatar, whoLink } from "./dom.js";
-import { KINDS, kindOf, canReact, myReaction, reactionsToMe, onMyMovie, targetWords } from "../logic/reactions.js";
+import { KINDS, kindOf, canReact, myReaction, reactionsToMe, onMyMovie, targetWords } from "../logic/friends/reactions.js";
 import { play } from "./sound.js";
 
 // Can reactions show here at all?

@@ -1,6 +1,6 @@
-// v2: copies the shared logic the server functions need into supabase/functions/_shared,
+// Copies the shared logic the server functions need into supabase/functions/_shared,
 // keeping the same folder layout so relative imports still work.
-// Run with: npm run v2:shared   (before deploying a function)
+// Run with: npm run functions:shared   (before deploying a function)
 // With --copy-only it only makes the copies (npm run check:functions needs them to type check);
 // it leaves the two made files below alone, since changing them means deploying again.
 import { cp, rm, mkdir, writeFile } from "node:fs/promises";
@@ -12,11 +12,11 @@ const FILES = [
   "src/logic/validate.js",
   "src/logic/limits.js",
   "src/logic/commas.js",
-  "src/v2/tmdb.js",
-  "src/v2/triggers.js",
-  "src/v2/push-server.js",
-  "src/v2/two-step.js",
-  "src/v2/rate.js",
+  "src/shared/tmdb.js",
+  "src/shared/triggers.js",
+  "src/shared/push-server.js",
+  "src/shared/two-step.js",
+  "src/shared/rate.js",
 ];
 const OUT = "supabase/functions/_shared";
 
@@ -34,7 +34,7 @@ if (process.argv.includes("--copy-only")) process.exit(0);
 const { CATALOG } = await import("../src/data/movies.js");
 const list = CATALOG.map((m) => [m.id, m.title, m.year, m.director]);
 await writeFile("supabase/functions/catalog-fill/catalog.js",
-  `// MADE BY scripts/sync-shared.mjs from src/data/movies.js. Don't edit: run npm run v2:shared.\n` +
+  `// MADE BY scripts/sync-shared.mjs from src/data/movies.js. Don't edit: run npm run functions:shared.\n` +
   `// [id, title, year, director] for every built-in movie.\nexport const CATALOG = ${JSON.stringify(list)}.map(([id, title, year, director]) => ({ id, title, year, director }));\n`);
 console.log(`Wrote ${list.length} movies to supabase/functions/catalog-fill/catalog.js`);
 
@@ -45,6 +45,6 @@ await build({
   entryPoints: ["src/tv/tv-home.js"],
   bundle: true, format: "esm", target: "es2022", minify: true, legalComments: "none", charset: "ascii", pure: ["P"],
   outfile: "supabase/functions/tv/logic.js",
-  banner: { js: "// MADE BY scripts/sync-shared.mjs from src/tv/tv-home.js. Don't edit: run npm run v2:shared." },
+  banner: { js: "// MADE BY scripts/sync-shared.mjs from src/tv/tv-home.js. Don't edit: run npm run functions:shared." },
 });
 console.log("Bundled supabase/functions/tv/logic.js");

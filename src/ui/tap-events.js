@@ -45,7 +45,7 @@ function markTaps({ store, ui, render, toast, did, setStatus }) {
   return {
     status: (d, t) => {
       // Tapping a lit button un-does it: Marked unmarks at once; Watched asks first, because
-      // it also wipes the rating and review (the box is in ui/sheet.js).
+      // it also wipes the rating and review (the box is in ui/movie-page/sheet.js).
       const now = store.state.me.entries[d.id]?.s;
       if (d.status && d.status === now) {
         if (d.status === "watched") {

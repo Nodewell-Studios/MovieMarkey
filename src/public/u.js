@@ -4,8 +4,8 @@
 // No sign-in and no Supabase library: one plain request to the database's
 // public_profile function (supabase/migrations/0014_public_profile.sql), which answers
 // with only the safe fields, or null. That keeps this page small and quick on a phone.
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../v2/config.js";
-import { readProfile, cleanHandle } from "../logic/public-profile.js";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../shared/config.js";
+import { readProfile, cleanHandle } from "../logic/friends/public-profile.js";
 import { profileHtml, stateHtml, titleFor } from "./view.js";
 
 // Asks for one profile. Returns the checked profile, null (not public), or throws (offline).

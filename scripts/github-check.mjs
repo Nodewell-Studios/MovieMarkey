@@ -1,6 +1,6 @@
 // GitHub checks (STANDARDS 14): the workflow files and Dependabot's settings, read as text. Each
-// function takes a file's text and returns what breaks a rule, so tests/github-check.test.js can
-// feed it made-up workflows and tests/standards.test.js runs it on the real ones.
+// function takes a file's text and returns what breaks a rule, so tests/checks/github-check.test.js can
+// feed it made-up workflows and tests/checks/standards.test.js runs it on the real ones.
 //
 // If you do this: parse the workflows with a YAML package here
 // Then this happens: knip fails ("unlisted dependency"), because yaml only comes in through

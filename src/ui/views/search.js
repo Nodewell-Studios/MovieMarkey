@@ -41,7 +41,7 @@ const FIRST_ROWS = 6;        // genre rows shown before "More genres"
 // The search box's results key: when it changes, "Show more" starts over.
 export const resultsKey = (ui) => `${ui.q.trim()}|${JSON.stringify(ui.filters)}|${ui.searchSort}`;
 
-// Search as parts (ui/parts.js): the bar, the filters panel, then one part per row or section,
+// Search as parts (ui/app/parts.js): the bar, the filters panel, then one part per row or section,
 // top to bottom. Each part is exactly one element. The app puts them on the page a few per
 // frame, and on a redraw changes only the parts that are different.
 //

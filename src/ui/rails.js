@@ -4,7 +4,7 @@
 //
 // If you do this: show the browser's own scrollbar under each row
 // Then this happens: a grey bar under every row, which is what made the page look unfinished.
-import { motionOff } from "./prefs.js";
+import { motionOff } from "./settings/prefs.js";
 
 // Scroll a row by most of its width, so the next set of posters slides in.
 export function scrollRail(rowId, dir) {
