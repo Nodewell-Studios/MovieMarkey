@@ -272,15 +272,20 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 ## 9. Docs
 
 1. **Docs name only things that exist**: features, numbers, files and `npm run` commands.
-   (guarded: standards.test.js for npm scripts and STANDARDS.md's own wording) (audit)
+   (guarded: standards.test.js for npm scripts and STANDARDS.md's own wording; docs.test.js for
+   every file path a doc names, every file in README's map, and README's server function list)
+   (audit for features and numbers in plain words)
 2. **The repo can rebuild the live database.** Migrations are numbered with no gaps, the README's
-   Database list names the newest one (guarded: standards.test.js), and every migration applied live
-   has a file in the repo with the same body. Whoever applies a migration checks the live list
-   against the files in the same sitting, and applies it under its exact file name so the live
-   list and the folder read the same. (audit)
+   Database list names every one (guarded: standards.test.js, docs.test.js), and every migration
+   applied live has a file in the repo with the same body. Whoever applies a migration checks the
+   live list against the files in the same sitting, applies it under its exact file name so the
+   live list and the folder read the same, and moves the setup doc's "Last checked against the
+   live list" line to it (guarded: docs.test.js for the line) (audit for the live list itself)
 3. **Every privacy or security change updates `docs/security.md` in the same pull request.**
+   (guarded: docs.test.js names any migration from 0037 on that changes a rule, a grant or a
+   SECURITY DEFINER function without being named there) (audit for server function changes)
 4. **No exact counts that go stale** (the movie bot adds movies every month): say "about 10,000
-   movies", not "9,789".
+   movies", not "9,789". (guarded: docs.test.js)
 
 ## 10. Shipping
 

@@ -77,7 +77,7 @@ const KNOWN_GAPS = {
   lowCoverage: {},
   // Organization 2 (Dec 16, NOD-530): names that say when a thing was made. "v2" meant "the new
   // website" while v1 existed; v1 is gone (PR 159), so the name now means nothing to a newcomer.
-  datedNames: ["docs/v2-migration.md", "docs/v2-setup.md", "src/data/movies-v2.js", "src/v2/", "tests/page-v2.test.js", "tests/v2.test.js"],
+  datedNames: ["docs/v2-setup.md", "src/data/movies-v2.js", "src/v2/", "tests/page-v2.test.js", "tests/v2.test.js"],
   // Organization 3: folders over 50 files of their own (Dec 16: src/logic 57, src/ui 89, tests 142).
   // Listed by name, not by count, so a new test file or logic file doesn't stop every other pull
   // request: the folder is a broken rule until it's split, and a new folder can't join the list.
