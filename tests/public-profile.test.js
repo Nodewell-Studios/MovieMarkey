@@ -1,5 +1,5 @@
 // Public profile link (NOD-443): the rules (logic/friends/public-profile.js), the public page
-// (src/public/), the Settings switch (ui/public-profile.js) and the adapter's part.
+// (src/public/), the Settings switch (ui/settings/public-profile.js) and the adapter's part.
 // The database side is in tests/migrations-sql.test.js ("public profile: ...").
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -13,8 +13,8 @@ import { ACCENT_COLOURS as TASTE_ACCENTS } from "../src/ui/views/profile.js";
 import { WORDS_MSG } from "../src/logic/words.js";
 import { useBrowser, tap, type } from "./helpers/browser.js";
 import { pause } from "./wait.js";
-import { publicBlock } from "../src/ui/public-profile.js";
-import { privacyView } from "../src/ui/privacy.js";
+import { publicBlock } from "../src/ui/settings/public-profile.js";
+import { privacyView } from "../src/ui/settings/privacy.js";
 import { createSupabaseAdapter } from "../src/store/adapters/supabase.js";
 
 const HEAT = { id: "heat-1995", title: "Heat", year: 1995, genres: ["Crime"] };
@@ -221,7 +221,7 @@ async function pubPage(t, { row = null, read, save = async () => ({ ok: true }),
   const { window, document } = useBrowser(t);
   if (shareSheet) Object.defineProperty(window.navigator, "share", { configurable: true, value: async (what) => { shared.push(what); } });
   const shared = [];
-  const { bindPublicProfile } = await import("../src/ui/public-profile.js");
+  const { bindPublicProfile } = await import("../src/ui/settings/public-profile.js");
   const listeners = [];
   const saves = [];
   const store = {

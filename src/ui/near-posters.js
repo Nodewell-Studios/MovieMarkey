@@ -11,7 +11,7 @@
 // TMDB for all of them at once, which is slow for that person.
 //
 // data-near is written on the page after the draw, so the part-at-a-time drawing is told it
-// isn't a change (ROW_MARKS in ui/tab-parts.js).
+// isn't a change (ROW_MARKS in ui/app/tab-parts.js).
 import { posterAsk } from "./dom.js";
 
 //   ask  (batch) => look these movies' posters up: [{ id, title, year }]

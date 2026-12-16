@@ -23,8 +23,8 @@ import { esc, avatar, poster, starText, markey, ICONS, setAttr, setHidden, setTe
 import { buildInbox, cleanMemory, markRead, unreadCount, agoShort, lineWords, bellSections } from "../logic/friends/inbox.js";
 import { whenText } from "../logic/friends/nights.js";
 import { snippet } from "../logic/friends/friend-lists.js";
-import { motionOff } from "./prefs.js";
-import { pushStatus, turnOnPush, turnOffPush } from "./push.js";
+import { motionOff } from "./settings/prefs.js";
+import { pushStatus, turnOnPush, turnOffPush } from "./settings/push.js";
 
 const KEY = (meId) => `moviemarkey:bell:${meId}`;
 const QUOTE_MAX = 110;
@@ -79,7 +79,7 @@ function lineView(ctx, item) {
   </li>`;
 }
 
-// The pop-ups switch for this device (ui/push.js), at the bottom of the panel.
+// The pop-ups switch for this device (ui/settings/push.js), at the bottom of the panel.
 const PUSH_ROW = {
   off: ["Get a pop-up on this device when a friend sends you something.", `<button class="btn xs pri" data-push="on">Turn on</button>`],
   on: ["Pop-ups are on for this device.", `<button class="btn xs" data-push="off">Turn off</button>`],
@@ -93,7 +93,7 @@ function pushRow(push) {
 }
 
 // The whole panel: New first, then Today, This week and Earlier.
-//   push   this device's pop-ups state (ui/push.js), or null to show no switch
+//   push   this device's pop-ups state (ui/settings/push.js), or null to show no switch
 function bellView(ctx, items, now = Date.now(), push = null) {
   const n = unreadCount(items);
   const hint = ctx.friends.length
@@ -124,7 +124,7 @@ function readMemory(meId) {
 function showCount(btn, badge, n) {
   setHidden(badge, !n);
   setText(badge, n > 9 ? "9+" : String(n));
-  // The browser tab's "(3)" uses this number too (ui/chrome.js listens for it).
+  // The browser tab's "(3)" uses this number too (ui/app/chrome.js listens for it).
   if (badge.dataset.n !== String(n)) {
     badge.dataset.n = String(n);
     document.dispatchEvent(new CustomEvent("bell-count"));

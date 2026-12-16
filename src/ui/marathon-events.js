@@ -5,7 +5,7 @@
 import { DEFAULT_BREAK, defaultStart, marathonMovies, planMarathon, planText, nightNote } from "../logic/marathon.js";
 import { fromLocalInput, toLocalInput } from "../logic/friends/nights.js";
 import { marathonChoice } from "./views/marathon.js";
-import { motionOff } from "./prefs.js";
+import { motionOff } from "./settings/prefs.js";
 
 // "#marathon/series/the-matrix" -> { kind: "series", id: "the-matrix" }; anything else -> null.
 export function marathonFromHash(hash) {

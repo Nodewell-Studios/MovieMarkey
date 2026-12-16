@@ -8,8 +8,8 @@ import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { testPage } from "./built-page.js";
 import { JSDOM as RealJSDOM, VirtualConsole } from "jsdom";
-import { match } from "../src/ui/parts.js";
-import { RULES, createTabParts, slideIn } from "../src/ui/tab-parts.js";
+import { match } from "../src/ui/app/parts.js";
+import { RULES, createTabParts, slideIn } from "../src/ui/app/tab-parts.js";
 import { createPosterWatcher } from "../src/ui/near-posters.js";
 import { usePosters } from "../src/ui/dom.js";
 import { until, shown, timeoutForFakes } from "./wait.js";
@@ -68,7 +68,7 @@ test("the search box that already shows the typed text is not swapped; one that 
   assert.equal(old.querySelector("#q").value, "");
 });
 
-// ---- ui/tab-parts.js: writing a tab's parts ahead of the draw -----------------------------
+// ---- ui/app/tab-parts.js: writing a tab's parts ahead of the draw -----------------------------
 function tabParts(over = {}) {
   const ui = { tab: "search", q: "", billboard: { at: 0 }, bbPaused: false };
   const ctx = {};
@@ -122,7 +122,7 @@ test("tab parts: a letter typed in ANY box after the parts were written means th
 test("tab parts: a part that can't be drawn by itself turns parts off for that tab only", () => {
   const { tp, ui } = tabParts({ search: () => [{ key: "two", html: "<p>one</p><p>two</p>" }] });
   const view = doc.createElement("div");
-  globalThis.document = doc; // the drawing looks for the cursor on the page (ui/keeping.js)
+  globalThis.document = doc; // the drawing looks for the cursor on the page (ui/app/keeping.js)
   try {
     assert.equal(tp.draw(view, tp.of("search")({})), false, "two elements in one part: drawn the plain way instead");
   } finally { delete globalThis.document; }
@@ -180,7 +180,7 @@ test("mm-landed: said once the LAST piece of a long page is on it, not after the
       dress: (html) => html, wired: () => wired.push(1), broke: () => assert.fail("drawn the plain way"),
     });
     assert.equal(tp.draw(view, tp.of("stats")({})), true);
-    tp.landed(); // what the app says after every draw (ui/app.js drawn)
+    tp.landed(); // what the app says after every draw (ui/app/app.js drawn)
     assert.equal(tp.busy, true, "400 lines don't fit one frame");
     assert.ok(view.querySelectorAll("p").length < 400);
     assert.deepEqual(heard, [], "nothing said yet: the calendar at the bottom isn't there");
@@ -299,7 +299,7 @@ async function page({ observer, hash = "search", fake = null, me = null }) {
       window.setInterval = () => 0;
       window.scrollTo = () => {};
       // The app says when a draw starts ("mm-drawn") and when the WHOLE tab is on the page
-      // ("mm-landed", ui/tab-parts.js). Between the two, pieces are still going in.
+      // ("mm-landed", ui/app/tab-parts.js). Between the two, pieces are still going in.
       window.document.addEventListener("mm-drawn", () => { landed = false; draws += 1; });
       window.document.addEventListener("mm-search-warm", () => { warm = true; });
       window.document.addEventListener("mm-landed", () => { landed = true; });
@@ -317,7 +317,7 @@ async function page({ observer, hash = "search", fake = null, me = null }) {
   const d = dom.window.document;
   const settle = async () => {
     // Settled: the app said the whole tab landed, no part is still waiting for its frame
-    // (aria-busy, ui/parts.js), no row is still waiting, and two looks in a row see the same page.
+    // (aria-busy, ui/app/parts.js), no row is still waiting, and two looks in a row see the same page.
     //
     // If you do this: only wait for the page to stop changing for a moment
     // Then this happens: on GitHub's slower machine one frame of a long page (Series) can take

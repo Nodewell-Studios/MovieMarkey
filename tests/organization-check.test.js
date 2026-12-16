@@ -47,7 +47,7 @@ test("copiedBlocks: 6 shared code lines in two files are found; comments, import
 });
 
 test("pageTouches: page, device and network use counts; the same words in comments don't", () => {
-  assert.equal(org.pageTouches(`// document.title is set by ui/app.js\n/* window.open */\nconst x = 1;`), 0);
+  assert.equal(org.pageTouches(`// document.title is set by ui/app/app.js\n/* window.open */\nconst x = 1;`), 0);
   assert.equal(org.pageTouches(`const a = document.querySelector("b");\nlocalStorage.getItem("c");\nawait fetch(url);`), 3);
 });
 

@@ -36,7 +36,7 @@ test("every first moment points at a badge that really exists", () => {
 
 test("empty spots use the shared piece, not a grey line that folds behind an ⓘ", async () => {
   const dir = new URL("../src/ui/", import.meta.url);
-  const files = [...(await readdir(dir)).map((f) => `src/ui/${f}`), ...(await readdir(new URL("views/", dir))).map((f) => `src/ui/views/${f}`)].filter((f) => f.endsWith(".js"));
+  const files = (await readdir(dir, { recursive: true })).map((f) => `src/ui/${f}`).filter((f) => f.endsWith(".js"));
   for (const f of files) {
     const js = await read(f);
     assert.doesNotMatch(js, /class="sub">(Nothing|No [a-z]+ yet|Quiet lately)/, `${f}: an empty message written as p.sub gets hidden by ui/info.js. Use emptyState() or class="mm-none".`);

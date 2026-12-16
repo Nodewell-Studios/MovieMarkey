@@ -15,7 +15,7 @@
 // row of posters loses its scroll arrows and hover for a blink.
 // So a move only flips classes on what's already drawn, and saves the spot in ui.billboard
 // so the next real redraw shows the same pick.
-import { motionOff, getPrefs } from "./prefs.js";
+import { motionOff, getPrefs } from "./settings/prefs.js";
 
 export const BILLBOARD_PICKS = 5;
 const EVERY = 8000; // how long each pick shows, in ms

@@ -5,8 +5,8 @@
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM as RealJSDOM, VirtualConsole } from "jsdom";
-import { match, createParts, sameDrawing, PER_FRAME } from "../src/ui/parts.js";
-import { RULES } from "../src/ui/tab-parts.js";
+import { match, createParts, sameDrawing, PER_FRAME } from "../src/ui/app/parts.js";
+import { RULES } from "../src/ui/app/tab-parts.js";
 import { firstFew } from "../src/logic/catalog.js";
 import { commas } from "../src/logic/commas.js";
 import { packCatalog, unpackCatalog, catalogText, catalogLines, rowsOnLines } from "../src/data/pack.js";
@@ -21,7 +21,7 @@ class JSDOM extends RealJSDOM {
 }
 afterEach(() => { for (const w of openPages.splice(0)) w.close(); });
 
-// ---- ui/parts.js match(): change only what's different ---------------------------------
+// ---- ui/app/parts.js match(): change only what's different ---------------------------------
 const doc = new RealJSDOM("<!doctype html><body></body>").window.document;
 const el = (html) => { const t = doc.createElement("template"); t.innerHTML = html; return t.content.firstElementChild; };
 const card = (id,
@@ -120,7 +120,7 @@ test("the billboard's filling dot (a style ui/billboard.js writes on it) doesn't
   assert.equal(old.querySelector("button").getAttribute("aria-pressed"), "true");
 });
 
-// ---- ui/parts.js createParts(): parts in their places, a few per frame ---------------------
+// ---- ui/app/parts.js createParts(): parts in their places, a few per frame ---------------------
 // A pretend browser around the pretend page: frames run when the test says so.
 function partsRig() {
   const view = doc.createElement("div");
@@ -247,7 +247,7 @@ async function page({ observer }) {
       window.setInterval = () => 0;
       window.scrollTo = () => {};
       // The app says when a draw starts ("mm-drawn") and when the WHOLE tab is on the page
-      // ("mm-landed", ui/tab-parts.js). Between the two, pieces are still going in.
+      // ("mm-landed", ui/app/tab-parts.js). Between the two, pieces are still going in.
       window.document.addEventListener("mm-drawn", () => { landed = false; draws += 1; });
       window.document.addEventListener("mm-landed", () => { landed = true; });
       if (!observer) return;

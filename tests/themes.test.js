@@ -1,4 +1,4 @@
-// The theme picker (src/logic/themes.js, src/styles/themes.css, src/ui/theme-picker.js).
+// The theme picker (src/logic/themes.js, src/styles/themes.css, src/ui/settings/theme-picker.js).
 // Checks the list and the colours agree, the classic look can't be changed by a theme,
 // and that picking a look in the real built page changes it and remembers it.
 import test, { afterEach } from "node:test";
@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { THEMES, DEFAULT_THEME, cleanTheme, themeById, nextTheme } from "../src/logic/themes.js";
-import { privacyView } from "../src/ui/privacy.js";
+import { privacyView } from "../src/ui/settings/privacy.js";
 import { websitePage, testPage } from "./built-page.js";
 import { until } from "./wait.js";
 

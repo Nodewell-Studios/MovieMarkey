@@ -1,4 +1,4 @@
-// Gets Search ready ahead of the tap (ui/app.js calls this after each draw of a tab).
+// Gets Search ready ahead of the tap (ui/app/app.js calls this after each draw of a tab).
 //
 // On Search itself: every movie's search text is got ready while the page is idle, so the
 // first letter typed is quick. On any other tab: once things have been quiet for 2 seconds,
@@ -9,7 +9,7 @@
 // second on an old iPhone) before anything shows.
 import { prepareSearch } from "../logic/catalog.js";
 import { warmSearch } from "./views/search.js";
-import { inSlices } from "./in-steps.js";
+import { inSlices } from "./app/in-steps.js";
 import { canWait } from "./later-rows.js";
 
 const SLICE = 1500;  // movies whose search text is got ready per turn

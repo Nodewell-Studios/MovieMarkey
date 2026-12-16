@@ -15,7 +15,7 @@
 //
 // If you do this: keep the copy after signing out
 // Then this happens: the next person on this device opens the app offline and sees your
-// movies. Signing out and deleting your account both call forgetCopy() (ui/settings-events.js).
+// movies. Signing out and deleting your account both call forgetCopy() (ui/settings/settings-events.js).
 import { rerate, forget } from "../logic/diary.js";
 
 export const COPY_KEY = "moviemarkey:offline";

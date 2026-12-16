@@ -38,7 +38,7 @@ html.calm .tip-card{animation:none}
 .info-say.info-shut:not(.info-peek){display:none}
 .info-say{display:block;width:fit-content;max-width:min(100%,520px);margin-top:6px;padding:8px 12px;border-radius:var(--r-lg);background:var(--raised);border:1px solid var(--line);color:var(--ink)}
 
-/* Text size (Settings → Appearance; ui/prefs.js puts data-textsize on <html>).
+/* Text size (Settings → Appearance; ui/settings/prefs.js puts data-textsize on <html>).
    The whole page is drawn bigger with zoom, so words, buttons and spacing all grow together
    and nothing gets squashed. Normal has no attribute at all: the page is exactly as before.
 

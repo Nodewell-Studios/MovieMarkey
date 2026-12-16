@@ -1,7 +1,7 @@
-// A movie's one Friends section (ui/sheet.js friendsBlock) and its "Recommended by" line.
+// A movie's one Friends section (ui/movie-page/sheet.js friendsBlock) and its "Recommended by" line.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { friendsBlock, sentLine } from "../src/ui/sheet-friends.js";
+import { friendsBlock, sentLine } from "../src/ui/movie-page/sheet-friends.js";
 
 const ID = "heat-1995";
 function ctxWith({ mine = {}, people = {}, mySent = [], ui = {}, mode = "shared", nightsOn = true } = {}) {

@@ -73,7 +73,7 @@ test("the question sent to Wikidata holds only the movie's TMDB number", () => {
 // The browser side: asks once, keeps a copy on the device, shows nothing on failure.
 async function freshAwards(sameDevice = false) {
   if (!sameDevice) globalThis.localStorage = new JSDOM("", { url: "https://moviemarkey.test/" }).window.localStorage;
-  const mod = await import(`../src/ui/awards.js?${Math.random()}`);
+  const mod = await import(`../src/ui/movie-page/awards.js?${Math.random()}`);
   return mod;
 }
 
@@ -148,7 +148,7 @@ test("the privacy page names Wikidata and the device copy", async () => {
 });
 
 test("the movie page shows the award under the actor who won it, and nothing for the rest", async () => {
-  const { castRow } = await import("../src/ui/cast-awards.js");
+  const { castRow } = await import("../src/ui/movie-page/cast-awards.js");
   const wins = parseAwards(answer(row("Heath Ledger", "Academy Award for Best Supporting Actor", "2009-02-22")));
   const draw = (list) => new JSDOM(`<ul class="cast">${[["Christian Bale", "Bruce Wayne"], ["Heath Ledger", "Joker"]]
     .map(([name, role]) => castRow({ name, role }, list, name)).join("")}</ul>`).window.document;

@@ -1,5 +1,5 @@
 // Privacy 6 (STANDARDS.md): every stored key has a sentence, in BOTH the Privacy Policy
-// (site/privacy.html) and "What we store" (src/ui/privacy.js).
+// (site/privacy.html) and "What we store" (src/ui/settings/privacy.js).
 //
 // The lists of what is stored are read from the code itself: your record's fields
 // (validatePerson), every table column the migrations make (run in a real Postgres, PGlite),
@@ -18,13 +18,13 @@ import { readFile, readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { validatePerson } from "../src/logic/validate.js";
 import { SIGN_IN_SWITCHES } from "../src/logic/sign-in.js";
-import { privacyView } from "../src/ui/privacy.js";
+import { privacyView } from "../src/ui/settings/privacy.js";
 
 const ROOT = new URL("../", import.meta.url);
 const read = (path) => readFile(new URL(path, ROOT), "utf8");
 // Just the words: no tags, one space between words, small letters.
 const plain = (html) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").toLowerCase();
-const TEXTS = { "site/privacy.html": plain(await read("site/privacy.html")), "What we store (src/ui/privacy.js)": plain(privacyView({})) };
+const TEXTS = { "site/privacy.html": plain(await read("site/privacy.html")), "What we store (src/ui/settings/privacy.js)": plain(privacyView({})) };
 
 // What `key` is, and the words both texts must say about it.
 function mustSay(key, words) {
@@ -203,7 +203,7 @@ const DEVICE_NOT_KEPT = {
   "moviemarkey:daily-game": "removed feature: routes.js only deletes an old copy",
   "moviemarkey:reset": "email sign-in's password reset, switched off (SIGN_IN_SWITCHES.email)",
 };
-// The settings inside "moviemarkey:device" (DEFAULTS in src/ui/prefs.js).
+// The settings inside "moviemarkey:device" (DEFAULTS in src/ui/settings/prefs.js).
 const DEVICE_SETTINGS = {
   volume: "sound volume",
   muted: "mute",
@@ -238,7 +238,7 @@ test("privacy: every note the page keeps on your device has a sentence in both t
   sameKeys("device notes", found, { ...DEVICE, ...DEVICE_NOT_KEPT });
   for (const [key, words] of Object.entries(DEVICE)) if (words !== NESTED) mustSay(key, words);
 
-  const defaults = (await read("src/ui/prefs.js")).match(/const DEFAULTS = \{([\s\S]*?)\n\};/)[1].replace(/\/\/.*$/gm, "");
+  const defaults = (await read("src/ui/settings/prefs.js")).match(/const DEFAULTS = \{([\s\S]*?)\n\};/)[1].replace(/\/\/.*$/gm, "");
   sameKeys("device settings", [...defaults.matchAll(/(\w+):/g)].map((m) => m[1]), DEVICE_SETTINGS);
   for (const [key, words] of Object.entries(DEVICE_SETTINGS)) mustSay(`device setting ${key}`, words);
 });

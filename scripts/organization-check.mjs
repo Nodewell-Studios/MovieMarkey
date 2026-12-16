@@ -117,7 +117,7 @@ export function crowdedFolders(paths) {
   return Object.fromEntries(Object.entries(count).filter(([, n]) => n > RULES.maxFilesPerFolder));
 }
 
-// Organization 4: two files with the same name in the same src layer (ui/series-pieces.js and
+// Organization 4: two files with the same name in the same src layer (ui/series/series-pieces.js and
 // ui/views/series.js), as "layer/name". The same name in two layers is fine: that's one
 // feature's logic and its screen.
 export function sameLayerTwins(paths) {

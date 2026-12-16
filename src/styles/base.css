@@ -93,7 +93,7 @@ html{touch-action:pan-x pan-y}
 }
 @media (max-width:559px){.mode{display:none}}
 /* Phones: the header slides away while you scroll down and comes back the moment you scroll
-   up (ui/chrome.js adds "top-away"), so posters get the room. The tab bar always stays. */
+   up (ui/app/chrome.js adds "top-away"), so posters get the room. The tab bar always stays. */
 /* The header leaves by moving its sticking point above the screen, NOT with transform.
    If you do this: slide it with transform:translateY(...)
    Then this happens: the tab bar lives inside the header, and a transformed header drags its

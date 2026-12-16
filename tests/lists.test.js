@@ -9,7 +9,7 @@ import { createSupabaseAdapter } from "../src/store/adapters/supabase.js";
 import { createStore } from "../src/store/store.js";
 import { listBlock, listButton, listsShelf } from "../src/ui/lists.js";
 import { listView } from "../src/ui/views/list.js";
-import { privacyView } from "../src/ui/privacy.js";
+import { privacyView } from "../src/ui/settings/privacy.js";
 import { pause, until } from "./wait.js";
 import { useBrowser, type, press } from "./helpers/browser.js";
 

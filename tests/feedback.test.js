@@ -8,7 +8,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { JSDOM } from "jsdom";
 import { usage, shouldAsk, afterAsk, countAsk, cleanAskState, validFeedback, MIN_MOVIES, MAX_ASKS, SNOOZE_DAYS } from "../src/logic/feedback.js";
 import { feedbackView } from "../src/ui/feedback.js";
-import { privacyView } from "../src/ui/privacy.js";
+import { privacyView } from "../src/ui/settings/privacy.js";
 import { createSupabaseAdapter } from "../src/store/adapters/supabase.js";
 import { pause } from "./wait.js";
 

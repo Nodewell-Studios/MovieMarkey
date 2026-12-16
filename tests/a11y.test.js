@@ -114,8 +114,8 @@ test("pressed buttons say so the right way (aria-pressed, not aria-selected)", a
   // screen reader ignores it, so "which one is on" was never read out.
   const { readdir } = await import("node:fs/promises");
   const bad = [];
-  for (const dir of ["src/ui", "src/ui/views"]) {
-    for (const f of await readdir(new URL(`../${dir}`, import.meta.url))) {
+  for (const dir of ["src/ui"]) {
+    for (const f of await readdir(new URL(`../${dir}`, import.meta.url), { recursive: true })) {
       if (!f.endsWith(".js")) continue;
       (await read(`${dir}/${f}`)).split("\n").forEach((line, i) => {
         if (line.includes("<button") && line.includes("aria-selected=") && !/role="(tab|option)"/.test(line)) bad.push(`${dir}/${f}:${i + 1}`);
@@ -260,7 +260,7 @@ test("headings never skip a level, and pop-out panels use an element that can be
   assert.notEqual(sheet.tagName, "ARTICLE", "an <article> isn't allowed to be a dialog (axe: aria-allowed-role)");
   found.push(...headingSkips(doc.querySelector("#sheet")).map((s) => `movie page: ${s}`));
   assert.deepEqual(found, []);
-  for (const f of ["src/ui/sheet.js", "src/ui/starter.js", "src/ui/privacy.js", "src/ui/profile-edit.js", "src/ui/views/achievements.js"]) {
+  for (const f of ["src/ui/movie-page/sheet.js", "src/ui/starter.js", "src/ui/settings/privacy.js", "src/ui/settings/profile-edit.js", "src/ui/views/achievements.js"]) {
     assert.doesNotMatch(await read(f), /<article[^>]*role="dialog"/, `${f}: use a <div> for role="dialog"`);
   }
 });

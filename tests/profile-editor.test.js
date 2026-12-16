@@ -1,4 +1,4 @@
-// "Edit your profile": your display name and picture (src/ui/my-profile.js). They live in the
+// "Edit your profile": your display name and picture (src/ui/settings/my-profile.js). They live in the
 // profiles table, so they're saved here, BEFORE ui/events.js saves the rest and closes the editor.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -13,7 +13,7 @@ async function editor(t, { canEdit = true, answer = { ok: true, profile: { name:
   const { window, document } = useBrowser(t, { html: `<button data-action="profile-edit">Edit</button>
     <div class="mp-head"><span class="av initial">T</span></div><input id="pe-name">
     <button data-mp-pic="${PIC}">Popcorn</button><button data-action="pe-save">Save</button>` });
-  const { bindMyProfile } = await import("../src/ui/my-profile.js");
+  const { bindMyProfile } = await import("../src/ui/settings/my-profile.js");
   const saved = [], toasts = [];
   let draws = 0, asked = 0;
   const store = {

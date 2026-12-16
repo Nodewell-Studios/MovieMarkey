@@ -44,7 +44,7 @@ test("look: title style follows the main genre", () => {
   assert.equal(titleStyle([]), "tall");
 });
 
-// The browser side (src/ui/look.js): reads the tiny poster through a canvas, once per movie.
+// The browser side (src/ui/movie-page/look.js): reads the tiny poster through a canvas, once per movie.
 // A pretend Image loads when the test says so; a pretend canvas hands back orange pixels.
 async function posterReader(t, { canvasFails = false } = {}) {
   const images = [];
@@ -55,7 +55,7 @@ async function posterReader(t, { canvasFails = false } = {}) {
     if (canvasFails) throw new Error("tainted canvas");
     return { drawImage() {}, getImageData: () => ({ data: orange }) };
   };
-  return { images, ui: await import(`../src/ui/look.js?copy=${Math.random()}`) };
+  return { images, ui: await import(`../src/ui/movie-page/look.js?copy=${Math.random()}`) };
 }
 
 test("look: a poster is read once, from TMDB's smallest picture, and its palette kept", async (t) => {

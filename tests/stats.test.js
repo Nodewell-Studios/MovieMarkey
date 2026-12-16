@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { computeStats, statsHighlights, statsYears, STATS_MIN, GENRE_SERIES } from "../src/logic/stats.js";
-import { pageTitle } from "../src/ui/chrome.js";
+import { pageTitle } from "../src/ui/app/chrome.js";
 import { testPage } from "./built-page.js";
 import { until, timeoutForFakes } from "./wait.js";
 

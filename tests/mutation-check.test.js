@@ -38,13 +38,13 @@ test("a planted bug that breaks the code is thrown away before anything runs", (
 
 test("lines only the new tests run come first, then the lines a branch changed, then the files named after the test, then its imports", () => {
   const bug = (file, line, start) => ({ file, line, start, to: "x" });
-  const bugs = [bug("src/ui/app.js", 3, 30), bug("src/logic/recap.js", 9, 90), bug("src/ui/views/recap.js", 1, 10), bug("src/logic/taste.js", 5, 50), bug("src/ui/app.js", 7, 70)];
-  const changed = new Map([["src/ui/app.js", new Set([7])]]);
+  const bugs = [bug("src/ui/app/app.js", 3, 30), bug("src/logic/recap.js", 9, 90), bug("src/ui/views/recap.js", 1, 10), bug("src/logic/taste.js", 5, 50), bug("src/ui/app/app.js", 7, 70)];
+  const changed = new Map([["src/ui/app/app.js", new Set([7])]]);
   const order = inOrder(bugs, "tests/recap.test.js", changed, new Set(["src/logic/taste.js"])).map((b) => `${b.file}:${b.line}`);
-  assert.equal(order[0], "src/ui/app.js:7", "a changed line first");
+  assert.equal(order[0], "src/ui/app/app.js:7", "a changed line first");
   assert.deepEqual(order.slice(1, 3).sort(), ["src/logic/recap.js:9", "src/ui/views/recap.js:1"], "then files named like the test");
   assert.equal(order[3], "src/logic/taste.js:5", "then a file the test imports");
-  assert.equal(order[4], "src/ui/app.js:3", "the rest last");
+  assert.equal(order[4], "src/ui/app/app.js:3", "the rest last");
   assert.deepEqual(inOrder([...bugs].reverse(), "tests/recap.test.js", changed, new Set(["src/logic/taste.js"])).map((b) => `${b.file}:${b.line}`), order,
     "the same bugs come in the same order every time");
   const own = new Map([["src/logic/taste.js", new Set([5])]]);
@@ -55,19 +55,19 @@ test("a file is named after a test when a word of one is the other", () => {
   assert.equal(namedAlike("tests/home-in-steps.test.js", "src/ui/views/home.js"), true);
   assert.equal(namedAlike("tests/stats.test.js", "src/ui/stats-events.js"), true);
   assert.equal(namedAlike("tests/library.test.js", "src/logic/library.js"), true);
-  assert.equal(namedAlike("tests/library.test.js", "src/ui/app.js"), false);
+  assert.equal(namedAlike("tests/library.test.js", "src/ui/app/app.js"), false);
   assert.equal(namedAlike("tests/logic.test.js", "src/logic/for-you/recommend.js"), false, "a folder name doesn't count");
   assert.equal(namedAlike("tests/visible-check.test.js", "scripts/visible-check.mjs"), true, "a test of a tool is about the tool");
 });
 
 test("the changed lines are read from git diff -U0", () => {
   const diff = [
-    "diff --git a/src/ui/app.js b/src/ui/app.js", "--- a/src/ui/app.js", "+++ b/src/ui/app.js",
+    "diff --git a/src/ui/app/app.js b/src/ui/app/app.js", "--- a/src/ui/app/app.js", "+++ b/src/ui/app/app.js",
     "@@ -10,2 +10,3 @@ function x() {", "+a", "+b", "+c", "@@ -40 +41 @@", "+d",
     "diff --git a/src/old.js b/src/old.js", "--- a/src/old.js", "+++ /dev/null", "@@ -1,3 +0,0 @@",
   ];
   const lines = changedLines(diff);
-  assert.deepEqual([...lines.get("src/ui/app.js")], [9, 10, 11, 40]);
+  assert.deepEqual([...lines.get("src/ui/app/app.js")], [9, 10, 11, 40]);
   assert.equal(lines.has("src/old.js"), false, "a deleted file has no lines");
 });
 

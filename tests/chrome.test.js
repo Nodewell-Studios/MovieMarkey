@@ -1,11 +1,11 @@
-// The parts every tab shares (src/ui/chrome.js and the page shell): the browser tab's
+// The parts every tab shares (src/ui/app/chrome.js and the page shell): the browser tab's
 // title, the loading shapes, Skip to content, the offline strip, and the extra pages the
 // site publishes (page not found, robots.txt, sitemap).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
-import { pageTitle } from "../src/ui/chrome.js";
+import { pageTitle } from "../src/ui/app/chrome.js";
 import { SPEED_TAGS } from "../src/share.js";
 import { testPage, homeReady, tabReady } from "./built-page.js";
 import { pause, shown } from "./wait.js";

@@ -42,7 +42,7 @@ async function page({ observer = true } = {}) {
     },
   });
   const doc = dom.window.document;
-  // Let the page settle. Home goes on the page over several frames (ui/parts.js, NOD-516), so
+  // Let the page settle. Home goes on the page over several frames (ui/app/parts.js, NOD-516), so
   // wait until its last part (Markey's sign-off) is there, no part is still waiting for its
   // frame (aria-busy), and two looks in a row see the same page.
   let last = "";

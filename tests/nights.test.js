@@ -8,7 +8,7 @@ import { validateNight } from "../src/logic/validate.js";
 import { createSupabaseAdapter } from "../src/store/adapters/supabase.js";
 import { createStore } from "../src/store/store.js";
 import { nightBlock, nightsSection, nightQuick } from "../src/ui/nights.js";
-import { privacyView } from "../src/ui/privacy.js";
+import { privacyView } from "../src/ui/settings/privacy.js";
 import { readFile } from "node:fs/promises";
 import { fakeClock } from "./wait.js";
 

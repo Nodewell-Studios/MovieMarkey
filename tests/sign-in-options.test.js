@@ -5,8 +5,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { signInChoices, SIGN_IN_SWITCHES, emailProblem, passwordProblem, nameProblem, codeProblem, cleanCode, friendlyError, PROVIDER } from "../src/logic/sign-in.js";
-import { signInOptions } from "../src/ui/signin-options.js";
-import { twoStepBlock } from "../src/ui/two-step.js";
+import { signInOptions } from "../src/ui/sign-in/signin-options.js";
+import { twoStepBlock } from "../src/ui/settings/two-step.js";
 import { emailAuth } from "../src/store/auth-email.js";
 
 const read = (p) => readFile(new URL(`../${p}`, import.meta.url), "utf8");
@@ -153,10 +153,10 @@ test("Settings → Account: 2FA off, setting up, on, and asking before turning i
 });
 
 test("the website wires it up: Settings shows 2FA, connect asks for the code", async () => {
-  assert.match(await read("src/ui/settings.js"), /twoStepBlock\(ctx\.ui\)/);
+  assert.match(await read("src/ui/settings/settings.js"), /twoStepBlock\(ctx\.ui\)/);
   const connect = await read("src/store/connect.js");
   assert.match(connect, /needsCode\(\)\) throw \{ code: "needs_code" \}/);
-  assert.match(await read("src/ui/app-start.js"), /needs_code/);
+  assert.match(await read("src/ui/app/app-start.js"), /needs_code/);
 });
 
 test("the privacy policy, What we store and the sign-in small print match what's kept", async () => {
@@ -166,8 +166,8 @@ test("the privacy policy, What we store and the sign-in small print match what's
   // about something the site doesn't offer). Flip the switch and both texts need it back.
   assert.equal(/scrambled copy \(a hash\)/.test(policy), SIGN_IN_SWITCHES.email);
   assert.match(policy, /Two-step sign-in \(2FA\)/);
-  const panel = await read("src/ui/privacy.js");
+  const panel = await read("src/ui/settings/privacy.js");
   assert.match(panel, /two-step sign-in \(2FA\)/);
   assert.equal(/password, only as a scrambled copy/.test(panel), SIGN_IN_SWITCHES.email);
-  assert.match(await read("src/ui/signin.js"), /We keep your name, email, photo \(if your sign-in has one\)/);
+  assert.match(await read("src/ui/sign-in/signin.js"), /We keep your name, email, photo \(if your sign-in has one\)/);
 });

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { addRecent, cleanRecent, MAX_RECENT } from "../src/logic/recent.js";
-import { privacyView } from "../src/ui/privacy.js";
+import { privacyView } from "../src/ui/settings/privacy.js";
 import { testPage, homeReady, redrawn } from "./built-page.js";
 import { until, gone, timeoutForFakes } from "./wait.js";
 

@@ -25,7 +25,7 @@ export function endsAround(runtime, now = Date.now()) {
 // Then this happens: the first movie you open pays for that inside its own draw.
 let made = null;
 const clock = () => (made ||= new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }));
-// Called once while the page is idle (ui/sheet-later.js), so no tap waits for it.
+// Called once while the page is idle (ui/movie-page/sheet-later.js), so no tap waits for it.
 export function warmClock() {
   try {
     clock();

@@ -1,4 +1,4 @@
-// The email sign-in boxes and the 2FA code step on the page (src/ui/signin-events.js): what
+// The email sign-in boxes and the 2FA code step on the page (src/ui/sign-in/signin-events.js): what
 // typing keeps, what each step checks before asking Supabase, and the words when it says no.
 // Supabase's calls are swapped for pretend ones (auth.email), so nothing reaches the internet.
 import test, { after } from "node:test";
@@ -29,7 +29,7 @@ async function signInScreen(t, { fails = null, signedIn = false } = {}) {
   auth.email = { signInWithPassword: work("signIn"), signUp: work("signUp"), sendReset: work("sendReset"), verifyCode: work("verifyCode"), setPassword: work("setPassword") };
   auth.remember = () => calls.push(["remember"]);
   auth.signOut = async () => calls.push(["signOut"]);
-  const { bindSignIn } = await import("../src/ui/signin-events.js");
+  const { bindSignIn } = await import("../src/ui/sign-in/signin-events.js");
   const ui = {};
   let draws = 0;
   bindSignIn({ ui, render: () => draws++ });

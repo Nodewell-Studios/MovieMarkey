@@ -1,4 +1,4 @@
-// The phone pop-ups switch on THIS device (src/ui/push.js): what the bell's switch shows, and
+// The phone pop-ups switch on THIS device (src/ui/settings/push.js): what the bell's switch shows, and
 // what Turn on / Turn off do with the browser's permission, its push service and the server.
 // The browser parts (service worker, push service, permission) are pretend ones.
 import test from "node:test";
@@ -51,7 +51,7 @@ function pushStore({ key = KEY, saves = true } = {}) {
 }
 
 // push.js remembers the server's key once asked, so each test loads its own fresh copy.
-const freshPush = () => import(`../src/ui/push.js?copy=${++copy}`);
+const freshPush = () => import(`../src/ui/settings/push.js?copy=${++copy}`);
 
 test("the switch isn't shown when the browser can't do pop-ups or the server has no key", async (t) => {
   pushBrowser(t, { supported: false });

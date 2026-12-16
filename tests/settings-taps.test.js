@@ -1,4 +1,4 @@
-// The taps and switches inside Settings (src/ui/settings-events.js), called straight with a
+// The taps and switches inside Settings (src/ui/settings/settings-events.js), called straight with a
 // pretend store: the Exclude box, the TV link, deleting your account, your data as a file,
 // the switches, and the section list that follows your scrolling.
 import test, { after } from "node:test";
@@ -34,7 +34,7 @@ async function settings(t, { tv = async () => ({}), del = async () => {}, export
     deleteAgain: () => calls.push(["deleteAgain"]),
     signOut: async () => calls.push(["signOut"]),
   });
-  const { bindSettingsEvents } = await import("../src/ui/settings-events.js");
+  const { bindSettingsEvents } = await import("../src/ui/settings/settings-events.js");
   const patches = [], toasts = [];
   const store = {
     state: { me: { settings: { exclude: { genres: ["Horror"], people: [], movies: [] }, bellOff: ["friends"] } } },
@@ -105,7 +105,7 @@ test("taps: un-exclude, the age limit, who can see you, start tab, text size, an
   assert.equal(store.state.me.settings.profileVisibility, "everyone");
   await press1('data-visibility="anything"');
   assert.equal(store.state.me.settings.profileVisibility, "friends", "anything odd means friends only");
-  const { getPrefs } = await import("../src/ui/prefs.js");
+  const { getPrefs } = await import("../src/ui/settings/prefs.js");
   await press1('data-starttab="library"');
   assert.equal(getPrefs().startTab, "library");
   await press1('data-textpick="large"');
@@ -195,7 +195,7 @@ test("your data as a file: made in the browser and saved; a failure points to Co
 
 test("switches: sound, tips, sorting and the settings saved to your account", async (t) => {
   const { change, store, document } = await settings(t);
-  const { getPrefs } = await import("../src/ui/prefs.js");
+  const { getPrefs } = await import("../src/ui/settings/prefs.js");
   change("set-muted", { checked: true });
   assert.equal(getPrefs().muted, true);
   change("set-volume", { value: "30" });

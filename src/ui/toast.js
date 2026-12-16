@@ -1,5 +1,5 @@
 // The gold pill at the bottom ("Saved", "Marked it!"), and the same words for screen readers.
-import { toastTime } from "./chrome.js";
+import { toastTime } from "./app/chrome.js";
 
 let toastTimer;
 // The gold pill is for eyes. A screen reader hears the same words from #say, a box that is

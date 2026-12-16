@@ -18,14 +18,14 @@ import { bestReason } from "../../logic/for-you/rows.js";
 import { commas } from "../../logic/commas.js";
 import { nameLinks } from "../person-link.js";
 import { lockedRows, shuffledPicks, SHUFFLE_PAGES } from "../../logic/for-you/home-extra.js";
-import { finishShelf, finishItems } from "../series-pieces.js";
+import { finishShelf, finishItems } from "../series/series-pieces.js";
 import { tileShelf, tilePics } from "./tiles.js"; // "Play and plan": the extra features, in one place (NOD-464)
 import { QUICK_START_IDS, QUICK_RATINGS, QUICK_START_GOAL } from "../../data/movies.js";
 import { LIMITS } from "../../logic/limits.js";
 
 
 // Home as a list of parts, top to bottom: [{ key, html }]. Each part is ONE element (a
-// <section>), and its key never changes, so ui/parts.js can swap just the parts that changed
+// <section>), and its key never changes, so ui/app/parts.js can swap just the parts that changed
 // and put a fresh Home on the page a few parts per frame (NOD-516).
 //
 // If you do this: add a new piece to Home with put("a-key", html)
@@ -108,7 +108,7 @@ function pickRows(ctx, put, { ready, top, rows }) {
   // Shuffle: each press shows the next 14 picks (movies in the rows below are left out, so
   // nothing shows twice). After the last batch it comes back round to the best ones.
   const page = ready ? (ctx.ui.recsPage || 0) % SHUFFLE_PAGES : 0;
-  // Finish the series (ui/series-pieces.js): the next movie of each series you're partway through.
+  // Finish the series (ui/series/series-pieces.js): the next movie of each series you're partway through.
   // It gets first choice of those movies: Top picks leaves them out, and the rows further
   // down already skip them (ui/derive.js). Only the billboard and Up next come before it.
   const series = ready ? finishItems(ctx, new Set([...top, ...ctx.upNext].map((r) => r.movie.id))) : [];

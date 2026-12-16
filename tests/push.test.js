@@ -97,7 +97,7 @@ test("the pieces are wired: table, service worker, privacy pages, and nothing se
   assert.match(sw, /addEventListener\("push"/);
   assert.match(sw, /addEventListener\("notificationclick"/);
   assert.match(await read("site/privacy.html"), /Phone pop-ups \(only if you turn them on\)/);
-  assert.match(await read("src/ui/privacy.js"), /Phone pop-ups, only on devices you turn them on for/);
+  assert.match(await read("src/ui/settings/privacy.js"), /Phone pop-ups, only on devices you turn them on for/);
   const fn = await read("supabase/functions/push/index.ts");
   assert.match(fn, /from\("push_keys"\)/, "the key pair is kept in the database, where only the server can read it");
   const keysSql = await read("supabase/migrations/0020_push_keys.sql");
@@ -106,7 +106,7 @@ test("the pieces are wired: table, service worker, privacy pages, and nothing se
   assert.equal(/"d"\s*:\s*"/.test(fn + sql + sw), false, "no private key written in the code");
   assert.match(await read("scripts/sync-shared.mjs"), /src\/shared\/push-server\.js/);
   // Sign out: this device stops getting the pop-ups of whoever was signed in.
-  assert.match(await read("src/ui/settings-events.js"), /forgetPush\(store\)\.then\(\(\) => auth\.signOut\(\)\)/);
+  assert.match(await read("src/ui/settings/settings-events.js"), /forgetPush\(store\)\.then\(\(\) => auth\.signOut\(\)\)/);
 });
 
 test("a request from a total stranger pops up without their name (NOD-470)", async () => {

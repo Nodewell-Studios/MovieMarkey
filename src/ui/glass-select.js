@@ -17,7 +17,7 @@
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 // key (optional): put in front of the ids made for dropdowns that have none, so two pieces of
-// one page drawn separately (ui/parts.js) never make the same id.
+// one page drawn separately (ui/app/parts.js) never make the same id.
 export function glassSelects(html, key = "") {
   if (!html || !html.includes("<select")) return html;
   const t = document.createElement("template");
