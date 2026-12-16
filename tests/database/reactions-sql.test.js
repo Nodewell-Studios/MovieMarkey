@@ -105,9 +105,9 @@ test("one per update: swap the emoji, and only your own; nothing else can be cha
   const db = await setup();
   await as(db, TITUS, REACT, [TITUS, SAM, "heat-1995", "mark", "popcorn"]);
   await fails(as(db, TITUS, REACT, [TITUS, SAM, "heat-1995", "mark", "laugh"])); // a second row for the same update
-  // The site swaps with an upsert.
-  await as(db, TITUS, `insert into reactions (from_id, to_id, movie_id, target, kind, at) values ($1, $2, 'heat-1995', 'mark', 'laugh', 2)
-    on conflict (from_id, to_id, movie_id, target) do update set kind = excluded.kind, at = excluded.at`, [TITUS, SAM]);
+  // The site swaps by changing just the emoji and time of the row already there (NOD-552).
+  await as(db, TITUS, `update reactions set kind = 'laugh', at = 2
+    where from_id = $1 and to_id = $2 and movie_id = 'heat-1995' and target = 'mark'`, [TITUS, SAM]);
   assert.equal((await db.query("select kind from reactions")).rows[0].kind, "laugh");
   // Sam can't change Titus's reaction, and nobody can move it to another movie or person.
   await as(db, SAM, "update reactions set kind = 'scream'");
@@ -141,4 +141,18 @@ test("deleting an account takes every reaction to and from it", async () => {
   await as(db, SAM, REACT, [SAM, TITUS, "heat-1995", "mark", "laugh"]);
   await db.query("delete from auth.users where id = $1", [SAM]);
   assert.equal(await count(db), 0);
+});
+
+// If you do this: save a reaction from the site with supabase .upsert()
+// Then this happens: Supabase sends "on conflict do update set" with EVERY column, the
+// database refuses it (you may only change kind and at), and no reaction ever saves.
+// That was NOD-552: every tap on the live site came back "permission denied".
+test("the site's upsert is refused, so the site must save with a plain insert (NOD-552)", async () => {
+  const db = await setup();
+  const UPSERT = `${REACT} on conflict (from_id, to_id, movie_id, target) do update set
+    from_id = excluded.from_id, to_id = excluded.to_id, movie_id = excluded.movie_id,
+    target = excluded.target, kind = excluded.kind, at = excluded.at`;
+  await assert.rejects(as(db, TITUS, UPSERT, [TITUS, SAM, "heat-1995", "mark", "popcorn"]), /permission denied/);
+  await as(db, TITUS, REACT, [TITUS, SAM, "heat-1995", "mark", "popcorn"]);
+  assert.equal(await count(db), 1);
 });
