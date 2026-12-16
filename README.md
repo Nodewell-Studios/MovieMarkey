@@ -258,9 +258,9 @@ npm run test:visible  # did anything you can see change? opens ~40 screens with 
                       # under fake time, and lists the ones that differ (GitHub runs it on pull requests that change src/).
                       # On GitHub it fails when a screen differs, unless the pull request's description has
                       # a line "Visible change: <what people will see>".
-npm run lint     # the code checker (eslint.config.js). In src no function may pass 120 lines or 30 paths;
-                 # the ones still over are listed in eslint-suppressions.json, which can only shrink
-                 # (fixed one? npx eslint . --prune-suppressions). A comment can't switch a rule off.
+npm run lint     # the code checker (eslint.config.js). In src no function may pass 120 lines or 30 paths,
+                 # and nothing is let off (no eslint-suppressions.json). A comment can't switch a rule off.
+                 # In tests it refuses todo, skip and only.
 npm run knip     # unused code (knip.json): any file, export or package nothing uses. Stopped exporting
                  # something? `npx knip --fix --fix-type exports` drops the word export for you.
 npm run check:functions  # the server functions (supabase/functions) through Deno's type check and code
