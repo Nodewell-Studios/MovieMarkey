@@ -187,9 +187,9 @@ tests/
   more-like-this.test.js  the "More like this" row in the real page
   validate.test.js        the checkpoint, fed junk and attack text
   store.test.js           saving and loading, with a pretend database
-  page.test.js            the real page, with a "friend" whose data is attack text
+  app.test.js             the real page, with a "friend" whose data is attack text
   v2.test.js              v2 server logic, TMDB, import and the Supabase adapter, with fakes
-  sql.test.js             v2 database rules in a real Postgres, as three different people
+  migrations-sql.test.js  v2 database rules in a real Postgres, as three different people
   nights.test.js          movie nights: the checks, saving, and the planner and list on the page
   franchises.test.js      the franchise tracker: every series checked against the catalog, the math, and the real page
   filter.test.js          the Search filters

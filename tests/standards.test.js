@@ -114,6 +114,46 @@ test("Code 1: no line over 200 characters, no file over 30 KB", () => {
   ratchet("files over 30 KB", big, KNOWN_GAPS.bigFiles);
 });
 
+// Code 7: a trap comment comes in two lines, an "If you do..." line and a "Then this..." line
+// under it in the same comment. A machine can check the pair, not whether a trap was missed. Every folder with code or database rules is read: src, tests, scripts, supabase, site,
+// the workflows and the top-level build files.
+test("Code 7: every trap comment has both lines", () => {
+  const files = [
+    ...["src", "tests", "scripts", "supabase", "site", ".github/workflows"].flatMap((d) => walk(d, (p) => /\.(js|mjs|ts|css|html|sql|yml)$/.test(p))),
+    "build.mjs", "eslint.config.js",
+  ];
+  const IF = "If you do this" + ":", THEN = /Then this (happens|must happen too)/;
+  const lonely = [];
+  let pairs = 0;
+  for (const f of files) {
+    const comment = (t) => t.startsWith("//") || t.startsWith("/*") || t.startsWith("*") || t.startsWith("<!--") ||
+      (f.endsWith(".sql") && t.startsWith("--")) || (f.endsWith(".yml") && t.startsWith("#"));
+    let inBlock = false, open = 0;
+    read(f).split("\n").forEach((line, i) => {
+      const t = line.trim(), inComment = inBlock || comment(t);
+      if (!inBlock && /^(\/\*|<!--)/.test(t) && !/\*\/|-->/.test(t)) inBlock = true;
+      else if (inBlock && /\*\/|-->/.test(t)) inBlock = false;
+      if (!inComment) {
+        if (open) lonely.push(`${f}:${open} has no "Then this happens" line under it`);
+        open = 0;
+        return;
+      }
+      if (t.includes(IF)) {
+        if (open) lonely.push(`${f}:${open} has no "Then this happens" line under it`);
+        open = i + 1;
+      }
+      if (THEN.test(t)) {
+        if (open) pairs++;
+        else lonely.push(`${f}:${i + 1} has no "If you do this" line above it`);
+        open = 0;
+      }
+    });
+    if (open) lonely.push(`${f}:${open} has no "Then this happens" line under it`);
+  }
+  assert.deepEqual(lonely, [], "a trap comment needs both lines, in one comment, with no code or blank line between");
+  assert.ok(pairs > 400, `found only ${pairs} trap comments: is the reader still finding them?`);
+});
+
 // The code checker holds Code 1 (line length, one statement a line), Code 8 (function size and
 // paths) and Code 9 (a comment can't switch a rule off). This pins its settings, and the list of
 // breaks it lets off can only shrink.
@@ -141,6 +181,39 @@ test("Code 1, 8 and 9: the checker limits every line and function, and no commen
 
 const TESTS = walk("tests", (p) => p.endsWith(".js"));
 const WORKFLOWS = readdirSync(join(ROOT, ".github/workflows")).filter((n) => n.endsWith(".yml"));
+
+// Tests 4: each test file's name holds, as whole words, the name of a code file or folder (src,
+// scripts, server functions, migrations, workflows, site, docs or a top-level file), or a feature
+// the code map lists under "Features spread over many files". "taps" alone isn't "tap-events".
+//
+// If you do this: name a test after the session or the issue that wrote it ("night-fixes")
+// Then this happens: this test fails. Name it after what it checks (a file, or a feature from
+// docs/code-map.md); for a new feature spread over many files, add it to FEATURES in
+// scripts/code-map.mjs and run `npm run code-map`.
+test("Tests 4: each test file is named after the file or feature it checks", () => {
+  const names = new Set();
+  const add = (p) => names.add(p.split("/").pop().replace(/\.[a-z]+$/, "").replace(/^\d+_/, "").replace(/_/g, "-").toLowerCase());
+  const code = (p) => /\.(js|mjs|ts|css|html|sql|yml|md|webmanifest|brs|xml)$/.test(p);
+  for (const dir of ["src", "scripts", "supabase", "site", "docs", ".github/workflows", "roku"]) {
+    add(dir);
+    for (const f of walk(dir, code)) {
+      add(f);
+      for (let d = f.slice(0, f.lastIndexOf("/")); d.includes("/"); d = d.slice(0, d.lastIndexOf("/"))) add(d);
+    }
+  }
+  readdirSync(ROOT).filter((n) => code(n)).forEach(add);
+  const map = read("docs/code-map.md"), features = map.slice(map.indexOf("\n## Features spread over many files"));
+  const listed = [...features.matchAll(/^- `([a-z0-9-]+)`:/gm)].map((m) => m[1]);
+  assert.ok(listed.length >= 5, "docs/code-map.md lists the features spread over many files");
+  listed.forEach((f) => names.add(f));
+  const holds = (words, name) => {
+    const want = name.split("-");
+    return words.some((_, i) => want.every((w, k) => words[i + k] === w));
+  };
+  const unnamed = readdirSync(join(ROOT, "tests")).filter((n) => n.endsWith(".test.js"))
+    .filter((n) => ![...names].some((name) => holds(n.replace(/\.test\.js$/, "").split("-"), name)));
+  assert.deepEqual(unnamed, [], "these test files name no code file, folder or feature from the code map");
+});
 
 test("Tests 5: a commit on a pull request starts one test run, not two", () => {
   const yml = read(".github/workflows/test.yml");
@@ -218,11 +291,10 @@ test("Tests 6 and 10: no todo test and no skipped test", () => {
 
 // The gate lives in scripts/src-coverage.mjs since the suite was split over machines: Node's own
 // --test-coverage-lines can only see one machine's quarter of the tests.
-test("Tests 7: coverage is a gate (95% of lines, 85% of branches, 90% of functions)", async () => {
-  const { NODE_GATE, NODE_FOLDERS } = await import("../scripts/src-coverage.mjs");
-  for (const [k, least] of [["lines", 95], ["branches", 85], ["functions", 90]]) {
-    assert.ok(NODE_GATE[k] >= least, `the coverage gate must fail under ${least}% of ${k} (it is set to ${NODE_GATE[k]})`);
-  }
+test("Tests 7: coverage is a gate (95% of lines, 85% of branches, 90% of functions, 80% for each file)", async () => {
+  const { NODE_GATE, NODE_FOLDERS, NODE_FILE_MIN } = await import("../scripts/src-coverage.mjs");
+  assert.deepEqual(NODE_GATE, { lines: 95, branches: 85, functions: 90 }, "the floors STANDARDS Tests 7 names");
+  assert.equal(NODE_FILE_MIN, 80, "no file in logic, store or v2 may be under 80% of its lines");
   assert.deepEqual(NODE_FOLDERS, ["src/logic/", "src/store/", "src/v2/"]);
   assert.match(JSON.parse(read("package.json")).scripts["test:coverage"], /node scripts\/src-coverage\.mjs --test /, "npm run test:coverage runs the gate");
 });
@@ -426,12 +498,32 @@ test("Code 10: no code for an older database or the old Claude version", () => {
   ratchet("lines for an older database or the Claude version", found, KNOWN_GAPS.oldCode);
 });
 
+// Code 2 and 11: the code checker runs on every pull request: ESLint on the site, Deno's checker
+// and type check on the server functions. Both run in test.yml's checks job, which nothing skips,
+// and the gate job waits for it, so a red checker turns the whole Tests run red.
+test("Code 2 and 11: the code checker runs on every pull request, on the site and the server functions", async () => {
+  const yml = read(".github/workflows/test.yml");
+  assert.match(yml, /\non:\n(?: {2}.*\n| {4}.*\n)*? {2}pull_request:/, "Tests starts on every pull request");
+  const checks = (yml.match(/\n {2}checks:\n((?: {4}.*\n| {6,}.*\n)+)/) || [])[1];
+  assert.ok(checks, "test.yml has a checks job");
+  assert.doesNotMatch(checks, /^\s+if:|continue-on-error/m, "nothing skips the checks job or one of its steps, or lets it fail quietly");
+  for (const run of ["npm run lint", "npm run check:functions"]) assert.ok(checks.includes(`\n      - run: ${run}\n`), `the checks job runs ${run}`);
+  assert.match(yml, /\n {4}needs: \[checks, /, "the gate job waits for the checks job");
+  const pkg = JSON.parse(read("package.json"));
+  assert.equal(pkg.scripts.lint, "eslint . --max-warnings 0", "ESLint reads the whole repo and allows no warning");
+  assert.equal(pkg.scripts["check:functions"], "node scripts/check-functions.mjs");
+  const config = (await import(join(ROOT, "eslint.config.js"))).default;
+  const skipped = config.filter((c) => Object.keys(c).join() === "ignores").flatMap((c) => c.ignores);
+  assert.ok(!skipped.some((g) => /^(src|tests|scripts)\b|^\*\*/.test(g)), `ESLint must read src, tests and scripts (it skips ${skipped.join(", ")})`);
+  assert.ok(skipped.includes("supabase/**"), "the server functions are TypeScript for Deno: check:functions reads them, not ESLint");
+});
+
 // The server functions are TypeScript on Deno, so ESLint and the Node tests can't read them:
 // npm run check:functions runs Deno's type check and code checker on them (Dec 14 2026, NOD-528).
 //
 // If you do this: add a problem to KNOWN in scripts/check-functions.mjs to make the check pass
 // Then this happens: this test fails, since KNOWN only ever shrinks. Fix the problem instead.
-test("Code 11: the server functions are type checked and code checked on every pull request", async () => {
+test("Code 11: the server functions' known problems only shrink", async () => {
   const pkg = JSON.parse(read("package.json"));
   assert.equal(pkg.scripts["check:functions"], "node scripts/check-functions.mjs");
   assert.match(pkg.devDependencies.deno, /^\d+\.\d+\.\d+$/, "deno is pinned to one exact version");

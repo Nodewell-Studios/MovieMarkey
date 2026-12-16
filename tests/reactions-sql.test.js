@@ -1,5 +1,5 @@
 // Reactions (NOD-399): the database rules in supabase/migrations/0012_reactions.sql, run in
-// a real Postgres (PGlite), the same way sql.test.js does it.
+// a real Postgres (PGlite), the same way migrations-sql.test.js does it.
 // Titus and Sam are friends. Sam watched Heat and Nope and reviewed both. Titus watched
 // Heat only. Friends can read (and react to) all of each other's reviews (NOD-479).
 import test from "node:test";

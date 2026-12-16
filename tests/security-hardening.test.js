@@ -1,6 +1,6 @@
 // Security hardening (NOD-487, B+ standard Security 4, 6, 7, 8): limits that last,
 // real-byte size checks, the real internet address, sign in again to delete, and the
-// Content-Security-Policy on the built website. The database half is in tests/sql.test.js.
+// Content-Security-Policy on the built website. The database half is in tests/migrations-sql.test.js.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";

@@ -7,7 +7,7 @@ import { JSDOM as RealJSDOM, VirtualConsole } from "jsdom";
 import { testPage, homeReady } from "./built-page.js";
 import { pause, until } from "./wait.js";
 
-// Every page a test opens is closed when that test ends, pass or fail (see page.test.js).
+// Every page a test opens is closed when that test ends, pass or fail (see app.test.js).
 const openPages = [];
 class JSDOM extends RealJSDOM {
   constructor(...args) { super(...args); openPages.push(this.window); }
