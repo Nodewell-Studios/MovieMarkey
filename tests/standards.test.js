@@ -90,9 +90,9 @@ const KNOWN_GAPS = {
   // Organization 4: two files with one name in one layer.
   sameLayerTwins: ["ui/series.js"],
   // Code organization 1: imports that point up the layers, per file (data reaching into logic).
-  layerBreaks: { "src/data/movies.js": 2, "src/data/pack.js": 1 },
+  layerBreaks: {},
   // Code organization 3: pairs of files sharing a run of 6 code lines.
-  copiedBlocks: ["src/ui/contact.js + src/ui/feedback.js"],
+  copiedBlocks: [],
 };
 
 // A ratchet check: `found` must equal what KNOWN_GAPS allows, no more and no less.

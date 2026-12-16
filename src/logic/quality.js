@@ -74,10 +74,4 @@ export function packScore(average, votes) {
   return [Math.round(average * 10), Math.round(votes / digits) * digits];
 }
 
-// [78, 2100] -> { tmdbScore: 7.8, tmdbVotes: 2100 }, or {} when there is no score.
-export function unpackScore(packed) {
-  if (!Array.isArray(packed) || packed.length !== 2) return {};
-  const [s, v] = packed;
-  if (!Number.isInteger(s) || !Number.isInteger(v) || s < 1 || s > 100 || v < 1) return {};
-  return { tmdbScore: s / 10, tmdbVotes: v };
-}
+export { unpackScore } from "../data/score-format.js";
