@@ -4,12 +4,12 @@
 //                    poster path or 0, TMDB number]   (the last two only when src/data/posters.js has the movie)
 // The posters ride along here (NOD-501) so opening the app doesn't download the posters
 // table from Supabase (~1 MB every open). This file is cached until the movies change.
-// The id isn't sent: it is always makeMovieId(title, year). tests/speed.test.js checks
+// The id isn't sent: it is always makeMovieId(title, year). tests/checks/speed.test.js checks
 // that unpacking gives back exactly the same movies.
 //
 // If you do this: add a field to the movies (src/data/) without adding it here
 // Then this happens: the website quietly loses it, while the tests' v1 build still has it.
-// tests/speed.test.js fails first, so you'll know.
+// tests/checks/speed.test.js fails first, so you'll know.
 import { makeMovieId } from "./movie-id.js";
 
 // posters: { movieId: [path or null, TMDB number or 0] } (src/data/posters.js).

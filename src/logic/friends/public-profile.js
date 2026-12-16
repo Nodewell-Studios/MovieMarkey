@@ -68,7 +68,7 @@ export function blockHandle(h, bytes = randomBytes) {
   return `${base}-${[...bytes(6)].map((b) => ENDING[b % ENDING.length]).join("")}`;
 }
 
-// The site's address. tests/public-profile.test.js checks it still matches SITE_URL in
+// The site's address. tests/app/public-profile.test.js checks it still matches SITE_URL in
 // src/share.js.
 export const SITE = "https://moviemarkey.com/";
 export const publicLink = (handle) => `${SITE}u.html#${handle}`;

@@ -1,7 +1,7 @@
 // "Pick for tonight": you say how much time you have, Markey picks ONE movie.
 // Math only, no AI: it walks your Marked list, best guess first, and takes the first
 // movie that fits the time. "Not this one" moves to the next best. Saves nothing.
-// Pure functions, tested in tests/tonight.test.js.
+// Pure functions, tested in tests/tabs/tonight.test.js.
 //
 // If you do this: pick at random instead of best-first
 // Then this happens: the same tap can give a different movie each time, the tests can't

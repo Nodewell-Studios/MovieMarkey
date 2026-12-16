@@ -85,7 +85,7 @@ function mulberry32(seed) {
 // Opens `html` with the clock stopped. setUp(window) runs before the page's own code.
 // Returns { window, doc, frames(n), seconds(n), errors, close() }: frames moves the clock 16 ms
 // at a time; seconds moves it n seconds, 100 ms at a time (for a screen left alone a long while,
-// tests/app-idle.test.js).
+// tests/app/app-idle.test.js).
 //
 // If you do this: move the clock a whole second at a time
 // Then this happens: a timer that repeats every half second runs once a second instead (the

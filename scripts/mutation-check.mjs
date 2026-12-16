@@ -232,7 +232,7 @@ export function runVerdict(files) {
 // --- running ----------------------------------------------------------------------------------
 const git = (args, cwd = ROOT) => spawnSync("git", args, { cwd, encoding: "utf8" }).stdout.split("\n").filter(Boolean);
 
-const isTest = (f) => /^tests\/[^/]+\.test\.js$/.test(f) && existsSync(join(ROOT, f));
+const isTest = (f) => /^tests\/(?!browser\/)[^/]+\/[^/]+\.test\.js$/.test(f) && existsSync(join(ROOT, f));
 // Every new test on the branch: the test files it added (all their tests, only: null), then the
 // changed files that have new tests (only: their names). Also used by repeat-new-tests.mjs.
 export function newTestsOnBranch(base) {

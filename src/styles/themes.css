@@ -15,7 +15,7 @@
    Then this happens: it clashes with Claude's own page, which sets data-theme for light/dark. */
 
 /* ---------- Marquee, the classic look: the site's whole colour box ----------
-   THE ONE PLACE A HEX COLOUR MAY BE WRITTEN (tests/styles-design-rules.test.js checks every other
+   THE ONE PLACE A HEX COLOUR MAY BE WRITTEN (tests/checks/styles-design-rules.test.js checks every other
    style file). Everything else says var(--name). The theme blocks below only swap the first
    group; the rest stay the same in every look.
 
@@ -63,7 +63,7 @@
 }
 
 /* ---------- Sizes: the same in every look ----------
-   A small set on purpose (STANDARDS.md, Visual design 2). tests/styles-design-rules.test.js fails
+   A small set on purpose (STANDARDS.md, Visual design 2). tests/checks/styles-design-rules.test.js fails
    on a corner, text size or page layer that isn't one of these.
 
    If you do this: write font-size:17px

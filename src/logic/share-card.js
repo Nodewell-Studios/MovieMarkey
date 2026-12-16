@@ -2,7 +2,7 @@
 // you can save or send: your big numbers, four posters, top genres and a few findings.
 // This file only decides WHAT goes on the card, as plain words and numbers. Drawing it is
 // ui/share-card/share-card-draw.js, the page with the switches is ui/views/share-card.js.
-// Pure functions: no screen, nothing saved, no AI. Tested in tests/share-card.test.js.
+// Pure functions: no screen, nothing saved, no AI. Tested in tests/tabs/share-card.test.js.
 //
 // The privacy rule of the card: a part that is switched off never reaches the picture.
 // Each part below is one switch. buildShareCard() leaves a switched-off part out of what

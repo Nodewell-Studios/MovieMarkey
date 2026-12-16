@@ -1,6 +1,6 @@
 // The looks you can pick in Settings. The colours themselves live in styles/themes.css;
 // this file is the list: each look's id, its name, and the few colours the picker needs
-// to draw a small preview of it. Pure data, tested in tests/themes.test.js.
+// to draw a small preview of it. Pure data, tested in tests/app/themes.test.js.
 //
 // If you do this: add a look here but not in styles/themes.css (or the other way round)
 // Then this happens: the picker shows a card that changes nothing. A test catches it.

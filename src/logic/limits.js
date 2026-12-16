@@ -1,10 +1,10 @@
 // Every cap a person can hit, in one place, each with the plain words they see when they hit it
-// (STANDARDS Code 5: no silent limits). tests/limits.test.js hits each one and reads its words.
+// (STANDARDS Code 5: no silent limits). tests/app/limits.test.js hits each one and reads its words.
 //
 // If you do this: write a new cap as a bare number somewhere else (.slice(0, 300), maxlength="300")
 // Then this happens: the code checker refuses a bare number of 10 or more in .slice(0, n), and
-// tests/limits.test.js refuses a bare maxlength. Add the cap here, with its words, and a line
-// in tests/limits.test.js that hits it.
+// tests/app/limits.test.js refuses a bare maxlength. Add the cap here, with its words, and a line
+// in tests/app/limits.test.js that hits it.
 //
 // If you do this: raise lists, listMovies, diaryMovies, replies, sentADay, pushDevices,
 // review, sendNote, reply, nightNote, message or one of the database's caps here alone
@@ -78,7 +78,7 @@ export const LIMITS = {
 //
 // If you do this: add a row_limit trigger in a new migration and no line here
 // Then this happens: hitting it says "That's the most there can be", not what's full.
-// tests/migrations-sql.test.js reads every trigger and fails until the table has a line.
+// tests/database/migrations-sql.test.js reads every trigger and fails until the table has a line.
 export const ROW_CAPS = { reviews: "reviewsKept", recs: "moviesSent", reactions: "reactionsLeft", movie_nights: "nightsPlanned",
   movie_night_comments: "nightLines", blocks: "blocks" };
 export const fullSays = (table) => LIMITS[ROW_CAPS[table]]?.says ?? "That's the most there can be, so it wasn't saved.";

@@ -1,5 +1,5 @@
 // Import from Letterboxd, step 3: each Letterboxd film -> a movie in MovieMarkey's catalog, by
-// title and year (logic/letterboxd.js has the other steps; tests/letterboxd.test.js tests them all).
+// title and year (logic/letterboxd.js has the other steps; tests/app/letterboxd.test.js tests them all).
 import { otherSpelling } from "./catalog.js";
 import { isSafeId } from "./validate.js";
 

@@ -11,7 +11,7 @@
 //
 // If you do this: fix a known problem
 // Then this happens: the check fails with "fixed": lower that number in KNOWN (delete it at 0),
-// and lower KNOWN_GAPS.functionProblems in tests/standards.test.js, so it can't come back.
+// and lower KNOWN_GAPS.functionProblems in tests/checks/standards.test.js, so it can't come back.
 import { spawnSync } from "node:child_process";
 import { readdirSync, existsSync } from "node:fs";
 import { resolve, relative } from "node:path";

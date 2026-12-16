@@ -1,7 +1,7 @@
 # Code map
 
 Every code file under `src/`, with the first sentence of its own top comment. Made by
-`npm run code-map` (scripts/code-map.mjs); `tests/code-map.test.js` fails when it's out of date.
+`npm run code-map` (scripts/code-map.mjs); `tests/checks/code-map.test.js` fails when it's out of date.
 The movie waves in `src/data/waves/` are left out.
 
 ## src/
@@ -39,7 +39,7 @@ The movie waves in `src/data/waves/` are left out.
 - `first-moments.js`: First moments: your first Watched, first rating, first Mark, first friend, first review.
 - `franchises.js`: The franchise tracker's math (NOD-432): how far you are through each movie series, what's up next, and which movies go in Home's "Finish the series" row.
 - `hover-preview.js`: The thinking behind the hover preview (ui/hover-preview.js draws it): how big the card is, where it sits, how long you have to point before it opens, and the words in it.
-- `letterboxd-match.js`: Import from Letterboxd, step 3: each Letterboxd film -> a movie in MovieMarkey's catalog, by title and year (logic/letterboxd.js has the other steps; tests/letterboxd.test.js...
+- `letterboxd-match.js`: Import from Letterboxd, step 3: each Letterboxd film -> a movie in MovieMarkey's catalog, by title and year (logic/letterboxd.js has the other steps;...
 - `letterboxd.js`: Import from Letterboxd: the thinking part.
 - `library.js`: The Library tab's thinking: which orders you can sort by, the quick filters, the find box, and the "Did you watch it?" check-ins.
 - `limits.js`: Every cap a person can hit, in one place, each with the plain words they see when they hit it (STANDARDS Code 5: no silent limits).

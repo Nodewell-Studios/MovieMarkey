@@ -1,7 +1,7 @@
 // Organization checks (STANDARDS 11 and 12): is the repo easy to find your way around, and is the
 // code split up cleanly? Each function takes plain lists and texts and returns what breaks a
-// rule, so tests/organization-check.test.js can feed it small made-up repos, and
-// tests/standards.test.js runs it on the real one with its KNOWN_GAPS ratchet.
+// rule, so tests/checks/organization-check.test.js can feed it small made-up repos, and
+// tests/checks/standards.test.js runs it on the real one with its KNOWN_GAPS ratchet.
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 

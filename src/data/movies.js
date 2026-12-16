@@ -174,7 +174,7 @@ const STARTER = ROWS.map(([title, year, genres, director, runtime]) => {
   return { id, title, year, genres: genres.split("|"), director, runtime, cast: CAST[id] || [], rating: RATINGS[id] || "NR", source: "catalog" };
 });
 
-// The starter list plus every wave (src/data/waves/), checked by tests/waves.test.js.
+// The starter list plus every wave (src/data/waves/), checked by tests/checks/waves.test.js.
 // Each movie also gets TMDB's score (tmdbScore, tmdbVotes) when src/data/scores.js has one.
 export const CATALOG = [...STARTER, ...WAVES.flatMap((w) => w.movies.map((m) => ({ ...m, source: "catalog" })))]
   .map((m) => (SCORES[m.id] ? { ...m, ...unpackScore(SCORES[m.id]) } : m));

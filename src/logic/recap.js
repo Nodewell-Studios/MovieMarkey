@@ -1,6 +1,6 @@
 // "Your year at the movies": the December recap. Math only, no AI, and it saves nothing:
 // every number is worked out fresh from what's already stored (your Watched list, your
-// ratings and your friends' ratings). Tested in tests/recap.test.js.
+// ratings and your friends' ratings). Tested in tests/tabs/recap.test.js.
 //
 // What "this year" means: a movie's `at` is the moment you marked it Watched in
 // MovieMarkey (changing the rating later doesn't move it). So the recap counts the

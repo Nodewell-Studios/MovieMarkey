@@ -1,7 +1,7 @@
 // The franchise tracker's math (NOD-432): how far you are through each movie series,
 // what's up next, and which movies go in Home's "Finish the series" row.
 // Pure functions: no page code, no AI, nothing saved. It only reads your Watched list.
-// The series themselves are in data/franchises.js. Tested in tests/franchises.test.js.
+// The series themselves are in data/franchises.js. Tested in tests/tabs/franchises.test.js.
 //
 // Website only, on purpose.
 // If you do this: move this into logic/for-you/rows.js (where the first plan had the Home row)

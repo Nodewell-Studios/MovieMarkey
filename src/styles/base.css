@@ -36,7 +36,7 @@ html{touch-action:pan-x pan-y}
 /* The red: #de2a35, not the old #e8343e. White words on the old red measured 4.2 to 1; the
    rule for readable text (WCAG AA) is 4.5. This one is 4.7 and looks the same at a glance.
    If you do this: brighten --red in any look
-   Then this happens: every red button's white words get harder to read, and tests/a11y.test.js fails.
+   Then this happens: every red button's white words get harder to read, and tests/checks/a11y.test.js fails.
    Small red WORDS on the dark page use --t-red-ink instead (a lighter red), never --red. */
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #view:focus{outline:none}

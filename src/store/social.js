@@ -14,7 +14,7 @@ import { blockHandle } from "../logic/friends/public-profile.js";
 //
 // If you do this: take this out
 // Then this happens: someone you blocked who has your link still sees your first name,
-// and the privacy policy's block promise is untrue. tests/block-and-find.test.js fails.
+// and the privacy policy's block promise is untrue. tests/app/block-and-find.test.js fails.
 async function freshLink({ adapter, state }) {
   if (!adapter?.readPublic || !adapter.savePublic) return null;
   let row;

@@ -1,5 +1,5 @@
 // Small lines of text on the movie page that are worked out, not just printed.
-// Plain functions, tested in tests/movie-trailer-and-links.test.js.
+// Plain functions, tested in tests/app/movie-trailer-and-links.test.js.
 
 // Your rating next to your friends' average: "Half a star above your friends".
 export function vsFriendsText(mine, avg, n) {
