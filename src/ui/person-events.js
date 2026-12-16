@@ -1,6 +1,6 @@
 // The taps on an actor's or director's page (ui/views/person.js), and getting to one.
-//   opening   any link to "#person/<name>" opens the page (ui/app.js reads the address);
-//             a name on an open movie closes the movie first (ui/sheet-events.js)
+//   opening   any link to "#person/<name>" opens the page (ui/app/app.js reads the address);
+//             a name on an open movie closes the movie first (ui/movie-page/sheet-events.js)
 //   on it     Back, the Directed / Acted in switch, the Seen / Not seen chips, the sort
 //             chips, "Mark the ones you haven't seen" and Share
 // What you pick on the page (filters, sort) is screen state only: nothing is saved.

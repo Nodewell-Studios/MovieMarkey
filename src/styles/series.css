@@ -1,5 +1,5 @@
 /* The franchise tracker (NOD-432): the Series page (ui/views/series.js), the series strip on
-   a movie's page and the caption under Home's "Finish the series" posters (ui/series.js).
+   a movie's page and the caption under Home's "Finish the series" posters (ui/series/series-pieces.js).
    Everything here starts with .sr- so it can't collide with another screen's styles. */
 
 /* The progress bar: marquee red filling toward bulb gold; all gold once the series is done. */
@@ -191,7 +191,7 @@ button.sr-step:hover{border-color:var(--muted)}
 .sr-badge-star{font-size:var(--fs-8);line-height:1;color:var(--gold)}
 .sr-badge .btn.on{background:var(--gold);border-color:var(--gold);color:var(--ink-dark)}
 
-/* The WATCHED SERIES moment (ui/series-party.js). Under 50 so an open movie stays on top. */
+/* The WATCHED SERIES moment (ui/series/series-party.js). Under 50 so an open movie stays on top. */
 .sp{position:fixed;inset:0;z-index:var(--z-over);display:grid;place-items:center;padding:20px}
 .sp-bg{position:absolute;inset:0;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(3px)}
 .sp-card{position:relative;width:min(440px,100%);padding:30px 26px 24px;border:2px solid var(--gold);border-radius:var(--r-xl);text-align:center;

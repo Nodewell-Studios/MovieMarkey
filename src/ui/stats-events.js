@@ -58,8 +58,8 @@ export function bindStats({ ui, render }) {
       if (onStats()) settleCalendar();
     }).observe(view, { childList: true });
   } catch { /* very old browser: the calendar just starts at its left edge */ }
-  // Stats goes on the page over a few frames (ui/parts.js), and the calendar isn't in the
-  // first one: "mm-landed" says the whole page is there (ui/tab-parts.js).
+  // Stats goes on the page over a few frames (ui/app/parts.js), and the calendar isn't in the
+  // first one: "mm-landed" says the whole page is there (ui/app/tab-parts.js).
   document.addEventListener("mm-landed", () => {
     if (onStats()) settleCalendar();
   });

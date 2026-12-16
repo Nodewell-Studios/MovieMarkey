@@ -7,7 +7,7 @@
 // If you do this: delete the mmTestDb line
 // Then this happens: every test that opens the page lands on the sign-in screen and fails.
 import { supabase, tabStorage, auth } from "./auth.js";
-import { takeFriend } from "../v2/friend-link.js";
+import { takeFriend } from "../shared/friend-link.js";
 import { createSupabaseAdapter } from "./adapters/supabase.js";
 import { readCopy, createOfflineAdapter, keepCopy, pendingFor, clearPending } from "./offline.js";
 

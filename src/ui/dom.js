@@ -1,6 +1,6 @@
 // Small helpers every view uses: escaping text, posters, stars and icons.
 import { presetOf, avatarSvg } from "./avatars.js";
-import { safePhoto } from "../logic/profile-look.js";
+import { safePhoto } from "../logic/friends/profile-look.js";
 
 // Change a part of the page only when the new value is different. Writing the same value again
 // still counts as a change for the browser: observers fire, styles are worked out again, and a
@@ -49,7 +49,7 @@ function hash(s) {
   return h >>> 0;
 }
 
-// v2: real posters from TMDB, keyed by movie id (filled in by store.loadPosters).
+// Real posters from TMDB, keyed by movie id (filled in by store.loadPosters).
 // v1 never fills it, so v1 keeps its drawn posters.
 let posterPaths = null;
 const wanted = new Map(); // drawn movies with no poster looked up yet: id -> { id, title, year }
@@ -103,7 +103,7 @@ function posterBox(el) {
   return el?.tagName === "IMG" && el.parentElement?.classList.contains("poster") ? el.parentElement : null;
 }
 
-// A poster drawn from the movie's genres: no images needed. With a real poster (v2),
+// A poster drawn from the movie's genres: no images needed. With a real poster,
 // the picture covers the drawing; the drawing stays underneath while it loads.
 //   later  true: the picture is fetched after the ones you can see (a billboard pick waiting its turn)
 //   later  a picture nobody can see yet (the billboard's waiting picks): fetched last
@@ -269,7 +269,7 @@ export function avatar(p, big = false) {
   const drawn = presetOf(p.avatarUrl); // one of the drawn pictures (ui/avatars.js)
   if (drawn) return avatarSvg(drawn, cls);
   // Only a Google sign-in photo is ever loaded; any other address shows the initial
-  // (logic/profile-look.js safePhoto says why). no-referrer: Google isn't told which page asked.
+  // (logic/friends/profile-look.js safePhoto says why). no-referrer: Google isn't told which page asked.
   const photo = safePhoto(p.avatarUrl);
   return photo
     ? `<img class="${cls}" src="${esc(photo)}" alt="" referrerpolicy="no-referrer">`

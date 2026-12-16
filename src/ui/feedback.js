@@ -19,7 +19,7 @@
 // annoying kind of "rate us" box. busy() below must stay strict.
 import { esc, ICONS, markey } from "./dom.js";
 import { panelOpen } from "./closing.js";
-import { tabStops, nextStop, redrawKeepingCaret, removeCard } from "./panel-focus.js";
+import { tabStops, nextStop, redrawKeepingCaret, removeCard } from "./settings/panel-focus.js";
 import { play } from "./sound.js";
 import { shouldAsk, afterAsk, countAsk, cleanAskState, usage, MAX_TEXT, STAR_WORDS } from "../logic/feedback.js";
 import { LIMITS } from "../logic/limits.js";

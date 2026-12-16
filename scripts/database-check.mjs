@@ -1,6 +1,6 @@
 // Database checks (STANDARDS 13) that need a little thinking after the SQL: the rows come from the
-// tests' own database (PGlite, built from every migration in tests/standards.test.js), and these
-// functions say which break a rule, so tests/database-check.test.js can feed them made-up rows.
+// tests' own database (PGlite, built from every migration in tests/checks/standards.test.js), and these
+// functions say which break a rule, so tests/checks/database-check.test.js can feed them made-up rows.
 
 // Database 2: foreign keys no index covers. An index covers a key when the key's columns are the
 // index's first columns, in any order. keys: [{ name, table, columns: [numbers] }];

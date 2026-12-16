@@ -1,5 +1,5 @@
-// v2 server function: movie search and details from TMDB, saved once for everyone.
-// Deploy with: npm run v2:shared && supabase functions deploy movies
+// Server function: movie search and details from TMDB, saved once for everyone.
+// Deploy with: npm run functions:shared && supabase functions deploy movies
 // Secrets: TMDB_TOKEN (TMDB "API Read Access Token"), DTDD_API_KEY (DoesTheDogDie.com, free plan). The website's
 // addresses allowed to call this are listed in ../_lib/site.ts.
 // Deployed with verify_jwt off: Supabase's own check doesn't understand the new keys, so this
@@ -21,10 +21,10 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { tmdb } from "../_lib/tmdb.ts";
 import { SUPABASE_URL, publishableKey, secretKey } from "../_lib/keys.ts";
 import { SITE, withSite } from "../_lib/site.ts";
-import { fromTmdbMovie, fromTmdbSearch, cleanPosterAsks, posterMatch, posterJobs, fromTmdbWatch } from "../_shared/src/v2/tmdb.js";
-import { pickDtddItem, fromDtdd, needsTopicNames } from "../_shared/src/v2/triggers.js";
-import { twoStepOk, signedInRecently } from "../_shared/src/v2/two-step.js";
-import { lastingLimiter, readJson, DAILY_BUDGET } from "../_shared/src/v2/rate.js";
+import { fromTmdbMovie, fromTmdbSearch, cleanPosterAsks, posterMatch, posterJobs, fromTmdbWatch } from "../_shared/src/shared/tmdb.js";
+import { pickDtddItem, fromDtdd, needsTopicNames } from "../_shared/src/shared/triggers.js";
+import { twoStepOk, signedInRecently } from "../_shared/src/shared/two-step.js";
+import { lastingLimiter, readJson, DAILY_BUDGET } from "../_shared/src/shared/rate.js";
 
 // Slow down: 300 asks per 5 minutes each (a big Library asks for posters 20 at a time),
 // counted in the database so a restart doesn't reset it (rate.js lastingLimiter, 0031).

@@ -4,7 +4,7 @@
 //
 // If you do this: give a text box a maxlength without data-cap
 // Then this happens: at the cap the box just stops taking letters and nobody says why;
-// tests/limits.test.js fails. Add the cap to LIMITS and data-cap="<its name>" to the box.
+// tests/app/limits.test.js fails. Add the cap to LIMITS and data-cap="<its name>" to the box.
 import { LIMITS } from "../logic/limits.js";
 
 // The words for this box right now: its cap's words when it is full, "" otherwise.

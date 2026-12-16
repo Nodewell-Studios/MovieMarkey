@@ -9,8 +9,8 @@ import { newlyEarned } from "../logic/achievements.js";
 import { unlockToast } from "../logic/first-moments.js";
 import { popcorn } from "./confetti.js";
 import { play } from "./sound.js";
-import { motionOff } from "./prefs.js";
-import { seriesParty } from "./series-party.js";
+import { motionOff } from "./settings/prefs.js";
+import { seriesParty } from "./series/series-party.js";
 import { lastWatchedAt } from "../logic/series-badges.js";
 
 // A series only gets its party if you finished it just now.
@@ -37,7 +37,7 @@ export function checkAchievements({ store, ctx, toast }) {
     pending = false;
     if (store.patchMe({ badges, badgesSince: state.me.badgesSince || now }) === false || firstTime || !fresh.length) return;
     // Finishing a series is the big one: a WATCHED SERIES moment instead of a toast
-    // (ui/series-party.js). Any other badges earned at the same time still get the toast.
+    // (ui/series/series-party.js). Any other badges earned at the same time still get the toast.
     const series = fresh.filter((a) => a.group === "series" && now - lastWatchedAt(a.series, state.me.entries) < PARTY_WINDOW);
     const rest = fresh.filter((a) => a.group !== "series");
     if (series.length) seriesParty(series);

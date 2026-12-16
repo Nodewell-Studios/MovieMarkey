@@ -1,14 +1,14 @@
 // Organization checks (STANDARDS 11 and 12): is the repo easy to find your way around, and is the
 // code split up cleanly? Each function takes plain lists and texts and returns what breaks a
-// rule, so tests/organization-check.test.js can feed it small made-up repos, and
-// tests/standards.test.js runs it on the real one with its KNOWN_GAPS ratchet.
+// rule, so tests/checks/organization-check.test.js can feed it small made-up repos, and
+// tests/checks/standards.test.js runs it on the real one with its KNOWN_GAPS ratchet.
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 
 // The layers of src, lowest first. A file may import its own layer or a lower one, never a higher
-// one, so the low layers can be tested without a screen or a database. v2 is the code the website
+// one, so the low layers can be tested without a screen or a database. shared is the code the website
 // shares with the server functions (TMDB, rate limits, two-step).
-export const LAYERS = ["data", "logic", "v2", "store", "ui"];
+export const LAYERS = ["data", "logic", "shared", "store", "ui"];
 export const RULES = { maxFilesPerFolder: 50, copiedLines: 6, copiedChars: 200 };
 // Names that say when a thing was made instead of what it is.
 const DATED = /(^|[-_.])(v\d+|old|temp|tmp|final|copy|backup|draft)([-_.]|$)/i;
@@ -99,7 +99,7 @@ export function pageTouches(text) {
 }
 
 // Organization 2: files and folders named after a version, a draft or a copy. A folder is named
-// once ("src/v2/"), not once for every file in it.
+// once ("src/shared/"), not once for every file in it.
 export function datedNames(paths) {
   const out = new Set();
   for (const p of paths) {
@@ -117,7 +117,7 @@ export function crowdedFolders(paths) {
   return Object.fromEntries(Object.entries(count).filter(([, n]) => n > RULES.maxFilesPerFolder));
 }
 
-// Organization 4: two files with the same name in the same src layer (ui/series.js and
+// Organization 4: two files with the same name in the same src layer (ui/series/series-pieces.js and
 // ui/views/series.js), as "layer/name". The same name in two layers is fine: that's one
 // feature's logic and its screen.
 export function sameLayerTwins(paths) {
@@ -132,3 +132,16 @@ export function sameLayerTwins(paths) {
 
 // Reads every file in a list as { path: text }.
 export const readAll = (root, paths) => Object.fromEntries(paths.map((p) => [p, readFileSync(join(root, p), "utf8")]));
+
+// Organization 5: a feature is found by its name. Each name (a feature from the code map's list,
+// or a feature folder in src such as "movie-page") needs a test file whose name holds it as whole
+// words, the way Tests 4 reads names; the code map then names its code. Returns the names no test
+// file is named after.
+//
+// If you do this: add a feature folder src/ui/watch-party/ with no watch-party test
+// Then this happens: standards.test.js "Organization 5" names "watch-party".
+export function unfoundFeatures(names, testFiles) {
+  const words = testFiles.map((f) => f.split("/").pop().replace(/\.test\.js$/, "").split("-"));
+  const holds = (w, want) => w.some((_, i) => want.every((part, k) => w[i + k] === part));
+  return [...new Set(names)].filter((n) => !words.some((w) => holds(w, n.split("-")))).sort();
+}

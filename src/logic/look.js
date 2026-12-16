@@ -1,5 +1,5 @@
 // A movie card that looks like its movie: colours sampled from the poster, and a title
-// style picked from the genre. Pure functions, tested in tests/look.test.js.
+// style picked from the genre. Pure functions, tested in tests/app/look.test.js.
 //
 // If you do this: use the poster's colours exactly as they come
 // Then this happens: a white poster gives a white card with white text on it. So the

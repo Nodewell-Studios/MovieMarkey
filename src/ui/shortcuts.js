@@ -8,7 +8,7 @@
 // Then this happens: writing a review with the letter "m" in it Marks the movie, and
 // typing "/" in any box throws you over to Search.
 
-import { getPrefs } from "./prefs.js";
+import { getPrefs } from "./settings/prefs.js";
 
 // True while the cursor is in something you type or pick in.
 export function isTyping(el) {

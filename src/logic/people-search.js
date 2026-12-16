@@ -1,6 +1,6 @@
 // People in Search: type a name ("Nolan", "Keanu Reeves") and get a row of that person's
 // movies, without opening the Filters panel. Pure functions, tested in
-// tests/people-search.test.js. Uses only the catalog's own cast and director names:
+// tests/tabs/people-search.test.js. Uses only the catalog's own cast and director names:
 // nothing is stored, and no AI is involved.
 const norm = (s) => String(s || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 

@@ -1,6 +1,6 @@
 // Movie nights in the database (migration 0009): the nights I host or am invited to, with
 // their guest lists and chat, and the adapter's night saves.
-import { NIGHT_KEPT } from "../../logic/nights.js";
+import { NIGHT_KEPT } from "../../logic/friends/nights.js";
 import { fail } from "./db-rows.js";
 import { live } from "./quiet-reads.js";
 

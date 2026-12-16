@@ -6,7 +6,7 @@
 //
 // If you do this: change a step here without changing the SQL the same way
 // Then this happens: the page lets something through that the database refuses (the save
-// fails), or the other way round. tests/words-sql.test.js runs both on the same samples.
+// fails), or the other way round. tests/database/words-sql.test.js runs both on the same samples.
 //
 // The steps:
 //   1. lower case, and look-alike letters turned back: 0→o 1→i 3→e 4→a 5→s 7→t 8→b @→a $→s

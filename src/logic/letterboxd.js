@@ -1,5 +1,5 @@
 // Import from Letterboxd: the thinking part. No page code and nothing saved here, so every
-// step can be tested on its own (tests/letterboxd.test.js).
+// step can be tested on its own (tests/app/letterboxd.test.js).
 //
 // Letterboxd lets anyone download their account as a zip of spreadsheets (.csv files):
 //   watched.csv    every film you've marked watched        Date, Name, Year, Letterboxd URI
@@ -16,7 +16,7 @@
 //   3. matchFilms      each film -> a movie in MovieMarkey's catalog (by title and year),
 //                      in logic/letterboxd-match.js
 //   4. planImport      what would change in your Library, WITHOUT changing it (the preview)
-// The page (ui/letterboxd.js) shows the plan, and only saves it when you say so.
+// The page (ui/letterboxd/letterboxd.js) shows the plan, and only saves it when you say so.
 import { validRating, MAX_ENTRIES } from "./validate.js";
 
 export { MAX_ENTRIES }; // the most movies one person's record holds (logic/validate.js)

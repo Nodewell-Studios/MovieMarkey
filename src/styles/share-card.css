@@ -1,4 +1,4 @@
-/* The Share card page (#share): ui/views/share-card.js draws it, ui/share-card-draw.js
+/* The Share card page (#share): ui/views/share-card.js draws it, ui/share-card/share-card-draw.js
    paints the picture. Everything here starts with .sc- so it can't change another tab.
 
    The picture is a canvas with its real size in pixels (1080 x 1920 for a story). CSS only

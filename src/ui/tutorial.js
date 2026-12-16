@@ -28,9 +28,9 @@
 // practice steps before they can see the site (cold review M1).
 import { esc, poster, markey, starInput, RATING_WORDS } from "./dom.js";
 import { searchMovies } from "../logic/catalog.js";
-import { recommend, diversify } from "../logic/recommend.js";
-import { tabStops, nextStop } from "./panel-focus.js";
-import { motionOff } from "./prefs.js";
+import { recommend, diversify } from "../logic/for-you/recommend.js";
+import { tabStops, nextStop } from "./settings/panel-focus.js";
+import { motionOff } from "./settings/prefs.js";
 import { play } from "./sound.js";
 import { popcorn } from "./confetti.js";
 import { LIMITS } from "../logic/limits.js";
@@ -300,7 +300,7 @@ export function bindTutorial({ store, ui, render }) {
     if (st) tutorialKey(ev, st, { root, paint, close });
   });
 
-  // Called at the end of every draw of the page (ui/app.js).
+  // Called at the end of every draw of the page (ui/app/app.js).
   return function syncTutorial(c) {
     ctx = c;
     const ready = c.state.mode === "shared";

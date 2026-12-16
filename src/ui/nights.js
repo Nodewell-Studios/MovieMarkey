@@ -1,4 +1,4 @@
-// Movie nights on the page (the thinking is logic/nights.js, the saving is store/store.js):
+// Movie nights on the page (the thinking is logic/friends/nights.js, the saving is store/store.js):
 //   nightBlock      "Plan a movie night" on a movie: day and time, a note, which friends
 //   nightsSection   "Movie nights" on the Friends tab: answer invites, see who's going,
 //                   chat about the night, cancel one you host
@@ -8,7 +8,7 @@
 // Everything here uses its own data-night-* attributes and its own listeners, so the big
 // events file (ui/events.js) doesn't need to know movie nights exist.
 import { esc, avatar, poster, ICONS, whoLink, emptyState } from "./dom.js";
-import { upcomingNights, defaultNightTime, fromLocalInput, toLocalInput, whenText, checkNight, MAX_GUESTS, NOTE_MAX, COMMENT_MAX } from "../logic/nights.js";
+import { upcomingNights, defaultNightTime, fromLocalInput, toLocalInput, whenText, checkNight, MAX_GUESTS, NOTE_MAX, COMMENT_MAX } from "../logic/friends/nights.js";
 import { play } from "./sound.js";
 import { wordProblem } from "../logic/words.js";
 import { LIMITS } from "../logic/limits.js";

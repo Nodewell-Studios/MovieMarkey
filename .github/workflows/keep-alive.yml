@@ -1,7 +1,7 @@
-# v2: free Supabase projects pause after a week with little activity.
+# Free Supabase projects pause after a week with little activity.
 # This reads one row twice a week so the database stays awake. Free on GitHub Actions.
 # It does nothing until SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY are added as repository secrets
-# (docs/v2-setup.md, step 6).
+# (docs/setup.md, step 6).
 name: Keep Supabase awake
 
 on:

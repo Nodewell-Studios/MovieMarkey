@@ -55,12 +55,12 @@ Movies added with the form live in the site's database, not in the code. Every s
 
 Once a movie is in a wave, it's part of the catalog for everyone, with full details.
 
-## In v2: fill posters and details
+## Fill posters and details
 
 After a wave is added, the website needs each new movie's poster, overview and cast from TMDB.
 That's done once, on the server, for everyone, so nobody waits on TMDB while browsing:
 
-1. `npm run v2:shared` (writes the new movie list into `supabase/functions/catalog-fill/catalog.js`)
+1. `npm run functions:shared` (writes the new movie list into `supabase/functions/catalog-fill/catalog.js`)
 2. Ask Claude to redeploy `catalog-fill` and run it. Each run does 30 movies; it says how many
    are `left`, and runs until that's 0. Movies already done are skipped, so running it again is safe.
 3. Ask Claude to switch it off again: deploy `supabase/functions/catalog-fill/off.ts` over it (as
@@ -143,5 +143,5 @@ place friends can browse without surprises.
 > - [ ] `npm run movies:add` done
 > - [ ] `npm test` passes
 > - [ ] Built and published; movies show in Search
-> - [ ] v2: `npm run v2:shared`, catalog-fill redeployed and run until `left` is 0
+> - [ ] `npm run functions:shared`, catalog-fill redeployed and run until `left` is 0
 > - [ ] Committed and pushed

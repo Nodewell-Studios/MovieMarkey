@@ -1,6 +1,6 @@
 // "Copy my data": everything saved about you that isn't already in your record or your
 // reviews, read from the database one part at a time.
-import { publicLink } from "../../logic/public-profile.js";
+import { publicLink } from "../../logic/friends/public-profile.js";
 import { allRows } from "./db-rows.js";
 import { readLists } from "./lists-db.js";
 

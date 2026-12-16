@@ -3,12 +3,12 @@
 import { lightUp } from "./snappy.js";
 import { refused } from "./refused.js";
 import { watchPosters } from "./dom.js";
-import { loadLook } from "./look.js";
-import { onAwards } from "./awards.js";
-import { bindSheetEvents } from "./sheet-events.js";
+import { loadLook } from "./movie-page/look.js";
+import { onAwards } from "./movie-page/awards.js";
+import { bindSheetEvents } from "./movie-page/sheet-events.js";
 import { play } from "./sound.js";
-import { motionOff } from "./prefs.js";
-import { bindSettingsEvents } from "./settings-events.js";
+import { motionOff } from "./settings/prefs.js";
+import { bindSettingsEvents } from "./settings/settings-events.js";
 import { hop } from "./effects.js";
 import { shortcutKey } from "./shortcuts.js";
 import { bindBack, bindSwipeClose, panelOpen } from "./closing.js";

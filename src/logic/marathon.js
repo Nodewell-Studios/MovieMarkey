@@ -1,7 +1,7 @@
 // The marathon planner's math (NOD-431): pick a series, a director or your Marked list,
 // and get a schedule: when each movie starts, the breaks between them, and when it ends.
 // Pure functions: no page code, no AI, nothing saved. The page is ui/views/marathon.js.
-// Tested in tests/marathon.test.js.
+// Tested in tests/tabs/marathon.test.js.
 //
 // If you do this: save the plan in your account
 // Then this happens: it becomes new stored data, so the privacy policy and "What we store"

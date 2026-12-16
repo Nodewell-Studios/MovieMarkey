@@ -3,7 +3,7 @@
 ## What happens when you tap a poster
 
 1. `ui/events.js` catches the tap (the `open` tap in `ui/tap-events.js` reads `data-open`) and sets `ui.sheet` to that movie's id.
-2. It calls `render()`, which draws `ui/sheet.js` over the page.
+2. It calls `render()`, which draws `ui/movie-page/sheet.js` over the page.
 3. Tapping **Watched** is caught in `ui/events.js`, which calls `store.setStatus(...)` in `store/store.js`.
 4. The store updates your data right away so the screen changes instantly, then saves half a second later through the adapter (`store/adapters/`). Lots of quick taps become one save.
 5. While the page is still loading, changes are refused with a "Still loading" message. Otherwise the saved copy arriving a moment later would overwrite them.
@@ -32,7 +32,7 @@ saved to Claude's database, was removed in Dec 2026 (NOD-519).
 Every adapter returns an object with at least these functions (the Supabase one adds more
 groups: movie nights, custom lists, Find by name and Block, and your account). `store/store.js` checks every
 piece of data that comes back, so an adapter only moves data and never needs its own checks.
-`tests/store.test.js` has a fake adapter you can copy as a starting point. The real one is
+`tests/store/store.test.js` has a fake adapter you can copy as a starting point. The real one is
 `store/adapters/supabase.js`, which gathers the method groups from the other files in that folder.
 
 | Function | Does |
@@ -55,7 +55,7 @@ piece of data that comes back, so an adapter only moves data and never needs its
 Errors are thrown as `{ code }`: `"invalid_argument"` (not allowed), `"quota_exceeded"`,
 `"unavailable"` (try again). The store retries `"unavailable"` once.
 
-## The For You algorithm (`logic/recommend.js`)
+## The For You algorithm (`logic/for-you/recommend.js`)
 
 For every movie you haven't watched:
 
@@ -63,12 +63,12 @@ For every movie you haven't watched:
 guess = your baseline (your average rating; for a new person, pulled toward a neutral 3 stars)
       + genre, genre mix, director, actor, decade and age-rating bonus (from how you rated similar movies)
       + up to 0.5 star for being well known (earlier in the catalog = better known), less if you rate small films
-      + nudges sized to you (logic/recommend-tilts.js): see below
+      + nudges sized to you (logic/for-you/recommend-tilts.js): see below
       + friend bonus (friends with high taste match who rated it above their own average)
       + 0.5 if a friend sent it to you
 ```
 
-The nudges (NOD-529) each fix a person the old math got wrong (`tests/for-you-personas.test.js`):
+The nudges (NOD-529) each fix a person the old math got wrong (`tests/logic/for-you-personas.test.js`):
 
 - **Your usual fame.** A movie with 10 times more (or fewer) votes than the movies you rate is
   fine; past that it sinks a little. Someone who loves 200-vote dramas isn't handed blockbusters.
@@ -79,7 +79,7 @@ The nudges (NOD-529) each fix a person the old math got wrong (`tests/for-you-pe
 - **Hidden gems.** Titus's choice for new people: your best 3 lesser-known movies that beat the
   usual score for their genres get a small lift, fading as you rate.
 
-Then `diversify()` (`logic/diversify.js`) makes the row: no director, lead actor or main genre
+Then `diversify()` (`logic/for-you/diversify.js`) makes the row: no director, lead actor or main genre
 too often, and one film per series. A series is the same title root ("Toy Story 2") or 2 of the
 top 3 actors, same main genre, within 12 years (the Harry Potters).
 
@@ -103,47 +103,47 @@ Working out the picks for ~10,000 movies and drawing ~20 rows used to happen in 
 iPhone 8 froze for 1.5 seconds while it did. Now it happens in short steps, with a breather
 between them so the phone can scroll and show a tap:
 
-1. **The movie file** is read 1,500 movies at a time (`data/movies-v2.js`).
-2. **Think first, then draw** (`ui/in-steps.js`, `ui/derive.js thinkSteps`): each movie's facts,
+1. **The movie file** is read 1,500 movies at a time (`data/movies-file.js`).
+2. **Think first, then draw** (`ui/app/in-steps.js`, `ui/derive.js thinkSteps`): each movie's facts,
    your taste, the two For You lists, who has a page, and Home's rows are each worked out in
    their own step, before the draw. The draw then finds everything ready.
-3. **Home goes on the page a part at a time** (`ui/parts.js`): about 150 pieces per frame, top
+3. **Home goes on the page a part at a time** (`ui/app/parts.js`): about 150 pieces per frame, top
    first. A redraw changes only the pieces that are different, so Mark it on one poster swaps
    that poster's button, not the whole row.
 
 The rule that keeps this safe: the steps only get things ready early. They never decide what
 is drawn. Skip them all and the page comes out the same, just in one long go. The tests run
-both ways and compare (`tests/home-in-steps.test.js`), and the quick For You math is checked
-against the old plain math pick by pick (`tests/recommend-same.test.js`).
+both ways and compare (`tests/tabs/home-in-steps.test.js`), and the quick For You math is checked
+against the old plain math pick by pick (`tests/logic/recommend-same.test.js`).
 
 If you do this: call `buildCtx()` and draw without the steps
 Then this happens: nothing breaks, but Home's opening is one long freeze again.
 
-If you do this: raise `PER_FRAME` in `ui/parts.js` to 2000
+If you do this: raise `PER_FRAME` in `ui/app/parts.js` to 2000
 Then this happens: all of Home goes on the page in one frame, and that frame is the freeze.
 
 **Search works the same way (NOD-517).** `views/search.js searchParts` hands the app the search
 bar, the filters panel and each row as parts, its lower rows wait as grey stand-ins like Home's,
 and the parts are written in a step of their own before the draw, on a tap or a typed letter
-too (`ui/tab-parts.js stale`). The box you type in is never swapped while it shows what you
+too (`ui/app/tab-parts.js stale`). The box you type in is never swapped while it shows what you
 typed. Tapping Search went from a 0.47 s freeze to about 0.12 s on the iPhone 8 test.
 
 **So do Library, Series, Stats, Diary, Taste and a friend's page (NOD-517).** Each has a `...Parts`
 function next to its view (`libraryParts`, `seriesParts`, `statsParts`, `diaryParts`, `meParts`,
-`friendsParts`), listed in `ui/app.js` under `parts`. Their HTML is written in one step and put
+`friendsParts`), listed in `ui/app/app.js` under `parts`. Their HTML is written in one step and put
 on the page about 150 pieces per frame in the next ones, so no single step is a freeze. Every
 part's name starts with its screen's name (`friends-<id>-profile`), so one friend's page is
 never patched into the next one's. The Friends list answers `null` and is drawn the plain way.
 
 Code that needs the WHOLE tab on the page (the Stats calendar scrolling to this week, the Diary
-putting the cursor in a box) listens for `mm-landed` (`ui/tab-parts.js landed`), which comes
+putting the cursor in a box) listens for `mm-landed` (`ui/app/tab-parts.js landed`), which comes
 after the last frame. `mm-drawn` comes after the first.
 
-If you do this: take `stats: statsParts` out of `parts` in `ui/app.js`
+If you do this: take `stats: statsParts` out of `parts` in `ui/app/app.js`
 Then this happens: Stats works exactly as before, drawn in one go (a 0.36 s freeze on the
 iPhone 8 test instead of 0.16 s). That is the way to switch one screen back if it misbehaves.
 
-**A movie's page gets its two bottom rows put into it** (`ui/sheet-later.js`). The page shows
+**A movie's page gets its two bottom rows put into it** (`ui/movie-page/sheet-later.js`). The page shows
 first with an empty spot (`.sh-later`); a moment later More like this and More from this
 director are written in one step and put where the spot is in the next.
 
@@ -155,10 +155,10 @@ Two first-time jobs are kept out of the tap that opens a movie: the sound maker 
 when a finger first touches the screen (`ui/sound.js`), and the clock writer for "ends around
 11:40 PM" is made while the page is idle (`logic/sheet-text.js warmClock`). A panel that's new
 on the page slides in by itself; only one that was already there is measured first
-(`ui/app.js`, `samePanel`). Opening a movie went from a 0.23 s freeze to about 0.15 s on the
+(`ui/app/app.js`, `samePanel`). Opening a movie went from a 0.23 s freeze to about 0.15 s on the
 iPhone 8 test, and Settings from 0.18 s to 0.15 s.
 
-A tab sliding in is started with the browser's own `view.animate()` (`ui/tab-parts.js slideIn`).
+A tab sliding in is started with the browser's own `view.animate()` (`ui/app/tab-parts.js slideIn`).
 
 If you do this: restart the CSS animation the old way (remove the class, read `offsetWidth`, add it back)
 Then this happens: reading `offsetWidth` makes the phone lay out the whole new tab inside the
@@ -168,10 +168,10 @@ draw, which was a quarter of the freeze on every tab switch.
 pick, Dec 14). It used to shimmer. A moving shimmer is re-styled and repainted on every frame,
 and pictures you can't see are never fetched, so every hidden poster shimmered for ever: over
 half of an old iPhone's power on Search, with nothing on screen moving. Posters near the screen
-are still the only ones looked up (`ui/near-posters.js`). `tests/posters.test.js` checks no
+are still the only ones looked up (`ui/near-posters.js`). `tests/app/posters.test.js` checks no
 poster rule brings the shimmer back.
 
-## More like this (`logic/rows.js`)
+## More like this (`logic/for-you/rows.js`)
 
 Every movie's page has a row of up to 12 movies close to it. No AI: each other movie gets points for how alike it is.
 
@@ -187,7 +187,7 @@ Highest points first. Two rules keep the row honest: a movie has to share at lea
 If you do this: raise `SAME_DIRECTOR_MAX` from 4 to 12 in `rows.js`
 Then this happens: The Dark Knight's row is all Christopher Nolan movies and nothing else.
 
-## Friends' reviews (`logic/privacy.js`)
+## Friends' reviews (`logic/friends/privacy.js`)
 
 Friends can read all of each other's reviews, watched or not (NOD-479, Dec 13). The database
 decides who is a friend: the reviews policy "read if friend" (migration 0025) refuses anyone

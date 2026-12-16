@@ -1,5 +1,5 @@
 // Small lines of text on the movie page that are worked out, not just printed.
-// Plain functions, tested in tests/movie-trailer-and-links.test.js.
+// Plain functions, tested in tests/app/movie-trailer-and-links.test.js.
 
 // Your rating next to your friends' average: "Half a star above your friends".
 export function vsFriendsText(mine, avg, n) {
@@ -25,7 +25,7 @@ export function endsAround(runtime, now = Date.now()) {
 // Then this happens: the first movie you open pays for that inside its own draw.
 let made = null;
 const clock = () => (made ||= new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }));
-// Called once while the page is idle (ui/sheet-later.js), so no tap waits for it.
+// Called once while the page is idle (ui/movie-page/sheet-later.js), so no tap waits for it.
 export function warmClock() {
   try {
     clock();

@@ -1,6 +1,6 @@
 // Actor and director pages (NOD-433): everything a person's page shows, worked out from
 // the catalog's own cast and director names plus your lists. Pure functions, tested in
-// tests/person.test.js. Nothing is stored and no AI is involved: it is all counting.
+// tests/tabs/person.test.js. Nothing is stored and no AI is involved: it is all counting.
 //
 // A person is found by their "slug", the name as it sits in the page's address:
 //   "Christopher Nolan" -> "christopher-nolan"   (#person/christopher-nolan)

@@ -7,7 +7,7 @@
 // once people can have finished it, or they lose that badge.
 //
 // If you do this: give a series a name here that isn't in data/franchises.js
-// Then this happens: tests/series-badges.test.js fails, so a typo can't hide a name.
+// Then this happens: tests/logic/series-badges.test.js fails, so a typo can't hide a name.
 import { FRANCHISES } from "../data/franchises.js";
 
 // Hand-made names for the best-known series. Everything else gets a fallback below.
