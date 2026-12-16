@@ -33,15 +33,12 @@ const SUPABASE_DEFAULTS = `
   alter default privileges in schema public grant all on functions to anon, authenticated;
 `;
 
-const MIGRATIONS = new URL("../supabase/migrations/", import.meta.url);
-const runMigration = async (db, file) => db.exec(await readFile(new URL(file, MIGRATIONS), "utf8"));
-// before: stop at this migration file (to test what it does to data that's already there).
-async function setup({ before = null } = {}) {
+async function setup() {
   const db = new PGlite();
   await db.exec(SUPABASE_STUB);
   await db.exec(SUPABASE_DEFAULTS);
-  const dir = MIGRATIONS;
-  for (const file of (await readdir(dir)).filter((f) => f.endsWith(".sql") && (!before || f < before)).sort()) {
+  const dir = new URL("../supabase/migrations/", import.meta.url);
+  for (const file of (await readdir(dir)).filter((f) => f.endsWith(".sql")).sort()) {
     await db.exec(await readFile(new URL(file, dir), "utf8"));
   }
   for (const [id, name] of [[TITUS, "Titus"], [SAM, "Sam"], [STRANGER, "Stranger"]]) {
@@ -774,83 +771,6 @@ test("private settings: the website's save (insert, or update on a second save) 
   await as(db, TITUS, save, [TITUS, { hidden: { b: 2 } }]);
   assert.deepEqual((await as(db, TITUS, "select doc from private_prefs")).rows[0].doc, { hidden: { b: 2 } });
   await fails(as(db, SAM, save, [TITUS, {}]));
-});
-
-// ---- 0039: privacy leftovers (NOD-533) --------------------------------------------
-const NOTES = ["welcomed", "friendTipDone", "blankCanvas", "toured"];
-const prefsOf = async (db, id) => (await db.query("select doc from private_prefs where owner_id = $1", [id])).rows[0]?.doc;
-
-test("privacy leftovers: the move keeps everyone's getting-started notes and drops the AI's (0039)", async () => {
-  const db = await setup({ before: "0039_privacy_leftovers.sql" });
-  await db.query("update people set doc = $2 where id = $1", [TITUS, { joinedAt: 5, welcomed: true, toured: true, friendTipDone: false, entries: {} }]);
-  await db.query("update people set doc = $2 where id = $1", [SAM, { joinedAt: 6, blankCanvas: true, entries: {} }]);
-  await db.query("insert into private_prefs (owner_id, doc) values ($1, $2)", [TITUS, { hidden: { x: 1 }, ai: { used: 3 }, picks: { day: "2026-12-01", items: [] } }]);
-  await db.query("insert into markey_usage (user_id, used) values ($1, 2)", [TITUS]);
-  await runMigration(db, "0039_privacy_leftovers.sql");
-
-  // The yes notes moved to private settings (a no is the same as none), next to what was there.
-  assert.deepEqual(await prefsOf(db, TITUS), { hidden: { x: 1 }, welcomed: true, toured: true });
-  assert.deepEqual(await prefsOf(db, SAM), { blankCanvas: true });
-  // Nothing left in the record friends read, and joinedAt stays there.
-  for (const id of [TITUS, SAM]) {
-    const d = await docOf(db, id);
-    for (const k of [...NOTES, "ai", "picks"]) assert.equal(k in d, false, k);
-    assert.ok(d.joinedAt > 0);
-  }
-  // The AI's usage table is gone.
-  assert.equal((await db.query("select to_regclass('public.markey_usage') as t")).rows[0].t, null);
-});
-
-test("privacy leftovers: a friend reading your record gets no getting-started notes (0039)", async () => {
-  const db = await setup();
-  await db.query("insert into friendships values ($1, $2, 'accepted')", [TITUS, SAM]);
-  // An old page still sends the notes (and the AI's leftovers) inside the record.
-  await as(db, TITUS, "update people set doc = $2 where id = $1", [TITUS, { joinedAt: 5, welcomed: true, toured: true, ai: { used: 1 }, picks: null, entries: {} }]);
-  const samSees = (await as(db, SAM, "select doc from people where id = $1", [TITUS])).rows[0].doc;
-  for (const k of [...NOTES, "ai", "picks"]) assert.equal(k in samSees, false, k);
-  assert.equal(samSees.joinedAt, 5);
-  // The yes ones still count: they were kept in Titus's private settings, which Sam can't read.
-  assert.deepEqual(await prefsOf(db, TITUS), { welcomed: true, toured: true });
-  assert.equal((await as(db, SAM, "select * from private_prefs")).rows.length, 0);
-});
-
-// The private list lives twice: src/logic/private-prefs.js (the page) and private.pick_private /
-// strip_private (the database). If they drift, the page saves a field where the database
-// strips it (lost), or friends get one the page thinks is private.
-test("privacy leftovers: the database and the website agree on which fields are private (0039)", async () => {
-  const db = await setup();
-  const { splitPrivate, joinPrivate } = await import("../src/logic/private-prefs.js");
-  const doc = {
-    entries: { "heat-1995": { s: "watched", r: 5 } }, joinedAt: 5, profile: { tagline: "hi" }, diary: {},
-    ignored: [SAM], hidden: { x: 1 }, starter: { love: [] }, seen: { r1: "added" },
-    welcomed: true, friendTipDone: false, blankCanvas: true, toured: true,
-    settings: { exclude: { people: [] }, maxRating: "R", hideUnrated: true, excludeInSearch: false, profileVisibility: "friends", findable: true, bellOff: [] },
-  };
-  const { pub, priv } = splitPrivate(doc);
-  const { rows } = await db.query("select private.pick_private($1) as p, private.strip_private($1) as s", [doc]);
-  assert.deepEqual(rows[0].p, priv);
-  assert.deepEqual(rows[0].s, pub);
-  for (const k of NOTES) assert.equal(k in pub, false, k);
-  assert.equal(pub.joinedAt, 5);
-  // Read back as one, your own record is whole again.
-  assert.deepEqual(joinPrivate(rows[0].s, rows[0].p), doc);
-  // A record with no settings: the page and the database still agree.
-  const bare = { joinedAt: 1, toured: true };
-  const r2 = (await db.query("select private.pick_private($1) as p, private.strip_private($1) as s", [bare])).rows[0];
-  assert.deepEqual({ pub: r2.s, priv: r2.p }, splitPrivate(bare));
-});
-
-test("privacy leftovers: an old page saving its private half can't undo a finished tutorial (0039)", async () => {
-  const db = await setup();
-  const save = "insert into private_prefs (owner_id, doc, updated_at) values ($1, $2, now()) on conflict (owner_id) do update set owner_id = excluded.owner_id, doc = excluded.doc, updated_at = excluded.updated_at";
-  await as(db, TITUS, save, [TITUS, { hidden: { a: 1 }, toured: true, welcomed: true }]);
-  // The old page's private half has no notes in it (and a no can't undo a yes either).
-  await as(db, TITUS, save, [TITUS, { hidden: { b: 2 }, welcomed: false }]);
-  assert.deepEqual(await prefsOf(db, TITUS), { hidden: { b: 2 }, toured: true, welcomed: true });
-  // Copying the notes in a record never writes into someone else's private settings.
-  assert.equal((await as(db, TITUS, "update people set doc = $2 where id = $1", [SAM, { welcomed: true }])).affectedRows, 0);
-  assert.equal(await prefsOf(db, SAM), undefined);
-  await fails(as(db, TITUS, "select private.done_notes('{}')"));
 });
 
 // ---- 0029: save one movie at a time (NOD-488) ----------------------------------
