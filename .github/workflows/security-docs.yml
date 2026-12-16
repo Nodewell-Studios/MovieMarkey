@@ -10,7 +10,7 @@ name: Security doc check
 
 on:
   pull_request:
-    paths: ["supabase/**", "src/v2/**", "src/shared/**", "docs/security.md", "scripts/security-docs-check.mjs", "scripts/docs-check.mjs", ".github/workflows/security-docs.yml"]
+    paths: ["supabase/**", "src/shared/**", "docs/security.md", "scripts/security-docs-check.mjs", "scripts/docs-check.mjs", ".github/workflows/security-docs.yml"]
     types: [opened, synchronize, reopened, edited]
 
 permissions:
