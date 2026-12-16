@@ -28,18 +28,18 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "@electric-sql/pglite": "0.5.17",
+    "@electric-sql/pglite": "0.6.3",
     "@eslint/js": "9.39.5",
     "acorn": "8.19.2",
     "axe-core": "4.14.1",
-    "brighterscript": "^0.69.13",
+    "brighterscript": "^0.73.9",
     "deno": "2.9.9",
     "esbuild": "0.28.2",
     "eslint": "10.17.0",
     "globals": "17.15.0",
-    "jsdom": "31.0.1",
+    "jsdom": "31.3.0",
     "knip": "6.56.0",
-    "playwright": "1.63.0"
+    "playwright": "1.66.0"
   },
   "type": "module",
   "engines": {
