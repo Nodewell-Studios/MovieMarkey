@@ -1,7 +1,7 @@
 // Popcorn confetti for the big moments: a 5-star rating, finishing onboarding,
 // becoming friends, a 90%+ taste match. Drawn on a canvas; removed when done.
-// stars: true mixes in gold stars, for finishing a whole series (ui/series-party.js).
-import { motionOff } from "./prefs.js";
+// stars: true mixes in gold stars, for finishing a whole series (ui/series/series-party.js).
+import { motionOff } from "./settings/prefs.js";
 import { play } from "./sound.js";
 
 let running = false;

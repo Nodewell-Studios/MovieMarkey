@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import { friendsView } from "../src/ui/views/friends.js";
-import { profileEditView } from "../src/ui/profile-edit.js";
+import { profileEditView } from "../src/ui/settings/profile-edit.js";
 import { avatar, whoLink, whoTap } from "../src/ui/dom.js";
 import { AVATAR_KEYS, avatarUrlOf, presetOf, AV_BASE } from "../src/ui/avatars.js";
 import { validProfileLook, NAME_MAX } from "../src/logic/friends/profile-look.js";

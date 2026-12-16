@@ -10,7 +10,7 @@ import { CATALOG } from "../src/data/movies.js";
 import { FRANCHISES } from "../src/data/franchises.js";
 import { franchiseOf, franchiseById, orderOf, hasStoryOrder, seriesProgress, allSeries, seriesTotals, finishRow,
   seriesOfMovie, findSeries, friendProgress, lengthOf } from "../src/logic/franchises.js";
-import { seriesFromHash } from "../src/ui/series-events.js";
+import { seriesFromHash } from "../src/ui/series/series-events.js";
 import { testPage, homeReady, tabReady, sheetClosed } from "./built-page.js";
 import { pause, until, timeoutForFakes } from "./wait.js";
 

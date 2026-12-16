@@ -3,7 +3,7 @@
 ## What happens when you tap a poster
 
 1. `ui/events.js` catches the tap (the `open` tap in `ui/tap-events.js` reads `data-open`) and sets `ui.sheet` to that movie's id.
-2. It calls `render()`, which draws `ui/sheet.js` over the page.
+2. It calls `render()`, which draws `ui/movie-page/sheet.js` over the page.
 3. Tapping **Watched** is caught in `ui/events.js`, which calls `store.setStatus(...)` in `store/store.js`.
 4. The store updates your data right away so the screen changes instantly, then saves half a second later through the adapter (`store/adapters/`). Lots of quick taps become one save.
 5. While the page is still loading, changes are refused with a "Still loading" message. Otherwise the saved copy arriving a moment later would overwrite them.
@@ -104,10 +104,10 @@ iPhone 8 froze for 1.5 seconds while it did. Now it happens in short steps, with
 between them so the phone can scroll and show a tap:
 
 1. **The movie file** is read 1,500 movies at a time (`data/movies-file.js`).
-2. **Think first, then draw** (`ui/in-steps.js`, `ui/derive.js thinkSteps`): each movie's facts,
+2. **Think first, then draw** (`ui/app/in-steps.js`, `ui/derive.js thinkSteps`): each movie's facts,
    your taste, the two For You lists, who has a page, and Home's rows are each worked out in
    their own step, before the draw. The draw then finds everything ready.
-3. **Home goes on the page a part at a time** (`ui/parts.js`): about 150 pieces per frame, top
+3. **Home goes on the page a part at a time** (`ui/app/parts.js`): about 150 pieces per frame, top
    first. A redraw changes only the pieces that are different, so Mark it on one poster swaps
    that poster's button, not the whole row.
 
@@ -119,31 +119,31 @@ against the old plain math pick by pick (`tests/recommend-same.test.js`).
 If you do this: call `buildCtx()` and draw without the steps
 Then this happens: nothing breaks, but Home's opening is one long freeze again.
 
-If you do this: raise `PER_FRAME` in `ui/parts.js` to 2000
+If you do this: raise `PER_FRAME` in `ui/app/parts.js` to 2000
 Then this happens: all of Home goes on the page in one frame, and that frame is the freeze.
 
 **Search works the same way (NOD-517).** `views/search.js searchParts` hands the app the search
 bar, the filters panel and each row as parts, its lower rows wait as grey stand-ins like Home's,
 and the parts are written in a step of their own before the draw, on a tap or a typed letter
-too (`ui/tab-parts.js stale`). The box you type in is never swapped while it shows what you
+too (`ui/app/tab-parts.js stale`). The box you type in is never swapped while it shows what you
 typed. Tapping Search went from a 0.47 s freeze to about 0.12 s on the iPhone 8 test.
 
 **So do Library, Series, Stats, Diary, Taste and a friend's page (NOD-517).** Each has a `...Parts`
 function next to its view (`libraryParts`, `seriesParts`, `statsParts`, `diaryParts`, `meParts`,
-`friendsParts`), listed in `ui/app.js` under `parts`. Their HTML is written in one step and put
+`friendsParts`), listed in `ui/app/app.js` under `parts`. Their HTML is written in one step and put
 on the page about 150 pieces per frame in the next ones, so no single step is a freeze. Every
 part's name starts with its screen's name (`friends-<id>-profile`), so one friend's page is
 never patched into the next one's. The Friends list answers `null` and is drawn the plain way.
 
 Code that needs the WHOLE tab on the page (the Stats calendar scrolling to this week, the Diary
-putting the cursor in a box) listens for `mm-landed` (`ui/tab-parts.js landed`), which comes
+putting the cursor in a box) listens for `mm-landed` (`ui/app/tab-parts.js landed`), which comes
 after the last frame. `mm-drawn` comes after the first.
 
-If you do this: take `stats: statsParts` out of `parts` in `ui/app.js`
+If you do this: take `stats: statsParts` out of `parts` in `ui/app/app.js`
 Then this happens: Stats works exactly as before, drawn in one go (a 0.36 s freeze on the
 iPhone 8 test instead of 0.16 s). That is the way to switch one screen back if it misbehaves.
 
-**A movie's page gets its two bottom rows put into it** (`ui/sheet-later.js`). The page shows
+**A movie's page gets its two bottom rows put into it** (`ui/movie-page/sheet-later.js`). The page shows
 first with an empty spot (`.sh-later`); a moment later More like this and More from this
 director are written in one step and put where the spot is in the next.
 
@@ -155,10 +155,10 @@ Two first-time jobs are kept out of the tap that opens a movie: the sound maker 
 when a finger first touches the screen (`ui/sound.js`), and the clock writer for "ends around
 11:40 PM" is made while the page is idle (`logic/sheet-text.js warmClock`). A panel that's new
 on the page slides in by itself; only one that was already there is measured first
-(`ui/app.js`, `samePanel`). Opening a movie went from a 0.23 s freeze to about 0.15 s on the
+(`ui/app/app.js`, `samePanel`). Opening a movie went from a 0.23 s freeze to about 0.15 s on the
 iPhone 8 test, and Settings from 0.18 s to 0.15 s.
 
-A tab sliding in is started with the browser's own `view.animate()` (`ui/tab-parts.js slideIn`).
+A tab sliding in is started with the browser's own `view.animate()` (`ui/app/tab-parts.js slideIn`).
 
 If you do this: restart the CSS animation the old way (remove the class, read `offsetWidth`, add it back)
 Then this happens: reading `offsetWidth` makes the phone lay out the whole new tab inside the

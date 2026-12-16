@@ -97,7 +97,7 @@ const catalogFile = catalogText(packCatalog(CATALOG, POSTERS)); // one row per l
 const catalogUrl = `assets/movies.${createHash("sha256").update(catalogFile).digest("hex").slice(0, 12)}.json`;
 
 const appBuild = {
-  entryPoints: ["src/ui/app.js"],
+  entryPoints: ["src/ui/app/app.js"],
   plugins: [moviesFromFile],
   define: { __CATALOG_URL__: JSON.stringify(catalogUrl) },
   loader: { ".svg": "text" },

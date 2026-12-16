@@ -26,7 +26,7 @@ test("website: has a tab icon and a link preview with Markey, the name and the p
 });
 
 test("the preview pitch is the sign-in screen's own line", async () => {
-  assert.ok((await read("src/ui/signin.js", "utf8")).includes(SHARE.description));
+  assert.ok((await read("src/ui/sign-in/signin.js", "utf8")).includes(SHARE.description));
 });
 
 test("the icon and preview pictures exist, at the sizes the tags promise", async () => {

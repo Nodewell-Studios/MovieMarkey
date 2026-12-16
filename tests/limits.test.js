@@ -27,7 +27,7 @@ import { replyThread } from "../src/ui/views/home.js";
 import { friendsView } from "../src/ui/views/friends.js";
 import { personView } from "../src/ui/views/person.js";
 import { listView } from "../src/ui/views/list.js";
-import { readFiles } from "../src/ui/letterboxd-file.js";
+import { readFiles } from "../src/ui/letterboxd/letterboxd-file.js";
 import { buildCtx } from "../src/ui/derive.js";
 import { validatePerson } from "../src/logic/validate.js";
 import { createStore } from "../src/store/store.js";
@@ -111,7 +111,7 @@ async function pushDevice(t) {
   const reg = { pushManager: { getSubscription: async () => signup } };
   const { window } = useBrowser(t, { extra: { Notification: { permission: "granted", requestPermission: async () => "granted" }, PushManager: class {} } });
   Object.defineProperty(window.navigator, "serviceWorker", { value: { register: async () => reg, ready: Promise.resolve(reg) } });
-  const { turnOnPush } = await import("../src/ui/push.js?copy=limits");
+  const { turnOnPush } = await import("../src/ui/settings/push.js?copy=limits");
   const words = await turnOnPush({ pushKey: async () => "BAEC-_w", savePushDevice: store.savePushDevice });
   assert.ok(signup.gone, "the device that couldn't be saved is signed off again");
   return words;

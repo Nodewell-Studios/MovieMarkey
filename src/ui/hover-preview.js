@@ -21,7 +21,7 @@
 import { esc, posterUrl, genreColour, starInput, ICONS } from "./dom.js";
 import { runtimeText } from "./shelves.js";
 import { nightQuick } from "./nights.js";
-import { motionOff, getPrefs } from "./prefs.js";
+import { motionOff, getPrefs } from "./settings/prefs.js";
 import { panelOpen } from "./closing.js";
 import { youtubeId } from "../logic/validate.js";
 import { dwellFor, previewWidth, placePreview, friendAverage, friendsText, shortText } from "../logic/hover-preview.js";

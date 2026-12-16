@@ -1,4 +1,4 @@
-/* ---------- Settings (ui/settings.js) ----------
+/* ---------- Settings (ui/settings/settings.js) ----------
    A wide panel on a computer: the section list on the left, the sections as cards on the
    right. On a phone: one column, with the section list as a row of chips under the title.
    Every colour here is a theme variable, so all five themes restyle it.
@@ -79,7 +79,7 @@
   .side .set-sec h3{font-size:var(--fs-7)}
 }
 
-/* Privacy → Public profile link (ui/public-profile.js, NOD-443) */
+/* Privacy → Public profile link (ui/settings/public-profile.js, NOD-443) */
 .pub h4{margin:0 0 4px}
 .pub .tgl .meta{display:block;margin-top:2px}
 .pub-link{display:grid;gap:10px;margin:10px 0}

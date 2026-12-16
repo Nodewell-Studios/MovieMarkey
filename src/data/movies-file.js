@@ -2,7 +2,7 @@
 // The ~10,000 built-in movies are NOT baked into the page any more: they come from
 // assets/movies.<fingerprint>.json, which starts downloading while the page itself loads
 // (started by a small script in the page's head when someone is signed in) and is kept by the service worker afterwards.
-// The sign-in screen doesn't wait for it; everything after sign-in does (ui/app.js).
+// The sign-in screen doesn't wait for it; everything after sign-in does (ui/app/app.js).
 //
 // If you do this: put CATALOG back into the page (import the waves here)
 // Then this happens: every visit downloads ~2 MB of movies before anything shows,

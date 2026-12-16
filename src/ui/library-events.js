@@ -4,7 +4,7 @@
 //   Esc to close "Pick for tonight", and where the cursor lands after "Show more".
 // Nothing here is saved anywhere, except the Sort you pick (on this device, if Settings
 // says to remember it). The rest lives in `ui` until you close the page.
-import { getPrefs, setPrefs } from "./prefs.js";
+import { getPrefs, setPrefs } from "./settings/prefs.js";
 
 // Runs after the next redraw (a redraw waits for the next frame, so this waits for two).
 const afterDraw = (fn) => requestAnimationFrame(() => requestAnimationFrame(fn));

@@ -128,7 +128,7 @@ export async function homeReady(doc, sel = "#view [data-open]") {
 }
 
 // Waits until `tab` is the tab on the page and its drawing is finished: a tab drawn in parts
-// (ui/parts.js) is marked aria-busy while some parts still wait for their frame.
+// (ui/app/parts.js) is marked aria-busy while some parts still wait for their frame.
 export async function tabReady(doc, tab) {
   const view = doc.querySelector("#view");
   await until(() => view.dataset.tab === tab && !view.hasAttribute("aria-busy") && view.childElementCount > 0, { timeout: 15000, what: `#${tab} to be drawn` });
@@ -138,7 +138,7 @@ export async function tabReady(doc, tab) {
 export const sheetClosed = (doc) => gone(doc, "#sheet .sheet, #sheet .side");
 
 // Does `act` (a tap, a key, typing) and waits for the redraw it asks for to be all on the page:
-// the app says "mm-drawn" after every redraw (ui/app.js), and a tab drawn in parts is
+// the app says "mm-drawn" after every redraw (ui/app/app.js), and a tab drawn in parts is
 // aria-busy until its last part is in.
 //
 // If you do this: act, then wait a fixed 200 ms for the redraw

@@ -5,8 +5,8 @@
 // If you do this: name a file in a doc that was renamed or deleted (`src/ai/claude.js`)
 // Then this happens: tests/docs.test.js fails and names the doc, the line and the path.
 
-// Where a path in the docs may start from: the repo top, src/ (docs say `ui/app.js` for
-// src/ui/app.js) or supabase/functions/ (`catalog-import/index.ts`).
+// Where a path in the docs may start from: the repo top, src/ (docs say `ui/app/app.js` for
+// src/ui/app/app.js) or supabase/functions/ (`catalog-import/index.ts`).
 export const PATH_ROOTS = ["", "src/", "supabase/functions/"];
 const FILE = /^[\w.\-/]+\.(js|mjs|ts|sql|md|css|html|json|yml|webmanifest)$/;
 

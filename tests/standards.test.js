@@ -80,7 +80,7 @@ const KNOWN_GAPS = {
   // Organization 3: folders over 50 files of their own (Dec 16: src/logic 57, src/ui 89, tests 142).
   // Listed by name, not by count, so a new test file or logic file doesn't stop every other pull
   // request: the folder is a broken rule until it's split, and a new folder can't join the list.
-  crowdedFolders: ["src/ui", "tests"],
+  crowdedFolders: ["tests"],
   // Organization 4: two files with one name in one layer. None left (NOD-540).
   sameLayerTwins: [],
   // Code organization 1: imports that point up the layers, per file (data reaching into logic).
@@ -516,7 +516,7 @@ test("Code 10: no code for an older database or the old Claude version", () => {
   assert.equal(JSON.parse(read("package.json")).scripts.knip, "knip");
   assert.match(read(".github/workflows/test.yml"), /\n {6}- run: npm run lint\n {6}- run: npm run knip\n/, "knip runs in the checks job");
   const knip = JSON.parse(read("knip.json")), shared = read("scripts/sync-shared.mjs").match(/const FILES = \[([^\]]+)\]/)[1].match(/"([^"]+)"/g).map((s) => s.slice(1, -1));
-  for (const f of ["src/ui/app.js", "src/public/u.js", "src/tv/tv-home.js", ...shared]) assert.ok(knip.entry.includes(f), `knip.json names ${f} as an entry`);
+  for (const f of ["src/ui/app/app.js", "src/public/u.js", "src/tv/tv-home.js", ...shared]) assert.ok(knip.entry.includes(f), `knip.json names ${f} as an entry`);
   assert.deepEqual(knip.ignoreDependencies, ["axe-core", "deno"], "only axe-core, which a test loads by its file path, and deno, which scripts/check-functions.mjs runs by its path");
 
   const OLD = /\bstate\.platform\b|\bplatform: "(web|claude)"|mode === "local"|"(PGRST20\d|42P01|42883|42703)"|\b[Bb]efore (migration )?0\d{3} (is applied|isn't)/;

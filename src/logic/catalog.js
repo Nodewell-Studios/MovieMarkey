@@ -74,7 +74,7 @@ function textOf(m) {
 }
 
 // Does the text work for every movie ahead of time, so the first letter typed is quick too.
-// from/to: do only that stretch of the list (ui/app.js does it a stretch at a time, so an
+// from/to: do only that stretch of the list (ui/app/app.js does it a stretch at a time, so an
 // old phone can still scroll in between).
 export function prepareSearch(movies, from = 0, to = movies.length) {
   for (let i = from; i < to && i < movies.length; i++) textOf(movies[i]);

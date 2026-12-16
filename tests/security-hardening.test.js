@@ -113,7 +113,7 @@ test("the website sends a Content-Security-Policy that allows exactly its own sc
 
 test("page code adds no inline event handlers (onerror= etc.), which the CSP would block", async () => {
   const { readdir } = await import("node:fs/promises");
-  const walk = async (dir) => (await readdir(dir, { withFileTypes: true })).flatMap((d) => d.isDirectory() ? [] : [`${dir}/${d.name}`]);
-  const files = [...await walk("src/ui"), ...await walk("src/ui/views"), ...await walk("src/public")].filter((f) => f.endsWith(".js"));
+  const walk = async (dir) => (await readdir(dir, { recursive: true })).map((name) => `${dir}/${name}`);
+  const files = [...await walk("src/ui"), ...await walk("src/public")].filter((f) => f.endsWith(".js"));
   for (const f of files) assert.doesNotMatch(await readFile(f, "utf8"), /\son(error|load|click|input|change|submit)="/, f);
 });

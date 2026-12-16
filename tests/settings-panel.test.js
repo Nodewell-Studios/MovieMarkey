@@ -1,11 +1,11 @@
-// The Settings panel (src/ui/settings.js, src/styles/settings.css) and its device-only
-// settings (src/ui/prefs.js): sections, the section list, and that each new setting
+// The Settings panel (src/ui/settings/settings.js, src/styles/settings.css) and its device-only
+// settings (src/ui/settings/prefs.js): sections, the section list, and that each new setting
 // really changes what the page does, and survives a reload.
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
-import { privacyView } from "../src/ui/privacy.js";
+import { privacyView } from "../src/ui/settings/privacy.js";
 import { testPage } from "./built-page.js";
 import { pause, until } from "./wait.js";
 

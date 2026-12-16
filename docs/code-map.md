@@ -90,7 +90,7 @@ The movie waves in `src/data/waves/` are left out.
 - `notes.js`: Movie notes: the small back-and-forth under a movie a friend sent you.
 - `privacy.js`: What a viewer sees of a friend's watched movies, reviews included.
 - `profile-look.js`: Your display name and picture (NOD-461): checked here before they're saved to the profiles table, so every friend's screen gets something sensible.
-- `public-profile.js`: The public profile link (NOD-443): rules shared by Settings (ui/public-profile.js) and the public page itself (public/u.js).
+- `public-profile.js`: The public profile link (NOD-443): rules shared by Settings (ui/settings/public-profile.js) and the public page itself (public/u.js).
 - `reactions.js`: Reactions (NOD-399): 🍿, 😂 or 😱 on a friend's movie news.
 
 ## src/public/
@@ -155,7 +155,7 @@ The movie waves in `src/data/waves/` are left out.
 - `glass.css`: Glass pop-outs: ONE look for everything that floats over the page (Search Filters, the bell, starter tips, toasts, the hover preview).
 - `home.css`: Home: the hero, the billboard, the rows of posters, Markey and the quick start's one-tap ratings.
 - `hover-preview.css`: The hover preview (ui/hover-preview.js): the card a poster grows into when you rest the mouse on it.
-- `letterboxd.css`: Import from Letterboxd (ui/letterboxd.js): a full screen of its own, over everything.
+- `letterboxd.css`: Import from Letterboxd (ui/letterboxd/letterboxd.js): a full screen of its own, over everything.
 - `lists.css`: CUSTOM LISTS (NOD-393): the "Your lists" block on a movie, list cards on Taste and a friend's page, and the page for one list (#list/<id>).
 - `marathon.css`: The marathon planner (NOD-431, ui/views/marathon.js).
 - `person.css`: An actor's or director's page (ui/views/person.js).
@@ -164,10 +164,10 @@ The movie waves in `src/data/waves/` are left out.
 - `screens-more.css`: The screens' own looks, part 2 (loaded right after screens.css): motion, Triggers, the Taste page, Customize, badges and Watch on your TV.
 - `screens.css`: The screens' own looks, part 1 (split out of components.css, loaded after it and home.css): lists, Library, empty spots, Taste, the movie sheet, Search, Friends and Settings.
 - `series.css`: The franchise tracker (NOD-432): the Series page (ui/views/series.js), the series strip on a movie's page and the caption under Home's "Finish the series" posters...
-- `settings.css`: ---------- Settings (ui/settings.js) ---------- A wide panel on a computer: the section list on the left, the sections as cards on the right.
-- `share-card.css`: The Share card page (#share): ui/views/share-card.js draws it, ui/share-card-draw.js paints the picture.
+- `settings.css`: ---------- Settings (ui/settings/settings.js) ---------- A wide panel on a computer: the section list on the left, the sections as cards on the right.
+- `share-card.css`: The Share card page (#share): ui/views/share-card.js draws it, ui/share-card/share-card-draw.js paints the picture.
 - `sheet.css`: The movie page (the sheet that opens over any tab).
-- `signin-options.css`: Sign-in choices (ui/signin-options.js) and Settings → Account → 2FA (ui/two-step.js).
+- `signin-options.css`: Sign-in choices (ui/sign-in/signin-options.js) and Settings → Account → 2FA (ui/settings/two-step.js).
 - `snappy.css`: SNAPPY TAPS: what a tap looks like the moment your finger lands (ui/snappy.js does the rest).
 - `stats.css`: The Stats page (#stats): ui/views/stats.js draws it, logic/stats.js does the math.
 - `themes.css`: THEMES: the looks you can pick in Settings (the list is logic/themes.js).
@@ -182,17 +182,11 @@ The movie waves in `src/data/waves/` are left out.
 
 - `achievement-sync.js`: Saves achievements as you earn them, and celebrates each new one.
 - `actions.js`: The taps that carry data-action="..." (buttons all over the site), one function each: opening Settings, friends and blocking, Triggers, Find it on TMDB, your friend link, your...
-- `app-start.js`: How the app gets going (ui/app.js uses these): the built-in movies, friends' names, and what happens once the store has its first answer (signed in, signed out, or a 2FA step).
-- `app.js`: START HERE.
 - `avatars.js`: Drawn profile pictures (NOD-461).
-- `awards.js`: Cast awards: asks Wikidata (straight from this browser) which major acting awards the cast won for a movie, and keeps the answer on this device so a movie opened again shows...
 - `badge-art.js`: Badge art: every badge is a little metal pin, drawn here as SVG (no image files).
 - `bell.js`: The notification bell in the header: one place for everything friends did that involves you.
 - `billboard.js`: Home's billboard: the big pick at the top moves through Markey's top 5 picks, a new one fading in every 8 seconds.
-- `bind-screens.js`: Every screen's own taps and forms, wired up once at start-up.
 - `cap-notes.js`: A text box that is full says so (STANDARDS Code 5: no silent limits).
-- `cast-awards.js`: One "Key cast" row on the movie page, with any major acting award the person won for this role underneath (NOD-448; the awards come from Wikidata, see ui/awards.js).
-- `chrome.js`: The parts of the page every tab shares: the browser tab's title, the "you're offline" strip, Reload buttons, tapping the tab you're already on, the header that slides away on...
 - `closing.js`: Two phone ways to close what's open (a movie, Settings, What we store...), besides ✕: Back the phone's Back button, or a Back swipe from the screen's edge swipe down drag a...
 - `confetti.js`: Popcorn confetti for the big moments: a 5-star rating, finishing onboarding, becoming friends, a 90%+ taste match.
 - `contact.js`: Contact us (NOD-468): a message to the MovieMarkey team about a bug, a suggestion, a question, or anything else.
@@ -206,70 +200,97 @@ The movie waves in `src/data/waves/` are left out.
 - `glass-select.js`: Glass dropdowns instead of the browser's own <select> list (light-blue highlight, plain list).
 - `home-events.js`: Clicks that only Home has (NOD-424): Shuffle on "Top picks for you", "See all" on a genre row, "Dismiss all" on recommendations from friends, and "Back to top" at the very end.
 - `hover-preview.js`: The hover preview: rest the mouse on a poster and it grows into a card, like a streaming site.
-- `in-steps.js`: Doing long work in short steps (NOD-516), so an old phone can scroll and show a tap in between.
 - `info.js`: Info icons instead of grey subtitle text (Titus: "the sub title text under things needs to go, change it out for an icon that hovering over or clicking on shows that info").
-- `keeping.js`: Redraws swap HTML on the page.
 - `later-rows.js`: Home draws its first rows straight away, and builds the rest only as you scroll toward them (NOD-514).
+- `library-events.js`: The Library tab's own taps, typing and keys (the shared ones are in ui/events.js): the find box, the quick filters, Sort (each list remembers its own), "Not yet" on a check-in,...
+- `lists.js`: Custom lists on the page (NOD-393).
+- `marathon-events.js`: The marathon planner's own clicks and typing (NOD-431).
+- `near-posters.js`: Posters near the screen (the website only: it has real poster pictures).
+- `nights.js`: Movie nights on the page (the thinking is logic/friends/nights.js, the saving is store/store.js): nightBlock "Plan a movie night" on a movie: day and time, a note, which...
+- `person-events.js`: The taps on an actor's or director's page (ui/views/person.js), and getting to one.
+- `person-link.js`: A name that opens that person's page (views/person.js).
+- `rails.js`: Rows of posters that scroll sideways, like a streaming site: no scrollbar, an arrow on each side (on computers, when you point at the row), and the arrow hides at either end.
+- `reactions.js`: Reactions (NOD-399): 🍿, 😂 or 😱 on a friend's movie news, and who reacted to yours.
+- `recent-searches.js`: Recent searches: your last 5, shown under the Search box while it's empty.
+- `refused.js`: What a toast says when the store refuses a change (setStatus or setRating returned false).
+- `search-events.js`: The Search tab's own taps and keys (the older ones live in ui/events.js): ✕ in the search box empties it and keeps the cursor there Esc in the search box empties it; Esc again...
+- `search-warm.js`: Gets Search ready ahead of the tap (ui/app/app.js calls this after each draw of a tab).
+- `shelves.js`: The streaming-site pieces Home and Search share: the big spotlight (hero), sideways rows of posters (shelves) and the poster cards in them.
+- `shortcuts.js`: Keyboard shortcuts, for people on a computer: / jump to the search box M Mark the open movie (press it again to unmark) Esc close what's open This file only decides WHICH...
+- `snappy.js`: Snappy taps: a tapped Watched, Mark it, star or quick-start button lights up straight away, before the rest of the page redraws around it.
+- `sound.js`: Sound effects, made in code with the Web Audio API: no sound files, nothing to license.
+- `starter.js`: The optional taste starter: tell Markey which genres you love or skip, and whether you lean newer or classic.
+- `stats-events.js`: The Stats page's own taps (the page is ui/views/stats.js): the "All time / 2026 / 2025" buttons, the Movies / Hours switch on the month chart, and the small label that shows...
+- `tap-events.js`: Taps on buttons that carry a data-* word other than data-action: open a movie, mark it, rate it, Search's filters, a friend's page, the quick start.
+- `taste-actions.js`: The data-action taps for a new person's first steps and for your taste page: the welcome, the quick start, the taste starter, hiding a movie, the taste page's editor and badges.
+- `tips.js`: Starter tips: the first time you open each main tab, Markey says in a line or two what the tab is for and the one thing to try there.
+- `toast.js`: The gold pill at the bottom ("Saved", "Marked it!"), and the same words for screen readers.
+- `tonight.js`: The "Pick for tonight" panel at the top of the Library tab.
+- `tutorial.js`: Markey's tutorial: the first thing a brand-new account sees (NOD-457).
+- `typing-events.js`: Forms and typing outside a screen's own file: a reply under a sent movie, recommending a movie to one friend, Search's box (redrawn once you pause), Find by name, typing in the...
+
+## src/ui/app/
+
+- `app-start.js`: How the app gets going (ui/app/app.js uses these): the built-in movies, friends' names, and what happens once the store has its first answer (signed in, signed out, or a 2FA step).
+- `app.js`: START HERE.
+- `bind-screens.js`: Every screen's own taps and forms, wired up once at start-up.
+- `chrome.js`: The parts of the page every tab shares: the browser tab's title, the "you're offline" strip, Reload buttons, tapping the tab you're already on, the header that slides away on...
+- `in-steps.js`: Doing long work in short steps (NOD-516), so an old phone can scroll and show a tap in between.
+- `keeping.js`: Redraws swap HTML on the page.
+- `parts.js`: A tab drawn as parts (NOD-516).
+- `routes.js`: The pages and their addresses: #home, #search, #library, #friends, #taste and the pages opened from them (#stats, #series/<name>, #person/<name>, #friends/<id>, ...).
+- `tab-parts.js`: A tab drawn a part at a time: the wiring between the app's draw (ui/app/app.js) and the part patcher (ui/app/parts.js).
+- `ui-state.js`: Everything about the screen that isn't saved data: which tab, what's typed, which panel is open.
+
+## src/ui/letterboxd/
+
 - `letterboxd-file.js`: Import from Letterboxd: opening the file you chose, in this browser (it's never uploaded).
 - `letterboxd-views.js`: Import from Letterboxd: what each step of the screen looks like (pick, preview, saving, done).
 - `letterboxd.js`: Import from Letterboxd: the screen.
-- `library-events.js`: The Library tab's own taps, typing and keys (the shared ones are in ui/events.js): the find box, the quick filters, Sort (each list remembers its own), "Not yet" on a check-in,...
-- `lists.js`: Custom lists on the page (NOD-393).
+
+## src/ui/movie-page/
+
+- `awards.js`: Cast awards: asks Wikidata (straight from this browser) which major acting awards the cast won for a movie, and keeps the answer on this device so a movie opened again shows...
+- `cast-awards.js`: One "Key cast" row on the movie page, with any major acting award the person won for this role underneath (NOD-448; the awards come from Wikidata, see ui/movie-page/awards.js).
 - `look.js`: Reads a movie's poster colours in the browser (logic/look.js turns them into a palette).
-- `marathon-events.js`: The marathon planner's own clicks and typing (NOD-431).
+- `sheet-events.js`: The movie page's own small behaviours, kept apart from events.js: links a genre, the director or a cast name opens Search showing their movies remove asks once more before a...
+- `sheet-friends.js`: A movie's friends (the movie page, ui/movie-page/sheet.js): the "Recommended by" line at the top, and the one Friends section further down.
+- `sheet-later.js`: The movie page's two bottom rows (More like this, More from this director) are put INTO the page that's already showing, a moment after it opens (NOD-517).
+- `sheet.js`: The movie sheet: opens over any tab when you tap a poster.
+- `triggers.js`: The Triggers view: opens inside a movie's sheet.
+
+## src/ui/series/
+
+- `series-events.js`: The Series page's own clicks and typing (NOD-432).
+- `series-party.js`: The WATCHED SERIES moment (NOD-449): watch the last movie of a series and a big gold star pops up with the series' name, your goofy new badge ("Reviewer of Ogre Layers"),...
+- `series-pieces.js`: The franchise tracker's small pieces that sit on OTHER screens (NOD-432): finishShelf Home's "Finish the series" row seriesStrip the "Part 3 of 8 in Wizarding World" strip on a...
+
+## src/ui/settings/
+
 - `my-profile.js`: Saving your display name and picture (NOD-461).
-- `near-posters.js`: Posters near the screen (the website only: it has real poster pictures).
-- `nights.js`: Movie nights on the page (the thinking is logic/friends/nights.js, the saving is store/store.js): nightBlock "Plan a movie night" on a movie: day and time, a note, which...
 - `panel-focus.js`: Keyboard focus for the panels that open over the page: Settings, What we store, the taste starter and Customize.
-- `parts.js`: A tab drawn as parts (NOD-516).
-- `person-events.js`: The taps on an actor's or director's page (ui/views/person.js), and getting to one.
-- `person-link.js`: A name that opens that person's page (views/person.js).
 - `prefs.js`: Settings kept on THIS device only: sound, motion, the theme (the look you picked), the tab MovieMarkey opens on, poster previews, the billboard, keyboard shortcuts, how you...
 - `privacy.js`: "What we store": a plain list of everything MovieMarkey saves, and what it doesn't.
 - `profile-edit.js`: Customize your Taste page: a short line, a few paragraphs about you, your favourite four, an accent colour and which sections friends see.
 - `public-profile.js`: Settings → Privacy → "Public profile link" (NOD-443), website only.
 - `push.js`: Phone pop-ups on THIS device (NOD-467): the switch at the bottom of the bell.
-- `rails.js`: Rows of posters that scroll sideways, like a streaming site: no scrollbar, an arrow on each side (on computers, when you point at the row), and the arrow hides at either end.
-- `reactions.js`: Reactions (NOD-399): 🍿, 😂 or 😱 on a friend's movie news, and who reacted to yours.
-- `recent-searches.js`: Recent searches: your last 5, shown under the Search box while it's empty.
-- `refused.js`: What a toast says when the store refuses a change (setStatus or setRating returned false).
-- `routes.js`: The pages and their addresses: #home, #search, #library, #friends, #taste and the pages opened from them (#stats, #series/<name>, #person/<name>, #friends/<id>, ...).
-- `search-events.js`: The Search tab's own taps and keys (the older ones live in ui/events.js): ✕ in the search box empties it and keeps the cursor there Esc in the search box empties it; Esc again...
-- `search-warm.js`: Gets Search ready ahead of the tap (ui/app.js calls this after each draw of a tab).
-- `series-events.js`: The Series page's own clicks and typing (NOD-432).
-- `series-party.js`: The WATCHED SERIES moment (NOD-449): watch the last movie of a series and a big gold star pops up with the series' name, your goofy new badge ("Reviewer of Ogre Layers"),...
-- `series-pieces.js`: The franchise tracker's small pieces that sit on OTHER screens (NOD-432): finishShelf Home's "Finish the series" row seriesStrip the "Part 3 of 8 in Wizarding World" strip on a...
-- `settings-events.js`: Taps and changes inside the settings sidebar (ui/settings.js).
+- `settings-events.js`: Taps and changes inside the settings sidebar (ui/settings/settings.js).
 - `settings.js`: The settings panel, in sections: Appearance, Browsing and Sound (kept on this device), Your picks and Privacy (saved to your account), Watch on TV, Your data, Account.
+- `theme-picker.js`: The theme picker at the top of Settings: one card per look (logic/themes.js), each a tiny drawing of the site in that look.
+- `two-step.js`: Settings → Account → "Two-step sign-in (2FA)", website only (NOD-459).
+
+## src/ui/share-card/
+
 - `share-card-draw.js`: Paints the share card onto a canvas (NOD-435).
 - `share-card-events.js`: The Share card page's taps (the page is ui/views/share-card.js): the shape, time, name, switches and glow, painting the picture after every change, and Save / Copy / Share.
-- `share-card-frame.js`: The share card's frame (ui/share-card-draw.js paints the rest inside it): the night-sky background, the marquee header with MovieMarkey's name, and the footer.
+- `share-card-frame.js`: The share card's frame (ui/share-card/share-card-draw.js paints the rest inside it): the night-sky background, the marquee header with MovieMarkey's name, and the footer.
 - `share-card-paint.js`: The share card's paint box: its fonts and colours, small canvas tools, Markey and one poster.
-- `sheet-events.js`: The movie page's own small behaviours, kept apart from events.js: links a genre, the director or a cast name opens Search showing their movies remove asks once more before a...
-- `sheet-friends.js`: A movie's friends (the movie page, ui/sheet.js): the "Recommended by" line at the top, and the one Friends section further down.
-- `sheet-later.js`: The movie page's two bottom rows (More like this, More from this director) are put INTO the page that's already showing, a moment after it opens (NOD-517).
-- `sheet.js`: The movie sheet: opens over any tab when you tap a poster.
-- `shelves.js`: The streaming-site pieces Home and Search share: the big spotlight (hero), sideways rows of posters (shelves) and the poster cards in them.
-- `shortcuts.js`: Keyboard shortcuts, for people on a computer: / jump to the search box M Mark the open movie (press it again to unmark) Esc close what's open This file only decides WHICH...
-- `signin-events.js`: The email box on the sign-in screen (ui/signin-options.js) and the 2FA code step.
+
+## src/ui/sign-in/
+
+- `signin-events.js`: The email box on the sign-in screen (ui/sign-in/signin-options.js) and the 2FA code step.
 - `signin-options.js`: The sign-in choices under the card (NOD-351, NOD-459): Continue with Google, or email + password.
 - `signin.js`: The screen you see when you're not signed in.
-- `snappy.js`: Snappy taps: a tapped Watched, Mark it, star or quick-start button lights up straight away, before the rest of the page redraws around it.
-- `sound.js`: Sound effects, made in code with the Web Audio API: no sound files, nothing to license.
-- `starter.js`: The optional taste starter: tell Markey which genres you love or skip, and whether you lean newer or classic.
-- `stats-events.js`: The Stats page's own taps (the page is ui/views/stats.js): the "All time / 2026 / 2025" buttons, the Movies / Hours switch on the month chart, and the small label that shows...
-- `tab-parts.js`: A tab drawn a part at a time: the wiring between the app's draw (ui/app.js) and the part patcher (ui/parts.js).
-- `tap-events.js`: Taps on buttons that carry a data-* word other than data-action: open a movie, mark it, rate it, Search's filters, a friend's page, the quick start.
-- `taste-actions.js`: The data-action taps for a new person's first steps and for your taste page: the welcome, the quick start, the taste starter, hiding a movie, the taste page's editor and badges.
-- `theme-picker.js`: The theme picker at the top of Settings: one card per look (logic/themes.js), each a tiny drawing of the site in that look.
-- `tips.js`: Starter tips: the first time you open each main tab, Markey says in a line or two what the tab is for and the one thing to try there.
-- `toast.js`: The gold pill at the bottom ("Saved", "Marked it!"), and the same words for screen readers.
-- `tonight.js`: The "Pick for tonight" panel at the top of the Library tab.
-- `triggers.js`: The Triggers view: opens inside a movie's sheet.
-- `tutorial.js`: Markey's tutorial: the first thing a brand-new account sees (NOD-457).
-- `two-step.js`: Settings → Account → "Two-step sign-in (2FA)", website only (NOD-459).
-- `typing-events.js`: Forms and typing outside a screen's own file: a reply under a sent movie, recommending a movie to one friend, Search's box (redrawn once you pause), Find by name, typing in the...
-- `ui-state.js`: Everything about the screen that isn't saved data: which tab, what's typed, which panel is open.
 
 ## src/ui/views/
 
@@ -295,13 +316,13 @@ The movie waves in `src/data/waves/` are left out.
 
 A test file named after one of these checks it (STANDARDS Tests 4).
 
-- `a11y`: Accessibility: MovieMarkey works by keyboard and screen reader, with strong colour contrast (STANDARDS 6). In `src/ui/panel-focus.js`, `src/styles/base.css`.
+- `a11y`: Accessibility: MovieMarkey works by keyboard and screen reader, with strong colour contrast (STANDARDS 6). In `src/ui/settings/panel-focus.js`, `src/styles/base.css`.
 - `blank-canvas`: "Blank canvas?": skip Home's quick start for good, after a confirm. In `src/ui/taste-actions.js`, `src/ui/views/home.js`.
 - `empty-states`: One look for empty spots and pages that can't show, and the first-moment toasts. In `src/ui/dom.js`, `src/logic/first-moments.js`.
 - `for-you`: For You: the picks made for you from your ratings and your friends' (never AI). In `src/logic/for-you/recommend.js`, `src/logic/for-you/recommend-facts.js`.
 - `install`: Add to Home Screen: MovieMarkey installs on a phone like an app. In `src/share.js`, `site/manifest.webmanifest`, `site/sw.js`.
-- `more-like-this`: The "More like this" row inside a movie's page. In `src/logic/for-you/rows.js`, `src/ui/sheet-later.js`.
-- `movie-page`: A movie's page, the sheet that opens when you tap a poster. In `src/ui/sheet.js`, `src/ui/sheet-events.js`, `src/styles/sheet.css`.
+- `more-like-this`: The "More like this" row inside a movie's page. In `src/logic/for-you/rows.js`, `src/ui/movie-page/sheet-later.js`.
+- `movie-page`: A movie's page, the sheet that opens when you tap a poster. In `src/ui/movie-page/sheet.js`, `src/ui/movie-page/sheet-events.js`, `src/styles/sheet.css`.
 - `onboarding`: A brand new person's first picks, from the quick start. In `src/data/quick-start.js`, `src/logic/for-you/recommend.js`.
 - `one-red`: One red button per screen: red means the main thing to do there. In `src/styles/components.css`.
-- `phone`: Phones: Back closes a movie, nothing is wider than the screen, and nothing zooms. In `src/ui/closing.js`, `src/ui/chrome.js`.
+- `phone`: Phones: Back closes a movie, nothing is wider than the screen, and nothing zooms. In `src/ui/closing.js`, `src/ui/app/chrome.js`.

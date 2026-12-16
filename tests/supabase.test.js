@@ -400,7 +400,7 @@ test("triggers: DoesTheDogDie answers become checked topics, and unsure ones are
 
 test("triggers view: warning first, credit always shown, names stay plain text, unsure never 'safe'", async () => {
   const { JSDOM } = await import("jsdom");
-  const { triggersView } = await import("../src/ui/triggers.js");
+  const { triggersView } = await import("../src/ui/movie-page/triggers.js");
   const m = { id: "heat-1995", title: "Heat <b>" };
   const view = (triggers) => new JSDOM(`<div>${triggersView({ ui: { triggers } }, m)}</div>`).window.document;
 

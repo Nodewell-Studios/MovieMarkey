@@ -1,4 +1,4 @@
-// The public profile link (NOD-443): rules shared by Settings (ui/public-profile.js) and
+// The public profile link (NOD-443): rules shared by Settings (ui/settings/public-profile.js) and
 // the public page itself (public/u.js). No screen code here, so both can use it.
 //
 // What a stranger sees is a COPY, written from your record: your favourite four, your top

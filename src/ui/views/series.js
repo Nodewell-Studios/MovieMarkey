@@ -4,14 +4,14 @@
 //   one series  #series/the-matrix    a big header with your progress bar, then every movie
 //                                     in order, numbered, with Watched / Mark it on each row
 // Nothing new is saved: it's all worked out from your Watched list (logic/franchises.js).
-// The clicks are in ui/series-events.js.
+// The clicks are in ui/series/series-events.js.
 //
 // If you do this: keep a "series progress" number in the database
 // Then this happens: it can disagree with your Watched list (un-watch a movie and the bar
 // stays full). Counting fresh on every draw can never be wrong.
 import { esc, poster, starText, avatar, ICONS, emptyState, oopsPage } from "../dom.js";
 import { runtimeText, fit } from "../shelves.js";
-import { seriesData, bar, seriesHref, hasMarked } from "../series-pieces.js";
+import { seriesData, bar, seriesHref, hasMarked } from "../series/series-pieces.js";
 import { franchiseById, seriesProgress, seriesTotals, findSeries, friendProgress, lengthOf, ORDERS } from "../../logic/franchises.js";
 import { seriesBadgeId } from "../../logic/series-badges.js";
 import { byAchievementId } from "../../logic/achievements.js";
@@ -22,7 +22,7 @@ const FILTERS = { all: "All", watched: "Watched", marked: "Marked", going: "In p
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const years = (p) => (p.from && p.to ? (p.from === p.to ? `${p.from}` : `${p.from} to ${p.to}`) : "");
 
-// The Series pages as parts (ui/parts.js): the top, then each group or the list, one
+// The Series pages as parts (ui/app/parts.js): the top, then each group or the list, one
 // element each. The app puts them on the page a few pieces per frame (NOD-517).
 //
 // If you do this: hand the app the whole page as one string again (seriesView below)
@@ -157,7 +157,7 @@ function movieRow(ctx, p, x) {
 }
 
 // "Mark series watched": asks first (it can mark 25 movies in one tap), then offers Undo.
-// The clicks are in ui/series-events.js.
+// The clicks are in ui/series/series-events.js.
 function markSeries(ctx, p) {
   const undo = ctx.ui.seriesUndo;
   if (undo?.id === p.id) {

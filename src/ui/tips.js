@@ -5,7 +5,7 @@
 // It's a small card in its own box (#tip) above the bottom tab bar on phones (bottom right on
 // a computer), so it never pushes the page around or covers the buttons it talks about.
 //
-// What it remembers lives in ui/prefs.js (this device only, never your account): whether tips
+// What it remembers lives in ui/settings/prefs.js (this device only, never your account): whether tips
 // are on, and which tabs' tips you've seen. No AI: the wording is fixed, written here.
 //
 // If you do this: show a tip while Markey's tutorial is running (ui/tutorial.js)
@@ -22,7 +22,7 @@
 // Then this happens: every redraw of the tab would rebuild it, and on Home it would push the
 // billboard down. Its own box keeps it still.
 import { markey } from "./dom.js";
-import { getPrefs, setPrefs } from "./prefs.js";
+import { getPrefs, setPrefs } from "./settings/prefs.js";
 import { needsTutorial } from "./tutorial.js";
 import { play } from "./sound.js";
 

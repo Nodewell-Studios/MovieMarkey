@@ -368,9 +368,9 @@ test("the website has the bell too, and the privacy pages say what it keeps on t
   assert.ok(doc.querySelector("header #bell-wrap[hidden] #bell svg"), "in the header, hidden until you're signed in");
   assert.equal(doc.querySelector("#bell-panel").getAttribute("role"), "dialog");
   assert.match(await read("site/privacy.html"), /notification bell keeps a note/);
-  assert.match(await read("src/ui/privacy.js"), /Which notifications in the bell you've already seen/);
+  assert.match(await read("src/ui/settings/privacy.js"), /Which notifications in the bell you've already seen/);
   // "Read" lives on the device: the bell's code never asks the store to save anything.
   const bell = await read("src/ui/bell.js");
   assert.equal(/store\.(patchMe|setSeen|save|send)/.test(bell), false);
-  assert.match(await read("src/ui/settings-events.js"), /"sign-out": \(\) => \{\s*clearRecent\(\);\s*forgetBell\(\);/);
+  assert.match(await read("src/ui/settings/settings-events.js"), /"sign-out": \(\) => \{\s*clearRecent\(\);\s*forgetBell\(\);/);
 });

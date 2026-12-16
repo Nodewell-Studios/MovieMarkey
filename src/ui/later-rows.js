@@ -26,7 +26,7 @@ let queue = [];
 let pumping = false;
 
 // Browsers without IntersectionObserver (and the jsdom tests) draw every row in full. The
-// app's other "do it in steps" tricks (ui/app.js: think first, draw Home a part at a time)
+// app's other "do it in steps" tricks (ui/app/app.js: think first, draw Home a part at a time)
 // follow the same rule, so there is one switch between "in steps" and "all in one go".
 export const canWait = () => typeof window !== "undefined" && "IntersectionObserver" in window;
 
@@ -87,7 +87,7 @@ export function watchLaterRows(view) {
   near?.disconnect();
   near = null;
   // The line of rows waiting to be built is emptied on purpose. Home goes on the page over
-  // several frames (ui/parts.js) and this runs after each one, so no row is built in the
+  // several frames (ui/app/parts.js) and this runs after each one, so no row is built in the
   // middle of them: the new watcher reports the rows near the screen again once they stop.
   //
   // If you do this: keep the line going between those frames

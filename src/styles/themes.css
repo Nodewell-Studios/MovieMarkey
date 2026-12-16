@@ -2,7 +2,7 @@
 
    How it works: every colour in the other style files is a variable (--bg, --red, --gold,
    and the --t-... ones, which carry the classic colour as their fallback). A theme is just
-   a block below that gives those variables new values. ui/prefs.js puts the chosen theme's
+   a block below that gives those variables new values. ui/settings/prefs.js puts the chosen theme's
    name on the page as <html data-skin="...">.
 
    The classic look, Marquee, is the plain :root block just below: picking it removes
@@ -202,10 +202,10 @@
   :root[data-skin]{--muted:var(--ink);--line:var(--t-edge)}
 }
 /* Switching looks: the colours melt from one to the next instead of snapping.
-   ui/prefs.js adds "skin-fade" for a moment (never when animations are reduced). */
+   ui/settings/prefs.js adds "skin-fade" for a moment (never when animations are reduced). */
 .skin-fade,.skin-fade *,.skin-fade *::before,.skin-fade *::after{transition:background-color .35s ease,color .35s ease,border-color .35s ease,box-shadow .35s ease,filter .35s ease!important}
 
-/* ---------- The picker in Settings (ui/theme-picker.js) ----------
+/* ---------- The picker in Settings (ui/settings/theme-picker.js) ----------
    Each card is a tiny drawing of the site in that look. Its colours come from the card's
    own --p... variables (set from logic/themes.js), NOT the page's, so every card keeps
    its own look whichever theme is on. */

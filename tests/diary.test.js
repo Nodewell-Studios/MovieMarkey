@@ -7,8 +7,8 @@ import { JSDOM, VirtualConsole } from "jsdom";
 import { watchesOf, diaryWatches, byMonth, diaryTotals, dayOf, dayToMs, ordinal, setWatchDay, addRewatch, setWatchStars, removeRewatch, rerate, forget, newRewatchId } from "../src/logic/diary.js";
 import { validateDiary, validatePerson, isDay } from "../src/logic/validate.js";
 import { createStore } from "../src/store/store.js";
-import { privacyView } from "../src/ui/privacy.js";
-import { pageTitle } from "../src/ui/chrome.js";
+import { privacyView } from "../src/ui/settings/privacy.js";
+import { pageTitle } from "../src/ui/app/chrome.js";
 import { testPage } from "./built-page.js";
 import { fakeClock, until, timeoutForFakes } from "./wait.js";
 

@@ -112,18 +112,9 @@ src/
       db-rows.js          what every read shares: Supabase's errors as plain codes, reading past 1,000 rows
       batch-reads.js      one shared reader for everyone's reviews and for movies sent to you
   ui/
-    app.js                START HERE: drawing the current tab and the panel over it
-    app-start.js          getting going: the built-in movies, friends' names, the store's first answer
-    ui-state.js           what's on screen that isn't saved: the tab, what's typed, which panel is open
-    routes.js             the pages and their addresses (#home, #series/<name>, #friends/<id>, ...)
-    bind-screens.js       wires up every screen's own taps once, at start-up
     toast.js              the gold pill at the bottom, and the same words for screen readers
     derive.js             taste, friends, inbox and picks worked out for the screens, and the short steps they can be worked out in
-    in-steps.js           long work done in short steps so an old phone doesn't freeze: think first, then draw (NOD-516)
-    parts.js              the long screens go on the page a part at a time, and a redraw changes only the pieces that differ
-    tab-parts.js          the wiring between app.js and parts.js (which tabs are drawn in parts: Home, Search, Library, Series, Stats, Diary, Taste, a friend's page); says "mm-landed" when a whole tab is on the page
     near-posters.js       posters near the screen: only those are looked up when they have no picture (NOD-517)
-    keeping.js            what a redraw would lose and gets back: the keyboard's cursor, a row's sideways scroll
     search-warm.js        gets Search ready ahead of the tap, a slice at a time
     events.js             every tap and form: opening and closing a movie, Mark it, keyboard shortcuts
     tap-events.js         taps on data-open, data-status, data-rate, Search's filters, a friend's page
@@ -133,36 +124,52 @@ src/
     refused.js            what a toast says when a change is refused (still loading, read-only, or a full Library)
     cap-notes.js          a text box that is full says so, once (its data-cap names its cap in logic/limits.js)
     shortcuts.js          keyboard shortcuts: / for search, M to Mark, and when they stay quiet
-    chrome.js             what every tab shares: the browser tab's title, the offline strip, Reload buttons,
                           tap-the-tab-to-go-up, the header that slides away on phones, Skip to content
     dom.js                helpers: escaping, posters, stars, icons, Markey's drawing, and the two shared
                           "nothing here" pieces: emptyState() for an empty spot, oopsPage() for a page that can't show
-    sheet.js              the movie sheet (opens when you tap a poster), with its "More like this" row
-    sheet-later.js        puts the movie sheet's two bottom rows into the page already showing, a moment after it opens (NOD-517)
     rails.js              the sideways rows on Home: arrows, no scrollbar
     snappy.js             snappy taps: a tapped Mark it / Watched / star lights up before the redraw (NOD-477)
     billboard.js          Home's billboard: when the big pick moves to the next one, and when it waits
     recent-searches.js    your last 5 searches under the Search box, kept in this browser only
     nights.js             movie nights: the planner on a movie, the list and chat on Friends, the calendar button on cards
     bell.js               the notification bell in the header: the list, its buttons, and the "read" note kept on this device
-    push.js               phone pop-ups on this device: the Turn on / Turn off switch at the bottom of the bell
-    series-pieces.js      franchise tracker pieces on other screens: Home's row, the strip on a movie's page, Library's button
-    series-events.js      the Series page's clicks, its find box, and reading #series/<id> from the address
     starter.js            the optional taste starter
-    privacy.js            the "What we store" panel, with Copy my data
     person-events.js      the taps on an actor's or director's page (filters, sort, Mark the rest, Share)
     person-link.js        a name that opens that person's page, used by Home and the billboard
-    letterboxd.js         Import from Letterboxd: the full-screen steps (drop the file, check the preview, import, undo)
-    letterboxd-views.js   what each of those steps looks like (letterboxd.js handles the taps and saving)
-    letterboxd-file.js    opens the chosen file in the browser (a .zip is unzipped here), never uploading it
     views/                one file per tab: home, search, library, friends (+ friend-profile), profile (Taste)
                           stats.js: the Stats page (#stats, opened from Taste): your watching as charts; its taps are ui/stats-events.js
                           share-card.js: the Share card page (#share, opened from Taste and Stats): a picture of your taste to save or send;
-                          painted by ui/share-card-draw.js (its frame in ui/share-card-frame.js, its fonts, colours and canvas tools in ui/share-card-paint.js), taps and saving in ui/share-card-events.js
+                          painted by ui/share-card/share-card-draw.js (its frame in ui/share-card/share-card-frame.js, its fonts, colours and canvas tools in ui/share-card/share-card-paint.js), taps and saving in ui/share-card/share-card-events.js
                           person.js: an actor's or director's page (#person/christopher-nolan), opened by tapping a name
                           recap.js: the "Your year at the movies" card at the top of the Stats page
                           series.js: the Series page (#series) and one series (#series/the-matrix); opens from Library
                           home.js: the billboard at the top (your top 5 picks, one at a time), then rows of posters
+    app/                  how the app starts and draws: app.js (START HERE), the page addresses, drawing a tab in parts
+      app.js              START HERE: drawing the current tab and the panel over it
+      app-start.js        getting going: the built-in movies, friends' names, the store's first answer
+      ui-state.js         what's on screen that isn't saved: the tab, what's typed, which panel is open
+      routes.js           the pages and their addresses (#home, #series/<name>, #friends/<id>, ...)
+      bind-screens.js     wires up every screen's own taps once, at start-up
+      in-steps.js         long work done in short steps so an old phone doesn't freeze: think first, then draw (NOD-516)
+      parts.js            the long screens go on the page a part at a time, and a redraw changes only the pieces that differ
+      tab-parts.js        the wiring between app.js and parts.js (which tabs are drawn in parts: Home, Search, Library, Series, Stats, Diary, Taste, a friend's page); says "mm-landed" when a whole tab is on the page
+      keeping.js          what a redraw would lose and gets back: the keyboard's cursor, a row's sideways scroll
+      chrome.js           what every tab shares: the browser tab's title, the offline strip, Reload buttons,
+    movie-page/           a movie's page (the sheet) and everything inside it
+      sheet.js            the movie sheet (opens when you tap a poster), with its "More like this" row
+      sheet-later.js      puts the movie sheet's two bottom rows into the page already showing, a moment after it opens (NOD-517)
+    sign-in/              the screen you see when you're not signed in
+    settings/             the Settings panel and everything in it
+      push.js             phone pop-ups on this device: the Turn on / Turn off switch at the bottom of the bell
+      privacy.js          the "What we store" panel, with Copy my data
+    share-card/           the share card's painting and taps (the page is views/share-card.js)
+    letterboxd/           Import from Letterboxd
+      letterboxd.js       Import from Letterboxd: the full-screen steps (drop the file, check the preview, import, undo)
+      letterboxd-views.js what each of those steps looks like (letterboxd.js handles the taps and saving)
+      letterboxd-file.js  opens the chosen file in the browser (a .zip is unzipped here), never uploading it
+    series/               the franchise tracker's taps, its gold-star moment, and its pieces on other screens
+      series-pieces.js    franchise tracker pieces on other screens: Home's row, the strip on a movie's page, Library's button
+      series-events.js    the Series page's clicks, its find box, and reading #series/<id> from the address
   shared/                 the code the website and the server functions share: TMDB, push-server.js (who gets a phone pop-up), two-step.js (the 2FA check every server function makes), rate.js (slow-down and daily budget for outside lookups)
 supabase/                 the database (migrations/) and server functions (functions/)
 scripts/

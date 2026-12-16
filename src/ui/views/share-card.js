@@ -2,8 +2,8 @@
 // your taste you can save or send. On the left the picture itself, on the right the
 // switches for what goes on it.
 //   what the card says   logic/share-card.js  (buildShareCard)
-//   painting it          ui/share-card-draw.js
-//   taps and saving      ui/share-card-events.js
+//   painting it          ui/share-card/share-card-draw.js
+//   taps and saving      ui/share-card/share-card-events.js
 //   the look             styles/share-card.css  (every class starts with .sc-)
 //
 // Nothing here is saved or sent anywhere. The picture is made in your browser, and it

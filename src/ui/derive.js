@@ -37,7 +37,7 @@ export function buildCtx({ store, ui, profiles }) {
 
 // ---- Think first, then draw (NOD-516) -----------------------------------------------------
 // Working everything out for ~10,000 movies in one go froze an old iPhone for over a second
-// when Home opened. So before a draw, the app (ui/app.js) runs these steps one at a time,
+// when Home opened. So before a draw, the app (ui/app/app.js) runs these steps one at a time,
 // letting the phone breathe (scroll, show a tap) between them. Each step only fills in
 // something buildCtx() remembers; when the draw then asks buildCtx(), the answers are ready.
 //
@@ -229,7 +229,7 @@ function work({ store, ui, profiles }) {
   const firstRows = () => {
     if (taste.ratedCount < 3) return null;
     const used = new Set(recs.map((r) => r.movie.id));
-    // "Finish the series" (ui/series-pieces.js) gets first choice of the next movie in each series
+    // "Finish the series" (ui/series/series-pieces.js) gets first choice of the next movie in each series
     // you've started, so the rows below don't show those posters a second time.
     for (const x of finishRow({ going: allSeries({ entries: state.me.entries, byId, skip: (m) => isExcluded(m, settings) }).going, hidden: state.me.hidden })) used.add(x.movie.id);
     const loved = Object.entries(state.me.entries)

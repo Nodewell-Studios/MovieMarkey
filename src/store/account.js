@@ -120,7 +120,7 @@ function extraMethods(core) {
     // code "limit" = 5 already sent today, "invalid" = no stars picked.
     canFeedback: () => Boolean(core.adapter?.sendFeedback),
 
-    // ---- phone pop-ups on this device (ui/push.js, migration 0019) ----
+    // ---- phone pop-ups on this device (ui/settings/push.js, migration 0019) ----
     async pushKey() {
       if (state.mode !== "shared" || !core.adapter?.pushKey) return null;
       return core.adapter.pushKey();

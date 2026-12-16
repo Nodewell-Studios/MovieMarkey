@@ -1,7 +1,7 @@
 // "What we store" must match the Privacy Policy (site/privacy.html) and what is really saved.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { privacyView } from "../src/ui/privacy.js";
+import { privacyView } from "../src/ui/settings/privacy.js";
 
 test("what we store: the website lists the taste page and nothing from Markey's AI", () => {
   const html = privacyView({});

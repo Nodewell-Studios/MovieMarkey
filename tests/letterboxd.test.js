@@ -10,7 +10,7 @@ import { matchFilm, matchFilms, buildIndex } from "../src/logic/letterboxd-match
 import { readZip, looksLikeZip } from "../src/logic/unzip.js";
 import { validateEntries } from "../src/logic/validate.js";
 import { createStore } from "../src/store/store.js";
-import { privacyView } from "../src/ui/privacy.js";
+import { privacyView } from "../src/ui/settings/privacy.js";
 import { testPage } from "./built-page.js";
 import { pause, until, timeoutForFakes } from "./wait.js";
 

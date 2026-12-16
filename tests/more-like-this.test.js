@@ -29,7 +29,7 @@ async function page(saved = null) {
 const title = (doc) => doc.querySelector("#sheet-title")?.textContent;
 const row = (doc) => [...doc.querySelectorAll("#sheet #row-more .card .poster")].map((p) => p.dataset.open);
 // Taps a movie's poster (in `from`: the tab, or the open movie's own row) and waits for that
-// movie's page with its bottom rows, which come a moment after the page (ui/sheet-later.js).
+// movie's page with its bottom rows, which come a moment after the page (ui/movie-page/sheet-later.js).
 async function open(doc, id, name, from = "") {
   (await until(() => doc.querySelector(`${from}[data-open="${id}"]`), { what: `${name}'s poster` })).click();
   await until(() => title(doc) === name && row(doc).length === 12, { what: `${name}'s page and its rows` });
@@ -98,7 +98,7 @@ test("opening a movie shows its page first and its bottom rows right after", asy
   window.close();
 });
 
-// The rows are put INTO the page that's showing (ui/sheet-later.js), not by drawing the
+// The rows are put INTO the page that's showing (ui/movie-page/sheet-later.js), not by drawing the
 // whole page a second time: that second draw was the longest freeze of opening a movie.
 test("the bottom rows go into the page already showing: nothing else on it is drawn again", async () => {
   const { window, doc, errors } = await page();

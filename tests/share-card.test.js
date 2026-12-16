@@ -1,13 +1,13 @@
 // The share card (NOD-435): what goes on it (src/logic/share-card.js), painting it
-// (src/ui/share-card-draw.js, on a pretend canvas that writes down every word painted),
+// (src/ui/share-card/share-card-draw.js, on a pretend canvas that writes down every word painted),
 // then the real page (#share).
 // The promise under test: a part you switch off is nowhere in the picture.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { buildShareCard, cardWords, defaultParts, cleanName, ownerWord, cardFileName, CARD_PARTS, CARD_SHAPES, NAME_MAX } from "../src/logic/share-card.js";
-import { drawShareCard } from "../src/ui/share-card-draw.js";
-import { pageTitle } from "../src/ui/chrome.js";
+import { drawShareCard } from "../src/ui/share-card/share-card-draw.js";
+import { pageTitle } from "../src/ui/app/chrome.js";
 import { testPage } from "./built-page.js";
 import { useBrowser } from "./helpers/browser.js";
 import { pause, until, timeoutForFakes } from "./wait.js";
@@ -373,7 +373,7 @@ test("painting: real posters are fetched with permission, painted once they load
   window.HTMLCanvasElement.prototype.getContext = () => new Proxy(fakePen(), { get: (pen, key) => (key === "drawImage" ? (img) => drawn.push(img.src) : pen[key]) });
   const { usePosters } = await import("../src/ui/dom.js");
   usePosters(new Map([["heat", "/heat.jpg"], ["alien", "/alien.jpg"]]));
-  const { bindShareCard } = await import("../src/ui/share-card-events.js");
+  const { bindShareCard } = await import("../src/ui/share-card/share-card-events.js");
   const ui = { tab: "share" };
   const ctx = { ui, state: { me: { entries: ENTRIES, profile: { favs: ["heat", "alien", "up", "godfather"] } } }, byId: MOVIES, taste: {} };
   bindShareCard({ ui, render() {}, toast() {}, getCtx: () => ctx });

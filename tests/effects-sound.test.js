@@ -33,7 +33,7 @@ function fakeAudio({ state = "running", fails = false } = {}) {
 
 async function soundWith(t, audio, prefs = {}) {
   const { window } = useBrowser(t, { extra: audio ? { AudioContext: audio.AudioContext } : {} });
-  const { setPrefs } = await import("../src/ui/prefs.js");
+  const { setPrefs } = await import("../src/ui/settings/prefs.js");
   setPrefs({ muted: false, volume: 0.8, ...prefs });
   const sound = await import(`../src/ui/sound.js?copy=${++copy}`); // its sound maker starts empty
   return { window, sound };
@@ -60,7 +60,7 @@ test("nothing plays when muted, at volume 0, for an unknown name, or without Web
   const audio = fakeAudio();
   const { sound } = await soundWith(t, audio, { muted: true });
   sound.play("click");
-  const { setPrefs } = await import("../src/ui/prefs.js");
+  const { setPrefs } = await import("../src/ui/settings/prefs.js");
   setPrefs({ muted: false, volume: 0 });
   sound.play("click");
   setPrefs({ volume: 0.5 });
@@ -112,7 +112,7 @@ function canvasPage(t, { canvas = true, dpr = 1 } = {}) {
 
 test("popcorn bursts on a canvas, falls for 1.6 seconds, then the canvas is gone", async (t) => {
   const { window, frames, drawn } = canvasPage(t);
-  const { setPrefs } = await import("../src/ui/prefs.js");
+  const { setPrefs } = await import("../src/ui/settings/prefs.js");
   setPrefs({ muted: true, reduceMotion: false });
   const { popcorn } = await import(`../src/ui/confetti.js?copy=${++copy}`);
   popcorn({ x: 10, y: 20, count: 5 });
@@ -137,7 +137,7 @@ test("popcorn bursts on a canvas, falls for 1.6 seconds, then the canvas is gone
 
 test("finishing a series mixes gold stars into the popcorn", async (t) => {
   const { frames, drawn, window } = canvasPage(t, { dpr: 3 });
-  const { setPrefs } = await import("../src/ui/prefs.js");
+  const { setPrefs } = await import("../src/ui/settings/prefs.js");
   setPrefs({ muted: true, reduceMotion: false });
   const random = t.mock.method(Math, "random", () => 0.1); // every piece is a star (under 0.55)
   const { popcorn } = await import(`../src/ui/confetti.js?copy=${++copy}`);
@@ -152,7 +152,7 @@ test("finishing a series mixes gold stars into the popcorn", async (t) => {
 
 test("no popcorn when animations are off or the browser has no canvas", async (t) => {
   const calm = canvasPage(t);
-  const { setPrefs } = await import("../src/ui/prefs.js");
+  const { setPrefs } = await import("../src/ui/settings/prefs.js");
   setPrefs({ muted: true, reduceMotion: true });
   const { popcorn } = await import(`../src/ui/confetti.js?copy=${++copy}`);
   popcorn();
@@ -168,7 +168,7 @@ test("no popcorn when animations are off or the browser has no canvas", async (t
 
 test("Markey hops when you mark something, and only when animations are on", async (t) => {
   const { window } = useBrowser(t, { html: '<header class="brand"><span class="markey hop"></span></header>' });
-  const { setPrefs } = await import("../src/ui/prefs.js");
+  const { setPrefs } = await import("../src/ui/settings/prefs.js");
   const { hop, center } = await import("../src/ui/effects.js");
   const markey = window.document.querySelector(".markey");
   setPrefs({ reduceMotion: true });

@@ -1,4 +1,4 @@
-/* Import from Letterboxd (ui/letterboxd.js): a full screen of its own, over everything.
+/* Import from Letterboxd (ui/letterboxd/letterboxd.js): a full screen of its own, over everything.
    Phones: the whole screen. Bigger screens: a wide card in the middle, the page dimmed behind.
 
    If you do this: give .lb a lower z-index than the movie sheet (51)

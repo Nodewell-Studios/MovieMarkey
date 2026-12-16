@@ -4,7 +4,7 @@
 // both act on one click.
 import { EMPTY_FILTERS } from "../logic/filter.js";
 import { SHUFFLE_PAGES } from "../logic/for-you/home-extra.js";
-import { motionOff } from "./prefs.js";
+import { motionOff } from "./settings/prefs.js";
 
 export function bindHome({ store, ui, render, toast }) {
   document.addEventListener("click", (ev) => {

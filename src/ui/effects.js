@@ -1,6 +1,6 @@
 // Small visual effects used by taps (ui/events.js). Confetti is in ui/confetti.js,
 // sounds in ui/sound.js. Everything here does nothing when animations are off.
-import { motionOff } from "./prefs.js";
+import { motionOff } from "./settings/prefs.js";
 
 // Markey hops in the header when you mark something.
 export function hop() {

@@ -1,4 +1,4 @@
-// Turning two-step sign-in on and off in Settings (src/ui/two-step.js), tapped through with
+// Turning two-step sign-in on and off in Settings (src/ui/settings/two-step.js), tapped through with
 // Supabase's calls swapped for pretend ones (auth.email), so nothing reaches the internet.
 // Each redraw puts twoStepBlock() on the page, the way Settings does.
 import test, { after } from "node:test";
@@ -35,7 +35,7 @@ async function twoStep(t, { factor = null, method = "email", fails = {}, mode = 
     finishEnroll: work("finishEnroll", () => { current = { id: SETUP.id }; }),
     turnOff: work("turnOff", () => { current = null; }),
   };
-  const { bindTwoStep, twoStepBlock } = await import("../src/ui/two-step.js");
+  const { bindTwoStep, twoStepBlock } = await import("../src/ui/settings/two-step.js");
   const listeners = [];
   const store = { state: { mode }, subscribe: (fn) => listeners.push(fn) };
   const ui = {}, toasts = [];
