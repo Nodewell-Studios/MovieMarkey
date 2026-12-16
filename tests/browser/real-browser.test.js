@@ -30,7 +30,7 @@ import { chromium } from "playwright";
 import { testPage, websitePage } from "../built-page.js";
 import { fakeWorld, tapKinds, squeezedButtons, mainButton, settled, sheetStill } from "./in-page.js";
 
-const ROOT = new URL("../../..", import.meta.url).pathname;
+const ROOT = new URL("../..", import.meta.url).pathname;
 const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const TABS = ["home", "search", "library", "friends", "taste", "stats", "diary", "series", "share", "marathon"];
 const PHONE = { width: 375, height: 667 };
