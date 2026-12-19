@@ -8,9 +8,7 @@
 .sr-bar.full i{background:var(--gold)}
 
 /* ---- the list ---- */
-#view[data-tab=series]{max-width:1500px}
 .sr-head{padding-top:20px}
-.sr-head .eyebrow,.sr-hero .eyebrow{font-size:var(--fs-2)}
 .sr-head .eyebrow a,.sr-hero .eyebrow a{text-decoration:none;color:var(--muted)}
 .sr-head .eyebrow a:hover,.sr-hero .eyebrow a:hover{color:var(--ink);text-decoration:underline}
 .sr-t{position:static!important;width:auto!important;height:auto!important;clip:auto!important}
@@ -33,7 +31,7 @@
 .sr-tile:hover,.sr-tile:focus-visible{border-color:var(--w-35);transform:translateY(-3px);box-shadow:0 14px 34px var(--k-67)}
 .sr-tile.done{border-color:color-mix(in srgb,var(--gold) 40%,transparent);background:linear-gradient(120deg,var(--brass-1),var(--surface) 70%)}
 .sr-fan{position:relative;flex:none;width:122px;height:108px}
-.sr-fan .poster{position:absolute;top:4px;width:66px;padding:5px;border-radius:var(--r-md);box-shadow:0 6px 16px var(--k-67);cursor:inherit;transition:transform .25s cubic-bezier(.2,.7,.2,1)}
+.sr-fan .sr-fan-p{position:absolute;top:4px;width:66px;padding:5px;border-radius:var(--r-md);box-shadow:0 6px 16px var(--k-67);cursor:inherit;transition:transform .25s cubic-bezier(.2,.7,.2,1)}
 .sr-fan .poster .pm,.sr-fan .poster .pb,.sr-fan .poster .po{display:none}
 .sr-fan .poster:nth-last-child(1){left:0;z-index:3}
 .sr-fan .poster:nth-last-child(2){left:28px;z-index:2;transform:rotate(5deg) scale(.94);filter:brightness(.8)}
@@ -57,12 +55,14 @@
   background:radial-gradient(90% 120% at 12% 20%,color-mix(in srgb,var(--red) 25%,transparent),transparent 60%),linear-gradient(180deg,var(--wine-4),var(--bg));overflow:hidden}
 .sr-hero.done{background:radial-gradient(90% 120% at 12% 20%,color-mix(in srgb,var(--gold) 22%,transparent),transparent 60%),linear-gradient(180deg,var(--brass-2),var(--bg))}
 .sr-hero-art{position:relative;aspect-ratio:1.18;max-width:440px;width:100%;justify-self:center}
-.sr-hero-art .poster{position:absolute;top:6%;width:52%;border-radius:var(--r-lg);box-shadow:0 26px 60px var(--k-80),0 0 0 1px var(--w-12);cursor:inherit}
+.sr-hero-art .sr-art-p{position:absolute;top:6%;width:52%;border-radius:var(--r-lg);box-shadow:0 26px 60px var(--k-80),0 0 0 1px var(--w-12);cursor:inherit}
 .sr-hero-art .poster .po{display:none}
 .sr-hero-art .poster:nth-last-child(1){left:2%;z-index:3;transform:rotate(-3deg)}
 .sr-hero-art .poster:nth-last-child(2){left:26%;z-index:2;transform:rotate(4deg) scale(.93);filter:brightness(.75)}
 .sr-hero-art .poster:nth-last-child(3){left:48%;z-index:1;transform:rotate(11deg) scale(.86);filter:brightness(.55)}
 .sr-hero-txt{max-width:760px}
+.sr-hero-t{margin:0;font:900 var(--fs-xl)/.88 var(--disp);text-transform:uppercase;letter-spacing:.005em;text-wrap:balance;text-shadow:0 4px 30px var(--k-60)}
+.sr-hero-t.m{font-size:var(--fs-h1)}
 .sr-prog{margin-top:22px;max-width:520px}
 .sr-prog-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:8px}
 .sr-prog-h b{display:inline-flex;align-items:center;gap:6px;font:800 var(--fs-8)/1 var(--disp);letter-spacing:.01em}
@@ -81,7 +81,6 @@
 .sr-friends{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:22px}
 .sr-friend{display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--k-27);font-size:var(--fs-3);cursor:pointer}
 .sr-friend:hover{border-color:var(--muted)}
-.sr-friend .av{width:26px;height:26px;font-size:var(--fs-2)}
 
 .sr-list{margin-top:clamp(18px,2.4vw,30px);max-width:980px}
 .sr-list .sec-h{align-items:center}
@@ -98,14 +97,14 @@
 .sr-n svg{width:18px;height:18px;stroke-width:3}
 .sr-row.seen .sr-n{background:var(--gold);border-color:var(--gold);color:var(--ink-dark)}
 .sr-row.next .sr-n{border-color:var(--red);color:var(--white);background:var(--red)}
-.sr-row .poster.sm{width:58px;padding:4px;border-radius:var(--r-md)}
+.sr-row .sr-row-p{width:58px;padding:4px;border-radius:var(--r-md)}
 .sr-row .poster .pb,.sr-row .poster .po{display:none}
 .sr-row-txt{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}
 .sr-title{flex:1 1 100%;background:none;border:0;padding:0;text-align:left;font-size:var(--fs-6);font-weight:700;line-height:1.25;cursor:pointer}
 .sr-title:hover{text-decoration:underline;text-underline-offset:3px}
 .sr-up{flex:1 1 100%;font-size:var(--fs-1);font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t-red-ink,#ff5f68)}
 .sr-stars{color:var(--gold);letter-spacing:.05em;font-size:var(--fs-4)}
-.sr-guess .fit{font-size:var(--fs-3)}
+.sr-guess{font-size:var(--fs-3)}
 .sr-rate{padding:0;min-height:0;font-size:var(--fs-3);color:var(--gold)}
 .sr-acts{display:flex;align-items:center;gap:8px}
 .sr-acts .btn svg{width:17px;height:17px}
@@ -129,53 +128,32 @@ button.sr-step:hover{border-color:var(--muted)}
 .sr-step i{position:absolute;top:8px;right:10px;font-style:normal;color:var(--gold);font-weight:700}
 .sr-strip .btn svg{width:17px;height:17px}
 
-/* ---- Home's row and the Library button ---- */
+/* ---- Home's row (the Library's Series button is in screens.css, beside Watched | Marked) ---- */
 .sr-cap{display:grid;gap:6px;text-decoration:none;color:inherit}
 .sr-cap span:last-child{overflow:hidden;text-overflow:ellipsis}
 .sr-cap:hover span:last-child{color:var(--ink);text-decoration:underline}
-.sr-open b{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:var(--r-lg);background:var(--gold);color:var(--ink-dark);font-size:var(--fs-2)}
 
 @media (max-width:759px){
   .sr-hero{grid-template-columns:1fr;text-align:center;gap:10px;padding-top:18px}
   .sr-hero-art{max-width:230px}
   .sr-hero .eyebrow,.sr-stats,.sr-friends{justify-content:center}
-  .sr-hero .hero-t{font-size:var(--fs-hp)}
+  .sr-hero-t,.sr-hero-t.m{font-size:var(--fs-hp)}
   .sr-prog{margin-inline:auto}
   .sr-stats li{justify-items:center}
   .sr-hero .hero-btns .btn{flex:1 1 100%}
   .sr-row{grid-template-columns:32px 50px minmax(0,1fr);gap:10px;padding:10px}
   .sr-n{width:30px;height:30px;font-size:var(--fs-5)}
-  .sr-row .poster.sm{width:50px}
+  .sr-row .sr-row-p{width:50px}
   .sr-acts{grid-column:2/-1}
   .sr-acts .btn{flex:1}
   .sr-row.seen .sr-acts{display:none}
   .sr-fan{width:104px;height:96px}
-  .sr-fan .poster{width:58px}
+  .sr-fan .sr-fan-p{width:58px}
   .sr-fan .poster:nth-last-child(2){left:23px}
   .sr-fan .poster:nth-last-child(3){left:46px}
   .sr-name{font-size:var(--fs-7)}
-  .sr-open{flex:1}
-  /* The Library's Series button on phones (NOD-452): it sits under the chosen tab and steps
-     in a little, so the tab and the button make a staircase. Soft white glass under
-     Watched, gray under Marked (red is kept for the screen's one main button, NOD-492). ".lbar >" order puts it straight under the switch without
-     moving it in the page, so keyboard order stays: switch, Series, the rest. */
-  .lbar>*{order:2}
-  .lbar>.seg{order:0}
-  .lbar>.sr-open{order:1;flex:0 0 calc(50% - 6px);margin:-8px calc(50% + 6px) 0 0;transition:transform .38s cubic-bezier(.2,.8,.2,1),background-color .38s,color .38s,border-color .38s}
-  .lbar>.sr-open.sr-on-watched{transform:translateX(var(--sr-step));background:var(--w-16);border-color:var(--glass-line);color:var(--white)}
-  .lbar>.sr-open.sr-on-marked{transform:translateX(calc(100% + 12px - var(--sr-step)));background:var(--raised);border-color:var(--line);color:var(--muted)}
-  .lbar>.sr-open.sr-on-watched:hover{background:var(--w-22)}
-  .lbar>.sr-open.sr-on-marked:hover{color:var(--ink)}
-  .lbar>.sr-open.sr-on-marked b{background:var(--line);color:var(--ink)}
-  .lbar>.sr-open.sr-on-watched b{background:var(--white);color:var(--ink-dark)}
-  /* Each draw is new HTML, so a switch plays the slide from the other side once. */
-  .lbar>.sr-open.sr-slide.sr-on-watched{animation:sr-to-watched .42s cubic-bezier(.2,.8,.2,1)}
-  .lbar>.sr-open.sr-slide.sr-on-marked{animation:sr-to-marked .42s cubic-bezier(.2,.8,.2,1)}
-  .lbar{--sr-step:28px}
 }
-@keyframes sr-to-watched{from{transform:translateX(calc(100% + 12px - var(--sr-step)));background:var(--raised);color:var(--muted)}}
-@keyframes sr-to-marked{from{transform:translateX(var(--sr-step));background:var(--w-16);color:var(--white)}}
-@media (prefers-reduced-motion:reduce){.sr-tile,.sr-fan .poster,.sr-bar i,.lbar>.sr-open{transition:none;animation:none!important}}
+@media (prefers-reduced-motion:reduce){.sr-tile,.sr-fan .poster,.sr-bar i{transition:none;animation:none!important}}
 
 
 /* ---- Mark series watched + the gold star (NOD-449) ---- */
@@ -189,7 +167,6 @@ button.sr-step:hover{border-color:var(--muted)}
 .sr-badge>span:nth-child(2){display:flex;flex-direction:column;flex:1}
 .sr-badge b{font-size:var(--fs-6);color:var(--ink)}
 .sr-badge-star{font-size:var(--fs-8);line-height:1;color:var(--gold)}
-.sr-badge .btn.on{background:var(--gold);border-color:var(--gold);color:var(--ink-dark)}
 
 /* The WATCHED SERIES moment (ui/series/series-party.js). Under 50 so an open movie stays on top. */
 .sp{position:fixed;inset:0;z-index:var(--z-over);display:grid;place-items:center;padding:20px}

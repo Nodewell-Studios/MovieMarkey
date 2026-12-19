@@ -502,7 +502,7 @@ test("Diary in steps: after a tap, the cursor lands in the box that tap opened (
   window.close();
 });
 
-test("Library in steps: switching to Marked slides the Series button, and typing in a find box keeps the box", async () => {
+test("Library in steps: switching to Marked moves the Series button to Marked, and typing in a find box keeps the box", async () => {
   const many = Object.fromEntries(["jaws-1975", "up-2009", "heat-1995", "alien-1979", "the-matrix-1999", "inception-2010", "the-prestige-2006", "the-dark-knight-2008",
     "batman-begins-2005", "the-godfather-1972", "pulp-fiction-1994", "fight-club-1999", "goodfellas-1990", "se7en-1995"].map((id, i) => [id, { s: "watched", r: 4, at: 1000 + i }]));
   const { doc: d, window, settle, type, redraw, errors } = await page({ observer: true, hash: "library", me: many });
@@ -519,7 +519,7 @@ test("Library in steps: switching to Marked slides the Series button, and typing
   assert.ok([...d.querySelectorAll("#lib-panel .card .poster")].every((p) => /dark/i.test(p.getAttribute("aria-label") || p.dataset.open)), "only matches show");
   assert.equal(d.querySelector("#view > .lbar"), lbar, "the bar above wasn't drawn again");
   d.querySelector('[data-lib="want"]').click();
-  await until(() => d.querySelector("#sr-open")?.classList.contains("sr-slide"), { what: "switching tabs slides the Series button across" });
+  await until(() => d.querySelector("#sr-open")?.dataset.v === "marked", { what: "switching tabs points the Series button at Marked" });
   await settle();
   assert.equal(d.querySelector('[data-lib="want"]').getAttribute("aria-selected"), "true");
   assert.equal(typeof type, "function");

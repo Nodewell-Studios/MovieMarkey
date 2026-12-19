@@ -12,14 +12,13 @@
 .rec-b h3{margin:0 0 2px;font-size:var(--fs-6)}
 .yr{color:var(--muted);font-weight:400}
 .rec-who{color:var(--gold);font-weight:700;font-size:var(--fs-3);margin:0 0 2px}
-.note{font-style:italic}
-/* Inside a sent-movie card the note is a plain quote, not the page-wide warning bar (.note in base.css). */
-.rec .note{display:block;width:auto;max-width:none;margin:4px 0 0;background:none;border:0;padding:0;font-size:var(--fs-4)}
+/* The note a friend wrote with a movie they sent: a plain quote. (.note in base.css is the page-wide warning bar.) */
+.rec-note{display:block;margin:4px 0 0;font-style:italic;font-size:var(--fs-4)}
 .replies{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;font-size:var(--fs-3);line-height:1.4}
 .replies li{background:var(--raised);border-radius:var(--r-lg);padding:6px 10px;overflow-wrap:anywhere}
 .replies li.mine{background:var(--t-warm,#3a1220)}
 .replies b{color:var(--gold)}
-.replies .link{font-size:var(--fs-1);margin-left:6px;min-height:0;padding:4px 0}
+.replies .reply-x{font-size:var(--fs-1);margin-left:6px;min-height:0;padding:4px 0}
 .reply{display:flex;gap:8px;margin-top:10px}
 .reply input{flex:1;min-width:0}
 .turn{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:var(--r-pill);background:var(--red);color:var(--white);font-size:var(--fs-1);
@@ -31,6 +30,11 @@
 .tmdb-found-t{flex:1;min-width:0;font-weight:600}
 .av{width:44px;height:44px;border-radius:var(--r-round);flex:none;background:var(--raised);object-fit:cover}
 .av.lg{width:64px;height:64px}
+/* A screen asks for these with avatar(p, big, "sm"), never by restyling .av in its own file. */
+.av.sm{width:26px;height:26px}
+.av.sm.initial{font-size:var(--fs-1)}
+.av.ring{box-shadow:0 0 0 3px var(--gold)}
+.av.edge{box-shadow:0 0 0 2px var(--line)}
 .mcol{display:flex;flex-direction:column;align-items:flex-end;text-align:right;max-width:40%}
 .match{font:800 var(--fs-8)/1 var(--disp);color:var(--gold)}
 .qr-card{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:14px;padding:16px;border-radius:var(--r-lg);background:var(--surface)}
@@ -51,10 +55,10 @@
 /* A switch never gets wider than its place: on a narrow phone its choices wrap onto a second
    line (Search's Status, Settings' Privacy) instead of making the whole page wider than the screen. */
 .seg{display:inline-flex;flex-wrap:wrap;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:4px;gap:4px;margin-top:4px}
-.seg button{min-height:44px;padding:8px 16px;border:0;border-radius:var(--r-lg);background:none;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap}
+.seg button{min-height:44px;padding:7px 15px;border:1px solid transparent;border-radius:var(--r-lg);background:none;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap}
 /* The picked choice is a soft white glass fill with a thin white line, not a red block (NOD-492):
    red is kept for the one main button on each screen, so a switch never competes with it. */
-.seg button[aria-selected=true],.seg button[aria-pressed=true]{background:var(--w-16);color:var(--white);box-shadow:inset 0 0 0 1px var(--glass-line)}
+.seg button[aria-selected=true],.seg button[aria-pressed=true]{background:var(--w-16);border-color:var(--glass-line);color:var(--white)}
 .seg b{font-weight:400;opacity:.8;margin-left:4px}
 .seg button[aria-selected=true] b,.seg button[aria-pressed=true] b{opacity:1} /* a faded count on the picked choice was too faint to read */
 .seg.small button{min-height:40px;font-size:var(--fs-4)}
@@ -62,7 +66,14 @@
    On phones the title hides (the tab bar already says Library) and the two lists share the width. */
 .lbar{display:flex;align-items:center;flex-wrap:wrap;gap:12px clamp(14px,2vw,28px);padding-top:20px}
 .lib-t{margin:0;font:900 var(--fs-h2)/.9 var(--disp);text-transform:uppercase;letter-spacing:.005em}
-.lbar .seg{margin-top:0}
+/* Watched | Marked and the way into Series share one box: Series reads as a third choice,
+   so a phone needs one row for all three (ui/views/library.js libBar). */
+.lib-switch{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:4px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface)}
+.lib-switch .seg{margin:0;padding:0;border:0;background:none}
+.sr-open{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:7px 15px;border:1px solid transparent;border-radius:var(--r-lg);
+  font-weight:700;color:var(--muted);text-decoration:none;white-space:nowrap}
+.sr-open:hover,.sr-open:focus-visible{color:var(--ink);background:var(--w-08)}
+.sr-open b{font-weight:400;opacity:.8;margin-left:4px}
 .lbar .ftools{margin:0 0 0 auto}
 .lib{padding-top:8px}
 /* "Pick for tonight": the button in the Library bar, and the panel it opens (ui/tonight.js) */
@@ -116,11 +127,15 @@ li.mm-empty{list-style:none}
 @media (max-width:759px){
   .lib-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .lbar{padding-top:14px}
-  .lbar .seg{display:flex;flex:1 1 100%}
-  .lbar .seg button{flex:1}
-  .lbar .ftools{margin-left:0;flex:1}
-  .lbar .ftools select{margin-left:auto}
-  .tn-open{flex:1 1 100%}
+  /* Two rows: [Watched | Marked | Series], then [sort | Diary | Pick for tonight] */
+  .lbar{gap:10px 8px}
+  .lib-switch{display:flex;flex:1 1 100%}
+  .lib-switch .seg{display:flex;flex:2 1 auto;min-width:0}
+  .lib-switch .seg button,.sr-open{flex:1 1 auto;padding-inline:9px}
+  .lbar .ftools{margin-left:0;flex:1 1 0;min-width:0}
+  .lbar .ftools .gsel{width:100%}
+  .lbar .btn{padding-inline:12px}
+  .lbar .dy-link span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .lib-find{flex:1 1 100%}
   .lib-chips{flex:1 1 100%;margin:0 calc(-1 * var(--g));padding:0 var(--g)}
   .tn-chips{flex-wrap:wrap}
@@ -188,8 +203,6 @@ li.mm-empty{list-style:none}
 /* ...and colours from the poster. The background is always dark, so text stays readable. */
 .sheet.themed{background:radial-gradient(120% 60% at 20% 0%,var(--mm-glow),transparent 70%),var(--mm-bg);transition:background .4s}
 .sheet.themed .sh-info h2{color:color-mix(in oklab,var(--mm-accent) 35%,var(--white))}
-.sheet.themed .btn.pri{background:var(--mm-accent);border-color:var(--mm-accent);color:var(--mm-on)}
-.sheet.themed .btn.pri:hover{filter:brightness(1.08)}
 .sheet.themed .x{background:color-mix(in oklab,var(--mm-glow) 60%,transparent)}
 /* More like this: a Home-style row inside the movie sheet. Inside it, --g is the sheet's own
    padding, so the row runs to the sheet's edges; --scw is the poster width (smaller than Home's).
@@ -200,8 +213,8 @@ li.mm-empty{list-style:none}
 .sheet .shelf .card{--cw:var(--scw)}
 .sheet .shelf .rail .row{padding-bottom:4px}
 .sheet .rail-btn{height:calc(var(--scw) * 1.5)}
-.sheet .rail-btn.prev{background:linear-gradient(90deg,var(--mm-bg,var(--surface)),transparent)}
-.sheet .rail-btn.next{background:linear-gradient(270deg,var(--mm-bg,var(--surface)),transparent)}
+/* The row's arrows fade into the sheet's colour, not the page's (home.css .rail-btn reads these). */
+.sheet .rail{--t-fade:var(--mm-bg,var(--surface));--t-fade0:transparent}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .tag{font-size:var(--fs-2);font-weight:700;padding:3px 10px;border-radius:var(--r-pill);background:color-mix(in oklab,var(--c) 70%,var(--black));color:var(--white);white-space:nowrap}
 .tag.mood{background:none;border:1px solid var(--line);color:var(--ink);font-weight:500}
@@ -231,7 +244,7 @@ li.mm-empty{list-style:none}
 .sbar{padding-top:18px}
 .sbar-top{display:flex;gap:10px;align-items:center;max-width:980px}
 .sbar-top .search{flex:1}
-.sbar-top .btn{min-height:48px;border-radius:var(--r-pill);padding-inline:22px;flex:none}
+.sbar-top .btn{min-height:48px;padding-inline:22px;flex:none}
 .sbar .search input{border-radius:var(--r-pill);min-height:48px;background-color:var(--surface);border-color:transparent}
 /* Genres to tap, in one sideways row that runs off the screen edge like Home's rows */
 .grail{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:14px calc(-1 * var(--g)) 0;padding:2px var(--g) 4px;scroll-padding-inline:var(--g)}
@@ -260,25 +273,22 @@ li.mm-empty{list-style:none}
 .fpanel h3 .fcount{margin-left:6px;vertical-align:2px}
 /* Recent searches: quieter than the genres under them, so the two rows don't look alike.
    On a phone the searches scroll sideways while "Recent" and "Clear" stay put. */
-.recent{display:flex;align-items:center;gap:8px;margin-top:12px;max-width:980px}
+.recent{display:flex;align-items:center;gap:8px;margin-top:12px;max-width:980px;font-size:var(--fs-3)}
 .recent-h{flex:none;margin-right:4px;font-size:var(--fs-1);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .recent-list{display:flex;gap:8px;flex:0 1 auto;overflow-x:auto;scrollbar-width:none;padding:2px 20px 2px 2px;
   -webkit-mask-image:linear-gradient(90deg,var(--black) calc(100% - 20px),transparent);mask-image:linear-gradient(90deg,var(--black) calc(100% - 20px),transparent)}
 .recent-list::-webkit-scrollbar{display:none}
-.recent .chip{flex:none;display:block;max-width:15em;overflow:hidden;text-overflow:ellipsis;background:none;color:var(--muted)}
-.recent .chip:hover,.recent .chip:focus-visible{color:var(--ink);border-color:var(--muted)}
-.recent .link{flex:none;font-size:var(--fs-3)}
+.recent .link{flex:none}
 /* One recent search: the words, then a small ✕ that forgets just that one */
 .rchip{display:inline-flex;flex:none;align-items:center;border:1px solid var(--line);border-radius:var(--r-pill)}
 .rchip:hover,.rchip:focus-within{border-color:var(--muted)}
-.rchip .chip{border:0;padding-right:4px}
+.rchip-q{display:block;max-width:15em;min-height:36px;padding:6px 4px 6px 14px;border:0;border-radius:var(--r-pill) 0 0 var(--r-pill);background:none;
+  color:var(--muted);font-size:var(--fs-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.rchip-q:hover,.rchip-q:focus-visible{color:var(--ink)}
 .rx{flex:none;width:32px;min-height:36px;border:0;border-radius:0 var(--r-pill) var(--r-pill) 0;background:none;color:var(--muted);font-size:var(--fs-1);cursor:pointer}
 .rx:hover,.rx:focus-visible{color:var(--ink)}
 .hero.compact{min-height:0;margin-top:14px}
 .hero.compact .hero-in{padding-block:clamp(20px,3vh,36px)}
-.hero.compact .hero-t{font-size:var(--fs-h1)}
-.hero.compact .hero-t.m{font-size:var(--fs-h2)}
-.hero.compact .hero-t.s{font-size:var(--fs-h3)}
 .hero.compact .hero-art{width:clamp(140px,11vw,210px)}
 .results .sec-h h2 em{font-style:normal;color:var(--gold)}
 /* Result cards: the same size and hover as Home's row posters, in a grid (Search and Library).
@@ -288,9 +298,8 @@ li.mm-empty{list-style:none}
 .card .pb{right:auto;left:6px}
 @media (hover:hover) and (pointer:fine){
   .grid.cards .card:hover{z-index:2}
-  .grid.cards .card:hover .poster{transform:scale(1.04);box-shadow:inset 0 0 0 1px var(--w-16),0 14px 34px var(--k-80)}
+  .grid.cards .card:hover .poster{transform:scale(1.04)}
 }
-.shelf-h .more.link{background:none;border:0;padding:0;min-height:0;font:inherit;font-size:var(--fs-4);font-weight:700;color:var(--gold);text-decoration:none;cursor:pointer}
 .btns.center{justify-content:center;margin-top:24px}
 
 /* Search filters */
@@ -338,7 +347,7 @@ li.mm-empty{list-style:none}
 kbd{display:inline-grid;place-items:center;min-width:34px;height:30px;padding:0 8px;border-radius:var(--r-md);border:1px solid var(--line);
   border-bottom-width:3px;background:var(--raised);font:700 var(--fs-3)/1 "DM Sans",system-ui,sans-serif;color:var(--gold)}
 @media (hover:none){.keys-help{display:none}}
-.side h3 .meta{font-weight:400;margin-left:6px}
+.side h3 .meta{margin-left:6px}
 .tgl{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:6px 0;cursor:pointer}
 .tgl > span:first-child{display:flex;flex-direction:column}
 .tgl input{position:absolute;opacity:0;width:1px;height:1px}

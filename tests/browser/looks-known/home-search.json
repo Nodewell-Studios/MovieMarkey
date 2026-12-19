@@ -20,16 +20,6 @@
     ],
     "headLooks": 5
   },
-  "search@phone": {
-    "offKit": [
-      "button.btn"
-    ]
-  },
-  "search@desk": {
-    "offKit": [
-      "button.btn"
-    ]
-  },
   "top@phone": {
     "offKit": [
       "button.bell",

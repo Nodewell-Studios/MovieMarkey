@@ -108,7 +108,8 @@ function posterBox(el) {
 //   later  true: the picture is fetched after the ones you can see (a billboard pick waiting its turn)
 //   later  a picture nobody can see yet (the billboard's waiting picks): fetched last
 //   first  the one big picture on screen (the billboard's showing pick): fetched first
-export function poster(movie, { badge = "", size = "", later = false, first = false } = {}) {
+//   cls    the screen's own class for a poster that looks different there (series.css .sr-fan-p)
+export function poster(movie, { badge = "", size = "", later = false, first = false, cls = "" } = {}) {
   const path = posterPaths?.get(movie.id);
   if (posterPaths && path === undefined) wanted.set(movie.id, { id: movie.id, title: movie.title, year: movie.year });
   const src = posterUrl(movie.id, POSTER_SIZE[size] || "w342");
@@ -119,7 +120,7 @@ export function poster(movie, { badge = "", size = "", later = false, first = fa
   const b = genreColour(movie.genres[1] || movie.genres[0]);
   const len = movie.title.length;
   const fit = len > 34 ? "xl" : len > 16 ? "l" : "";
-  return `<button class="poster p${h % 3} ${fit} ${size}${img ? " img" : ""}${arrived}" data-open="${esc(movie.id)}"
+  return `<button class="poster p${h % 3} ${fit} ${size}${cls ? ` ${cls}` : ""}${img ? " img" : ""}${arrived}" data-open="${esc(movie.id)}"
     style="--a:${a};--b:${b};--x:${20 + (h % 60)}%;--y:${15 + ((h >> 5) % 50)}%"
     aria-label="${esc(movie.title)}">${img}
     <span class="pt">${esc(movie.title)}</span>
@@ -264,8 +265,9 @@ export function whoTap(ctx, id, inner) {
 const canOpen = (ctx, id) => Boolean(id) && id !== ctx.state.meId &&
   ((ctx.friends || []).some((f) => f.id === id) || (ctx.publicPeople || []).some((f) => f.id === id));
 
-export function avatar(p, big = false) {
-  const cls = big ? "av lg" : "av";
+// extra: a look from screens.css (.av.sm, .av.ring, .av.edge), so a screen never restyles .av itself.
+export function avatar(p, big = false, extra = "") {
+  const cls = `av${big ? " lg" : ""}${extra ? ` ${extra}` : ""}`;
   const drawn = presetOf(p.avatarUrl); // one of the drawn pictures (ui/avatars.js)
   if (drawn) return avatarSvg(drawn, cls);
   // Only a Google sign-in photo is ever loaded; any other address shows the initial

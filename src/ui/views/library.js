@@ -20,16 +20,6 @@ import { SORTS, filtersFor, sortFor, sortList, filterCounts, applyFilter, findIn
   genreCounts, byGenre, surprise, needStars, dateText, lengthText } from "../../logic/library.js";
 
 const FIND_FROM = 12; // the find box and filters show once a list has this many movies
-// The tab drawn last time and when it changed, so the phone's Series button only slides
-// when you switch tabs, not on every redraw (typing in the find box, sorting).
-//
-// If you do this: slide only in the very first drawing written after the switch
-// Then this happens: Library's HTML can be written twice for one switch (once ahead of the
-// draw, once more if something changed in between, ui/app/tab-parts.js), and the second writing
-// has no slide in it: the button jumps instead of gliding.
-let drawnTab = null;
-let switchedAt = 0;
-const SLIDE_FOR = 300; // ms: every drawing written this soon after a switch still slides
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 // What you're looking at: the list, its order, the filter and the find text.
@@ -100,18 +90,22 @@ function libBody(ctx, { tab, all, list, page, q, genre, filter, name, sort, now 
         <div class="grid cards lib-start">${starters.map((r) => card(ctx, r.movie, `<span>${esc(String(r.movie.year || ""))}</span>`, { quick: "mark" })).join("")}</div>` : ""}`;
 }
 
-// The bar: the title, the Watched / Marked switch, sort, and the small buttons.
-function libBar(ctx, { tab, all, name, sort, now }) {
+// The bar: the title, the Watched / Marked switch with Series beside it in one box, sort,
+// and the small buttons. On a phone that is two rows: the switch, then sort | Diary | Pick for tonight.
+//
+// If you do this: put Series back as its own button on its own line
+// Then this happens: a phone shows four rows of buttons before the first poster again.
+function libBar(ctx, { tab, all, name, sort }) {
   const { ui, taste } = ctx;
-  if (drawnTab !== null && drawnTab !== tab) switchedAt = now;
-  drawnTab = tab;
-  const slid = now - switchedAt < SLIDE_FOR;
   return `<section class="lbar">
     <h1 class="lib-t">Library</h1>
-    <div class="seg" role="tablist" aria-label="Your lists">
-      <button role="tab" id="lib-tab-watched" aria-controls="lib-panel" aria-selected="${tab === "watched"}" tabindex="${tab === "watched" ? 0 : -1}"
-        data-lib="watched">Watched <b>${taste.watchedCount}</b></button>
-      <button role="tab" id="lib-tab-want" aria-controls="lib-panel" aria-selected="${tab === "want"}" tabindex="${tab === "want" ? 0 : -1}" data-lib="want">Marked <b>${taste.wantCount}</b></button>
+    <div class="lib-switch">
+      <div class="seg" role="tablist" aria-label="Your lists">
+        <button role="tab" id="lib-tab-watched" aria-controls="lib-panel" aria-selected="${tab === "watched"}" tabindex="${tab === "watched" ? 0 : -1}"
+          data-lib="watched">Watched <b>${taste.watchedCount}</b></button>
+        <button role="tab" id="lib-tab-want" aria-controls="lib-panel" aria-selected="${tab === "want"}" tabindex="${tab === "want" ? 0 : -1}" data-lib="want">Marked <b>${taste.wantCount}</b></button>
+      </div>
+      ${seriesButton(ctx, tab)}
     </div>
     ${all.length ? `<div class="ftools">
       <label class="sr" for="lib-sort">Sort your ${name} list</label>
@@ -119,7 +113,6 @@ function libBar(ctx, { tab, all, name, sort, now }) {
         .map(([k, v]) => `<option value="${k}" ${k === sort ? "selected" : ""}>${v}</option>`).join("")}</select>
     </div>` : ""}
     ${tab === "watched" && all.length ? diaryLink() : ""}
-    ${seriesButton(ctx, tab, slid)}
     ${tonightButton(ui)}
   </section>`;
 }

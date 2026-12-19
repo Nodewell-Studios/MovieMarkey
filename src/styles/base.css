@@ -105,14 +105,18 @@ html{touch-action:pan-x pan-y}
 .mm-legal a{color:var(--muted);text-decoration:none;padding:6px 2px}
 .mm-legal a:hover,.mm-legal a:focus-visible{color:var(--ink);text-decoration:underline}
 .wrap{margin:0 auto;padding:4px max(var(--g),env(safe-area-inset-right,0px)) 40px max(var(--g),env(safe-area-inset-left,0px))}
-/* Search and Library run the whole width, like Home: their cards are Home's (ui/shelves.js). */
-#view[data-tab=friends],#view[data-tab=taste]{max-width:1240px}
+/* Every tab runs the whole width, like Home, so every tab starts at the same left edge (STANDARDS 4.12).
+   If you do this: give a tab a narrower max-width so it sits centred
+   Then this happens: on a computer its content jumps right when you switch tabs, and the
+   looks test fails with "offFrame". Cap long text on its own instead (max-width in ch). */
 .sec{padding:22px 0 8px}
 .sec-h{display:flex;align-items:baseline;gap:12px;justify-content:space-between;flex-wrap:wrap}
 .sub{color:var(--muted);font-size:var(--fs-4)}
 .meta{color:var(--muted);font-size:var(--fs-3)}
 .count{color:var(--gold);font-weight:700;white-space:nowrap}
 .more{color:var(--gold);font-weight:700;text-decoration:none;white-space:nowrap}
+/* "See all" at the end of a row title is a button, so it drops the link's underline and padding. */
+.shelf-h .more.link{background:none;border:0;padding:0;min-height:0;font:inherit;font-size:var(--fs-4);font-weight:700;color:var(--gold);text-decoration:none;cursor:pointer}
 .err{color:var(--err)}
 .empty{color:var(--muted);padding:24px 0}
 /* A short "nothing yet" line inside a card that already has a heading. Not .sub: a .sub line
@@ -184,7 +188,7 @@ html{touch-action:pan-x pan-y}
   .tabs a{color:var(--muted)}
 }
 /* Windows high-contrast mode drops background colours, so the tab you're on gets an underline instead. */
-@media (forced-colors:active){.tabs a[aria-current=page]{text-decoration:underline}.totop,.btn,.chip{border:1px solid ButtonText}}
+@media (forced-colors:active){.tabs a[aria-current=page]{text-decoration:underline}.totop{border:1px solid ButtonText}}
 
 /* Desktop tabs as "liquid glass": at rest one small frosted bubble holding the icon of the tab you're on.
    Point at it, or Tab into it, and it stretches into a pill with all five tabs (every tab stays focusable:

@@ -88,7 +88,7 @@ function meCard(ctx) {
   const edit = ctx.store?.canEditProfile?.();
   return `<div class="fr-me">
     ${edit ? `<button class="fr-me-pic" data-action="profile-edit"
-      aria-label="Change your picture">${avatar({ ...me, name: named ? me.name : "You" }, true)}</button>` : avatar({ ...me, name: named ? me.name : "You" }, true)}
+      aria-label="Change your picture">${avatar({ ...me, name: named ? me.name : "You" }, true, "ring")}</button>` : avatar({ ...me, name: named ? me.name : "You" }, true, "ring")}
     <div class="fr-me-t"><strong>${esc(named ? me.name : "You")}</strong>
       <span class="fr-me-stats"><span><b>${n}</b> friend${n === 1 ? "" : "s"}</span><span><b>${watched}</b> watched</span></span></div>
     <span class="btns fr-me-btns">
@@ -110,7 +110,7 @@ function friendsRow(ctx) {
     const p = ctx.profileOf(f.id);
     const fresh = now - (lastActive(f.entries) || 0) < FRESH;
     return `<li><button class="fr-face${fresh ? " fr-fresh" : ""}" data-friend="${esc(f.id)}" aria-label="Open ${esc(p.name)}'s profile">
-      ${avatar(p, true)}<span>${esc(p.name.split(" ")[0])}</span></button></li>`;
+      ${avatar(p, true, fresh ? "ring" : "edge")}<span>${esc(p.name.split(" ")[0])}</span></button></li>`;
   }).join("")}</ul>`;
 }
 
@@ -136,7 +136,7 @@ function foundByName(ctx) {
   const list = f.people.filter((p) => !known.has(p.id));
   if (!list.length) return "";
   return `<h3 class="h3">People named “${esc(q)}”</h3>
-    <ul class="people fr-found">${list.map((p) => `<li class="prow">
+    <ul class="people fr-found">${list.map((p) => `<li class="prow fr-hit">
       ${avatar(p)}
       <span class="hit-b"><strong>${esc(p.name || "Someone")}</strong></span>
       <span class="btns tight"><button class="btn sm see-through" data-action="friend-add" data-id="${esc(p.id)}">${ICONS.plus}<span>Add</span></button></span>
