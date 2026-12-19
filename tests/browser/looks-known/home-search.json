@@ -1,0 +1,45 @@
+{
+  "home@phone": {
+    "offKit": [
+      "button.btn"
+    ],
+    "rowTitles": [
+      "h2.h3"
+    ],
+    "headLooks": 5
+  },
+  "home@desk": {
+    "offKit": [
+      "button.btn"
+    ],
+    "rowTitles": [
+      "h2.h3"
+    ],
+    "lonely": [
+      "div.inbox"
+    ],
+    "headLooks": 5
+  },
+  "search@phone": {
+    "offKit": [
+      "button.btn"
+    ]
+  },
+  "search@desk": {
+    "offKit": [
+      "button.btn"
+    ]
+  },
+  "top@phone": {
+    "offKit": [
+      "button.bell",
+      "button.gear"
+    ]
+  },
+  "top@desk": {
+    "offKit": [
+      "button.bell",
+      "button.gear"
+    ]
+  }
+}
