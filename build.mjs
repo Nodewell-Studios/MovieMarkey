@@ -96,7 +96,7 @@ const { POSTERS } = await import("./src/data/posters.js");
 const catalogFile = catalogText(packCatalog(CATALOG, POSTERS)); // one row per line: read a stretch at a time
 const catalogUrl = `assets/movies.${createHash("sha256").update(catalogFile).digest("hex").slice(0, 12)}.json`;
 
-// Big movie art (NOD-560): the 64 small backdrop files (src/data/backdrops/, written by the
+// Big movie art (NOD-560): the 48 small backdrop files (src/data/backdrops/, written by the
 // TMDB Actions), published together in one folder named by a fingerprint of all of them, so a
 // phone keeps them until one changes. Home's billboard loads only the few it needs (ui/movie-art.js).
 // If the folder isn't there yet, the page has no art to load and shows today's look.

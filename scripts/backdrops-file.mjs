@@ -1,5 +1,5 @@
-// Big movie art (NOD-560): reads, fills in and writes the 64 backdrop files in
-// src/data/backdrops/ (00.json to 63.json): movie id -> TMDB backdrop path, or null when TMDB
+// Big movie art (NOD-560): reads, fills in and writes the 48 backdrop files in
+// src/data/backdrops/ (00.json to 47.json): movie id -> TMDB backdrop path, or null when TMDB
 // has none. Shared by scripts/tmdb-scores.mjs and scripts/movie-bot.mjs (GitHub Actions with
 // the TMDB key). build.mjs publishes them; Home's billboard loads the few it needs.
 // One movie per line, in catalog order, so a refresh shows up as a readable change.
@@ -46,7 +46,7 @@ export async function fillBackdrops(catalog, posters, backdrops, tmdb, atOnce = 
   return { asked: todo.length, failed };
 }
 
-// Writes all 64 files (movies no longer in the catalog drop out). Returns how many movies have a picture.
+// Writes all 48 files (movies no longer in the catalog drop out). Returns how many movies have a picture.
 export async function writeBackdrops(catalog, backdrops, dir = DIR) {
   const files = Array.from({ length: SHARDS }, () => []);
   for (const m of catalog) if (m.id in backdrops) files[shardOf(m.id)].push(`${JSON.stringify(m.id)}:${JSON.stringify(backdrops[m.id])}`);

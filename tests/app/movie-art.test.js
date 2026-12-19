@@ -1,4 +1,4 @@
-// Big movie art (NOD-560): the wide TMDB backdrop behind Home's billboard. Which of the 64
+// Big movie art (NOD-560): the wide TMDB backdrop behind Home's billboard. Which of the 48
 // small files holds a movie, how the TMDB scripts write them, and how the page fills the
 // billboard from them: only the pick showing and the next one, on computers only, and a
 // picture that fails leaves today's look.
@@ -14,7 +14,7 @@ import { createMovieArt } from "../../src/ui/movie-art.js";
 import { RULES } from "../../src/ui/app/tab-parts.js";
 import { readBackdrops, writeBackdrops, fillBackdrops, backdropEntry } from "../../scripts/backdrops-file.mjs";
 
-test("movie art: every movie id has one fixed file out of 64", () => {
+test("movie art: every movie id has one fixed file out of 48", () => {
   const ids = ["heat-1995", "the-godfather-1972", "amélie-2001", "", "x"];
   for (const id of ids) {
     const n = shardOf(id);
@@ -40,7 +40,7 @@ test("movie art: only a TMDB picture path becomes an address", () => {
   assert.equal(backdropEntry(undefined), null);
 });
 
-test("movie art: the scripts write 64 files, one movie per line, and read them back", async (t) => {
+test("movie art: the scripts write 48 files, one movie per line, and read them back", async (t) => {
   const dir = await mkdtemp(join(tmpdir(), "art-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const catalog = [{ id: "heat-1995" }, { id: "alien-1979" }, { id: "gone-2020" }, { id: "never-asked-2001" }];
