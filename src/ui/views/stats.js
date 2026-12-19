@@ -16,9 +16,8 @@ import { esc, genreColour, starText, markeySays } from "../dom.js";
 import { recapBlock } from "./recap.js"; // "Your year at the movies": the top card here (it used to sit on Taste)
 import { lengthText } from "../../logic/library.js";
 import { computeStats, statsHighlights, statsYears, dayLabel, STATS_MIN } from "../../logic/stats.js";
+import { GENRE_OTHER as OTHER, AGE_COLOURS } from "../../data/palette.js";
 
-const OTHER = "#7c6470"; // "Other" in the genre charts: a quiet grey-pink that is nobody's genre colour
-const AGE_COLOURS = { G: "#ffe9a3", PG: "#ffd23f", "PG-13": "#f08a2e", R: "#e8343e", "NC-17": "#9a1b30", NR: OTHER };
 const AGE_WORDS = { NR: "Not rated" };
 
 const num = (n) => Number(n).toLocaleString("en-US");

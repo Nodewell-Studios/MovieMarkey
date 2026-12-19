@@ -119,8 +119,8 @@ Titus's test: if a review still finds something to fix, the bar wasn't high enou
 ## 4. Visual design (OG Netflix, Titus's taste)
 
 1. **Every colour comes from a theme variable.** A raw hex code outside themes.css is only allowed
-   as the fallback inside `var()`. In code, a `#hex` colour lives only in one palette file in the
-   data folder (palette.js, made by Looks part 6) and the two drawing files (`avatars.js`,
+   as the fallback inside `var()`. In code, a `#hex` colour lives only in one palette file,
+   `src/data/palette.js`, and the two drawing files (`avatars.js`,
    `badge-art.js`). (guarded: styles-design-rules.test.js, styles-looks.test.js)
 2. **A small set of sizes.** 8 text sizes (`--fs-1` to `--fs-8`) and 8 display sizes (6 headlines,
    1 drawn-poster title, 1 star), 6 corner radii, 6 layers and 4 breakpoints, all as variables in

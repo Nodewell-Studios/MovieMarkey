@@ -12,13 +12,12 @@ import { lengthText, dateText } from "../../logic/library.js";
 import { nextMilestone, yearCompare, records, blindSpots } from "../../logic/taste-extras.js";
 import { STATS_MIN } from "../../logic/stats.js";
 import { listsShelf } from "../lists.js"; // "Your lists" (NOD-393)
+import { ACCENT_COLOURS } from "../../data/palette.js";
 
 // The Share card button's icon (the page is views/share-card.js).
 
-export const ACCENT_COLOURS = {
-  red: "#f2525e", gold: "#f5b83d", orange: "#ff8a3d", green: "#3ecf7a",
-  teal: "#2bc4c4", blue: "#4f8cff", purple: "#9b6bff", pink: "#ff5fa2",
-};
+// The eight accent colours live in data/palette.js; Friends and the share card import them from here.
+export { ACCENT_COLOURS };
 
 const SECTION_LABELS = {
   stats: "Numbers", style: "Critic style", genres: "Top genres", ratings: "How they rate", hours: "Hours by genre",

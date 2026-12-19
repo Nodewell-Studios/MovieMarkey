@@ -6,11 +6,11 @@ import { THEMES, DEFAULT_THEME, cleanTheme, themeById, nextTheme } from "../../l
 import { getPrefs, setTheme } from "./prefs.js";
 import { play } from "../sound.js";
 
-// The small preview. Its colours are the card's own (--p...), so it shows ITS look, not
-// the one that's on. The first card is wider, so it gets six posters instead of four.
+// The small preview. data-skin gives it its own look's colours (styles/themes.css paints it),
+// so it shows ITS look, not the one that's on. The first card is wider, so it gets six
+// posters instead of four.
 function preview(t) {
-  return `<span class="tp${t.id === "noir" ? " grey" : ""}" aria-hidden="true"
-    style="--pb:${t.bar};--pb2:${t.bar2};--pg:${t.bg};--pc:${t.card};--pi:${t.ink};--pa:${t.accent};--ps:${t.star};--pn:${t.id === "midnight" ? t.accent : t.ink}">
+  return `<span class="tp${t.id === "noir" ? " grey" : ""}" data-skin="${t.id}" aria-hidden="true">
     <span class="tp-bar"><i></i><i></i><i></i><i></i></span><span class="tp-strip ${t.strip}"></span>
     <span class="tp-body"><span class="tp-t"></span><span class="tp-m"><b></b><u></u><s></s></span>
       <span class="tp-row"><i></i><i></i><i></i><i></i><i></i><i></i></span></span>

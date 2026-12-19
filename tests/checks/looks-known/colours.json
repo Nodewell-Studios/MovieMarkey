@@ -1,17 +1,3 @@
 {
-  "codeColours": [
-    "src/logic/look.js: 2",
-    "src/logic/qr.js: 2",
-    "src/logic/themes.js: 35",
-    "src/public/view.js: 8",
-    "src/share.js: 1",
-    "src/ui/confetti.js: 3",
-    "src/ui/dom.js: 49",
-    "src/ui/share-card/share-card-draw.js: 1",
-    "src/ui/share-card/share-card-frame.js: 6",
-    "src/ui/share-card/share-card-paint.js: 11",
-    "src/ui/sign-in/signin-options.js: 4",
-    "src/ui/views/profile.js: 8",
-    "src/ui/views/stats.js: 6"
-  ]
+  "codeColours": []
 }
