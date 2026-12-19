@@ -215,16 +215,16 @@ li.mm-empty{list-style:none}
 .star{position:relative;width:42px;height:46px;display:grid;place-items:center;font-size:var(--fs-star);line-height:1;color:var(--t-dim,#4f3240)}
 .star.full{color:var(--gold)}
 .star.half{background:linear-gradient(90deg,var(--gold) 50%,var(--t-dim,#4f3240) 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* On a laptop, pointing at a star lights it and the ones before it, so you see the rating
+   you're about to give. Phones have no pointer, so this is skipped there. */
+@media (hover:hover){
+  .stars:has(.star:hover) .star{background:none;color:var(--gold)}
+  .stars .star:hover ~ .star{color:var(--t-dim,#4f3240)}
+}
 .star button{position:absolute;top:0;bottom:0;width:50%;padding:0;border:0;background:none;cursor:pointer}
 .star button:first-of-type{left:0}
 .star button:last-of-type{right:0}
 .star-n{margin-left:10px;color:var(--muted);font-size:var(--fs-3);white-space:nowrap}
-/* Stars you can tap: on a computer, pointing at a star lights it and the ones before it, so
-   you see the rating you're about to give. Phones have no pointer, so this is skipped there. */
-@media (hover:hover){
-  .stars:has(button):has(.star:hover) .star{background:none;color:var(--gold)}
-  .stars:has(button) .star:hover ~ .star{color:var(--t-dim,#4f3240)}
-}
 
 /* Taste starter */
 .gpick{display:flex;flex-wrap:wrap;gap:8px}
