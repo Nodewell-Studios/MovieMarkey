@@ -42,24 +42,40 @@ function pages(row, rail, max) {
   holder.innerHTML = Array.from({ length: count }, (_, i) => `<i${i === at ? ` class="on"` : ""}></i>`).join("");
 }
 
-// Keyboard: on a poster in a row, the left and right arrow keys step to the poster beside
-// it (Tab still works too). The row scrolls along by itself to keep the poster in view.
+// Keyboard: on a poster in a row or a grid, the left and right arrow keys step to the poster
+// beside it (Tab still works too). A row scrolls along by itself to keep the poster in view.
+// Home and End jump to the first and last poster of the row or grid.
+//
+// If you do this: only answer the arrows inside Home's scrolling rows (".rail .row")
+// Then this happens: on Taste's Favourite four, a friend's rows and the Library grid the arrows
+// do nothing (the Dec 16 audit found that; STANDARDS Accessibility 3).
+const STRIP = ".row, .grid";
+function stripSpot(el) {
+  if (!(el instanceof Element) || !el.matches(".poster")) return null;
+  const strip = el.closest(STRIP);
+  if (!strip || el.closest(".billboard")) return null;
+  let spot = el;
+  while (spot.parentElement && spot.parentElement !== strip) spot = spot.parentElement;
+  return spot.parentElement === strip ? { strip, spot } : null;
+}
 function arrowKeys(ev) {
   if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
-  // Home and End jump to the first and last poster of the row.
-  const edge = ev.key === "Home" ? "first" : ev.key === "End" ? "last" : "";
-  if (edge && ev.target instanceof Element && ev.target.matches(".rail .row .poster")) {
-    const row = ev.target.closest(".row");
-    const to = (edge === "first" ? row.firstElementChild : row.lastElementChild)?.querySelector(".poster");
-    ev.preventDefault(); // or the whole page would jump to its top or bottom
-    to?.focus();
-    return;
+  const at = stripSpot(ev.target);
+  if (!at) return;
+  const posterIn = (el) => el?.querySelector(".poster") || (el?.matches?.(".poster") ? el : null);
+  let next = null;
+  if (ev.key === "Home" || ev.key === "End") {
+    const spots = [...at.strip.children].filter((el) => posterIn(el));
+    next = posterIn(ev.key === "Home" ? spots[0] : spots[spots.length - 1]);
   }
-  const dir = ev.key === "ArrowRight" ? 1 : ev.key === "ArrowLeft" ? -1 : 0;
-  const here = dir && ev.target instanceof Element && ev.target.matches(".rail .row .poster") ? ev.target.closest(".card") : null;
-  if (!here) return;
-  const next = (dir > 0 ? here.nextElementSibling : here.previousElementSibling)?.querySelector(".poster");
-  ev.preventDefault(); // the arrow key would also nudge the row sideways
+  else if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") {
+    let spot = at.spot;
+    do spot = ev.key === "ArrowRight" ? spot.nextElementSibling : spot.previousElementSibling;
+    while (spot && !posterIn(spot));
+    next = posterIn(spot);
+  }
+  else return;
+  ev.preventDefault(); // or the row (or the whole page, for Home and End) would scroll instead
   next?.focus();
 }
 

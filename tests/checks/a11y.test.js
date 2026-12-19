@@ -10,9 +10,9 @@
 // If you do this: make a red brighter, or a grey text dimmer, in any look
 // Then this happens: test 1 fails and names the look, the two colours and the number.
 //
-// Not checked here (a pretend browser can't draw): contrast of text over posters, and
-// what things look like. Zooming is switched off on purpose (Titus, Dec 13; the Text size
-// setting replaces it), so the checker's "meta-viewport" rule is left out.
+// Not checked here (a pretend browser can't draw): contrast of text over posters, and what
+// things look like. tests/browser/real-browser.test.js measures those in a real browser.
+// Pinch zoom is on (Titus, Dec 16), so the checker's "meta-viewport" rule runs too.
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -140,8 +140,10 @@ test("the page shell: skip link, named landmarks, a place where toasts are read 
 });
 
 // A pretend browser can't draw, so the checker's colour rule is off (test 1 does colours).
-// "region" and heading order are tidy-up advice, not barriers; label-in-name is checked by hand.
-const SKIP_RULES = ["color-contrast", "meta-viewport", "region", "heading-order", "label-content-name-mismatch", "landmark-unique", "page-has-heading-one"];
+// "region" and heading order are tidy-up advice, not barriers (test 8 checks heading order by
+// hand). Label-in-name runs: a poster's spoken name holds the words on it, so voice control
+// finds it by what you see (Dec 16 audit).
+const SKIP_RULES = ["color-contrast", "region", "heading-order", "landmark-unique", "page-has-heading-one"];
 const axeSource = () => readFile(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
 async function openPage() {
@@ -260,7 +262,7 @@ test("headings never skip a level, and pop-out panels use an element that can be
   assert.notEqual(sheet.tagName, "ARTICLE", "an <article> isn't allowed to be a dialog (axe: aria-allowed-role)");
   found.push(...headingSkips(doc.querySelector("#sheet")).map((s) => `movie page: ${s}`));
   assert.deepEqual(found, []);
-  for (const f of ["src/ui/movie-page/sheet.js", "src/ui/starter.js", "src/ui/settings/privacy.js", "src/ui/settings/profile-edit.js", "src/ui/views/achievements.js"]) {
-    assert.doesNotMatch(await read(f), /<article[^>]*role="dialog"/, `${f}: use a <div> for role="dialog"`);
+  for (const f of ["src/ui/movie-page/sheet.js", "src/ui/starter.js", "src/ui/settings/privacy.js", "src/ui/settings/profile-edit.js", "src/ui/views/achievements.js", "src/ui/settings/settings.js"]) {
+    assert.doesNotMatch(await read(f), /<(article|aside)[^>]*role="dialog"/, `${f}: use a <div> for role="dialog"`);
   }
 });

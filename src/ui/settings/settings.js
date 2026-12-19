@@ -96,7 +96,7 @@ export function settingsView(ctx) {
   const lit = shown.some(([id]) => id === ui.setSection) ? ui.setSection : shown[0][0];
 
   return `<div class="sheet-bg" data-action="close"></div>
-  <aside class="side set" id="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+  <div class="side set" id="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <div class="set-top">
       <div class="says">${markey("happy", 44)}<h2 id="settings-title">Settings</h2></div>
       <button class="x" data-action="close" aria-label="Close">${ICONS.close}</button>
@@ -189,7 +189,7 @@ export function settingsView(ctx) {
 
     </div>
     </div>
-  </aside>`;
+  </div>`;
 }
 
 // The Roku app. Download it, install it on the TV (roku.html explains), then type the

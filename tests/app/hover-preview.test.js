@@ -120,7 +120,7 @@ test("pointing at a poster opens a card with the movie, its buttons and its genr
   const { window, doc, errors, point, hp, rest } = await page();
   const poster = freshPoster(doc);
   const id = poster.dataset.open;
-  const title = poster.getAttribute("aria-label");
+  const title = poster.querySelector(".pt").textContent; // the spoken name adds the year
   point(poster, "pointerover");
   assert.equal(hp(), null, "not straight away: you have to rest on it");
   const card = await rest(id);
@@ -202,7 +202,7 @@ test("Not interested closes the card, More info opens the movie, Esc closes the 
   card = await rest(id);
   card.querySelector(".hp-more").click();
   await until(() => doc.querySelector("#sheet .sheet"), { what: "the movie's page" });
-  assert.equal(doc.querySelector("#sheet #sheet-title").textContent, poster.getAttribute("aria-label"));
+  assert.equal(doc.querySelector("#sheet #sheet-title").textContent, poster.querySelector(".pt").textContent);
   await until(() => !doc.querySelector("#hp-layer .hp"), { what: "the card to step aside" });
   // With a movie open on top, pointing at posters behind it does nothing (fake time, wait.js).
   const clock = fakeClock(t);

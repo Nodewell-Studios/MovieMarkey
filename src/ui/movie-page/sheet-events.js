@@ -23,7 +23,11 @@ const OPEN_KEY = "moviemarkey:open-movie";
 const escAttr = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const SCROLLED_AT = 170; // px scrolled before the title bar shows
-const FOCUSABLE = "a[href], button:not([disabled]), textarea, input, select";
+// Only what Tab can reach: a row's scroll arrows are tabindex="-1" (the arrow keys do their job).
+// If you do this: count tabindex="-1" buttons as stops
+// Then this happens: the last real stop isn't seen as the last, and Tab leaves the movie page
+// for the page behind it (the Dec 16 audit found this after the "More from" row).
+const FOCUSABLE = "a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex='-1'])";
 
 // The review box is as tall as its text (up to 320px), so a long review isn't read
 // through a four-line slot.
@@ -254,7 +258,7 @@ function movieKey(ev, ui) {
 function keepTabInside(ev) {
   const panel = document.getElementById("movie-sheet");
   if (!panel) return;
-  const stops = [...panel.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null || el === document.activeElement);
+  const stops = [...panel.querySelectorAll(FOCUSABLE)].filter((el) => el.tabIndex >= 0 && !el.closest("[inert]") && (el.offsetParent !== null || el === document.activeElement));
   if (!stops.length) return;
   const first = stops[0];
   const last = stops[stops.length - 1];

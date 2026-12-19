@@ -1,4 +1,4 @@
-// Phones: the page must never be wider than the screen, and must never zoom.
+// Phones: the page must never be wider than the screen, and must only zoom when you pinch.
 // iPhones ignore the body's "clip anything wider" rule when you swipe, so anything that sticks
 // out past the right edge lets the whole page slide sideways and zoom out to it.
 import test from "node:test";
@@ -25,12 +25,19 @@ test("every typing box is at least 16px, so iPhones don't zoom in when you tap i
   }
 });
 
-test("no zooming: not by double tap, not by pinch (Titus's call)", async () => {
-  assert.match(css["base.css"], /html\{touch-action:pan-x pan-y\}/);
-  assert.match(css["public-profile.css"], /html\{touch-action:pan-x pan-y\}/);
-  for (const [f, text] of Object.entries(css)) assert.doesNotMatch(text, /pinch-zoom/, `${f} turns zoom back on`);
-  for (const f of ["src/index.html", "src/public/u.html", "site/404.html", "site/privacy.html", "site/terms.html", "site/roku.html"]) {
+// Titus, Dec 16 2026: pinch zoom is back on, so anyone can enlarge words they can't read
+// (STANDARDS Accessibility 6). A double tap still never zooms, so tapping fast stays a tap.
+//
+// If you do this: put "user-scalable=no" or "maximum-scale=1" back in a page's viewport tag
+// Then this happens: this test fails, because a pinch would do nothing on that page.
+test("two fingers can zoom every page, and a double tap never does", async () => {
+  assert.match(css["base.css"], /html\{touch-action:manipulation\}/);
+  assert.match(css["public-profile.css"], /html\{touch-action:manipulation\}/);
+  for (const [f, text] of Object.entries(css)) assert.doesNotMatch(text, /touch-action:\s*(pan-x pan-y|pan-x|pan-y|none)\s*[;}]/, `${f} stops a pinch`);
+  for (const f of ["src/index.html", "src/public/u.html", "site/404.html", "site/faq.html", "site/privacy.html", "site/terms.html", "site/roku.html"]) {
     const html = await readFile(new URL(`../../${f}`, import.meta.url), "utf8");
-    assert.match(html, /user-scalable=no/, `${f} allows zoom`);
+    assert.doesNotMatch(html, /user-scalable=no|maximum-scale=1\b/, `${f} stops a pinch`);
   }
+  const chrome = await readFile(new URL("../../src/ui/app/chrome.js", import.meta.url), "utf8");
+  assert.doesNotMatch(chrome, /gesturestart/, "chrome.js cancels the iPhone's pinch");
 });

@@ -325,4 +325,4 @@ A test file named after one of these checks it (STANDARDS Tests 4).
 - `movie-page`: A movie's page, the sheet that opens when you tap a poster. In `src/ui/movie-page/sheet.js`, `src/ui/movie-page/sheet-events.js`, `src/styles/sheet.css`.
 - `onboarding`: A brand new person's first picks, from the quick start. In `src/data/quick-start.js`, `src/logic/for-you/recommend.js`.
 - `one-red`: One red button per screen: red means the main thing to do there. In `src/styles/components.css`.
-- `phone`: Phones: Back closes a movie, nothing is wider than the screen, and nothing zooms. In `src/ui/closing.js`, `src/ui/app/chrome.js`.
+- `phone`: Phones: Back closes a movie, nothing is wider than the screen, and only a pinch zooms. In `src/ui/closing.js`, `src/ui/app/chrome.js`.
