@@ -295,6 +295,16 @@ only shrinks; Visual design is A+ when every one of them is `{}` or empty lists.
     check unless the pull request's description has a line `Visible change: <what people will
     see>`. A pull request meant only to tidy code must list none. (checked by GitHub: the "Visible
     change check" workflow) (guarded: visible-check.test.js, standards.test.js for its shape)
+14. **The core actions are tried on the live site, as two real friends.** After every publish and
+    once a day, two test accounts that are friends send and accept a friend request, mark a movie,
+    rate it, write a review, react to the review and the mark, and unfriend, on the live database,
+    and each one is checked from the friend's side. A red run means a core action is broken for
+    real people. The test accounts are hidden (nobody finds them by name, only friends see them),
+    hold only one movie between runs, and the Supabase key they sign in with lives only in GitHub's
+    secrets, in the one step that runs before any npm package. Added Dec 16 after reactions went
+    live and every tap was refused, because every other test uses a pretend database (NOD-552,
+    NOD-553). (checked by GitHub: the "Live check" workflow) (guarded: live-check.test.js,
+    live-sessions.test.js)
 
 ## 9. Docs
 

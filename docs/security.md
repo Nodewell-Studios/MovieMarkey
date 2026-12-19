@@ -47,6 +47,7 @@ Anything we didn't write ourselves is untrusted:
 | A change lost while loading | Changes are refused until saved data has loaded | `tests/store/store.test.js` |
 | A compromised build tool or Action | Exact versions, `npm audit` in CI, Actions pinned to commits, Dependabot | `.github/` |
 | Secrets in the code | There are none. The page holds only the Supabase address and its publishable key, which are public on purpose. The TMDB, DoesTheDogDie and pop-up keys live in Supabase's function secrets, never in the repo | |
+| The live check's Supabase key leaking from GitHub | The "Live check" workflow (`.github/workflows/live-check.yml`, NOD-553) needs a Supabase secret key, saved only as the GitHub secret `LIVE_TEST_KEY` (its own named key, so it can be turned off alone). It runs only from main (after publishing, daily or by hand, never on a pull request). Only the sign-in step gets it, before `npm ci`, using nothing but Node (`scripts/live-sessions.mjs`), and that step uses it for two things only: make the two test accounts and a one-time sign-in link for each, never emailed. The checks themselves run as the test accounts through the normal database rules, with one-hour sign-ins that are masked in the log | `tests/checks/live-check.test.js`, `tests/checks/live-sessions.test.js` |
 
 ## Special database functions (SECURITY DEFINER)
 
