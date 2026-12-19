@@ -192,7 +192,7 @@ function company(ctx, page) {
       const them = dir.get(c.slug);
       return `<li><a class="pp-person" href="${personHash(c.name)}">
         <span class="pp-mono sm" aria-hidden="true">${esc(initials(c.name))}</span>
-        <span><b>${esc(c.name)}</b><span class="meta">${them ? `${esc(roleOf(them))} · ` : ""}${c.n} movies together</span></span>
+        <span><b>${esc(c.name)}</b><span class="meta pp-sub">${them ? `${esc(roleOf(them))} · ` : ""}${c.n} movies together</span></span>
       </a></li>`;
     }).join("")}</ul>
   </section>`;
@@ -206,7 +206,7 @@ function friends(ctx, page) {
     <div class="sec-h"><h2 id="pp-friends-h">Your friends and ${esc(page.name)}</h2></div>
     <ul class="pp-flist">${page.friends.slice(0, 8).map((f) => `<li>
       ${avatar(ctx.profileOf(f.id))}
-      <span class="pp-fname"><b>${esc(ctx.nameOf(f.id))}</b><span class="meta">seen ${f.seen} of ${page.total}${f.avg != null ? ` · ★ ${f.avg.toFixed(1)} on average` : ""}</span></span>
+      <span class="pp-fname"><b>${esc(ctx.nameOf(f.id))}</b><span class="meta pp-sub">seen ${f.seen} of ${page.total}${f.avg != null ? ` · ★ ${f.avg.toFixed(1)} on average` : ""}</span></span>
       <span class="pp-fbar" aria-hidden="true"><i style="width:${Math.max(4, Math.round((f.seen / page.total) * 100))}%"></i></span>
     </li>`).join("")}</ul>
   </section>`;

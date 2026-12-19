@@ -54,8 +54,8 @@ html[data-textsize] .top{overflow-x:clip} /* the theme's header light runs to 10
 /* Titus: "shitty button spacing". They sit 14px in from the top and right edges (clear of
    the scrollbar), not jammed into the corner. */
 .sheet .sh-tools{gap:12px;top:-6px;margin:-6px 4px -46px auto}
-.sheet .sh-tools .x{width:52px;height:52px;border:1px solid var(--line)}
-.sheet .sh-tools .x svg{width:24px;height:24px}
+.sheet .sh-tools .btn-icon{width:52px;height:52px}
+.sheet .sh-tools .btn-icon svg{width:24px;height:24px}
 
 /* The public profile link's "anyone with the link sees" box: one tap opens it (public-profile.js). */
 .pub-what-d{margin-top:10px}

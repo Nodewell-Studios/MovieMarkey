@@ -3,7 +3,6 @@
    every look in Settings repaints it. */
 #view[data-tab=marathon]{max-width:1100px}
 .mt-head{padding-top:20px}
-.mt-head .eyebrow{font-size:var(--fs-2)}
 .mt-head .eyebrow a{text-decoration:none;color:var(--muted)}
 .mt-head .eyebrow a:hover{color:var(--ink);text-decoration:underline}
 .mt-t{position:static!important;width:auto!important;height:auto!important;clip:auto!important}
@@ -35,7 +34,7 @@
 .mt-row:hover{background:var(--raised)}
 .mt-when{display:grid;gap:2px;font-size:var(--fs-2);color:var(--muted)}
 .mt-when b{font:800 var(--fs-6)/1.1 var(--disp);color:var(--gold)}
-.mt-row .poster.sm{width:58px;padding:4px;border-radius:var(--r-md)}
+.mt-row .poster.sm{width:58px;padding:4px}
 .mt-row .poster .pb,.mt-row .poster .po{display:none}
 .mt-row-txt{display:grid;gap:2px;min-width:0}
 .mt-title{background:none;border:0;padding:0;text-align:left;font-size:var(--fs-6);font-weight:700;line-height:1.25;cursor:pointer;color:var(--ink)}

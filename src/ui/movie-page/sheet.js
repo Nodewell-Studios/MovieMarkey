@@ -67,9 +67,9 @@ export function sheetView(ctx, id) {
   return `<div class="sheet-bg" data-action="close"></div>
   <div id="movie-sheet" tabindex="-1" class="sheet t-${titleStyle(m.genres)}${look ? " themed" : ""}"${lookStyle} role="dialog" aria-modal="true" aria-labelledby="sheet-title">
     <div class="sh-bg" aria-hidden="true" style="--a:${genreColour(m.genres[0])};--b:${genreColour(m.genres[1] || m.genres[0])}">${posterUrl(id) ? `<img src="${posterUrl(id)}" alt="">` : ""}</div>
-    <div class="sh-tools${notInterestedButton(ctx, id) ? " trio" : ""}">${notInterestedButton(ctx, id)}<button class="x" data-sheet="share" data-id="${esc(id)}"
+    <div class="sh-tools${notInterestedButton(ctx, id) ? " trio" : ""}">${notInterestedButton(ctx, id)}<button class="btn-icon" data-sheet="share" data-id="${esc(id)}"
       aria-label="Share this movie" title="Share this movie: a link that opens MovieMarkey on it">${ICONS.share}</button>
-    <button class="x" data-action="close" aria-label="Close" title="Close (Esc)">${ICONS.close}</button></div>
+    <button class="btn-icon" data-action="close" aria-label="Close" title="Close (Esc)">${ICONS.close}</button></div>
     ${ctx.ui.triggers?.id === id ? triggersView(ctx, m) : movieView(ctx, m)}
   </div>`;
 }
@@ -91,9 +91,9 @@ function headInfo(ctx, m, details, guess) {
           title="See movies from the ${esc(decade)} in Search">${esc(m.year)}</button>` : ""}${m.runtime ? ` · <span title="${m.runtime} minutes">${runtimeText(m.runtime)}</span>` : ""}</p>
         <p class="meta">Directed by ${directorLinks(ctx, m.director)}</p>
         <div class="tags">
-          ${m.genres.map((g) => `<button class="tag" data-sheet="genre" data-v="${esc(g)}" title="See ${esc(g)} movies in Search" style="--c:${genreColour(g)}">${esc(g)}</button>`).join("")}
-          ${isShort(m) ? `<button class="tag extra" data-sheet="extra" data-v="short" title="See movies under 2 hours in Search">Under 2 hours</button>` : ""}
-          ${isGem(m, catalogFame()) ? `<button class="tag extra" data-sheet="extra" data-v="gems" title="See hidden gems in Search">Hidden gem</button>` : ""}
+          ${m.genres.map((g) => `<button class="chip sh-genre" data-sheet="genre" data-v="${esc(g)}" title="See ${esc(g)} movies in Search" style="--c:${genreColour(g)}">${esc(g)}</button>`).join("")}
+          ${isShort(m) ? `<button class="chip" data-sheet="extra" data-v="short" title="See movies under 2 hours in Search">Under 2 hours</button>` : ""}
+          ${isGem(m, catalogFame()) ? `<button class="chip" data-sheet="extra" data-v="gems" title="See hidden gems in Search">Hidden gem</button>` : ""}
           ${(details?.tags || []).map((t) => `<span class="tag mood">${esc(t)}</span>`).join("")}
         </div>
         ${tmdbLink(ctx, id)}
@@ -132,7 +132,7 @@ function ratingBlock(ctx, id, e) {
       <h3>Your rating</h3>
       ${starInput(e.r, id, ui.pop?.id === id ? ui.pop.r : 0)}
       ${vs ? `<p class="meta vs">${esc(vs)}</p>` : ""}
-      <p class="meta keys">On a keyboard, press 1 to 5 to rate it.</p>
+      <p class="meta sh-keys">On a keyboard, press 1 to 5 to rate it.</p>
       <label for="review-${esc(id)}" class="h3">Your review</label>
       <textarea id="review-${esc(id)}" data-draft="${esc(id)}" data-saved="${esc(saved)}" rows="4" maxlength="${LIMITS.review.max}" data-cap="review" aria-keyshortcuts="Control+Enter Meta+Enter"
         placeholder="What did you think? Your friends can read this.">${esc(review)}</textarea>
@@ -207,7 +207,7 @@ function watchBlock(ctx, m) {
     <h3 class="wt-head">Where to watch <a class="wt-jw" href="${esc(w.link || "https://www.justwatch.com/")}" target="_blank" rel="noopener noreferrer"
       title="Streaming data from JustWatch (opens in a new tab)">${JUSTWATCH_LOGO}</a></h3>
     ${rows((g) => g.top)}
-    ${more ? `<details class="wt-more"><summary><span>View more</span> <span class="meta">${more}</span><span class="wt-arrow" aria-hidden="true"></span></summary>
+    ${more ? `<details class="wt-more"><summary><span>View more</span> <span class="wt-n">${more}</span><span class="wt-arrow" aria-hidden="true"></span></summary>
       ${rows((g) => g.more)}</details>` : ""}
   </div>`;
 }
@@ -217,7 +217,7 @@ function watchBlock(ctx, m) {
 function notInterestedButton(ctx, id) {
   if (ctx.state.me.entries[id]?.s) return "";
   const on = Boolean(ctx.state.me.hidden?.[id]);
-  return `<button class="x sh-nope${on ? " on" : ""}" data-action="${on ? "unhide" : "hide"}" data-id="${esc(id)}" data-stay="1" aria-pressed="${on}"
+  return `<button class="btn-icon sh-nope${on ? " on" : ""}" data-action="${on ? "unhide" : "hide"}" data-id="${esc(id)}" data-stay="1" aria-pressed="${on}"
     aria-label="Not interested" title="${on ? "Marked Not interested. Tap to undo" : "Not interested: Markey shows fewer like this"}">${ICONS.thumbDown}</button>`;
 }
 
@@ -230,7 +230,7 @@ function lossOf(ctx, id, e) {
 function removeConfirm(ctx, id, e) {
   if (ctx.ui.removeAsk !== id || e?.s !== "watched") return "";
   const loss = lossOf(ctx, id, e);
-  return `<div class="rm-confirm" role="alertdialog" aria-label="Remove from Watched">
+  return `<div class="sh-ask" role="alertdialog" aria-label="Remove from Watched">
     <p>${loss ? `Taking this off Watched also removes your ${loss}. There's no undo.` : "Take this movie off Watched?"}</p>
     <div class="btns"><button class="btn sm danger-btn" data-status="" data-id="${esc(id)}">Yes, take it off</button>
     <button class="btn sm ghost" data-sheet="remove-cancel" data-id="${esc(id)}">Keep it</button></div></div>`;

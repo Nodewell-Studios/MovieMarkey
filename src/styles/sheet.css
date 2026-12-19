@@ -3,28 +3,25 @@
 .sheet:focus{outline:0}
 .sheet .plink{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--w-35);text-underline-offset:3px}
 .sheet .plink:hover{color:var(--white);text-decoration-color:currentColor}
-.sheet button.tag{border:0;font-family:inherit;cursor:pointer;transition:filter .15s,transform .15s}
-.sheet button.tag:hover{filter:brightness(1.25);transform:translateY(-1px)}
+/* Genres are the kit's chips, each with a small dot in its genre's colour (--c, set in sheet.js). */
+/* A little less side padding than a filter chip, so two genres fit beside the poster on a phone. */
+.sheet .tags .chip{padding-inline:10px}
+.sheet .sh-genre{gap:5px}
+.sheet .sh-genre::before{content:"";flex:none;width:7px;height:7px;border-radius:var(--r-round);background:var(--c)}
 .sheet .sh-head > .poster{cursor:default}
 .sheet .fr-avg{margin-top:10px}
 .sheet .fr-avg + .guess{margin-top:4px}
 .sheet .status .ext{font-size:var(--fs-2);opacity:.7}
 .sheet .when{margin:10px 0 -6px}
-.sheet .link.warn{color:var(--err);font-weight:700}
 .sheet .rv-count{margin-left:auto;font-variant-numeric:tabular-nums}
 .sheet .rv-count.near{color:var(--gold);font-weight:700}
 .sheet textarea[data-draft]{resize:vertical;min-height:104px}
-.sheet .h-n{font:700 var(--fs-2)/1 "DM Sans",system-ui,sans-serif;letter-spacing:0;color:var(--muted);background:var(--raised);border-radius:var(--r-pill);
+.sheet .sh-n{font:700 var(--fs-2)/1 "DM Sans",system-ui,sans-serif;letter-spacing:0;color:var(--muted);background:var(--raised);border-radius:var(--r-pill);
   padding:3px 9px;margin-left:6px;vertical-align:middle}
 .sheet .rv-when::before{content:"· "}
-.sheet .also{display:flex;align-items:center;gap:8px;margin:12px 0 0;color:var(--muted);font-size:var(--fs-3)}
-.sheet .also .av{flex:none;margin-right:-14px;box-shadow:0 0 0 2px var(--mm-bg,var(--surface))}
-.sheet .also span{margin-left:10px}
-/* Stars: on a laptop, pointing at a star lights it and the ones before it, so you see the
-   rating you're about to give. Phones have no pointer, so this is skipped there. */
+/* Stars: pointing at one lights it and the ones before it. That look lives with .star in
+   screens.css; here the star only grows a little under the pointer. */
 @media (hover:hover){
-  .sheet .stars:has(.star:hover) .star{background:none;color:var(--gold)}
-  .sheet .stars .star:hover ~ .star{color:var(--t-dim,#4f3240)}
   .sheet .star{transition:transform .12s}
   .sheet .star:hover{transform:scale(1.12)}
 }
@@ -47,7 +44,7 @@
   list-style:none;font-weight:700;font-size:var(--fs-3);color:var(--ink);background:var(--raised)}
 .sheet .wt-more > summary::-webkit-details-marker{display:none}
 .sheet .wt-more > summary:hover{background:var(--line)}
-.sheet .wt-more > summary .meta{margin:0;font-weight:600}
+.sheet .wt-n{color:var(--muted);font-weight:600}
 .sheet .wt-arrow{width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;rotate:45deg;translate:0 -2px;transition:rotate .2s,translate .2s}
 .sheet .wt-more[open] .wt-arrow{rotate:225deg;translate:0 2px}
 .sheet .watch .meta{margin-top:12px}
@@ -56,10 +53,10 @@
 /* The small Triggers button under Markey's guess (the old Triggers section is gone). */
 .sheet .sh-trig{margin-top:10px;min-height:44px;gap:6px}
 .sheet .sh-trig svg{width:16px;height:16px;color:var(--gold)}
-/* Not interested: a thumbs-down beside Share and ✕, lit red once tapped. */
-.sheet .sh-nope.on{background:var(--red);color:var(--white)}
-@media (prefers-reduced-motion:reduce){.sheet button.tag,.sheet .star,.sheet .wt-go,.sheet .wt-go img,.sheet .wt-arrow{transition:none}}
-.sheet .also .av{width:28px;height:28px;font-size:var(--fs-1)}
+/* Not interested: a thumbs-down beside Share and ✕. Once tapped it wears the kit's picked look
+   (soft white glass, like .chip.on in components.css), never a red block (STANDARDS 4.10). */
+.sheet .sh-nope.on{background:var(--w-16);border-color:var(--glass-line)}
+@media (prefers-reduced-motion:reduce){.sheet .star,.sheet .wt-go,.sheet .wt-go img,.sheet .wt-arrow{transition:none}}
 /* Four buttons in the row (I've seen it, Mark it, trailer, Add to list): a little less padding
    so the words fit. On a phone the trailer and Add to list share one row. */
 .sheet .status .btn{padding-inline:10px;white-space:nowrap}
@@ -71,8 +68,7 @@
 /* The slim title bar: takes no room itself, and slides in once you've scrolled past the header. */
 /* top:-20px because the movie has 20px of padding at its top, and "sticky" measures from inside it. */
 .sheet > .sh-bar.sh-bar{position:sticky;top:-20px;height:0;z-index:2}
-.sheet > .x.x{z-index:3}
-/* Share, Not interested and ✕ sit in .sh-tools. The rule above (.sheet > :not(.sh-bg):not(.x)) is more specific than .sheet .sh-tools, so it dropped the tools
+/* Share, Not interested and ✕ sit in .sh-tools. The rule in screens.css (.sheet > :not(.sh-bg):not(.x)) is more specific than .sheet .sh-tools, so it dropped the tools
    to z-index 1, level with the title and posters below, and those covered most of each round button. If you remove this line: only the top sliver of each
    circle can be clicked. */
 .sheet > .sh-tools.sh-tools{position:sticky;z-index:3}
@@ -82,10 +78,9 @@
 .sheet.scrolled .sh-bar-in{opacity:1;pointer-events:auto;transform:none}
 .sheet .sh-bar-in b{font:800 var(--fs-6)/1.1 var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .sheet .sh-bar-in span{flex:none;font-size:var(--fs-2);color:var(--muted)}
-.sheet .tag.extra{background:none;box-shadow:inset 0 0 0 1px var(--gold);color:var(--gold)}
 .sheet .sent{display:flex;align-items:center;gap:8px;color:var(--ink)}
 .sheet .sent-faces{display:flex;flex:none}
-.sheet .sent .av{flex:none;width:28px;height:28px;font-size:var(--fs-1)}
+.sheet .sent .av{flex:none}
 .sheet .sent b{color:inherit}
 .sheet .sent .av + .av,.sheet .sent a + a .av{margin-left:-14px}
 .sheet .sent .sent-note{display:block;margin-top:2px;color:var(--muted);font-style:italic}
@@ -106,21 +101,19 @@
 .sheet .ends b{color:var(--ink)}
 .sheet .when + .when{margin-top:10px}
 .sheet .vs{margin-top:8px}
-.sheet .keys{display:none;margin-top:4px;opacity:.75}
-@media (hover:hover) and (min-width:760px){.sheet .keys{display:block}}
+.sheet .sh-keys{display:none;margin-top:4px;opacity:.75}
+@media (hover:hover) and (min-width:760px){.sheet .sh-keys{display:block}}
 .sheet #rv-save:disabled{opacity:.45;cursor:default}
 .sheet .same{font-size:var(--fs-1);border:1px solid var(--line);border-radius:var(--r-pill);padding:1px 8px;margin-left:2px}
 .sheet .reviews p.clamp{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
-.sheet .link.more{min-height:32px;padding:4px 0;font-size:var(--fs-3)}
+.sheet .rv-more{min-height:32px;padding:4px 0;font-size:var(--fs-3)}
 .sheet .none{margin-top:8px}
 .sheet #send-count{font-variant-numeric:tabular-nums}
 .sheet .sh-head > .poster.img{cursor:zoom-in}
 /* The layer over the movie: trailer player or big poster. */
 .sheet-over{position:fixed;inset:0;z-index:var(--z-over);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
   padding:56px 14px 24px;background:var(--k-87);animation:sheet-over-in .18s ease-out}
-.sheet-over-x{position:absolute;top:max(12px,env(safe-area-inset-top,0px));right:12px;width:44px;height:44px;border-radius:var(--r-round);border:0;
-  background:var(--w-12);color:var(--white);font-size:var(--fs-6);cursor:pointer}
-.sheet-over-x:hover{background:var(--w-22)}
+.sheet-over-x{position:absolute;top:max(12px,env(safe-area-inset-top,0px));right:12px}
 .sheet-over-video{width:min(100%,960px,calc((100vh - 150px) * 16 / 9));aspect-ratio:16/9;background:var(--black);border-radius:var(--r-lg);overflow:hidden;box-shadow:0 20px 60px var(--black)}
 .sheet-over-video iframe{width:100%;height:100%;border:0;display:block}
 .sheet-over-link{color:var(--w-85);font-size:var(--fs-3)}
@@ -135,10 +128,11 @@
   color:var(--gold);font-size:var(--fs-2);font-weight:700;line-height:1.4}
 .sheet .cast .cast-award svg{width:13px;height:13px;flex:none}
 .sheet .cast li.won{align-items:flex-start}
-.sheet .rm-confirm{margin:10px 0;padding:12px 14px;border:1px solid var(--err);border-radius:var(--r-lg);background:rgba(255,138,143,.08)}
-.sheet .rm-confirm p{margin:0 0 10px}
+/* "Take this off Watched?" and "Start a movie night?" boxes (nights.js). */
+.sheet .sh-ask{margin:10px 0;padding:12px 14px;border:1px solid var(--err);border-radius:var(--r-lg);background:color-mix(in srgb,var(--err) 8%,transparent)}
+.sheet .sh-ask p{margin:0 0 10px}
 .sheet .sh-tools{position:sticky;top:-10px;z-index:3;display:flex;justify-content:flex-end;gap:8px;width:max-content;max-width:100%;margin:-10px -8px -34px auto;pointer-events:none}
-.sheet .sh-tools .x{position:static;margin:0;pointer-events:auto}
+.sheet .sh-tools .btn-icon{pointer-events:auto}
 .sheet .nt-ask{margin:6px 0}
 /* "Where to watch" heading: a small JustWatch logo beside it, linking to this movie on JustWatch (their credit rule) */
 .sheet .wt-head{display:flex;align-items:center;gap:10px}

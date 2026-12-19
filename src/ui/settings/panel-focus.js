@@ -91,7 +91,7 @@ export function bindPanelFocus({ ui }) {
     const open = Boolean(panel);
     if (open && !wasOpen) {
       cameFrom = lastPressed;
-      if (!panel.contains(document.activeElement)) (panel.querySelector(".x[data-action='close']") || panel.querySelector(".x") || tabStops(panel)[0])?.focus({ preventScroll: true });
+      if (!panel.contains(document.activeElement)) (panel.querySelector(":is(.x,.btn-icon)[data-action='close']") || panel.querySelector(".x") || tabStops(panel)[0])?.focus({ preventScroll: true });
     }
     if (!open && wasOpen && !ui.sheet && !slot.firstElementChild) {
       const back = cameFrom && document.querySelector(cameFrom);
