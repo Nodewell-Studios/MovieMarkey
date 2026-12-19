@@ -134,7 +134,7 @@ async function shareMovie(d, { getCtx, toast }) {
     await navigator.clipboard.writeText(link);
     toast("Movie link copied");
   }
-  catch { toast("Couldn't copy the link"); }
+  catch { toast("Couldn't copy the link. Try again."); }
 }
 
 // What each [data-sheet] button does, by its name. `deps` is bindSheetEvents' own.

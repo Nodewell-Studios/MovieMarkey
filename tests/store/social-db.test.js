@@ -7,7 +7,8 @@ import { socialMethods } from "../../src/store/adapters/social-db.js";
 import { until } from "../wait.js";
 
 // A pretend client. `answers[table]` is what a read of that table gets back; `fails[table]`
-// is an error every write to it gets. Every query is written down in `calls`.
+// is an error every write to it gets (or a function of the write's steps that picks one).
+// Every query is written down in `calls`.
 function fakeSupabase({ answers = {}, fails = {}, rpc = {} } = {}) {
   const calls = [];
   const channels = [];
@@ -20,7 +21,7 @@ function fakeSupabase({ answers = {}, fails = {}, rpc = {} } = {}) {
     }
     const writes = () => call.steps.some(([s]) => ["insert", "upsert", "delete", "update"].includes(s));
     q.then = (ok, bad) => Promise.resolve(writes()
-      ? { data: null, error: fails[table] || null }
+      ? { data: null, error: (typeof fails[table] === "function" ? fails[table](call.steps) : fails[table]) || null }
       : { data: answers[table] || [], error: null }).then(ok, bad);
     return q;
   };
@@ -82,15 +83,24 @@ test("a refused write comes back as a code the store understands", async () => {
   await assert.rejects(db.react("me", { to: "pal", movieId: "heat-1995", target: "mark", kind: "wow", at: 1 }), { code: "unavailable" });
 });
 
-test("a reaction replaces my old one on the same update; taking it back deletes just that one", async () => {
+test("a reaction is a plain save, never an upsert (the database refuses those, NOD-552)", async () => {
   const supabase = fakeSupabase();
   const db = methods(supabase);
   const r = { to: "pal", movieId: "heat-1995", target: "mark", kind: "wow", at: 4 };
   await db.react("me", r);
   await db.unreact("me", r);
   const [added, removed] = stepsOf(supabase, "reactions");
-  assert.deepEqual(added, [["upsert", { from_id: "me", to_id: "pal", movie_id: "heat-1995", target: "mark", kind: "wow", at: 4 }, { onConflict: "from_id,to_id,movie_id,target" }]]);
+  assert.deepEqual(added, [["insert", { from_id: "me", to_id: "pal", movie_id: "heat-1995", target: "mark", kind: "wow", at: 4 }]]);
   assert.deepEqual(removed, [["delete"], ["eq", "from_id", "me"], ["eq", "to_id", "pal"], ["eq", "movie_id", "heat-1995"], ["eq", "target", "mark"]]);
+  assert.ok(!supabase.calls.some((c) => c.steps?.some(([s]) => s === "upsert")), "no upsert: 0012 only lets you change kind and at");
+});
+
+test("a new emoji on the same update changes just the emoji and time of my old one", async () => {
+  const already = { code: "23505", message: "duplicate key" };
+  const supabase = fakeSupabase({ fails: { reactions: (steps) => (steps[0][0] === "insert" ? already : null) } });
+  await methods(supabase).react("me", { to: "pal", movieId: "heat-1995", target: "review", kind: "lol", at: 9 });
+  const [, swapped] = stepsOf(supabase, "reactions");
+  assert.deepEqual(swapped, [["update", { kind: "lol", at: 9 }], ["eq", "from_id", "me"], ["eq", "to_id", "pal"], ["eq", "movie_id", "heat-1995"], ["eq", "target", "review"]]);
 });
 
 test("sending a movie saves it, then pings my friend's phone; a failed send pings nobody", async () => {

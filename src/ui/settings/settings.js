@@ -194,9 +194,11 @@ export function settingsView(ctx) {
 
 // The Roku app. Download it, install it on the TV (roku.html explains), then type the
 // code the TV shows here. The TV can then see your picks and mark movies. See supabase/functions/tv.
+// Not red: Settings has no main button, and a red one far down the panel read as one that was
+// below the fold (STANDARDS Ease 2, tests/browser/real-browser.test.js).
 function tvBlock(ui) {
   return `<div class="btns">
-      <a class="btn sm pri" href="roku/MovieMarkey-Roku.zip" download="MovieMarkey-Roku.zip">${ICONS.download}Download for Roku</a>
+      <a class="btn sm" href="roku/MovieMarkey-Roku.zip" download="MovieMarkey-Roku.zip">${ICONS.download}Download for Roku</a>
       <a class="btn sm" href="roku.html" target="_blank" rel="noopener">How to install it</a>
     </div>
     <label class="tvlabel" for="tv-code">Code on your TV</label>

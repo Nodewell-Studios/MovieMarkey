@@ -2,8 +2,12 @@
 // tab is for and the one thing to try there. "Got it" puts that tip away for good; "Turn off
 // tips" puts them all away. Settings → Browsing → "Starter tips" turns them back on.
 //
-// It's a small card in its own box (#tip) above the bottom tab bar on phones (bottom right on
-// a computer), so it never pushes the page around or covers the buttons it talks about.
+// It's a small card in its own box (#tip) at the top of the page, just above the tab, and it
+// scrolls away with the page. It used to float above the tab bar, where it covered Home's red
+// Mark it on a normal phone (STANDARDS Ease 1, Titus's pick Dec 16: "Top of each tab, in the page").
+//
+// If you do this: make .tip position:fixed again (easy-use.css)
+// Then this happens: tests/browser/real-browser.test.js finds the tip on top of a button and fails.
 //
 // What it remembers lives in ui/settings/prefs.js (this device only, never your account): whether tips
 // are on, and which tabs' tips you've seen. No AI: the wording is fixed, written here.
@@ -19,8 +23,8 @@
 // Then this happens: every tab you open on your first visit pops another card over the page.
 //
 // If you do this: put the tip inside #view
-// Then this happens: every redraw of the tab would rebuild it, and on Home it would push the
-// billboard down. Its own box keeps it still.
+// Then this happens: every redraw of the tab would rebuild it (and lose the card mid-read). Its own
+// box, put right before #view, keeps it still.
 import { markey } from "./dom.js";
 import { getPrefs, setPrefs } from "./settings/prefs.js";
 import { needsTutorial } from "./tutorial.js";
@@ -63,7 +67,9 @@ export function bindTips({ ui }) {
   root.id = "tip";
   root.className = "tip";
   root.hidden = true;
-  document.body.appendChild(root);
+  const view = document.querySelector("#view");
+  if (view) view.before(root);
+  else document.body.appendChild(root);
   let showing = "";
   let visitTip = ""; // the one tab that gets a tip this visit
   let tutorialVisit = false; // Markey's tutorial ran this visit, so no tip on top of the first picks

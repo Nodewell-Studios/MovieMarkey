@@ -5,21 +5,20 @@
 //   npm run test:browser     (GitHub runs it as the "browser" job in test.yml)
 //
 // It opens the same page the other tests use (tests/built-page.js testPage(), with a pretend
-// database handed in as window.fakeDb) and checks, per screen:
+// database handed in as window.fakeDb) and checks, on every tab, the movie page and Settings:
 //   - tap sizes: every control answers to a 44 x 44 px finger (STANDARDS Ease 3)
 //   - no sideways scroll at 320 px wide (Ease 4)
 //   - no button's words are wider than the button at 360, 375, 390 and 414 px (Ease 2)
-//   - the main (red) button is on screen without scrolling (Ease 2)
+//   - the main (red) button is on screen without scrolling at 360 x 640, 375 x 667,
+//     1024 x 768 and 1366 x 768 (Ease 2)
 //   - axe-core with real colours and sizes (Accessibility 1 and 2)
 //
-// KNOWN below lists the breaks the Dec 14 cold audit found. It is a ratchet, like KNOWN_GAPS
-// in tests/checks/standards.test.js: it can only shrink.
+// KNOWN below lists the breaks still waiting for a fix. It is a ratchet, like KNOWN_GAPS
+// in tests/checks/standards.test.js: it can only shrink. Ease has none left (NOD-547), so the
+// Ease checks simply expect nothing.
 //
 // If you do this: add a 30 px tall button, or a row that is wider than a small phone
 // Then this happens: this test fails and names the screen and the control. Fix it there.
-//
-// If you do this: fix a known break (make the filter chips 44 px tall)
-// Then this happens: this test fails too, saying it is fixed. Delete its line from KNOWN.
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
@@ -34,29 +33,15 @@ const ROOT = new URL("../..", import.meta.url).pathname;
 const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const TABS = ["home", "search", "library", "friends", "taste", "stats", "diary", "series", "share", "marathon"];
 const PHONE = { width: 375, height: 667 };
+// The movie page and Settings open on top of Home, so they're checked like tabs.
+const SCREENS = [...TABS, "movie", "settings"];
+// Where the main button must be on screen (Ease 2), and the phone widths where no button's words
+// may stick out (Ease 2). The fold sizes that are phones are touch screens.
+const FOLDS = [[360, 640, true], [375, 667, true], [1024, 768, false], [1366, 768, false]];
+const SQUEEZE_WIDTHS = [360, 375, 390, 414];
 
-// What the Dec 14 audit found (NOD-522). Each entry is a break waiting for its fix.
+// What the Dec 14 audit found (NOD-522) that still waits for its fix.
 const KNOWN = {
-  // Ease 3: kinds of control (tag.class) a finger can miss, per screen. The footer links and the
-  // MovieMarkey name in the top bar are on every screen.
-  smallTaps: {
-    home: ["a.(in mm-legal)", "a.brand", "a.more", "a.seed", "a.sr-cap", "button.bb-dot", "button.info-i", "button.more"],
-    search: ["a.(in mm-legal)", "a.brand", "button.more"],
-    library: ["a.(in mm-legal)", "a.brand", "button.gsel-btn"],
-    friends: ["a.(in mm-legal)", "a.brand"],
-    taste: ["a.(in mm-legal)", "a.bl", "a.brand", "button.bl", "button.info-i", "button.link"],
-    stats: ["a.(in mm-legal)", "a.brand", "a.st-back", "button.(in seg)", "button.info-i", "button.link"],
-    diary: ["a.(in mm-legal)", "a.brand", "a.st-back", "button.btn"],
-    series: ["a.(in eyebrow)", "a.(in mm-legal)", "a.brand", "button.chip"],
-    share: ["a.(in mm-legal)", "a.brand", "a.st-back", "button.(in seg)", "button.chip", "button.info-i", "button.sc-dot"],
-    marathon: ["a.(in eyebrow)", "a.(in mm-legal)", "a.brand", "button.chip", "button.mt-title"],
-  },
-  // Ease 4: tabs that scroll sideways at 320 px.
-  sideways: [],
-  // Ease 2: "words@width" of buttons whose words are wider than the button (the red button on Home's hero).
-  squeezed: ["Mark it@360", "Mark it@375", "Mark it@390"],
-  // Ease 2: screens whose main button is below the fold at 375 x 667.
-  belowFold: ["share"],
   // Accessibility 1: axe rules broken per screen. "label-content-name-mismatch": a poster button is
   // announced by its title while the words on it are its stars, so voice control can't find it.
   axe: { home: ["label-content-name-mismatch"], movie: ["label-content-name-mismatch"] },
@@ -86,20 +71,38 @@ before(async () => {
 after(async () => { await browser?.close(); server?.close(); });
 
 // One fresh visit. `signedIn: false` opens the page as published, which shows the sign-in screen.
-async function visit({ width, height, touch = true, hash = "home", signedIn = true }) {
+// screen "movie" opens Home's first movie, "settings" opens Settings from the gear.
+async function visit({ width, height, touch = true, hash = "home", signedIn = true, tips = false }) {
+  const screen = hash;
+  if (screen === "movie" || screen === "settings") hash = "home";
   // bypassCSP: testPage() puts the app's code inside the page, which the real page's policy
   // (hashes of its own scripts) would refuse. The policy itself is tested in security-hardening.test.js.
   const context = await browser.newContext({ viewport: { width, height }, isMobile: touch, hasTouch: touch, bypassCSP: true, serviceWorkers: "block" });
   await context.route((url) => !url.href.startsWith(origin), (route) => route.abort()); // no posters, no Supabase: nothing leaves this machine
   if (signedIn) await context.addInitScript(fakeWorld);
+  // tips: true turns the starter tips back on (fakeWorld puts them away so they cover nothing).
+  if (tips) await context.addInitScript(() => localStorage.setItem("moviemarkey:device", JSON.stringify({ tips: true })));
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto(signedIn ? `${origin}/#${hash}` : `${origin}/signed-out`);
   await page.waitForSelector(signedIn ? `#view[data-tab="${hash}"]` : ".btn.pri");
   await page.waitForFunction(settled);
+  if (screen === "movie") {
+    await page.evaluate(() => document.querySelector("#view [data-open]").click());
+    await page.waitForSelector("#sheet .sheet");
+    await page.waitForFunction(sheetStill);
+  }
+  if (screen === "settings") {
+    await page.evaluate(() => document.querySelector(".gear").click());
+    await page.waitForSelector("#settings-panel");
+    await page.waitForFunction(() => !document.getAnimations().some((a) => a.playState === "running" && a.effect?.target?.closest?.("#settings-panel, .sheet-bg")));
+  }
   return { context, page, errors };
 }
+
+// Back to the top of the screen: the page, the movie page and Settings each scroll on their own.
+const toTop = (page) => page.evaluate(() => { window.scrollTo(0, 0); for (const el of document.querySelectorAll("#sheet .sheet, #settings-panel")) el.scrollTop = 0; });
 
 // `found` must be exactly what KNOWN allows: nothing new, and nothing that has been fixed.
 // SHOW=1 npm run test:browser prints what each check found, for when KNOWN needs a line taken out.
@@ -111,18 +114,52 @@ function ratchet(what, found, allowed) {
   assert.deepEqual(fixed, [], `${what}: these are fixed, take them out of KNOWN`);
 }
 
-for (const tab of TABS) {
-  test(`${tab}: a finger can hit every control, and the main button is on screen`, async () => {
-    const { context, page, errors } = await visit({ ...PHONE, hash: tab });
+for (const screen of SCREENS) {
+  test(`${screen}: a finger can hit every control (375 x 667)`, async () => {
+    const { context, page, errors } = await visit({ ...PHONE, hash: screen });
     try {
       assert.deepEqual(errors, [], "the page ran without errors");
-      ratchet(`${tab}: controls under 44 px`, await page.evaluate(tapKinds), KNOWN.smallTaps[tab] || []);
-      await page.evaluate(() => window.scrollTo(0, 0));
-      const main = await page.evaluate(mainButton);
-      ratchet(`${tab}: main button below the fold`, main && main.bottom > PHONE.height ? [tab] : [], KNOWN.belowFold.filter((x) => x === tab));
+      assert.deepEqual(await page.evaluate(tapKinds), [], `${screen}: controls under 44 px`);
     } finally { await context.close(); }
   });
+
+  test(`${screen}: the main button is on screen without scrolling, on phones and laptops`, async () => {
+    for (const [width, height, touch] of FOLDS) {
+      const { context, page } = await visit({ width, height, touch, hash: screen });
+      try {
+        await toTop(page);
+        const main = await page.evaluate(mainButton);
+        if (main) assert.ok(main.bottom <= height, `${screen} at ${width} x ${height}: "${main.words}" ends at ${main.bottom} px, below the fold`);
+      } finally { await context.close(); }
+    }
+  });
+
+  test(`${screen}: no button's words are wider than the button, on four phone widths`, async () => {
+    const found = [];
+    for (const width of SQUEEZE_WIDTHS) {
+      const { context, page } = await visit({ width, height: 740, hash: screen });
+      try { found.push(...(await page.evaluate(squeezedButtons)).map((words) => `${words}@${width}`)); } finally { await context.close(); }
+    }
+    assert.deepEqual(found, [], `${screen}: buttons whose words stick out`);
+  });
 }
+
+test("a starter tip never covers a button: it sits in the page above the tab (Ease 1)", async () => {
+  for (const tab of ["home", "search", "library", "friends", "taste"]) {
+    const { context, page } = await visit({ ...PHONE, hash: tab, tips: true });
+    try {
+      await page.waitForSelector("#tip:not([hidden]) .tip-card");
+      const covered = await page.evaluate(() => {
+        const tip = document.querySelector("#tip").getBoundingClientRect();
+        return [...document.querySelectorAll("#view button, #view a[href], .tabs a, .top button")].filter((el) => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.left < tip.right && r.right > tip.left && r.top < tip.bottom && r.bottom > tip.top;
+        }).map((el) => el.textContent.trim().replace(/\s+/g, " ").slice(0, 30));
+      });
+      assert.deepEqual(covered, [], `${tab}: buttons under the tip`);
+    } finally { await context.close(); }
+  }
+});
 
 test("no tab scrolls sideways on a 320 px phone", async () => {
   const found = [];
@@ -133,16 +170,7 @@ test("no tab scrolls sideways on a 320 px phone", async () => {
       if (wide > 1) found.push(tab);
     } finally { await context.close(); }
   }
-  ratchet("sideways scroll at 320 px", found, KNOWN.sideways);
-});
-
-test("Home: no button's words are wider than the button, on four phone widths", async () => {
-  const found = [];
-  for (const width of [360, 375, 390, 414]) {
-    const { context, page } = await visit({ width, height: 740 });
-    try { found.push(...(await page.evaluate(squeezedButtons)).map((words) => `${words}@${width}`)); } finally { await context.close(); }
-  }
-  ratchet("squeezed buttons", found, KNOWN.squeezed);
+  assert.deepEqual(found, [], "tabs that scroll sideways at 320 px");
 });
 
 test("the sign-in button is on screen without scrolling, on phones and laptops", async () => {

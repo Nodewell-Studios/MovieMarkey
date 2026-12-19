@@ -72,4 +72,5 @@ label>.gsel{display:block}
 @media (max-width:759px){.lib-tools .gsel{flex:1 1 40%;min-width:0}}
 .lbar .ftools .gsel{margin-left:auto}
 .ftools .gsel-btn{min-height:40px}
+@media (pointer:coarse){.ftools .gsel-btn{min-height:44px}} /* a finger needs 44 px (STANDARDS Ease 3) */
 .glass.gsel-list,.gsel-list.glass{background:var(--glass-tint-text)}

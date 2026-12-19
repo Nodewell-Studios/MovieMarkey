@@ -14,7 +14,9 @@ export function sentLine(ctx, id) {
   const who = [...new Map(sent.map((x) => [x.f.id, x.f])).values()];
   const note = sent.find((x) => x.r.note);
   const names = who.slice(0, 3).map((f) => `<b>${whoLink(ctx, f.id, esc(ctx.nameOf(f.id)))}</b>`).join(", ") + (who.length > 3 ? ` <span class="meta">and ${who.length - 3} more</span>` : "");
-  const faces = who.slice(0, 3).map((f) => whoLink(ctx, f.id, avatar(ctx.profileOf(f.id)))).join("");
+  // The faces are only a picture: the names right after them are the links. Faces as links too
+  // were 19 px wide (they overlap), too small for a finger, and said each name twice to a screen reader.
+  const faces = `<span class="sent-faces" aria-hidden="true">${who.slice(0, 3).map((f) => avatar(ctx.profileOf(f.id))).join("")}</span>`;
   const sender = who.length > 1 && note ? ` <span class="meta">${esc(ctx.nameOf(note.f.id))}</span>` : "";
   const noteHtml = note ? `<span class="sent-note">“${esc(note.r.note)}”${sender}</span>` : "";
   return `<p class="guess sent">${faces}<span>Recommended by: ${names}${noteHtml}</span></p>`;

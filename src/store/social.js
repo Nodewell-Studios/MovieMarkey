@@ -180,7 +180,7 @@ function nightMethods(core) {
       } catch (e) {
         if (e?.code === "words") return WORDS_MSG;
         if (e?.code === "full") return fullSays(e.table);
-        if (e?.code === "invalid_argument") return "That night couldn't be saved. Check everyone you picked is still your friend.";
+        if (e?.code === "invalid_argument") return "That night couldn't be saved. Check everyone you picked is still your friend, then try again.";
         problem(e);
         return "That night didn't save. Check your connection and try again.";
       }

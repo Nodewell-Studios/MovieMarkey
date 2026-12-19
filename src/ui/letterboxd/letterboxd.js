@@ -274,7 +274,7 @@ const makeActions = (c) => ({
       await navigator.clipboard.writeText(missingText(c.lb.match.missing));
       c.toast(`Copied ${s(c.lb.match.missing.length, "title")}`);
     }
-    catch { c.toast("Couldn't copy. Your browser blocked it."); }
+    catch { c.toast("Couldn't copy: your browser blocked it. Copy the titles from the list by hand instead."); }
   },
   to: (el) => {
     const tab = el.dataset.to === "taste" ? "taste" : "library";

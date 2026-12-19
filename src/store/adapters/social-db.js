@@ -37,11 +37,16 @@ export function socialMethods({ supabase, ping }) {
       });
     },
     // One reaction per update: a new emoji replaces the old one (same row, new kind).
+    // If you do this: save it with .upsert()
+    // Then this happens: every reaction is refused ("permission denied", NOD-552). An upsert
+    // needs leave to change every column, and 0012 only lets you change kind and at.
+    // So: a plain save, and if one is already there (23505), change just its emoji and time.
     async react(id, r) {
-      const { error } = await supabase.from("reactions").upsert(
-        { from_id: id, to_id: r.to, movie_id: r.movieId, target: r.target, kind: r.kind, at: r.at },
-        { onConflict: "from_id,to_id,movie_id,target" });
-      fail(error);
+      const { error } = await supabase.from("reactions").insert(
+        { from_id: id, to_id: r.to, movie_id: r.movieId, target: r.target, kind: r.kind, at: r.at });
+      if (error?.code !== "23505") return fail(error);
+      fail((await supabase.from("reactions").update({ kind: r.kind, at: r.at })
+        .eq("from_id", id).eq("to_id", r.to).eq("movie_id", r.movieId).eq("target", r.target)).error);
     },
     async unreact(id, r) {
       const { error } = await supabase.from("reactions").delete()

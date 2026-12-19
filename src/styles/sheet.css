@@ -84,6 +84,7 @@
 .sheet .sh-bar-in span{flex:none;font-size:var(--fs-2);color:var(--muted)}
 .sheet .tag.extra{background:none;box-shadow:inset 0 0 0 1px var(--gold);color:var(--gold)}
 .sheet .sent{display:flex;align-items:center;gap:8px;color:var(--ink)}
+.sheet .sent-faces{display:flex;flex:none}
 .sheet .sent .av{flex:none;width:28px;height:28px;font-size:var(--fs-1)}
 .sheet .sent b{color:inherit}
 .sheet .sent .av + .av,.sheet .sent a + a .av{margin-left:-14px}
