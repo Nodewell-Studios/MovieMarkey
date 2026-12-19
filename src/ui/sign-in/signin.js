@@ -69,10 +69,10 @@ export function signInView(ui) {
       ${markey("happy", 72)}
       <h1>MovieMarkey</h1>
       <p class="si-slogan">True enthusiasts mark shit down.</p>
-      <p class="sub">Track what you've watched, mark what you want to see, and swap picks with friends.</p>
+      <p class="si-sub">Track what you've watched, mark what you want to see, and swap picks with friends.</p>
       ${showcase()}
       <div class="si-act">${signInAction(ui)}</div>
-      <p class="meta">Free. We keep your name, email, photo (if your sign-in has one) and your movies. No ads, no tracking.<br>
+      <p class="si-meta">Free. We keep your name, email, photo (if your sign-in has one) and your movies. No ads, no tracking.<br>
         By continuing you agree to the <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>.</p>
     </div>
   </section>`;
