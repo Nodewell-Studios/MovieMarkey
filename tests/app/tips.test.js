@@ -121,7 +121,7 @@ test("CSS: on touch screens buttons, menus and text links are at least 44px to t
   assert.match(blocks, /\.link::after[^{]*\{content:"";position:absolute;inset:-12px -6px\}/);
   assert.doesNotMatch(blocks.split("easy phones")[1] || "", /\.bb-dot::after/, "the billboard dots draw with ::after");
   const tips = await readFile(new URL("../../src/styles/easy-use.css", import.meta.url), "utf8");
-  assert.match(tips, /\.sheet \.sh-tools \.x\{width:52px;height:52px/, "a movie's Share and ✕ are big");
+  assert.match(tips, /\.sheet \.sh-tools \.btn-icon\{width:52px;height:52px\}/, "a movie's Share and ✕ are big");
   assert.doesNotMatch(tips.replace(/box-shadow:[^;}]*/g, ""), /#[0-9a-f]{3,8}\b/i, "tips use the theme colours");
 });
 

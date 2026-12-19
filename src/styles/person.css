@@ -72,7 +72,7 @@ a.bl-go{display:block}
   background:linear-gradient(120deg,color-mix(in oklab,var(--a) 26%,var(--surface)),var(--surface) 62%)}
 .pp-feat .poster.md{width:clamp(96px,10vw,132px)}
 .pp-feat-txt{flex:1}
-.pp-feat .eyebrow{margin-bottom:6px;font-size:var(--fs-2)}
+.pp-feat .eyebrow{margin-bottom:6px}
 .pp-feat h2{margin:0;font:800 var(--fs-h4)/1.02 var(--disp);letter-spacing:.005em}
 .pp-feat-line{margin:8px 0 0;font-size:var(--fs-4);color:var(--ink-soft);max-width:46ch}
 .pp-feat .btns{margin-top:12px}
@@ -97,13 +97,13 @@ a.bl-go{display:block}
   background:var(--surface);text-decoration:none;transition:background .15s ease,border-color .15s ease,transform .15s ease}
 .pp-person:hover,.pp-person:focus-visible{background:var(--raised);border-color:var(--t-edge,#6b3d4f);transform:translateY(-2px)}
 .pp-person b{display:block;line-height:1.2}
-.pp-person .meta{display:block;font-size:var(--fs-2)}
+.pp-person .pp-sub{display:block;font-size:var(--fs-2)}
 
 /* Your friends: a bar for how much of this person's work each one has seen. */
 .pp-flist{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px;max-width:760px}
 .pp-flist li{display:flex;align-items:center;gap:14px;padding:10px 14px;border-radius:var(--r-lg);background:var(--surface)}
 .pp-fname{flex:1}
-.pp-fname b,.pp-fname .meta{display:block;line-height:1.3}
+.pp-fname b,.pp-fname .pp-sub{display:block;line-height:1.3}
 .pp-fbar{flex:none;width:min(34%,220px);height:8px;border-radius:var(--r-pill);background:var(--raised);overflow:hidden}
 .pp-fbar i{display:block;height:100%;border-radius:var(--r-pill);background:var(--gold)}
 
@@ -116,7 +116,7 @@ a.bl-go{display:block}
   .pp-id{flex-direction:column;text-align:center;gap:12px}
   .pp-name{max-width:none;font-size:var(--fs-hp)}
   .pp-name.s{font-size:var(--fs-h3)}
-  .pp-id .hero-meta{font-size:var(--fs-3);margin-top:10px}
+  .pp-id .hero-meta{margin-top:10px}
   .pp-score{flex-direction:column;margin-top:18px}
   .pp-line{text-align:center}
   .pp-facts{width:100%}

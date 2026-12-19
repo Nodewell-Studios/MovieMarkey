@@ -83,7 +83,7 @@ test("the movie page: runtime, tab name, the director's page, and the genre link
 
   doc.querySelector(`#view [data-open]`).click();
   await pause(50);
-  const genre = doc.querySelector('#sheet button.tag[data-sheet="genre"]');
+  const genre = doc.querySelector('#sheet button.chip[data-sheet="genre"]');
   const name = genre.dataset.v;
   genre.click();
   await pause(80);
@@ -102,13 +102,13 @@ test("tapping the lit Watched button asks, and only Confirm removes (rating goes
   doc.querySelector('#sheet [data-status="watched"]').click();
   await pause(50);
   assert.ok(doc.querySelector('#sheet [data-status="watched"][aria-pressed="true"]'), "still watched after one tap");
-  assert.match(doc.querySelector("#sheet .rm-confirm").textContent, /also removes your rating and review/);
+  assert.match(doc.querySelector("#sheet .sh-ask").textContent, /also removes your rating and review/);
   doc.querySelector('#sheet [data-sheet="remove-cancel"]').click();
   await pause(50);
-  assert.equal(doc.querySelector("#sheet .rm-confirm"), null, "Keep it closes the box");
+  assert.equal(doc.querySelector("#sheet .sh-ask"), null, "Keep it closes the box");
   doc.querySelector('#sheet [data-status="watched"]').click();
   await pause(50);
-  doc.querySelector('#sheet .rm-confirm [data-status=""]').click();
+  doc.querySelector('#sheet .sh-ask [data-status=""]').click();
   await pause(50);
   assert.ok(doc.querySelector('#sheet [data-status="watched"][aria-pressed="false"]'), "gone after Confirm");
   assert.deepEqual(errors, []);

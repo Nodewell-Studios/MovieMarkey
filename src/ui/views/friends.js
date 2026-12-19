@@ -353,7 +353,7 @@ function activity(ctx) {
     const face = you ? avatar(ctx.profileOf(meId)) : whoTap(ctx, e.who, avatar(ctx.profileOf(e.who)));
     const who = you ? "You" : whoTap(ctx, e.who, esc(name));
     const cls = [bar ? "has-rct" : "", you ? "feed-you" : ""].filter(Boolean).join(" ");
-    return `<li${cls ? ` class="${cls}"` : ""}><button class="feed-i" data-open="${esc(m.id)}">
+    return `<li${cls ? ` class="${cls}"` : ""}><button class="feed-i${bar ? " rct-line" : ""}" data-open="${esc(m.id)}">
       ${face}
       <span class="feed-t"><b>${who}</b> ${VERBS[e.kind]} <b>${esc(m.title)}</b>${extra}${words ? `<span class="feed-q">“${esc(words)}”</span>` : ""}</span>
       <span class="meta">${esc(timeAgo(e.at))}</span></button>${bar}</li>`;

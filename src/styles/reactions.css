@@ -22,7 +22,7 @@
 
 /* Lately on the Friends tab: the bar sits under the line, lined up with the words. */
 .feed li.has-rct{border-bottom:1px solid var(--line);padding-bottom:8px}
-.feed li.has-rct .feed-i{border-bottom:0;padding-bottom:4px}
+.feed .rct-line{border-bottom:0;padding-bottom:4px}
 .feed li.has-rct .rct{padding-left:46px}
 
 /* A friend's rating or review on a movie's page. */
@@ -32,7 +32,6 @@
 .rct-mine{margin:8px 0 0}
 .rct-got{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:4px 0;color:var(--ink);font-size:var(--fs-3)}
 .rct-who{display:inline-flex;align-items:center;gap:5px;padding:3px 10px 3px 3px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--surface)}
-.rct-who .av{width:22px;height:22px;font-size:var(--fs-1)}
 .rct-who .rct-e{font-size:var(--fs-4);line-height:1}
 .rct-who b{max-width:11em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rct-on{color:var(--muted)}

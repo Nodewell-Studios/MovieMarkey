@@ -293,8 +293,10 @@ export function whoTap(ctx, id, inner) {
 const canOpen = (ctx, id) => Boolean(id) && id !== ctx.state.meId &&
   ((ctx.friends || []).some((f) => f.id === id) || (ctx.publicPeople || []).some((f) => f.id === id));
 
-export function avatar(p, big = false) {
-  const cls = big ? "av lg" : "av";
+// size: true = big (64px); "sm" (28px) or "xs" (22px) for faces in a line of text. The sizes
+// live with .av in screens.css, so a screen never restyles a face itself.
+export function avatar(p, size = false) {
+  const cls = size === true ? "av lg" : size ? `av av-${size}` : "av";
   const drawn = presetOf(p.avatarUrl); // one of the drawn pictures (ui/avatars.js)
   if (drawn) return avatarSvg(drawn, cls);
   // Only a Google sign-in photo is ever loaded; any other address shows the initial
