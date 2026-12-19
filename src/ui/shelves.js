@@ -62,8 +62,9 @@ function heroButtons(m, s, compact) {
             title="Not interested">${ICONS.nope}</button>`}`;
 }
 
-// The big movie at the top. The poster, blurred and darkened, fills the background;
-// v1 has drawn posters, so its background is the movie's genre colours instead.
+// The big movie at the top. The poster, blurred and darkened, fills the background; on Home
+// the movie's wide backdrop picture covers it once it arrives (ui/movie-art.js fills the
+// empty .hero-backdrop box after the draw). With no picture at all, the genre colours glow.
 //   score    Markey's guess, or null to leave it out
 //   eyebrow  the small line above the title ("Markey's pick for you", "Top result")
 //   id       the title's id: must be unique on the page
@@ -81,7 +82,7 @@ export function hero(ctx, { movie: m, score = null, why = "", eyebrow = "Markey'
   const cls = `hero${compact ? " compact" : ""}${slide ? ` bb-slide${slide.on ? " on" : ""}` : ""}`;
   const asSlide = slide ? ` role="group" aria-roledescription="slide" data-pick="${esc(m.id)}"${slide.on ? "" : " inert"}` : "";
   return `<section class="${cls}"${recs ? " data-recs" : ""}${asSlide} aria-labelledby="${id}" style="--a:${a};--b:${b}">
-    <div class="hero-bg" aria-hidden="true">${bg ? `<img src="${bg}" alt="" decoding="async">` : ""}</div>
+    <div class="hero-bg" aria-hidden="true">${bg ? `<img src="${bg}" alt="" decoding="async">` : ""}${recs ? `<div class="hero-backdrop" data-id="${esc(m.id)}"></div>` : ""}</div>
     <div class="hero-in">
       <div class="hero-txt">
         <p class="eyebrow">${markey("happy", 22)}<span>${esc(eyebrow)}</span></p>

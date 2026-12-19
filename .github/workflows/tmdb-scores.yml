@@ -1,5 +1,5 @@
-# Fetches TMDB's score and poster for every built-in movie (NOD-414, NOD-501) and saves them to
-# src/data/scores.js and src/data/posters.js
+# Fetches TMDB's score, poster and backdrop for every built-in movie (NOD-414, NOD-501, NOD-560)
+# and saves them to src/data/scores.js, src/data/posters.js and src/data/backdrops/
 # on the branch "tmdb-scores-data". Claude then copies that file into a pull request.
 # Free on GitHub Actions. Takes about 15 minutes for the whole catalog.
 #
@@ -23,6 +23,7 @@ on:
       - .github/workflows/tmdb-scores.yml
       - scripts/tmdb-scores.mjs
       - scripts/posters-file.mjs
+      - scripts/backdrops-file.mjs
 
 permissions:
   contents: write # only to push the "tmdb-scores-data" branch
@@ -54,14 +55,14 @@ jobs:
           GH_TOKEN: ${{ github.token }} # handed to this one step only, never written on a command line
           DATA: ${{ github.ref_name == 'main' && 'tmdb-scores-data' || format('tmdb-scores-data-{0}', github.run_id) }}
         run: |
-          if git diff --quiet -- src/data/scores.js src/data/posters.js; then
+          if git diff --quiet -- src/data/scores.js src/data/posters.js src/data/backdrops && [ -z "$(git ls-files --others --exclude-standard -- src/data/backdrops)" ]; then
             echo "No new scores."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B "$DATA"
-          git add src/data/scores.js src/data/posters.js
+          git add src/data/scores.js src/data/posters.js src/data/backdrops
           git commit -m "TMDB scores and posters for the catalog (from ${GITHUB_SHA::7})"
           export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
           export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
