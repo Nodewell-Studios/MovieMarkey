@@ -7,7 +7,7 @@
    If you do this: set the canvas's width and height here to make it fit the page
    Then this happens: nothing changes in the saved file, but if you set them as HTML
    attributes instead the picture is wiped and saved blurry at the small size. */
-#view[data-tab=share]{max-width:1240px}
+/* The page is full width like every tab (STANDARDS 4.12): no max-width here. */
 .sc-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;margin-top:14px;align-items:start}
 .sc-stage{display:flex;justify-content:center;align-items:center;padding:clamp(12px,3vw,28px);border-radius:var(--r-xl);border:1px solid var(--line);
   background:repeating-linear-gradient(-28deg,var(--w-03) 0 8px,transparent 8px 22px),radial-gradient(120% 90% at 50% 0,color-mix(in srgb,var(--red) 22%,var(--bg)),var(--surface) 70%)}

@@ -7,7 +7,7 @@
    If you do this: give the upright bars a fixed pixel width
    Then this happens: 12 months fit a laptop, but on a phone they push the page sideways.
    The columns share the width evenly instead (the --n on each chart is how many). */
-#view[data-tab=stats]{max-width:1240px}
+/* The page is full width like every tab (STANDARDS 4.12): no max-width here. */
 .taste-btns{display:inline-flex;gap:8px;flex-wrap:wrap}
 /* "See your stats" on Taste: its look is Taste's one card (.tcard, screens-more.css); here it's only laid out. */
 .st-promo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center}
