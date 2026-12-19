@@ -69,8 +69,8 @@ function histogram(h) {
 function header(profile, taste) {
   const paras = (profile.bio || "").split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
   if (!profile.tagline && !paras.length && !taste.tags.length) return "";
-  return `<div class="about">
-    ${profile.tagline ? `<p class="tagline">${esc(profile.tagline)}</p>` : ""}
+  return `<div class="tcard about">
+    ${profile.tagline ? `<p class="tagline tcard-t">${esc(profile.tagline)}</p>` : ""}
     ${paras.map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("")}
     ${taste.tags.length ? `<div class="tags">${taste.tags.map((t) => `<span class="tag mood">${esc(t)}</span>`).join("")}</div>` : ""}
   </div>`;
@@ -82,9 +82,9 @@ function favouriteFour(ctx, profile, isMe) {
   const movies = (profile.favs || []).map((id) => ctx.byId.get(id)).filter(Boolean).slice(0, 4);
   const canPick = isMe && ctx.taste.watchedCount > 0;
   if (!movies.length && !canPick) return "";
-  const slots = canPick ? Array.from({ length: 4 - movies.length }, (_, i) => `<button class="fav-slot" data-action="profile-edit"
+  const slots = canPick ? Array.from({ length: 4 - movies.length }, (_, i) => `<button class="btn fav-slot" data-action="profile-edit"
       aria-label="Pick favourite number ${movies.length + i + 1}"><span aria-hidden="true">+</span></button>`).join("") : "";
-  return `<h3 class="h3">Favourite four</h3>
+  return `<div class="sec-h"><h3 class="h3">Favourite four</h3></div>
     <div class="fav4">${movies.map((m) => `<div class="card">${poster(m)}</div>`).join("")}${slots}</div>`;
 }
 
@@ -223,10 +223,12 @@ export function meView(ctx) {
     ${progressLine(taste, state.me.entries, now)}
     ${!taste.watchedCount ? emptyState({ cls: "taste-empty", mood: "think", title: "Your taste page is blank for now",
       text: "Mark a movie <b>Watched</b>, give it some stars, and this page fills itself in.", actions: `<a class="btn pri" href="#search">Find a movie</a>` }) : ""}
-    ${!profile.bio && !profile.tagline && !profile.favs.length ? `<button class="hint-card" data-action="profile-edit">
-      <b>Make it yours</b><span>Write a bit about your taste, pick your favourite four and choose what friends see.</span></button>` : ""}
-    ${taste.watchedCount >= STATS_MIN ? `<a class="st-promo"
-      href="#stats"><b>See your stats</b><span>A calendar of your movie days, movies per month, genres over time, top directors and actors, and more.</span><i aria-hidden="true">›</i></a>` : ""}
+    ${!profile.bio && !profile.tagline && !profile.favs.length ? `<div class="tcard tc-hint">
+      <p class="tcard-t">Make it yours</p><p>Write a bit about your taste, pick your favourite four and choose what friends see.</p>
+      <button class="btn sm" data-action="profile-edit">${ICONS.gear}<span>Customize</span></button></div>` : ""}
+    ${taste.watchedCount >= STATS_MIN ? `<a class="tcard st-promo"
+      href="#stats"><b class="tcard-t">See your stats</b>
+      <span>A calendar of your movie days, movies per month, genres over time, top directors and actors, and more.</span><i aria-hidden="true">›</i></a>` : ""}
     ${tasteBlock(ctx, taste, { summary: state.me.tasteSummary, profile, earned: state.me.badges, isMe: true,
       extraPanels: taste.watchedCount ? recordsPanel(ctx, now) + blindSpotsPanel(taste) : "" })}
     ${taste.watchedCount >= 3 || ctx.state.lists?.some?.((l) => l.owner === state.meId) ? listsShelf(ctx, state.meId, { isMe: true }) : ""}

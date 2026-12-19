@@ -49,7 +49,6 @@
 
 .sc-actions{display:flex;flex-wrap:wrap;gap:10px;padding-top:4px}
 .sc-actions .btn{flex:1 1 150px;justify-content:center;min-height:50px}
-.sc-actions .btn[disabled]{opacity:.5;cursor:not-allowed}
 
 /* Laptops: the picture stays in view on the left while you flip switches on the right. */
 @media (min-width:980px){

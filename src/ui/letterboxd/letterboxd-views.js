@@ -105,7 +105,7 @@ export function previewView(lb, { plan, entries, byId, catalogSize }) {
       <span class="lb-num">${n(num)}</span>
       <span class="lb-tile-l">${label}</span>
       <span class="meta">${sub}</span>
-      <span class="lb-sw"><input type="checkbox" id="lb-opt-${key}" data-lb-opt="${key}"
+      <span class="lb-sw tgl"><input type="checkbox" id="lb-opt-${key}" data-lb-opt="${key}"
         data-fk="opt-${key}" ${on ? "checked" : ""} ${num && !off ? "" : "disabled"}><span class="knob"
         aria-hidden="true"></span><span class="lb-sw-t">${!num ? "None found" : on ? "Bringing these" : "Skipping these"}</span></span>
     </label>`;

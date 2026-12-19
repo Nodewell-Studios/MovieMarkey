@@ -41,7 +41,7 @@ export function badgeShelf({ earned = {}, showcase = [], isMe = false, friendId 
     return `<div class="bdgs"><div class="sec-h"><h3 class="h3">Badges</h3></div>
       <p class="sub">No badges equipped yet. <button class="link" data-action="badge-case" data-id="${esc(friendId)}">See all ${count} earned</button></p></div>`;
   }
-  const empty = isMe ? Array.from({ length: EQUIP_MAX - on.length }, () => `<li><button class="bdg-slot" data-action="badge-case"
+  const empty = isMe ? Array.from({ length: EQUIP_MAX - on.length }, () => `<li><button class="btn bdg-slot" data-action="badge-case"
       aria-label="Equip a badge"><span aria-hidden="true">+</span><small>${count ? "Equip a badge" : "Earn a badge"}</small></button></li>`).join("") : "";
   return `<div class="bdgs">
     <div class="sec-h"><h3 class="h3">Badges</h3>
@@ -62,7 +62,7 @@ function tile(a, { isMe, equipped, earnedAt, full }) {
         : a.value != null ? `<span class="ach-bar" aria-label="${a.value} of ${a.goal}"><span style="width:${Math.round(a.progress * 100)}%"></span></span>
           <span class="meta">${a.value.toLocaleString("en-US")} / ${a.goal.toLocaleString("en-US")}</span>` : ""}
     </span>
-    ${isMe && done ? `<button class="btn xs${equipped ? " on" : ""}" data-action="badge-equip" data-id="${esc(a.id)}" aria-pressed="${equipped}"
+    ${isMe && done ? `<button class="chip${equipped ? " on" : ""}" data-action="badge-equip" data-id="${esc(a.id)}" aria-pressed="${equipped}"
       ${!equipped && full ? `title="${LIMITS.badges.says}"` : ""}>${equipped ? "Equipped" : "Equip"}</button>` : ""}
   </li>`;
 }
