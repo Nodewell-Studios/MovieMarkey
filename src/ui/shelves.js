@@ -118,8 +118,8 @@ export function billboard(ctx, picks, at = 0) {
     <div class="bb-arrows">
       <span class="bb-next" aria-hidden="true">Next: <b>${esc(picks[(at + 1) % n].movie.title)}</b></span>
       ${pauseButton(Boolean(ctx.ui.bbPaused))}
-      <button class="bb-arrow" data-bbstep="-1" aria-label="Previous pick" title="Previous pick">${ICONS.left}</button>
-      <button class="bb-arrow" data-bbstep="1" aria-label="Next pick" title="Next pick">${ICONS.right}</button>
+      <button class="btn-icon bb-arrow" data-bbstep="-1" aria-label="Previous pick" title="Previous pick">${ICONS.left}</button>
+      <button class="btn-icon bb-arrow" data-bbstep="1" aria-label="Next pick" title="Next pick">${ICONS.right}</button>
     </div>
     <div class="bb-dots" role="group" aria-label="Choose a pick">${picks.map((p, i) =>
       `<button class="bb-dot${i === at ? " on" : ""}" id="bb-dot-${i}" data-bb="${i}" title="${esc(p.movie.title)}"
@@ -135,7 +135,7 @@ const EYE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
   aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>`;
 function pauseButton(paused) {
   const label = paused ? "Start the billboard moving again" : "Stop the billboard moving";
-  return `<button class="bb-arrow bb-pause" data-bbpause aria-pressed="${paused}" aria-label="${label}"
+  return `<button class="btn-icon bb-arrow bb-pause" data-bbpause aria-pressed="${paused}" aria-label="${label}"
     title="${paused ? "Play" : "Pause"}"><span class="ic-pause">${PAUSE}</span><span class="ic-play">${PLAY}</span></button>`;
 }
 

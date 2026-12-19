@@ -49,12 +49,6 @@ const NUDGE = 8;
 export function bindChrome({ ui, toast }) {
   const $ = (s) => document.querySelector(s);
 
-  // ---- no pinch zoom on iPhones ---------------------------------------------
-  // iPhones ignore "user-scalable=no" in the page's viewport tag. Safari sends its own
-  // "gesture" events for a pinch, and cancelling them stops the zoom (base.css stops the rest).
-  // If you do this: remove these lines. Then this happens: a pinch zooms on older iPhones.
-  for (const type of ["gesturestart", "gesturechange"]) document.addEventListener(type, (ev) => ev.preventDefault(), { passive: false });
-
   // ---- offline ------------------------------------------------------------
   // The browser tells the page when the internet drops and when it's back.
   const showOffline = () => {

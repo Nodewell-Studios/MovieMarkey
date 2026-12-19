@@ -10,7 +10,7 @@
     radial-gradient(60% 80% at 100% 100%,color-mix(in oklab,var(--b) 55%,transparent),transparent 70%),var(--bg)}
 .hero-bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(40px) saturate(1.6) brightness(.72);transform:scale(1.25)}
 .hero-bg::after{content:"";position:absolute;inset:0;
-  background:linear-gradient(90deg,var(--bg) 0%,color-mix(in oklab,var(--bg) 75%,transparent) 38%,transparent 72%),
+  background:linear-gradient(90deg,var(--bg) 0%,color-mix(in oklab,var(--bg) 85%,transparent) 45%,transparent 80%),
     linear-gradient(0deg,var(--bg) 0%,transparent 38%),linear-gradient(180deg,color-mix(in oklab,var(--bg) 60%,transparent) 0%,transparent 18%)}
 .hero-in{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(24px,5vw,80px);align-items:center;padding:clamp(28px,5vh,56px) var(--g) clamp(36px,6vh,64px)}
 .hero-txt{max-width:760px}
@@ -34,7 +34,8 @@
    as the tallest of them and the rows below never jump when it changes.
    The text sits at the bottom of that box, so the buttons stay in the same place from pick
    to pick: a tap aimed at "Mark it" never lands on something else. */
-.billboard{position:relative;display:grid;margin:-4px calc(-1 * var(--g)) 0;touch-action:pan-y} /* touch-action: a sideways swipe changes the pick instead of going back a page */
+/* touch-action: a sideways swipe changes the pick instead of going back a page; two fingers still zoom */
+.billboard{position:relative;display:grid;margin:-4px calc(-1 * var(--g)) 0;touch-action:pan-y pinch-zoom}
 .billboard>.bb-slide{grid-area:1/1;margin:0;align-items:stretch;opacity:0;visibility:hidden;transition:opacity 0s .7s,visibility 0s .7s}
 .billboard>.bb-slide.on{z-index:1;opacity:1;visibility:visible;transition:opacity .7s ease}
 .bb-slide .hero-in{align-items:end;padding-bottom:calc(clamp(36px,6vh,64px) + 30px)}
@@ -143,10 +144,8 @@
 .bb-slide .hero-txt{transform:translateY(14px);transition:transform 0s .7s}
 .bb-slide.on .hero-txt{transform:none;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
 .bb-arrows{position:absolute;z-index:2;right:var(--g);bottom:clamp(10px,2.2vh,24px);display:none;gap:8px;opacity:0;transition:opacity .2s}
-.bb-arrow{width:40px;height:40px;display:grid;place-items:center;padding:0;border-radius:var(--r-round);border:1px solid var(--w-25);
-  background:color-mix(in srgb,var(--shade) 60%,transparent);color:var(--white);cursor:pointer;transition:background .15s,border-color .15s,transform .12s}
+/* The billboard's arrows and pause button are the kit's round .btn-icon (components.css); only the press differs. */
 .bb-arrow svg{width:20px;height:20px}
-.bb-arrow:hover{border-color:var(--white);background:var(--w-12)}
 .bb-arrow:active{transform:scale(.92)}
 .pages{display:none;margin-left:auto;align-self:center;gap:3px;opacity:0;transition:opacity .2s}
 .pages i{width:14px;height:3px;border-radius:var(--r-sm);background:var(--w-25)}
@@ -189,7 +188,16 @@
 .bb-pause .ic-play,.bb-pause[aria-pressed="true"] .ic-pause{display:none}
 .bb-pause[aria-pressed="true"] .ic-play{display:grid}
 .bb-pause span{display:grid;place-items:center}
-.bb-pause[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
+.bb-pause[aria-pressed="true"]{background:var(--w-16);border-color:var(--glass-line)} /* pressed = the kit's picked look (STANDARDS 4.10) */
+/* Phones and tablets: the pause button alone, always showing. The billboard moves by itself, so
+   every screen needs a way to stop it (WCAG 2.2.2, STANDARDS Accessibility 8).
+   If you do this: hide it again where there's no mouse
+   Then this happens: on a phone nothing but Settings can stop the billboard moving. */
+@media (hover:none),(pointer:coarse),(max-width:759px){
+  .bb-arrows{display:flex;opacity:1}
+  .bb-next,.bb-arrows .bb-arrow:not(.bb-pause){display:none}
+}
+@media (max-width:759px){.bb-arrows{top:22px;bottom:auto}} /* beside the poster, clear of Mark it */
 .home-end{margin-top:clamp(18px,2.6vw,34px);border-top:1px solid var(--line);padding-top:26px}
 .home-end .says{margin:0 0 14px}
 .unlock h2{font:800 var(--fs-7)/1.1 var(--disp);margin:0 0 8px}

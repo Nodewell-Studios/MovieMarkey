@@ -95,7 +95,7 @@ test("Library: sorting still works, and a new order starts back at one page", as
 
   await sortBy(window, "title");
   const az = WATCHED.slice().sort((a, b) => titleKey(a.title).localeCompare(titleKey(b.title)) || a.title.localeCompare(b.title));
-  assert.equal(cards(doc)[0].querySelector(".poster").getAttribute("aria-label"), az[0].title, "A to Z");
+  assert.equal(cards(doc)[0].querySelector(".poster .pt").textContent, az[0].title, "A to Z");
 
   await sortBy(window, "year");
   const newest = Math.max(...WATCHED.map((m) => m.year || 0));
@@ -106,7 +106,8 @@ test("Library: sorting still works, and a new order starts back at one page", as
 
   // Each list keeps its own order: a trip to Marked and back doesn't lose Watched's.
   await sortBy(window, "rating-low");
-  assert.equal(cards(doc)[0].querySelector(".pb").textContent, "★★½", "lowest rated first");
+  // A half star is drawn by the style sheet (ui/dom.js badgeShown), so read the spoken name.
+  assert.match(cards(doc)[0].querySelector(".poster").getAttribute("aria-label"), /, 2\.5 stars$/, "lowest rated first");
   doc.querySelector('[data-lib="want"]').click();
   await pause(80);
   assert.equal(doc.querySelector("#lib-sort").value, "recent", "Marked starts on its own order");
@@ -172,7 +173,7 @@ test("Library: the find box and quick filters narrow the list, and Show all brin
   // Loved = 4.5 stars and up. Reviewed = the one movie with a review.
   doc.querySelector('[data-libf="loved"]').click();
   await pause(80);
-  assert.ok(cards(doc).every((c) => /★★★★(★|½)/.test(c.querySelector(".pb").textContent)), "only 4.5 and 5 star movies");
+  assert.ok(cards(doc).every((c) => /, (4\.5|5) stars$/.test(c.querySelector(".poster").getAttribute("aria-label"))), "only 4.5 and 5 star movies");
   doc.querySelector('[data-libf="reviewed"]').click();
   await pause(80);
   assert.equal(cards(doc).length, 1);

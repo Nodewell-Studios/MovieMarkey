@@ -109,8 +109,11 @@ function friendsRow(ctx) {
   return `<ul class="fr-row" aria-label="Your friends">${list.map((f) => {
     const p = ctx.profileOf(f.id);
     const fresh = now - (lastActive(f.entries) || 0) < FRESH;
-    return `<li><button class="fr-face${fresh ? " fr-fresh" : ""}" data-friend="${esc(f.id)}" aria-label="Open ${esc(p.name)}'s profile">
-      ${avatar(p, true)}<span>${esc(p.name.split(" ")[0])}</span></button></li>`;
+    // No aria-label: the spoken name starts with the first name on screen ("Sam Rivera, open
+    // profile"), so voice control finds the button by the word you can see.
+    const [first, ...rest] = p.name.split(" ");
+    return `<li><button class="fr-face${fresh ? " fr-fresh" : ""}" data-friend="${esc(f.id)}">
+      ${avatar(p, true)}<span>${esc(first)}</span><span class="sr">${rest.length ? ` ${esc(rest.join(" "))}` : ""}, open profile</span></button></li>`;
   }).join("")}</ul>`;
 }
 
