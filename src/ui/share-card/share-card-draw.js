@@ -17,6 +17,7 @@ import { genreColour } from "../dom.js";
 import { CARD_SHAPES } from "../../logic/share-card.js";
 import { DISP, BODY, INK, MUTED, GOLD, setFont, widthOf, alpha, roundRect, fitSize, clip, spacedWidth, spaced, paintPoster, starText } from "./share-card-paint.js";
 import { SPEC, paintFrame } from "./share-card-frame.js";
+import { SHARE_CARD } from "../../data/palette.js";
 
 // The fonts the card is drawn with. The page loads them before painting (a canvas can't
 // wait for a font the way HTML does: it would paint in a stand-in font and stay that way).
@@ -317,7 +318,7 @@ function layout(g, card, shape, w, s, accent, images) {
 // Paints the whole card. g: a canvas's 2D pen (canvas.getContext("2d")), on a canvas of the
 // shape's size. images: Map of movie id -> a loaded poster picture (missing = drawn poster).
 // Returns the size it settled on (1 = full size), for the tests.
-export function drawShareCard(g, card, { shape = "story", accent = "#e0313f", images = new Map() } = {}) {
+export function drawShareCard(g, card, { shape = "story", accent = SHARE_CARD.accent, images = new Map() } = {}) {
   const key = CARD_SHAPES[shape] ? shape : "story";
   const { w: W, h: H } = CARD_SHAPES[key];
   const spec = SPEC[key];

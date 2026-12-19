@@ -32,7 +32,7 @@ test("the list: five looks, the classic one first, ids safe to put in the page",
   for (const t of THEMES) {
     assert.match(t.id, /^[a-z]+$/);
     assert.ok(t.name && t.blurb);
-    for (const k of ["bar", "bar2", "bg", "card", "ink", "accent", "star"]) assert.match(t[k], /^#[0-9a-f]{6}$/, `${t.id}.${k}`);
+    assert.match(t.bar, /^#[0-9a-f]{6}$/, `${t.id}: the status bar colour (data/palette.js)`);
     assert.ok(["bulbs", "line", "film", "glow"].includes(t.strip));
   }
 });
@@ -47,7 +47,8 @@ test("anything that isn't a known look becomes the classic one", () => {
 
 test("every look has its colours, and they all set the same pieces", async () => {
   const css = await read("src/styles/themes.css");
-  assert.equal(css.includes(`data-skin=${DEFAULT_THEME}`), false, "the classic look must have no rules: it is the page with no theme on");
+  assert.equal(css.includes(`:root[data-skin=${DEFAULT_THEME}]`), false, "the classic look must have no page rules: it is the page with no theme on");
+  assert.ok(css.includes(`.tp[data-skin=${DEFAULT_THEME}],:root{`), "the classic picker card wears the classic colour box");
   const used = new Set();
   for (const f of ["base", "components", "sheet", "themes"]) for (const m of (await read(`src/styles/${f}.css`)).matchAll(/var\((--t-[a-z0-9-]+)/g)) used.add(m[1]);
   const first = Object.keys(blockOf(css, others[0].id)).sort();
@@ -55,14 +56,11 @@ test("every look has its colours, and they all set the same pieces", async () =>
     const block = blockOf(css, t.id);
     assert.deepEqual(Object.keys(block).sort(), first, `${t.id} sets different pieces from ${others[0].id}`);
     for (const v of ["--bg", "--surface", "--raised", "--line", "--ink", "--muted", "--red", "--red-d", "--gold", ...used]) assert.ok(block[v], `${t.id} is missing ${v}`);
-    // The picker's small preview must show the real colours.
-    assert.equal(block["--red"], t.accent, `${t.id}: preview accent`);
-    assert.equal(block["--gold"], t.star, `${t.id}: preview highlight`);
-    assert.equal(block["--raised"], t.card, `${t.id}: preview panel`);
-    assert.equal(block["--ink"], t.ink, `${t.id}: preview text`);
+    // The picker's small preview wears the same block, so it shows the real colours.
+    assert.ok(css.includes(`.tp[data-skin=${t.id}],:root[data-skin=${t.id}]{`), `${t.id}: the picker card does not get this look's colours`);
   }
   // Every theme name used in the stylesheet is a real theme.
-  for (const m of css.matchAll(/data-skin=([a-z]+)/g)) assert.ok(others.some((t) => t.id === m[1]), `themes.css styles an unknown look "${m[1]}"`);
+  for (const m of css.matchAll(/data-skin=([a-z]+)/g)) assert.ok(THEMES.some((t) => t.id === m[1]), `themes.css styles an unknown look "${m[1]}"`);
 });
 
 test("the classic look is untouched: every theme variable carries the original colour as its fallback", async () => {

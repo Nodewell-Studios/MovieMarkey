@@ -5,6 +5,8 @@
 // Then this happens: a white poster gives a white card with white text on it. So the
 // background is always pushed dark and the accent always pushed bright enough to read.
 
+import { LOOK_DARK_INK as DARK_INK, WHITE } from "../data/palette.js";
+
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 function toHsl(r, g, b) {
@@ -85,7 +87,6 @@ export function paletteFromPixels(pixels) {
   return { bg: hsl(bg), glow: hsl(glow), accent: hsl(accent), onAccent: on.ink };
 }
 
-const DARK_INK = "#160b10";
 // How bright DARK_INK is, worked out from the colour itself so the two can't drift apart.
 const DARK_LUM = [1, 3, 5].map((i) => parseInt(DARK_INK.slice(i, i + 2),
   16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
@@ -105,7 +106,7 @@ export function bestOn(colour) {
   const L = luminance(rounded(colour));
   const white = 1.05 / (L + 0.05);
   const dark = (L + 0.05) / (DARK_LUM + 0.05);
-  return dark >= white ? { ink: DARK_INK, ratio: dark } : { ink: "#ffffff", ratio: white };
+  return dark >= white ? { ink: DARK_INK, ratio: dark } : { ink: WHITE, ratio: white };
 }
 
 // The title's style, from the movie's first (main) genre.

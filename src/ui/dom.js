@@ -1,6 +1,7 @@
 // Small helpers every view uses: escaping text, posters, stars and icons.
 import { presetOf, avatarSvg } from "./avatars.js";
 import { safePhoto } from "../logic/friends/profile-look.js";
+import { GENRE_COLOURS, GENRE_NONE, MARKEY as K } from "../data/palette.js";
 
 // Change a part of the page only when the new value is different. Writing the same value again
 // still counts as a change for the browser: observers fire, styles are worked out again, and a
@@ -25,14 +26,7 @@ export function esc(v) {
   return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-const GENRE_COLOURS = {
-  Action: "#e8343e", Adventure: "#f07c1f", Animation: "#16a9c4", Biography: "#8a6fe0",
-  Comedy: "#f2b705", Crime: "#5f7590", Documentary: "#6f9a58", Drama: "#a8395e",
-  Family: "#2fb57a", Fantasy: "#8f4fd8", History: "#9c6b3f", Horror: "#9a1b30",
-  Musical: "#f0569b", Mystery: "#3a5ea0", Romance: "#f0475e", "Sci-Fi": "#2164d4",
-  Sport: "#1f9e5c", Thriller: "#45568c", War: "#767d3e", Western: "#b8652c",
-};
-export const genreColour = (g) => GENRE_COLOURS[g] || "#6b4a57";
+export const genreColour = (g) => GENRE_COLOURS[g] || GENRE_NONE;
 
 // True on a phone-sized screen: the same width where the tabs move to the bottom (base.css).
 export function isPhone() {
@@ -212,29 +206,29 @@ export function timeAgo(ms) {
 // mood: "happy" | "think" | "wow" | "sleepy"
 export function markey(mood = "happy", size = 72) {
   const eyes = {
-    happy: `<circle cx="31" cy="38" r="4.2" fill="#1b0b10"/><circle cx="49" cy="38" r="4.2" fill="#1b0b10"/><circle cx="32.5" cy="36.5" r="1.4"
-      fill="#fff"/><circle cx="50.5" cy="36.5" r="1.4" fill="#fff"/>`,
-    think: `<circle cx="32" cy="35" r="4" fill="#1b0b10"/><circle cx="50" cy="35" r="4" fill="#1b0b10"/><circle cx="33.5" cy="33.5" r="1.3"
-      fill="#fff"/><circle cx="51.5" cy="33.5" r="1.3" fill="#fff"/>`,
-    wow: `<circle cx="31" cy="37" r="5" fill="#1b0b10"/><circle cx="49" cy="37" r="5" fill="#1b0b10"/><circle cx="32.8" cy="35.2" r="1.7"
-      fill="#fff"/><circle cx="50.8" cy="35.2" r="1.7" fill="#fff"/>`,
-    sleepy: `<path d="M26.5 39q4.5 3 9 0M44.5 39q4.5 3 9 0" stroke="#1b0b10" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
+    happy: `<circle cx="31" cy="38" r="4.2" fill="${K.eye}"/><circle cx="49" cy="38" r="4.2" fill="${K.eye}"/><circle cx="32.5" cy="36.5" r="1.4"
+      fill="${K.shine}"/><circle cx="50.5" cy="36.5" r="1.4" fill="${K.shine}"/>`,
+    think: `<circle cx="32" cy="35" r="4" fill="${K.eye}"/><circle cx="50" cy="35" r="4" fill="${K.eye}"/><circle cx="33.5" cy="33.5" r="1.3"
+      fill="${K.shine}"/><circle cx="51.5" cy="33.5" r="1.3" fill="${K.shine}"/>`,
+    wow: `<circle cx="31" cy="37" r="5" fill="${K.eye}"/><circle cx="49" cy="37" r="5" fill="${K.eye}"/><circle cx="32.8" cy="35.2" r="1.7"
+      fill="${K.shine}"/><circle cx="50.8" cy="35.2" r="1.7" fill="${K.shine}"/>`,
+    sleepy: `<path d="M26.5 39q4.5 3 9 0M44.5 39q4.5 3 9 0" stroke="${K.eye}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
   }[mood];
   const mouth = {
-    happy: `<path d="M33 48q7 7 14 0" stroke="#1b0b10" stroke-width="2.6" fill="#7a1020" stroke-linecap="round"/>`,
-    think: `<path d="M36 50h8" stroke="#1b0b10" stroke-width="2.6" stroke-linecap="round"/>`,
-    wow: `<ellipse cx="40" cy="50" rx="4" ry="5" fill="#7a1020" stroke="#1b0b10" stroke-width="2.2"/>`,
-    sleepy: `<path d="M36 50q4 2.5 8 0" stroke="#1b0b10" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
+    happy: `<path d="M33 48q7 7 14 0" stroke="${K.eye}" stroke-width="2.6" fill="${K.mouth}" stroke-linecap="round"/>`,
+    think: `<path d="M36 50h8" stroke="${K.eye}" stroke-width="2.6" stroke-linecap="round"/>`,
+    wow: `<ellipse cx="40" cy="50" rx="4" ry="5" fill="${K.mouth}" stroke="${K.eye}" stroke-width="2.2"/>`,
+    sleepy: `<path d="M36 50q4 2.5 8 0" stroke="${K.eye}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
   }[mood];
   return `<svg class="markey" viewBox="0 0 80 100" width="${size}" height="${size * 1.25}" role="img" aria-label="Markey">
-    <ellipse cx="40" cy="96" rx="24" ry="3.5" fill="#000" opacity=".25"/>
-    <path d="M10 66q-8 2-8-6" stroke="#b01e35" stroke-width="5" fill="none" stroke-linecap="round"/>
-    <path d="M70 66q8 2 8-8" stroke="#b01e35" stroke-width="5" fill="none" stroke-linecap="round"/>
-    <path d="M18 4h44a8 8 0 0 1 8 8v80L40 74 10 92V12a8 8 0 0 1 8-8z" fill="#e8343e"/>
-    <path d="M52 4h10a8 8 0 0 1 8 8v80L52 81z" fill="#b01e35"/>
-    <path d="M16 8q-3 2-3 8v60" stroke="#ff8a95" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8"/>
-    <rect x="22" y="4" width="36" height="9" rx="2" fill="#ffd23f"/>
-    <circle cx="25" cy="47" r="4" fill="#ff7a88" opacity=".7"/><circle cx="55" cy="47" r="4" fill="#ff7a88" opacity=".7"/>
+    <ellipse cx="40" cy="96" rx="24" ry="3.5" fill="${K.shadow}" opacity=".25"/>
+    <path d="M10 66q-8 2-8-6" stroke="${K.side}" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M70 66q8 2 8-8" stroke="${K.side}" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M18 4h44a8 8 0 0 1 8 8v80L40 74 10 92V12a8 8 0 0 1 8-8z" fill="${K.body}"/>
+    <path d="M52 4h10a8 8 0 0 1 8 8v80L52 81z" fill="${K.side}"/>
+    <path d="M16 8q-3 2-3 8v60" stroke="${K.edge}" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8"/>
+    <rect x="22" y="4" width="36" height="9" rx="2" fill="${K.band}"/>
+    <circle cx="25" cy="47" r="4" fill="${K.cheek}" opacity=".7"/><circle cx="55" cy="47" r="4" fill="${K.cheek}" opacity=".7"/>
     ${eyes}${mouth}
   </svg>`;
 }

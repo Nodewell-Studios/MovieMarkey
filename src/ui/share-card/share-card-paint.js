@@ -1,13 +1,11 @@
 // The share card's paint box: its fonts and colours, small canvas tools, Markey and one poster.
 // ui/share-card/share-card-draw.js lays the card out from these. Split out so neither file passes 400 lines.
 import { genreColour } from "../dom.js";
+import { INK, MUTED, GOLD, RED, RED_D, WHITE, MARKEY, SHARE_CARD } from "../../data/palette.js";
 export const DISP = '"Big Shoulders Display", Impact, "Arial Narrow", sans-serif';
 export const BODY = '"DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif';
-export const INK = "#fbeee4";
-export const MUTED = "#d6bcc6";
-export const GOLD = "#ffd23f";
-export const RED = "#e8343e";
-export const RED_D = "#b01e35";
+// The card's colours are the classic look's, from data/palette.js (one list for all code).
+export { INK, MUTED, GOLD, RED, RED_D };
 
 // ---- small tools -------------------------------------------------------------
 export const setFont = (g, weight, size, family) => {
@@ -119,22 +117,22 @@ export function paintMarkey(g, x, y, height) {
     g.arc(cx, 47, 4, 0, Math.PI * 2);
     g.fill();
   }
-  g.fillStyle = "#1b0b10";
+  g.fillStyle = MARKEY.eye;
   for (const cx of [31, 49]) {
     g.beginPath();
     g.arc(cx, 38, 4.2, 0, Math.PI * 2);
     g.fill();
   }
-  g.fillStyle = "#fff";
+  g.fillStyle = WHITE;
   for (const cx of [32.5, 50.5]) {
     g.beginPath();
     g.arc(cx, 36.5, 1.4, 0, Math.PI * 2);
     g.fill();
   }
   const mouth = new Path2D("M33 48q7 7 14 0");
-  g.fillStyle = "#7a1020";
+  g.fillStyle = MARKEY.mouth;
   g.fill(mouth);
-  g.strokeStyle = "#1b0b10";
+  g.strokeStyle = MARKEY.eye;
   g.lineWidth = 2.6;
   g.stroke(mouth);
   g.restore();
@@ -149,7 +147,7 @@ export function paintPoster(g, p, x, y, w, h, image) {
   g.shadowColor = "rgba(0,0,0,.55)";
   g.shadowBlur = w * 0.12;
   g.shadowOffsetY = w * 0.04;
-  g.fillStyle = "#1f1119";
+  g.fillStyle = SHARE_CARD.poster;
   roundRect(g, x, y, w, h, r);
   g.fill();
   g.restore();
@@ -211,7 +209,7 @@ export function paintPoster(g, p, x, y, w, h, image) {
     const lines = wrap(g, title, w - pad * 2, 5);
     const yearSize = w * 0.085;
     let ty = y + h - pad - (p.year ? yearSize * 1.35 : 0) - (lines.length - 1) * size * 0.96;
-    g.fillStyle = "#fff";
+    g.fillStyle = WHITE;
     g.textAlign = "left";
     g.textBaseline = "alphabetic";
     for (const line of lines) {
