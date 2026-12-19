@@ -196,7 +196,7 @@ function friendsLine(ctx, p) {
     ${rows.map(({ f, n }) => {
     const done = n === p.total ? "finished it" : `${n} of ${p.total}`;
     return `<button class="sr-friend" data-friend="${esc(f.id)}"
-      title="${esc(ctx.nameOf(f.id))} has watched ${n} of ${p.total}">${avatar(ctx.profileOf(f.id), false, "sm")}<span><b>${esc(ctx.nameOf(f.id))}</b> ${done}</span></button>`;
+      title="${esc(ctx.nameOf(f.id))} has watched ${n} of ${p.total}">${avatar(ctx.profileOf(f.id))}<span><b>${esc(ctx.nameOf(f.id))}</b> ${done}</span></button>`;
   }).join("")}
   </div>`;
 }

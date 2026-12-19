@@ -33,7 +33,7 @@ export function listView(ctx) {
     <header class="lst-hero">
       ${collage(s.covers, true)}
       <div class="lst-hero-b">
-        <p class="eyebrow">${isMe ? "Your list" : `<a href="#friends" data-friend="${esc(list.owner)}">${avatar(ctx.profileOf(list.owner), false, "sm")}<span>${esc(owner)}'s list</span></a>`}</p>
+        <p class="eyebrow">${isMe ? "Your list" : `<a href="#friends" data-friend="${esc(list.owner)}">${avatar(ctx.profileOf(list.owner))}<span>${esc(owner)}'s list</span></a>`}</p>
         ${isMe && ui.listEdit?.id === list.id ? renameForm(ui.listEdit) : `<h2 class="lst-title">${esc(list.name)}</h2>`}
         <p class="meta lst-facts">${movieCount(s.count)}${s.minutes ? ` · ${esc(runtimeText(s.minutes))} back to back` : ""}${seenOf}</p>
         ${isMe ? ownerButtons(ctx, list) : ""}

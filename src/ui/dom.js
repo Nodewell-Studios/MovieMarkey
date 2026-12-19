@@ -265,9 +265,8 @@ export function whoTap(ctx, id, inner) {
 const canOpen = (ctx, id) => Boolean(id) && id !== ctx.state.meId &&
   ((ctx.friends || []).some((f) => f.id === id) || (ctx.publicPeople || []).some((f) => f.id === id));
 
-// extra: a look from screens.css (.av.sm, .av.ring, .av.edge), so a screen never restyles .av itself.
-export function avatar(p, big = false, extra = "") {
-  const cls = `av${big ? " lg" : ""}${extra ? ` ${extra}` : ""}`;
+export function avatar(p, big = false) {
+  const cls = big ? "av lg" : "av";
   const drawn = presetOf(p.avatarUrl); // one of the drawn pictures (ui/avatars.js)
   if (drawn) return avatarSvg(drawn, cls);
   // Only a Google sign-in photo is ever loaded; any other address shows the initial

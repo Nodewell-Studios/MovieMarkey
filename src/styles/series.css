@@ -81,6 +81,7 @@
 .sr-friends{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:22px}
 .sr-friend{display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--k-27);font-size:var(--fs-3);cursor:pointer}
 .sr-friend:hover{border-color:var(--muted)}
+.sr-friend .av{width:26px;height:26px;--av-fs:var(--fs-2)}
 
 .sr-list{margin-top:clamp(18px,2.4vw,30px);max-width:980px}
 .sr-list .sec-h{align-items:center}

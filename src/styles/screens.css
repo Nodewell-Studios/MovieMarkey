@@ -28,13 +28,9 @@
 .tmdb-found li{display:flex;align-items:center;gap:12px}
 .tmdb-found img,.tmdb-found-blank{width:46px;height:69px;flex:none;border-radius:var(--r-sm);background:var(--raised);object-fit:cover}
 .tmdb-found-t{flex:1;min-width:0;font-weight:600}
-.av{width:44px;height:44px;border-radius:var(--r-round);flex:none;background:var(--raised);object-fit:cover}
+/* --av-ring: a ring around the face, set where the avatar is placed (friends-social.css). */
+.av{width:44px;height:44px;border-radius:var(--r-round);flex:none;background:var(--raised);object-fit:cover;box-shadow:var(--av-ring,none)}
 .av.lg{width:64px;height:64px}
-/* A screen asks for these with avatar(p, big, "sm"), never by restyling .av in its own file. */
-.av.sm{width:26px;height:26px}
-.av.sm.initial{font-size:var(--fs-1)}
-.av.ring{box-shadow:0 0 0 3px var(--gold)}
-.av.edge{box-shadow:0 0 0 2px var(--line)}
 .mcol{display:flex;flex-direction:column;align-items:flex-end;text-align:right;max-width:40%}
 .match{font:800 var(--fs-8)/1 var(--disp);color:var(--gold)}
 .qr-card{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:14px;padding:16px;border-radius:var(--r-lg);background:var(--surface)}
@@ -332,7 +328,8 @@ li.mm-empty{list-style:none}
 .locked.inline{display:inline-flex;font-size:var(--fs-2)}
 .vs{list-style:none;margin:0;padding:0}
 .vs .feed-i{flex-direction:column;gap:2px}
-.av.initial{display:grid;place-items:center;background:linear-gradient(135deg,var(--red),var(--red-d));color:var(--white);font:800 var(--fs-6)/1 var(--disp)}
+/* --av-fs: a small avatar's letter size, set where the avatar is placed (bell.css). */
+.av.initial{display:grid;place-items:center;background:linear-gradient(135deg,var(--red),var(--red-d));color:var(--white);font:800 var(--av-fs,var(--fs-6))/1 var(--disp)}
 .av.lg.initial{font-size:var(--fs-8)}
 
 /* Settings sidebar */
