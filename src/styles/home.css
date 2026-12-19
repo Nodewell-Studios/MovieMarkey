@@ -144,10 +144,8 @@
 .bb-slide .hero-txt{transform:translateY(14px);transition:transform 0s .7s}
 .bb-slide.on .hero-txt{transform:none;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
 .bb-arrows{position:absolute;z-index:2;right:var(--g);bottom:clamp(10px,2.2vh,24px);display:none;gap:8px;opacity:0;transition:opacity .2s}
-.bb-arrow{width:40px;height:40px;display:grid;place-items:center;padding:0;border-radius:var(--r-round);border:1px solid var(--w-25);
-  background:color-mix(in srgb,var(--shade) 60%,transparent);color:var(--white);cursor:pointer;transition:background .15s,border-color .15s,transform .12s}
+/* The billboard's arrows and pause button are the kit's round .btn-icon (components.css); only the press differs. */
 .bb-arrow svg{width:20px;height:20px}
-.bb-arrow:hover{border-color:var(--white);background:var(--w-12)}
 .bb-arrow:active{transform:scale(.92)}
 .pages{display:none;margin-left:auto;align-self:center;gap:3px;opacity:0;transition:opacity .2s}
 .pages i{width:14px;height:3px;border-radius:var(--r-sm);background:var(--w-25)}
@@ -190,7 +188,7 @@
 .bb-pause .ic-play,.bb-pause[aria-pressed="true"] .ic-pause{display:none}
 .bb-pause[aria-pressed="true"] .ic-play{display:grid}
 .bb-pause span{display:grid;place-items:center}
-.bb-pause[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
+.bb-pause[aria-pressed="true"]{background:var(--w-16);border-color:var(--glass-line)} /* pressed = the kit's picked look (STANDARDS 4.10) */
 /* Phones and tablets: the pause button alone, always showing. The billboard moves by itself, so
    every screen needs a way to stop it (WCAG 2.2.2, STANDARDS Accessibility 8).
    If you do this: hide it again where there's no mouse
@@ -198,7 +196,6 @@
 @media (hover:none),(pointer:coarse),(max-width:759px){
   .bb-arrows{display:flex;opacity:1}
   .bb-next,.bb-arrows .bb-arrow:not(.bb-pause){display:none}
-  .bb-pause{width:44px;height:44px}
 }
 @media (max-width:759px){.bb-arrows{top:22px;bottom:auto}} /* beside the poster, clear of Mark it */
 .home-end{margin-top:clamp(18px,2.6vw,34px);border-top:1px solid var(--line);padding-top:26px}
