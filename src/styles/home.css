@@ -19,6 +19,10 @@
 .hero-t{margin:0;font:900 var(--fs-xl)/.88 var(--disp);text-transform:uppercase;letter-spacing:.005em;text-wrap:balance;text-shadow:0 4px 30px var(--k-60)}
 .hero-t.m{font-size:var(--fs-h1)}
 .hero-t.s{font-size:var(--fs-h2);line-height:.95}
+/* Search's shorter hero: one size step down */
+.hero.compact .hero-t{font-size:var(--fs-h1)}
+.hero.compact .hero-t.m{font-size:var(--fs-h2)}
+.hero.compact .hero-t.s{font-size:var(--fs-h3)}
 .hero-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:16px 0 0;font-size:var(--fs-5);font-weight:500;color:var(--muted)}
 .hero-by{margin:6px 0 0;color:var(--muted);font-size:var(--fs-4);max-width:62ch}
 /* Why Markey picked it ("Sam Rivera sent you this"): a glass speech bubble (class "glass" in

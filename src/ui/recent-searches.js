@@ -40,7 +40,7 @@ export function recentRow() {
   if (!list.length) return "";
   return `<div class="recent" role="group" aria-label="Recent searches">
     <span class="recent-h" aria-hidden="true">Recent</span>
-    <div class="recent-list">${list.map((q) => `<span class="rchip"><button class="chip" data-recent="${esc(q)}"
+    <div class="recent-list">${list.map((q) => `<span class="rchip"><button class="rchip-q" data-recent="${esc(q)}"
       title="${esc(q)}">${esc(q)}</button><button class="rx" data-recent-remove="${esc(q)}" aria-label="Forget ${esc(q)}" title="Forget this search">✕</button></span>`).join("")}</div>
     <button class="link" data-recent-clear aria-label="Clear recent searches">Clear</button>
   </div>`;

@@ -48,7 +48,7 @@ function notFound() {
 // Three posters fanned out: the first three movies of the series. They're only pictures
 // here (inert), so the whole tile is one link to the series.
 function fan(p) {
-  return `<div class="sr-fan" aria-hidden="true" inert>${p.items.slice(0, 3).reverse().map((x) => poster(x.movie, { size: "sm" })).join("")}</div>`;
+  return `<div class="sr-fan" aria-hidden="true" inert>${p.items.slice(0, 3).reverse().map((x) => poster(x.movie, { size: "sm", cls: "sr-fan-p" })).join("")}</div>`;
 }
 
 function tile(p) {
@@ -145,7 +145,7 @@ function movieRow(ctx, p, x) {
     : `<button class="btn sm ghost" data-status="want" data-id="${id}" aria-label="Mark it: save ${esc(m.title)} to watch later">${ICONS.plus}<span>Mark it</span></button>`}`;
   return `<li class="sr-row${cls}" id="sr-row-${id}">
     <span class="sr-n" aria-hidden="true">${x.status === "watched" ? ICONS.check : x.n}</span>
-    ${poster(m, { size: "sm" })}
+    ${poster(m, { size: "sm", cls: "sr-row-p" })}
     <div class="sr-row-txt">
       ${isNext ? `<span class="sr-up">Up next</span>` : ""}
       <button class="sr-title" data-open="${id}"><span class="sr">Movie ${x.n}: </span>${esc(m.title)}</button>
@@ -181,7 +181,7 @@ function goldBadge(ctx, p) {
   const on = (ctx.state.me.profile?.showcase || []).includes(id);
   return `<div class="sr-badge" id="sr-badge"><span class="sr-badge-star" aria-hidden="true">★</span>
     <span><span class="meta">Your badge</span><b>${esc(a.name)}</b></span>
-    <button class="btn sm${on ? " on" : ""}" data-action="badge-equip" data-id="${esc(id)}" aria-pressed="${on}">${on ? "Equipped" : "Equip"}</button></div>`;
+    <button class="chip${on ? " on" : ""}" data-action="badge-equip" data-id="${esc(id)}" aria-pressed="${on}">${on ? "Equipped" : "Equip"}</button></div>`;
 }
 
 const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"}`;
@@ -215,10 +215,10 @@ function oneSeries(ctx, f) {
     p.worst && p.seen > 2 ? `<li><b>${esc(p.worst.movie.title)}</b><span>your least favourite</span></li>` : "",
   ].filter(Boolean).join("");
   return [{ key: "hero", html: `<section class="sr-hero${p.done ? " done" : ""}" aria-labelledby="sr-h">
-    <div class="sr-hero-art" aria-hidden="true" inert>${p.items.slice(0, 3).reverse().map((x) => poster(x.movie, { size: "feat" })).join("")}</div>
+    <div class="sr-hero-art" aria-hidden="true" inert>${p.items.slice(0, 3).reverse().map((x) => poster(x.movie, { size: "feat", cls: "sr-art-p" })).join("")}</div>
     <div class="sr-hero-txt">
       <p class="eyebrow"><a href="#series">Series</a><span aria-hidden="true">›</span><span>${esc(p.name)}</span></p>
-      <h1 id="sr-h" class="hero-t ${p.name.length > 22 ? "m" : ""}">${p.done ? `<span class="sr-gold" role="img" aria-label="Gold star: series finished">★</span>` : ""}${esc(p.name)}</h1>
+      <h1 id="sr-h" class="sr-hero-t${p.name.length > 22 ? " m" : ""}">${p.done ? `<span class="sr-gold" role="img" aria-label="Gold star: series finished">★</span>` : ""}${esc(p.name)}</h1>
       <p class="hero-meta"><span>${facts.map(esc).join(" · ")}</span></p>
       <div class="sr-prog">
         <div class="sr-prog-h"><b>${p.done ? `${ICONS.check} ` : ""}${headline}</b><span>${p.pct}%</span></div>

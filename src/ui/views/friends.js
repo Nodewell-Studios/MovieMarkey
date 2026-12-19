@@ -139,7 +139,7 @@ function foundByName(ctx) {
   const list = f.people.filter((p) => !known.has(p.id));
   if (!list.length) return "";
   return `<h3 class="h3">People named “${esc(q)}”</h3>
-    <ul class="people fr-found">${list.map((p) => `<li class="prow">
+    <ul class="people fr-found">${list.map((p) => `<li class="prow fr-hit">
       ${avatar(p)}
       <span class="hit-b"><strong>${esc(p.name || "Someone")}</strong></span>
       <span class="btns tight"><button class="btn sm see-through" data-action="friend-add" data-id="${esc(p.id)}">${ICONS.plus}<span>Add</span></button></span>

@@ -108,7 +108,8 @@ function posterBox(el) {
 //   later  true: the picture is fetched after the ones you can see (a billboard pick waiting its turn)
 //   later  a picture nobody can see yet (the billboard's waiting picks): fetched last
 //   first  the one big picture on screen (the billboard's showing pick): fetched first
-export function poster(movie, { badge = "", size = "", later = false, first = false } = {}) {
+//   cls    the screen's own class for a poster that looks different there (series.css .sr-fan-p)
+export function poster(movie, { badge = "", size = "", later = false, first = false, cls = "" } = {}) {
   const path = posterPaths?.get(movie.id);
   if (posterPaths && path === undefined) wanted.set(movie.id, { id: movie.id, title: movie.title, year: movie.year });
   const src = posterUrl(movie.id, POSTER_SIZE[size] || "w342");
@@ -124,7 +125,7 @@ export function poster(movie, { badge = "", size = "", later = false, first = fa
   // If you do this: make the name only the title
   // Then this happens: "Click Get Out 2017" finds nothing, and axe's label-in-name rule fails.
   const said = [movie.title, movie.year, spokenBadge(badge)].filter(Boolean).join(", ");
-  return `<button class="poster p${h % 3} ${fit} ${size}${img ? " img" : ""}${arrived}" data-open="${esc(movie.id)}"
+  return `<button class="poster p${h % 3} ${fit} ${size}${cls ? ` ${cls}` : ""}${img ? " img" : ""}${arrived}" data-open="${esc(movie.id)}"
     style="--a:${a};--b:${b};--x:${20 + (h % 60)}%;--y:${15 + ((h >> 5) % 50)}%"
     aria-label="${esc(said)}">${img}
     <span class="pt">${esc(movie.title)}</span>
