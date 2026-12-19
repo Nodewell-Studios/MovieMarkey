@@ -518,6 +518,13 @@ test("Library in steps: switching to Marked moves the Series button to Marked, a
   assert.equal(box.value, "dark");
   assert.ok([...d.querySelectorAll("#lib-panel .card .poster")].every((p) => /dark/i.test(p.getAttribute("aria-label") || p.dataset.open)), "only matches show");
   assert.equal(d.querySelector("#view > .lbar"), lbar, "the bar above wasn't drawn again");
+  // The find box looks through the cast too: "bale" finds his three, though no title says it.
+  await redraw(() => {
+    box.value = "bale";
+    box.dispatchEvent(new window.Event("input", { bubbles: true }));
+  });
+  const found = [...d.querySelectorAll("#lib-panel .card .poster")].map((p) => p.dataset.open).sort();
+  assert.deepEqual(found, ["batman-begins-2005", "the-dark-knight-2008", "the-prestige-2006"], "an actor's name finds their movies");
   d.querySelector('[data-lib="want"]').click();
   await until(() => d.querySelector("#sr-open")?.dataset.v === "marked", { what: "switching tabs points the Series button at Marked" });
   await settle();
