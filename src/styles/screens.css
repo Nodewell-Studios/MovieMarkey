@@ -219,6 +219,12 @@ li.mm-empty{list-style:none}
 .star button:first-of-type{left:0}
 .star button:last-of-type{right:0}
 .star-n{margin-left:10px;color:var(--muted);font-size:var(--fs-3);white-space:nowrap}
+/* Stars you can tap: on a computer, pointing at a star lights it and the ones before it, so
+   you see the rating you're about to give. Phones have no pointer, so this is skipped there. */
+@media (hover:hover){
+  .stars:has(button):has(.star:hover) .star{background:none;color:var(--gold)}
+  .stars:has(button) .star:hover ~ .star{color:var(--t-dim,#4f3240)}
+}
 
 /* Taste starter */
 .gpick{display:flex;flex-wrap:wrap;gap:8px}
@@ -231,7 +237,7 @@ li.mm-empty{list-style:none}
 .sbar{padding-top:18px}
 .sbar-top{display:flex;gap:10px;align-items:center;max-width:980px}
 .sbar-top .search{flex:1}
-.sbar-top .btn{min-height:48px;border-radius:var(--r-pill);padding-inline:22px;flex:none}
+.sbar-top .btn{min-height:48px;padding-inline:22px;flex:none}
 .sbar .search input{border-radius:var(--r-pill);min-height:48px;background-color:var(--surface);border-color:transparent}
 /* Genres to tap, in one sideways row that runs off the screen edge like Home's rows */
 .grail{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:14px calc(-1 * var(--g)) 0;padding:2px var(--g) 4px;scroll-padding-inline:var(--g)}
@@ -323,12 +329,12 @@ li.mm-empty{list-style:none}
 .locked.inline{display:inline-flex;font-size:var(--fs-2)}
 .vs{list-style:none;margin:0;padding:0}
 .vs .feed-i{flex-direction:column;gap:2px}
-.av.initial{display:grid;place-items:center;background:linear-gradient(135deg,var(--red),var(--red-d));color:var(--white);font:800 var(--fs-6)/1 var(--disp)}
+/* --av-fs: a small avatar's letter size, set where the avatar is placed (bell.css). */
+.av.initial{display:grid;place-items:center;background:linear-gradient(135deg,var(--red),var(--red-d));color:var(--white);font:800 var(--av-fs,var(--fs-6))/1 var(--disp)}
 .av.lg.initial{font-size:var(--fs-8)}
 
 /* Settings sidebar */
-.gear{margin-left:auto;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:var(--r-round);background:var(--k-13);color:var(--white);cursor:pointer}
-.gear:hover{background:var(--k-27)}
+.gear{margin-left:auto} /* the kit's round glass .btn-icon (components.css) */
 .side{position:fixed;z-index:var(--z-sheet);top:0;right:0;bottom:0;width:min(420px,100%);overflow-y:auto;overscroll-behavior:contain;background:var(--surface);
   padding:20px max(18px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) 18px;box-shadow:-10px 0 30px var(--k-67)}
 .side h3{margin-top:22px}

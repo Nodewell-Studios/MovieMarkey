@@ -12,6 +12,8 @@
 .btn.pri{background:var(--red);border-color:var(--red);color:var(--white)}
 .btn.pri:hover{background:var(--t-pri-h,#c5202c);border-color:var(--t-pri-h,#c5202c)}
 .btn.sm{min-height:40px;padding:8px 14px;font-size:var(--fs-4)}
+.btn.big{min-height:52px;padding:12px 26px;font-size:var(--fs-6)}
+.btn.big svg{width:22px;height:22px}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
 .btn svg{width:18px;height:18px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}

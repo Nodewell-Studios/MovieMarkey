@@ -67,12 +67,13 @@ export function tilePics(ctx, n = 6) {
 // A titled shelf. ids: feature ids in order. state: { watched, shared }. pics: movies for the cards' pictures (tilePics).
 // level: the title's heading level. Home has no h2 above it, so it asks for 2 (headings must
 // not skip a level for screen readers, NOD-496); Taste's sits under "Your taste" (h2), so 3.
-export function tileShelf({ title, ids, state, id = "", me = "", pics = [], level = 3 }) {
+// row: the title looks like the rows around it (Home's row titles, STANDARDS 4.11).
+export function tileShelf({ title, ids, state, id = "", me = "", pics = [], level = 3, row = false }) {
   const tiles = ids.map(featureById).filter((f) => f && featureState(f, state) !== "off").map((f, i) => tile(f, state, me, true, pics.length ? pics[i % pics.length] : null));
   if (!tiles.length) return "";
   // ft-n6 / ft-n5: the grid is laid out by tile count so no tile ever sits alone on a row (styles/tiles.css)
   return `<section class="sec ft-shelf"${id ? ` id="${esc(id)}"` : ""} aria-label="${esc(title)}">
-    <div class="sec-h"><h${level} class="h3">${esc(title)}</h${level}></div>
+    <div class="sec-h${row ? " shelf-h" : ""}"><h${level}${row ? "" : ` class="h3"`}>${esc(title)}</h${level}></div>
     <div class="ft-grid ft-n${tiles.length}">${tiles.join("")}</div></section>`;
 }
 

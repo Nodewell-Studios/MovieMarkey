@@ -58,7 +58,7 @@ function heroButtons(m, s, compact) {
     title="${s === "watched" ? "Tap to take it off Watched" : "Tap once you've seen it"}">${ICONS.check}<span>${s === "watched" ? "Watched" : "Watched it"}</span></button>`;
   return `${status}
           ${seen}
-          ${compact ? "" : `<button class="btn big ghost icon" data-action="hide" data-id="${esc(m.id)}" aria-label="Not interested in ${esc(m.title)}"
+          ${compact ? "" : `<button class="btn-icon" data-action="hide" data-id="${esc(m.id)}" aria-label="Not interested in ${esc(m.title)}"
             title="Not interested">${ICONS.nope}</button>`}`;
 }
 
@@ -89,7 +89,7 @@ export function hero(ctx, { movie: m, score = null, why = "", eyebrow = "Markey'
         <p class="hero-meta">${score != null ? fit(score) : ""}<span>${[m.year, runtimeText(m.runtime), m.genres.join(", ")].filter(Boolean).map(esc).join(" · ")}</span></p>
         <p class="hero-by">Directed by
           <span class="by-dir">${nameLinks(ctx.movies, m.director)}</span>${cast.length ? ` · With <span class="by-cast">${cast.map((c) => nameLinks(ctx.movies, c)).join(", ")}</span>` : ""}</p>
-        ${why ? `<p class="hero-why">${esc(why)}</p>` : ""}
+        ${why ? `<p class="hero-why glass">${esc(why)}</p>` : ""}
         <div class="hero-btns">
           ${heroButtons(m, s, compact)}
         </div>

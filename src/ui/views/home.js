@@ -98,7 +98,7 @@ function topParts(ctx, put, { ready, rating, enough, top }) {
   }
   if (ctx.inbox.length) put("inbox", inboxSection(ctx));
   if (ready) put("play-plan", tileShelf({ title: "Play and plan", ids: ["tonight", "series", "diary"], state: { watched: ctx.taste.watchedCount,
-    shared: ctx.state.mode === "shared" }, id: "play-plan", pics: tilePics(ctx), level: 2 }));
+    shared: ctx.state.mode === "shared" }, id: "play-plan", pics: tilePics(ctx), level: 2, row: true }));
   if (ctx.notes?.length) put("notes", notesSection(ctx));
 }
 
@@ -313,8 +313,8 @@ export function replyThread(ctx, recKey, replies) {
 function notesSection(ctx) {
   const me = ctx.state.meId;
   return `<section class="sec">
-    <div class="sec-h"><h2>Movie notes</h2><span class="count">${ctx.notes.length}</span></div>
-    <div class="inbox">${ctx.notes.map((t) => {
+    <div class="sec-h shelf-h"><h2>Movie notes</h2><span class="count">${ctx.notes.length}</span></div>
+    <div class="inbox inbox-fill">${ctx.notes.map((t) => {
       const r = t.rec;
       const m = ctx.byId.get(r.movieId);
       if (!m) return "";
@@ -334,9 +334,9 @@ function notesSection(ctx) {
 
 function inboxSection(ctx) {
   return `<section class="sec">
-    <div class="sec-h"><h2>From friends</h2><span class="count">${ctx.inbox.length} new</span>
+    <div class="sec-h shelf-h"><h2>From friends</h2><span class="count">${ctx.inbox.length} new</span>
       ${ctx.inbox.length >= 3 ? `<button class="more link" data-home="inbox-clear" data-recs="${esc(ctx.inbox.map((r) => r.id).join(","))}">Dismiss all</button>` : ""}</div>
-    <div class="inbox">${ctx.inbox.map((r) => {
+    <div class="inbox inbox-fill">${ctx.inbox.map((r) => {
       const m = ctx.byId.get(r.movieId);
       if (!m) return "";
       return `<article class="rec">
