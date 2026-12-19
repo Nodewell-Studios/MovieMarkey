@@ -60,8 +60,7 @@ html.tut-on body{overflow:hidden}
 .tut-movie-in{flex:1;min-width:0}
 .tut-movie h3{margin:4px 0 2px;font:800 var(--fs-h4)/1 var(--disp);letter-spacing:.01em}
 .tut-status{margin-top:16px}
-.tut-status .btn[disabled]{opacity:.45;cursor:default}
-.tut-status .btn.pri[disabled]{opacity:1} /* done steps stay lit, like the real movie page */
+.tut-done[disabled]{opacity:1} /* done steps stay lit, like the real movie page (the kit dims other disabled buttons) */
 /* The stars twinkle one after another until you tap one. */
 .tut-stars .star:not(.full):not(.half){animation:tut-twinkle 1.8s calc(var(--i) * 120ms) ease-in-out infinite}
 .tut-stars{margin-top:14px}
@@ -71,7 +70,6 @@ html.tut-on body{overflow:hidden}
 
 .tut-friends{display:grid;gap:10px}
 .tut-fr{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--line)}
-.tut-fr .av{display:grid;place-items:center;font-weight:800;background:var(--red);color:var(--white)}
 .tut-fr .meta{margin-left:auto;text-align:right}
 
 @media (max-width:759px){

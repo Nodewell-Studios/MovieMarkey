@@ -39,13 +39,21 @@
 /* Taste page: your header, favourite four, accent colour */
 .taste-page{--accent:var(--red)}
 .taste-page .sec-h .btn svg{width:16px;height:16px}
-.about{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:var(--r-lg);padding:14px 16px;margin:12px 0}
-.about .tagline{font:800 var(--fs-6)/1.25 var(--disp);color:var(--accent);margin:0 0 8px}
+/* One card look on Taste (Looks part 5, NOD-556): "About you", "Make it yours" and "See your stats"
+   are all .tcard: soft see-through glass with a thin line, and a display-font title in your accent colour.
+   If you do this: give one of them its own fill or a coloured edge again
+   Then this happens: Taste is back to three card looks stacked on top of each other. */
+.tcard{display:block;margin:12px 0;padding:14px 16px;border-radius:var(--r-lg);background:var(--w-06);border:1px solid var(--w-12);
+  color:var(--ink);text-decoration:none}
+.tcard[href]{transition:border-color .15s,background .15s}
+.tcard[href]:hover,.tcard[href]:focus-visible{background:var(--w-08);border-color:var(--glass-line)}
+.tcard-t{display:block;margin:0 0 6px;font:800 var(--fs-7)/1.1 var(--disp);color:var(--accent,var(--gold))}
 .about p{margin:0 0 8px;line-height:1.5}
 .about .tags{margin-top:8px}
-.hint-card{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;background:var(--surface);border:1px dashed var(--accent);
-  border-radius:var(--r-lg);padding:14px 16px;margin:12px 0;cursor:pointer}
-.hint-card b{color:var(--accent)}
+.tc-hint .tcard-t + p{margin:0 0 10px;color:var(--muted)}
+/* Row titles on a Taste page ("Your stuff", "Favourite four", "Badges", "Highest rated"): the one row
+   size, like Home's rows (STANDARDS 4.11). The charts' own titles stay card titles. */
+.taste-page .sec-h h3,.taste-page .hr-h h3{font:800 var(--fs-h4)/1.05 var(--disp);letter-spacing:.005em}
 .fav4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px}
 /* Each favourite takes a quarter of the row, whatever the screen.
    If you do this: remove the next line
@@ -83,7 +91,7 @@
 .recap-word{font:900 min(var(--fs-xl),calc(100cqw / (var(--n,8) * .54)))/.95 var(--disp);text-transform:uppercase;white-space:nowrap;text-shadow:0 3px 14px var(--k-50)}
 .recap-best,.recap-vs{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px}
 .recap-poster{flex:none;width:64px}
-.recap-poster .poster{width:100%;border-radius:var(--r-md)}
+.recap-poster .poster{width:100%}
 .recap-title{font:800 var(--fs-h4)/1.02 var(--disp);text-transform:uppercase;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .recap-stars{font-size:var(--fs-7);line-height:1.1;color:var(--gold);letter-spacing:.04em}
 .recap-duel{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 12px;margin:2px 0 4px}
@@ -113,7 +121,6 @@
   .recap-k{font-size:var(--fs-2)}
   .recap-s{font-size:var(--fs-4)}
   .recap-poster{width:108px}
-  .recap-poster .poster{border-radius:var(--r-lg)}
   .recap-stars{font-size:var(--fs-8)}
   .recap-duel dd{font-size:var(--fs-7)}
   .recap-duel dt{font-size:var(--fs-2)}
@@ -129,8 +136,7 @@
 .pick-list{list-style:none;margin:8px 0 0;padding:0;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:var(--r-lg)}
 .pick-row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 12px;background:none;border:0;
   border-bottom:1px solid var(--line);text-align:left;cursor:pointer}
-.btn.xs{min-height:32px;padding:4px 10px;font-size:var(--fs-2);border-radius:var(--r-md)}
-.btn.xs.on{background:var(--accent,var(--gold));border-color:var(--accent,var(--gold));color:var(--ink-dark)}
+.btn.xs{min-height:32px;padding:4px 10px}
 /* Achievements */
 .ach-total{display:block;height:8px;border-radius:var(--r-pill);background:var(--line);overflow:hidden;margin:6px 0 12px}
 .ach-total span{display:block;height:100%;background:linear-gradient(90deg,var(--accent,var(--red)),var(--gold))}
@@ -154,11 +160,11 @@
 .bdg .bdg-medal{width:66px;height:66px}
 .bdg b{font-size:var(--fs-3);line-height:1.2;color:var(--ink)}
 .bdg-tier{font-size:var(--fs-1);font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.bdg-slot{width:100%;height:100%;min-height:138px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
-  border-radius:var(--r-lg);border:2px dashed var(--line);background:none;color:var(--muted);cursor:pointer;font:inherit;transition:border-color .15s,color .15s}
+/* An empty badge or favourite slot is a kit .btn with a dashed line: "there's room here". */
+.fav-slot,.bdg-slot{border-style:dashed}
+.bdg-slot{width:100%;height:100%;min-height:138px;flex-direction:column;gap:6px;white-space:normal}
 .bdg-slot span{font-size:var(--fs-8);line-height:1}
-.bdg-slot small{font-size:var(--fs-1);font-weight:700}
-.bdg-slot:hover,.bdg-slot:focus-visible{border-color:var(--accent,var(--red));color:var(--ink)}
+.bdg-slot small{font-size:var(--fs-1)}
 .bwall-h{display:flex;align-items:center;gap:8px;margin:18px 0 8px}
 .bwall{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .bwall .bdg{padding:0}
@@ -227,14 +233,12 @@ button.bdg-pick:hover .bdg-medal,button.bdg-pick:focus-visible .bdg-medal{transf
 .fhead-more{margin:4px 0 0}
 .feed .feed-i{align-items:center}
 .feed .feed-i .av{width:30px;height:30px}
-.feed .feed-i .av.initial{font-size:var(--fs-3)}
 .feed-t{flex:1;min-width:0}
 .you-gave{margin-left:6px;white-space:nowrap}
 .unfriend{margin-top:14px;padding:12px 14px;border:1px solid var(--danger-edge);background:var(--danger-bg);border-radius:var(--r-lg)}
 .unfriend .sub{margin:0}
-.fav-slot{aspect-ratio:2/3;width:100%;display:grid;place-items:center;background:none;border:2px dashed var(--line);border-radius:var(--r-lg);
-  color:var(--muted);font:800 var(--fs-8)/1 var(--disp);cursor:pointer;transition:border-color .15s,color .15s}
-.fav-slot:hover,.fav-slot:focus-visible{border-color:var(--accent,var(--gold));color:var(--accent,var(--gold))}
+.fav-slot{display:flex;aspect-ratio:2/3;width:100%;height:auto;padding:0}
+.fav-slot span{font:800 var(--fs-8)/1 var(--disp)}
 .hcol.most span{background:var(--accent,var(--red))}
 .histo-top{margin:8px 0 0}
 .hidden-note{margin:4px 0 0}
@@ -254,9 +258,9 @@ button.bdg-pick:hover .bdg-medal,button.bdg-pick:focus-visible .bdg-medal{transf
   text-decoration-color:var(--line);text-underline-offset:3px}
 .bl-go:hover{text-decoration-color:currentColor}
 .rate-rest{margin:8px 0 0}
-.rate-rest .link{padding:0;min-height:0;font-size:inherit}
-.hr-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.hr-h .link{padding:0;min-height:0;font-size:var(--fs-3)}
+.rate-rest .link{padding:0;min-height:0}
+.hr-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:var(--fs-3)} /* the "See all" link takes this size */
+.hr-h .link{padding:0;min-height:0}
 .recs{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:4px}
 .recs li{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr) auto;gap:10px;align-items:baseline;font-size:var(--fs-3)}
 .rec-l{color:var(--muted)}
@@ -276,7 +280,7 @@ button.bdg-pick:hover .bdg-medal,button.bdg-pick:focus-visible .bdg-medal{transf
   border-radius:var(--r-pill);background:var(--surface);color:var(--ink);font-size:var(--fs-4);cursor:pointer}
 .form label.night-friend input{width:20px;height:20px;min-height:0;margin:0;padding:0;accent-color:var(--gold)}
 .night-friend:has(input:checked){border-color:var(--gold);background:var(--t-g-soft,#ffd23f1f)}
-.night-friend .av{width:26px;height:26px;font-size:var(--fs-2)}
+.night-friend .av{width:26px;height:26px}
 .nights{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:12px}
 .night{display:flex;gap:16px;align-items:flex-start;padding:16px;border-radius:var(--r-xl);background:var(--surface);border:1px solid var(--line)}
 .night.new{border-color:var(--gold);box-shadow:0 0 0 4px var(--t-g-soft,#ffd23f1a)}
@@ -288,14 +292,14 @@ button.bdg-pick:hover .bdg-medal,button.bdg-pick:focus-visible .bdg-medal{transf
 .night-note{margin:6px 0 0;color:var(--ink);font-style:italic;overflow-wrap:anywhere}
 .guests{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 8px}
 .guest{display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:var(--r-pill);border:1px solid var(--line);font-size:var(--fs-3)}
-.guest .av{width:26px;height:26px;font-size:var(--fs-2)}
+.guest .av{width:26px;height:26px}
 .guest.going{border-color:var(--t-g-glow,#ffd23f80)}
 .guest.no{opacity:.6}
 .night-chat{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
 .says-list{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px;max-height:220px;overflow-y:auto}
 .says-list li{font-size:var(--fs-4);line-height:1.4;overflow-wrap:anywhere}
 .says-list .say{color:var(--ink)}
-.says-list .meta{font-size:var(--fs-2);margin-left:4px}
+.says-list .meta{margin-left:4px}
 .says-list .say-x{min-height:0;padding:0 0 0 6px;font-size:var(--fs-2)}
 .night-say{display:flex;gap:8px;align-items:center}
 .night-say input{flex:1;min-width:0}
@@ -309,7 +313,7 @@ button.bdg-pick:hover .bdg-medal,button.bdg-pick:focus-visible .bdg-medal{transf
 
 /* Filters panel, made compact: small headings, one scrolling row for Decade and Quick picks, Status beside the Show button */
 .fpanel h3{font-size:var(--fs-3);margin:12px 0 6px}
-.fpanel .chip{padding:5px 12px;min-height:34px;font-size:var(--fs-3)}
+.fpanel .chip{padding:5px 12px;min-height:34px}
 .fchips.frow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .fchips.frow::-webkit-scrollbar{display:none}
 .fchips.frow .chip{flex:none}
@@ -323,16 +327,13 @@ button.bdg-pick:hover .bdg-medal,button.bdg-pick:focus-visible .bdg-medal{transf
 .hero-t-go{all:unset;cursor:pointer;display:inline;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;line-height:inherit}
 .hero-t-go:hover{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px;text-decoration-color:var(--w-35)}
 .hero-t-go:focus-visible{outline:3px solid var(--white);outline-offset:6px;border-radius:var(--r-md)}
-/* The quieter button (NOD-492): clear glass with a thin white line. Red ".pri" is for the ONE main
-   thing to do on a screen; every other button that still needs to stand out uses ".see-through".
+/* The quieter button (NOD-492): ".see-through" is now simply the kit's .btn (components.css), clear
+   glass with a thin white line. Red ".pri" is for the ONE main thing to do on a screen.
    If you do this: give a second button on a screen "pri"
-   Then this happens: tests/checks/one-red.test.js fails and names the screen. */
-.btn.bb-seen,.btn.see-through{background:transparent;border:1px solid var(--glass-line,#ffffff59);color:var(--white);
-  box-shadow:inset 0 1px 0 var(--glass-hi,#ffffff59);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.btn.bb-seen:hover,.btn.bb-seen:focus-visible,.btn.see-through:hover,.btn.see-through:focus-visible{background:var(--w-12);border-color:var(--w-70)}
-.btn.bb-seen.on{border-color:var(--gold);color:var(--gold)}
-/* Billboard credits by type: the director is gold, the stars are bright; "Directed by" and "With" stay muted */
-.hero-by{font-size:var(--fs-4)}
-.hero-by .by-dir .pname{color:var(--gold);font-weight:600}
-.hero-by .by-cast .pname{color:var(--ink);font-weight:500}
-.hero-by .pname:hover,.hero-by .pname:focus-visible{color:var(--white)}
+   Then this happens: tests/checks/one-red.test.js fails and names the screen.
+   "Watched it" on the billboard, once pressed, wears the one picked look (STANDARDS 4.10), not gold. */
+.bb-seen[aria-pressed=true]{background:var(--w-16);border-color:var(--glass-line);color:var(--white)}
+/* Billboard credits by type: the director is gold, the stars are bright; "Directed by" and "With" stay muted.
+   The names (.pname, person.css) take these colours from the span around them. */
+.by-dir{color:var(--gold);font-weight:600}
+.by-cast{color:var(--ink);font-weight:500}

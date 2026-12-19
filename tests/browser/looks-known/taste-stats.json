@@ -1,37 +1,16 @@
 {
-  "taste@phone": {
-    "offKit": [
-      "button.bdg-slot",
-      "button.fav-slot",
-      "button.hint-card"
-    ],
-    "rowTitles": [
-      "h3.h3"
-    ]
-  },
   "taste@desk": {
-    "offKit": [
-      "button.bdg-slot",
-      "button.fav-slot",
-      "button.hint-card"
-    ],
-    "rowTitles": [
-      "h3.h3"
-    ],
     "offFrame": true
   },
   "stats@phone": {
     "pickedOff": [
       "button.(in seg)"
-    ],
-    "headLooks": 5
+    ]
   },
   "stats@desk": {
     "pickedOff": [
       "button.(in seg)"
-    ],
-    "headLooks": 5,
-    "offFrame": true
+    ]
   },
   "share@phone": {
     "pickedOff": [
@@ -41,7 +20,6 @@
   "share@desk": {
     "pickedOff": [
       "button.(in seg)"
-    ],
-    "offFrame": true
+    ]
   }
 }
