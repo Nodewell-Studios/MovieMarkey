@@ -20,14 +20,21 @@
 .hero-t.m{font-size:var(--fs-h1)}
 .hero-t.s{font-size:var(--fs-h2);line-height:.95}
 .hero-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:16px 0 0;font-size:var(--fs-5);font-weight:500;color:var(--muted)}
-.hero-meta .fit{font-size:inherit} /* plain gold star, no box: the line stays one quiet row */
-.hero-by{margin:6px 0 0;color:var(--muted);font-size:var(--fs-3);max-width:62ch}
-.hero-why{position:relative;display:inline-block;margin:18px 0 0;background:var(--ink);color:var(--ink-dark);font-weight:700;font-size:var(--fs-5);
-  padding:9px 16px;border-radius:var(--r-xl) var(--r-xl) var(--r-xl) var(--r-sm);box-shadow:0 6px 24px var(--k-40)}
-.hero-btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
-.hero-art{width:clamp(190px,16vw,290px)}
-.hero-art .poster{width:100%;border-radius:var(--r-lg);box-shadow:0 30px 70px var(--k-80),0 0 0 1px var(--w-12);transform:rotate(1.5deg)}
-.hero-art .poster:hover{transform:rotate(0) scale(1.02)}
+.hero-by{margin:6px 0 0;color:var(--muted);font-size:var(--fs-4);max-width:62ch}
+/* Why Markey picked it ("Sam Rivera sent you this"): a glass speech bubble (class "glass" in
+   ui/shelves.js gives the tint, blur and thin white line), light words, no cream block. */
+.hero-why{position:relative;display:inline-block;margin:18px 0 0;font-weight:700;font-size:var(--fs-5);
+  padding:9px 16px;border-radius:var(--r-xl) var(--r-xl) var(--r-xl) var(--r-sm)}
+.hero-btns{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:26px}
+/* "Not interested" is the kit's round .btn-icon, about as tall as the big words buttons beside
+   it (.btn.big is the kit's too, in components.css). Phones make it 44 px, below. */
+.hero-btns .btn-icon{width:54px;height:54px}
+/* The tilt and the deep shadow sit on the frame around the poster, so the poster keeps its
+   one look from components.css (STANDARDS 4.8). */
+.hero-art{width:clamp(190px,16vw,290px);border-radius:var(--r-lg);box-shadow:0 30px 70px var(--k-80),0 0 0 1px var(--w-12);transform:rotate(1.5deg);transition:transform .15s}
+.hero-art:hover{transform:rotate(0) scale(1.02)}
+.hero-art .poster{width:100%}
+.hero-art .poster:hover{transform:none}
 /* The billboard (Home): Markey's top picks stacked in one spot. Only the pick that's "on"
    shows; a new one fades in over the old one, which stays put underneath until it's covered
    (ui/billboard.js moves it along). All the picks share one grid cell, so the box is as tall
@@ -68,7 +75,7 @@
   .hero-art{order:-1}
   .hero-art{width:min(52vw,230px)}
   @supports (height:1svh){.hero-art{width:clamp(72px,calc((100svh - 512px - env(safe-area-inset-bottom,0px)) / 1.5),min(52vw,230px))}}
-  .hero-art .poster{transform:none}
+  .hero-art,.hero-art:hover{transform:none}
   .hero-bg::after{background:linear-gradient(0deg,var(--bg) 0%,color-mix(in oklab,var(--bg) 70%,transparent) 50%,transparent 85%)}
   .eyebrow,.hero-meta,.hero-btns{justify-content:center}
   .hero-meta{font-size:var(--fs-4);margin-top:12px}
@@ -82,16 +89,9 @@
   .hero-btns{gap:8px}
   .hero-btns .btn.pri,.hero-btns .bb-seen{flex:1 1 auto}
   .hero-btns .btn.big{padding-inline:10px;gap:6px}
-  .hero-btns .btn.big.icon{width:44px;padding-inline:0}
+  .hero-btns .btn-icon{width:44px;height:44px}
 }
 
-.btn.big{min-height:52px;padding:12px 26px;font-size:var(--fs-6);border-radius:var(--r-lg)}
-.btn.big svg{width:22px;height:22px}
-.btn.glass{background:var(--w-16);border-color:transparent;color:var(--white);backdrop-filter:blur(8px)}
-.btn.glass:hover{background:var(--w-22);border-color:transparent}
-.btn.icon{width:52px;padding:0}
-.btn.ghost.icon{border-color:var(--w-25);color:var(--white)}
-.btn.ghost.icon:hover{border-color:var(--white);background:var(--w-08)}
 .btn.done{cursor:default}
 
 /* Shelves: a title and a row that runs off both edges of the screen. */
@@ -120,7 +120,7 @@
 .shelf .card .poster:hover{transform:none}
 @media (hover:hover) and (pointer:fine){
   .shelf .card:hover{z-index:2}
-  .shelf .card:hover .poster{transform:scale(1.06);box-shadow:inset 0 0 0 1px var(--w-16),0 14px 34px var(--k-80)}
+  .shelf .card:hover .poster{transform:scale(1.06)}
 }
 .qa{position:absolute;z-index:3;top:8px;right:8px;display:flex;flex-direction:column;gap:6px;opacity:0;transform:translateY(-4px);transition:opacity .15s,transform .15s}
 .card:hover .qa,.card:focus-within .qa{opacity:1;transform:none}
@@ -130,6 +130,12 @@
 .qbtn:hover{background:var(--red);border-color:var(--red)}
 .qbtn.on{background:var(--gold);border-color:var(--gold);color:var(--ink-dark);cursor:default}
 @media (hover:none){.qa{display:none}}
+/* While a hover preview can open (ui/hover-preview.js), these little buttons stay out of the
+   way: the card has the same buttons, bigger. Keyboard users still get them (Tab to a poster),
+   because the preview is for the mouse only. */
+@media (hover:hover) and (pointer:fine) and (min-width:760px){
+  #view .card:hover:not(:focus-within) .qa{opacity:0;pointer-events:none}
+}
 @media (hover:hover) and (pointer:fine){.shelf .card:hover .qa{top:calc(8px - var(--cw) * .045);right:calc(8px - var(--cw) * .03)}}
 /* Home polish (the "17 improvements" pass). Everything here is scoped to the billboard, rows and cards.
    - the showing pick's dot fills up as its 8 seconds run out (--p is set by ui/billboard.js)
@@ -153,7 +159,7 @@
 .shelf-h .seed{color:inherit;text-decoration:none}
 .shelf-h .seed:hover em,.shelf-h .seed:focus-visible em{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.14em}
 .shelf .card:has(.poster:focus-visible){z-index:2}
-.shelf .card .poster:focus-visible{transform:scale(1.06);box-shadow:inset 0 0 0 1px var(--w-16),0 14px 34px var(--k-80)}
+.shelf .card .poster:focus-visible{transform:scale(1.06)}
 .qbtn{position:relative;transition:transform .12s,background .15s,border-color .15s}
 .qbtn:active{transform:scale(.9)}
 .qbtn[data-tip]::after{content:attr(data-tip);position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);padding:4px 9px;
@@ -181,6 +187,12 @@
 .shelf-h button.more.link,.sec-h button.more.link{background:none;border:0;padding:0;min-height:0;font:inherit;font-size:var(--fs-4);font-weight:700;color:var(--gold);cursor:pointer}
 .shelf-h button.more.link:hover,.sec-h button.more.link:hover{text-decoration:underline}
 .rec-who .when{font-weight:400;color:var(--muted)}
+/* Home's friend cards ("From friends", "Movie notes") fill the row: up to 3 across, and one or
+   two cards share the whole width, so a lone card never sits in a big empty row. */
+.inbox.inbox-fill{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(320px,calc((100% - 24px) / 3))),1fr))}
+/* A poster's padding is 8% of its box's width, so in a wide card it would grow past its 76 px.
+   A fixed edge keeps the little poster little. */
+.inbox-fill .poster.sm{padding:6px}
 .bb-arrows{align-items:center}
 .bb-next{max-width:min(30vw,340px);margin-right:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-3);color:var(--w-70);cursor:pointer}
 .bb-next b{color:var(--white)}
@@ -200,7 +212,7 @@
 @media (max-width:759px){.bb-arrows{top:22px;bottom:auto}} /* beside the poster, clear of Mark it */
 .home-end{margin-top:clamp(18px,2.6vw,34px);border-top:1px solid var(--line);padding-top:26px}
 .home-end .says{margin:0 0 14px}
-.unlock h2{font:800 var(--fs-7)/1.1 var(--disp);margin:0 0 8px}
+.unlock h2{font:800 var(--fs-h4)/1.05 var(--disp);margin:0 0 8px} /* a row title, like the rows above it */
 .unlock ul{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px}
 .unlock li{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
 .unlock li b::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:var(--r-sm);background:var(--gold)}
@@ -232,8 +244,9 @@
    The grid is two posters across on a phone so three 44px buttons fit on each one. */
 .grid.rate{grid-template-columns:repeat(auto-fill,minmax(156px,1fr))}
 .rate-card .rbtn{width:44px;min-height:44px;min-width:0}.rate-card .rbtn svg{width:20px;height:20px}
-@media (hover:none){.rate-card .rbtns{opacity:1;transform:none;pointer-events:auto}.rate-card .pm{opacity:0}}
-.rate-card:hover .pt,.rate-card:hover .pm,.rate-card:focus-within .pt,.rate-card:focus-within .pm{opacity:0}
+@media (hover:none){.rate-card .rbtns{opacity:1;transform:none;pointer-events:auto}.rate-card .pm{visibility:hidden}}
+/* The buttons cover the drawn title, so it steps aside (hidden, not restyled: .pt and .pm keep their one look). */
+.rate-card:hover .pt,.rate-card:hover .pm,.rate-card:focus-within .pt,.rate-card:focus-within .pm{visibility:hidden}
 .rmark{position:absolute;top:6px;right:6px;z-index:2;display:grid;place-items:center;width:26px;height:26px;border-radius:var(--r-round);pointer-events:none;box-shadow:0 2px 8px var(--k-50)}
 .rmark svg{width:15px;height:15px}
 .rmark.love{background:var(--red);color:var(--white)}.rmark.love svg{fill:currentColor}

@@ -56,5 +56,3 @@
 .ft-rich.ft-lock:hover .ft-pic img{transform:none}
 @media (max-width:759px){.ft-rich{min-height:88px;padding:12px;gap:12px}.ft-box{width:38px;height:52px}.ft-rich .ft-tx b{font-size:var(--fs-7)}.ft-rich .ft-tx span{font-size:var(--fs-2)}}
 @media (prefers-reduced-motion:reduce){.ft-rich,.ft-pic img{transition:none}.ft-rich:hover .ft-pic img{transform:none}}
-/* Home's shelf title is an h2 for heading order (NOD-496) but looks the same as Taste's h3. */
-.ft-shelf h2.h3{font-family:inherit;line-height:1.1;letter-spacing:normal}
