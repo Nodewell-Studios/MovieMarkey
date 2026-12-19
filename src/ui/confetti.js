@@ -3,6 +3,7 @@
 // stars: true mixes in gold stars, for finishing a whole series (ui/series/series-party.js).
 import { motionOff } from "./settings/prefs.js";
 import { play } from "./sound.js";
+import { GOLD, POPCORN } from "../data/palette.js";
 
 let running = false;
 
@@ -40,7 +41,7 @@ export function popcorn({ x = window.innerWidth / 2, y = window.innerHeight * 0.
     star: stars && Math.random() < 0.55,
   }));
   // The gold of the current theme, read once (canvas can't use CSS variables directly).
-  const gold = getComputedStyle(document.documentElement).getPropertyValue("--gold").trim() || "#ffd23f";
+  const gold = getComputedStyle(document.documentElement).getPropertyValue("--gold").trim() || GOLD;
 
   // A five-pointed gold star.
   function star(p) {
@@ -71,7 +72,7 @@ export function popcorn({ x = window.innerWidth / 2, y = window.innerHeight * 0.
       g.arc(px + 1, py + 1.5, p.r * s, 0, Math.PI * 2);
       g.fill();
     }
-    g.fillStyle = p.butter ? "#ffe08a" : "#fff8ea";
+    g.fillStyle = p.butter ? POPCORN.butter : POPCORN.plain;
     for (const [px, py, s] of puffs) {
       g.beginPath();
       g.arc(px, py, p.r * s, 0, Math.PI * 2);

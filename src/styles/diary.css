@@ -7,7 +7,6 @@
    If you do this: give a line fixed column widths for the title
    Then this happens: a long title pushes the buttons off a phone screen. The title column
    is minmax(0,1fr) and long words wrap. */
-#view[data-tab=diary]{max-width:1100px}
 .dy-link svg,.dy-acts svg,.dy-tag svg{width:18px;height:18px;flex:none}
 
 .dy-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 24px;margin-top:4px}
@@ -25,7 +24,7 @@
 .dy-count{margin:10px 0 0}
 
 /* A month: a big title with a red rule, like a row heading on Home */
-.dy-month{margin-top:28px}
+.dy-month{margin-top:28px;max-width:1100px} /* a readable line length: the page itself runs full width */
 .dy-mh{display:flex;align-items:baseline;gap:10px;margin:0;padding-bottom:6px;border-bottom:2px solid var(--red);font:900 var(--fs-h3)/1 var(--disp);text-transform:uppercase;letter-spacing:.01em}
 .dy-mh span{color:var(--muted);font-weight:800}
 .dy-mn{margin:6px 0 4px}
@@ -53,8 +52,7 @@
 .dy-r{white-space:nowrap;text-align:right;min-width:6.2em}
 .dy-gold{color:var(--gold);font-size:var(--fs-6);letter-spacing:.04em}
 .dy-acts{display:flex;gap:6px;justify-content:flex-end}
-.dy-acts .btn{min-height:44px;padding:6px 12px;font-size:var(--fs-3)}
-.dy-acts .btn[disabled]{opacity:.45;cursor:not-allowed}
+.dy-acts .btn{min-height:44px;padding:6px 12px}
 /* A rewatch hangs off a gold thread on the left */
 .dy-row.re{box-shadow:inset 3px 0 0 var(--gold)}
 
@@ -65,7 +63,7 @@
 .dy-field{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:var(--fs-3)}
 .dy-field input[type=date]{min-height:44px;padding:8px 12px;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:500;color-scheme:dark}
 .dy-field input[type=date]:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.dy-stars-in .star{width:36px;height:42px;font-size:var(--fs-star)}
+.dy-stars-in .star{width:36px;height:42px}
 .dy-nostars{margin-left:8px;font-size:var(--fs-3);font-weight:500}
 .dy-hint{margin:0;max-width:44ch;font-weight:400}
 .dy-err{margin:8px 0 0;color:var(--ink);font-weight:700}

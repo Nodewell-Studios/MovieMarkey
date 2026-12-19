@@ -16,7 +16,7 @@ export function sentLine(ctx, id) {
   const names = who.slice(0, 3).map((f) => `<b>${whoLink(ctx, f.id, esc(ctx.nameOf(f.id)))}</b>`).join(", ") + (who.length > 3 ? ` <span class="meta">and ${who.length - 3} more</span>` : "");
   // The faces are only a picture: the names right after them are the links. Faces as links too
   // were 19 px wide (they overlap), too small for a finger, and said each name twice to a screen reader.
-  const faces = `<span class="sent-faces" aria-hidden="true">${who.slice(0, 3).map((f) => avatar(ctx.profileOf(f.id))).join("")}</span>`;
+  const faces = `<span class="sent-faces" aria-hidden="true">${who.slice(0, 3).map((f) => avatar(ctx.profileOf(f.id), "sm")).join("")}</span>`;
   const sender = who.length > 1 && note ? ` <span class="meta">${esc(ctx.nameOf(note.f.id))}</span>` : "";
   const noteHtml = note ? `<span class="sent-note">“${esc(note.r.note)}”${sender}</span>` : "";
   return `<p class="guess sent">${faces}<span>Recommended by: ${names}${noteHtml}</span></p>`;
@@ -73,7 +73,7 @@ export function friendsBlock(ctx, id, _myStatus) {
     const long = rv.text.length > 420;
     const key = `${id}:${f.id}`;
     const isOpen = Boolean(open?.has(key));
-    return `<p${long && !isOpen ? ` class="clamp"` : ""}>${esc(rv.text)}</p>${long ? `<button class="link more" data-sheet="more" data-v="${esc(key)}"
+    return `<p${long && !isOpen ? ` class="clamp"` : ""}>${esc(rv.text)}</p>${long ? `<button class="link rv-more" data-sheet="more" data-v="${esc(key)}"
       aria-expanded="${isOpen}">${isOpen ? "Show less" : "Read more"}</button>` : ""}`;
   };
   const sent = new Set([...(ctx.state.mySent || []).filter((r) => r.movieId === id).map((r) => r.to), ...(ctx.ui.recSent?.[id] || [])]);
@@ -95,7 +95,7 @@ export function friendsBlock(ctx, id, _myStatus) {
       </div></li>`;
   };
   const night = nightButton(ctx, id);
-  return `<div class="blk fr-blk"><h3>Friends <span class="h-n" title="${seen.length} of ${all.length} have seen it">${seen.length} of ${all.length} seen</span></h3>
+  return `<div class="blk fr-blk"><h3>Friends <span class="sh-n" title="${seen.length} of ${all.length} have seen it">${seen.length} of ${all.length} seen</span></h3>
     <ul class="reviews fr-list">${shown.map(row).join("")}</ul>
     ${all.length > FRIENDS_SHOWN ? `<button class="link" data-sheet="friends-all" data-id="${esc(id)}"
       aria-expanded="${showAll}">${showAll ? "Show fewer" : `View all ${all.length} friends`}</button>` : ""}

@@ -132,7 +132,7 @@ test("a movie opened a second time is quick again: page first, rows a moment lat
     await until(() => doc.querySelector("#movie-sheet"), { what: "the movie's page" });
     assert.ok(doc.querySelector("#sheet .sh-later"), `round ${round}: the page shows with a spot for its rows`);
     await until(() => row(doc).length === 12, { what: `round ${round}: the rows` });
-    doc.querySelector('#sheet .x[data-action="close"]').click();
+    doc.querySelector('#sheet .sh-tools [data-action="close"]').click();
     await until(() => !doc.querySelector("#movie-sheet"), { what: "the page to close" });
   }
   assert.deepEqual(errors, []);

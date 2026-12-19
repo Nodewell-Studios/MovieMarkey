@@ -9,6 +9,8 @@
 // Then this happens: the code still LOOKS like a QR code but phone cameras can't read it.
 // tests/tabs/qr.test.js catches that, because it compares against codes checked with a real reader.
 
+import { QR } from "../data/palette.js";
+
 const MAX_VERSION = 9;
 // Per size (version 1..9), for error correction level M:
 const ECC_PER_BLOCK = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22]; // check bytes in each block
@@ -268,5 +270,5 @@ export function qrSvg(text, { label = "QR code" } = {}) {
     if (dark) d += `M${x + quiet} ${y + quiet}h1v1h-1z`;
   }));
   return `<svg class="qr" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" role="img" aria-label="${label}"
-    shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+    shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="${QR.light}"/><path d="${d}" fill="${QR.dark}"/></svg>`;
 }

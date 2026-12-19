@@ -29,8 +29,6 @@
 .set-sec h3:focus{outline:none}
 .set-note{font-size:var(--fs-1);color:var(--muted)}
 .set-sec h4{margin:0 0 4px;font-size:var(--fs-5);font-weight:700}
-.set-sec .knob{background:var(--surface)}
-.set-sec .seg{background:var(--surface)}
 .set-sec .btns{margin-top:4px}
 
 /* Rows: room above and below, a thin line between neighbours */

@@ -14,6 +14,7 @@
 import { EMPTY_FILTERS } from "../../logic/filter.js";
 import { movieLinkFor, movieFromLink } from "../../logic/links.js";
 import { isTyping } from "../shortcuts.js";
+import { ICONS } from "../dom.js";
 import { personHash } from "../../logic/person.js";
 import { loadCatalog } from "../../data/movies.js";
 import { LIMITS, REVIEW_NEAR } from "../../logic/limits.js";
@@ -58,7 +59,7 @@ function makeOver() {
     over.setAttribute("role", "dialog");
     over.setAttribute("aria-modal", "true");
     over.setAttribute("aria-label", label);
-    over.innerHTML = `<button class="sheet-over-x" aria-label="Close" title="Close (Esc)">✕</button>${inner}`;
+    over.innerHTML = `<button class="btn-icon sheet-over-x" aria-label="Close" title="Close (Esc)">${ICONS.close}</button>${inner}`;
     over.addEventListener("click", (ev) => {
       if (ev.target === over || ev.target.closest(".sheet-over-x")) closeOver();
     });

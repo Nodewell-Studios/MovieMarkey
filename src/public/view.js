@@ -6,13 +6,10 @@
 // The person picked what's here in Settings → Privacy; logic/friends/public-profile.js lists it.
 import { esc, genreColour, markey } from "../ui/dom.js";
 import { byAchievementId, GROUPS } from "../logic/achievements.js";
+import { ACCENT_COLOURS } from "../data/palette.js";
 
-// The same eight accent colours as a Taste page (ui/views/profile.js ACCENT_COLOURS;
-// tests/app/public-profile.test.js checks they still match).
-export const ACCENT_COLOURS = {
-  red: "#f2525e", gold: "#f5b83d", orange: "#ff8a3d", green: "#3ecf7a",
-  teal: "#2bc4c4", blue: "#4f8cff", purple: "#9b6bff", pink: "#ff5fa2",
-};
+// The same eight accent colours as a Taste page: one list, in data/palette.js.
+export { ACCENT_COLOURS };
 const GROUP_ICON = Object.fromEntries(GROUPS.map(([g, , icon]) => [g, icon]));
 const TIER_WORD = { bronze: "Bronze", silver: "Silver", gold: "Gold", platinum: "Platinum", diamond: "Diamond", original: "Original" };
 

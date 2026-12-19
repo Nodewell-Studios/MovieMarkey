@@ -101,9 +101,9 @@ function stage(st, ctx) {
       return `<div class="tut-movie">${m ? poster(m, { size: "feat" }) : ""}
         <div class="tut-movie-in"><h3>${esc(m?.title || "")}</h3><p class="meta">${esc([m?.year, m?.genres?.slice(0, 2).join(", ")].filter(Boolean).join(" · "))}</p>
           <div class="status tut-status">
-            <button class="btn ${watched ? "pri" : ""} ${st.step === "watched" ? "tut-glow" : ""}" data-tut="watched"
+            <button class="btn ${watched ? "pri tut-done" : ""} ${st.step === "watched" ? "tut-glow" : ""}" data-tut="watched"
               aria-pressed="${watched}" ${st.step === "watched" ? "" : "disabled"}>${watched ? "✓ Watched" : "I've seen it"}</button>
-            ${watched ? "" : `<button class="btn ${marked ? "pri" : ""} ${st.step === "mark" ? "tut-glow" : ""}" data-tut="mark"
+            ${watched ? "" : `<button class="btn ${marked ? "pri tut-done" : ""} ${st.step === "mark" ? "tut-glow" : ""}" data-tut="mark"
               aria-pressed="${marked}" ${st.step === "mark" ? "" : "disabled"}>${marked ? "✓ Marked" : "Mark it"}</button>`}
           </div>
           ${watched ? `<div class="tut-stars">${starInput(st.r, st.pick)}</div>` : ""}
@@ -116,8 +116,8 @@ function stage(st, ctx) {
         <div class="tut-acts"><button class="btn pri tut-big" data-tut="next">Next</button></div>`;
     }
     case "friends": return `<div class="tut-friends" aria-hidden="true">
-        <div class="tut-fr"><span class="av">S</span><b>Sam</b><span class="meta">rated it ★★★★★</span></div>
-        <div class="tut-fr"><span class="av">J</span><b>Jo</b><span class="meta">wrote a review</span></div>
+        <div class="tut-fr"><span class="av initial">S</span><b>Sam</b><span class="meta">rated it ★★★★★</span></div>
+        <div class="tut-fr"><span class="av initial">J</span><b>Jo</b><span class="meta">wrote a review</span></div>
       </div>
       <div class="tut-acts"><button class="btn pri tut-big" data-tut="next">Got it</button></div>`;
     case "go": return `<div class="tut-acts"><button class="btn pri tut-big tut-glow" data-tut="done">Start my MovieMarkey</button></div>`;

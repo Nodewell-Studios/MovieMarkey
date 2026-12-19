@@ -189,7 +189,9 @@ async function measure(screen, size) {
     await page.waitForSelector(`#view[data-tab="${tab}"]`);
     await page.waitForFunction(settled);
     if (screen === "movie") {
-      await page.click("#view [data-open]");
+      // A click from the element, not the mouse: a real pointer would stay where the poster was and
+      // hover whatever button of the movie lands under it, catching that button mid-fade.
+      await page.$eval("#view [data-open]", (el) => el.click());
       await page.waitForSelector("#sheet .sheet, #sheet .side");
       await page.waitForFunction(settled);
     }

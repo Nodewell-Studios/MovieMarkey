@@ -50,7 +50,7 @@ export function reactedLine(ctx, movieId) {
   const groups = onMyMovie(mine, movieId);
   const line = (list, words) => {
     if (!list.length) return "";
-    const names = list.map((r) => `<span class="rct-who">${whoLink(ctx, r.from, avatar(ctx.profileOf(r.from)))}<span class="rct-e"
+    const names = list.map((r) => `<span class="rct-who">${whoLink(ctx, r.from, avatar(ctx.profileOf(r.from), "xs"))}<span class="rct-e"
       aria-hidden="true">${kindOf(r.kind).emoji}</span><b>${whoLink(ctx, r.from, esc(ctx.nameOf(r.from)))}</b><span class="sr"> (${esc(kindOf(r.kind).label)})</span></span>`);
     const shown = names.slice(0, 4).join("");
     const rest = names.length > 4 ? `<span class="meta"> and ${names.length - 4} more</span>` : "";

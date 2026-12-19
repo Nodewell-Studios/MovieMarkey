@@ -1,14 +1,1 @@
-{
-  "movie@phone": {
-    "offKit": [
-      "button.tag",
-      "button.x"
-    ]
-  },
-  "movie@desk": {
-    "offKit": [
-      "button.tag",
-      "button.x"
-    ]
-  }
-}
+{}

@@ -98,7 +98,7 @@ function topParts(ctx, put, { ready, rating, enough, top }) {
   }
   if (ctx.inbox.length) put("inbox", inboxSection(ctx));
   if (ready) put("play-plan", tileShelf({ title: "Play and plan", ids: ["tonight", "series", "diary"], state: { watched: ctx.taste.watchedCount,
-    shared: ctx.state.mode === "shared" }, id: "play-plan", pics: tilePics(ctx), level: 2 }));
+    shared: ctx.state.mode === "shared" }, id: "play-plan", pics: tilePics(ctx), level: 2, row: true }));
   if (ctx.notes?.length) put("notes", notesSection(ctx));
 }
 
@@ -301,7 +301,7 @@ export function replyThread(ctx, recKey, replies) {
   const draft = ctx.ui.drafts?.[`reply:${recKey}`] || "";
   return `${replies.length ? `<ul class="replies">${replies.map((r) => `<li class="${r.from === me ? "mine" : ""}">
       <b>${r.from === me ? "You" : esc(ctx.nameOf(r.from))}</b> <span>${esc(r.text)}</span>
-      ${r.from === me ? `<button class="link" data-action="reply-delete" data-id="${esc(r.id)}" aria-label="Delete your reply">Delete</button>` : ""}
+      ${r.from === me ? `<button class="link reply-x" data-action="reply-delete" data-id="${esc(r.id)}" aria-label="Delete your reply">Delete</button>` : ""}
     </li>`).join("")}</ul>` : ""}
     ${replies.length >= LIMITS.replies.max ? `<p class="meta">${LIMITS.replies.says}</p>` : `<form class="reply" data-form="reply" data-rec="${esc(recKey)}">
       <input id="reply-${esc(recKey.replace(/[^a-z0-9-]/gi, "-"))}" data-draft="reply:${esc(recKey)}" value="${esc(draft)}" maxlength="${LIMITS.reply.max}" data-cap="reply" placeholder="Reply…"
@@ -313,8 +313,8 @@ export function replyThread(ctx, recKey, replies) {
 function notesSection(ctx) {
   const me = ctx.state.meId;
   return `<section class="sec">
-    <div class="sec-h"><h2>Movie notes</h2><span class="count">${ctx.notes.length}</span></div>
-    <div class="inbox">${ctx.notes.map((t) => {
+    <div class="sec-h shelf-h"><h2>Movie notes</h2><span class="count">${ctx.notes.length}</span></div>
+    <div class="inbox inbox-fill">${ctx.notes.map((t) => {
       const r = t.rec;
       const m = ctx.byId.get(r.movieId);
       if (!m) return "";
@@ -324,7 +324,7 @@ function notesSection(ctx) {
         <div class="rec-b">
           <p class="rec-who">${who}${t.yourTurn ? ` <span class="turn">New reply</span>` : ""}</p>
           <h3>${esc(m.title)} <span class="yr">${esc(m.year || "")}</span></h3>
-          ${r.note ? `<p class="note">“${esc(r.note)}”</p>` : ""}
+          ${r.note ? `<p class="rec-note">“${esc(r.note)}”</p>` : ""}
           ${replyThread(ctx, r.id, t.replies)}
         </div>
       </article>`;
@@ -334,9 +334,9 @@ function notesSection(ctx) {
 
 function inboxSection(ctx) {
   return `<section class="sec">
-    <div class="sec-h"><h2>From friends</h2><span class="count">${ctx.inbox.length} new</span>
+    <div class="sec-h shelf-h"><h2>From friends</h2><span class="count">${ctx.inbox.length} new</span>
       ${ctx.inbox.length >= 3 ? `<button class="more link" data-home="inbox-clear" data-recs="${esc(ctx.inbox.map((r) => r.id).join(","))}">Dismiss all</button>` : ""}</div>
-    <div class="inbox">${ctx.inbox.map((r) => {
+    <div class="inbox inbox-fill">${ctx.inbox.map((r) => {
       const m = ctx.byId.get(r.movieId);
       if (!m) return "";
       return `<article class="rec">
@@ -344,7 +344,7 @@ function inboxSection(ctx) {
         <div class="rec-b">
           <p class="rec-who">${esc(ctx.nameOf(r.from))} recommends${r.at ? ` <span class="when">· ${esc(timeAgo(r.at))}</span>` : ""}</p>
           <h3>${esc(m.title)} <span class="yr">${esc(m.year || "")}</span></h3>
-          ${r.note ? `<p class="note">“${esc(r.note)}”</p>` : ""}
+          ${r.note ? `<p class="rec-note">“${esc(r.note)}”</p>` : ""}
           <div class="btns">
             <button class="btn sm see-through" data-action="inbox-add" data-rec="${esc(r.id)}" data-id="${esc(m.id)}">Mark it</button>
             <button class="btn sm" data-action="inbox-dismiss" data-rec="${esc(r.id)}">Dismiss</button>

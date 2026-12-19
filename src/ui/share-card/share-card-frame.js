@@ -2,6 +2,7 @@
 // background, the marquee header with MovieMarkey's name, and the footer. Also each shape's
 // sizes, which the layout uses too. Split out so ui/share-card/share-card-draw.js stays under 400 lines.
 import { DISP, BODY, MUTED, GOLD, RED, RED_D, setFont, alpha, spaced, paintMarkey } from "./share-card-paint.js";
+import { SHARE_CARD as C } from "../../data/palette.js";
 
 // Per shape: the header and footer heights, the side padding, and how much of each part fits.
 export const SPEC = {
@@ -15,8 +16,8 @@ export function paintFrame(g, card, shape, W, H, accent) {
   const spec = SPEC[shape];
   // Night sky, with a glow in your accent colour and a second, deeper one.
   let fill = g.createLinearGradient(0, 0, 0, H);
-  fill.addColorStop(0, "#1d0d16");
-  fill.addColorStop(1, "#0c0508");
+  fill.addColorStop(0, C.skyTop);
+  fill.addColorStop(1, C.skyBottom);
   g.fillStyle = fill;
   g.fillRect(0, 0, W, H);
   const big = Math.max(W, H);
@@ -39,7 +40,7 @@ export function paintFrame(g, card, shape, W, H, accent) {
   fill.addColorStop(1, RED_D);
   g.fillStyle = fill;
   g.fillRect(0, 0, W, spec.head - bulbs);
-  g.fillStyle = "#7d1224";
+  g.fillStyle = C.strip;
   g.fillRect(0, spec.head - bulbs, W, bulbs);
   const step = bulbs * 1.8;
   const count = Math.floor(W / step);
@@ -51,7 +52,7 @@ export function paintFrame(g, card, shape, W, H, accent) {
     g.beginPath();
     g.arc(bx, by, bulbs * 0.4, 0, Math.PI * 2);
     g.fill();
-    g.fillStyle = "#ffe7a3";
+    g.fillStyle = C.bulb;
     g.beginPath();
     g.arc(bx, by, bulbs * 0.26, 0, Math.PI * 2);
     g.fill();
@@ -66,13 +67,13 @@ export function paintFrame(g, card, shape, W, H, accent) {
   g.save();
   g.shadowColor = "rgba(255,210,63,.4)";
   g.shadowBlur = spec.brand * 0.4;
-  g.fillStyle = "#fff7e6";
+  g.fillStyle = C.name;
   g.textAlign = "left";
   g.textBaseline = "alphabetic";
   g.fillText("MovieMarkey", spec.pad + mh * 0.8 + spec.brand * 0.26, spec.brandY + spec.brand * 0.4);
   g.restore();
   setFont(g, 700, spec.brand * 0.44, BODY);
-  g.fillStyle = "#ffe3e6";
+  g.fillStyle = C.year;
   g.textBaseline = "alphabetic";
   spaced(g, card.year != null ? String(card.year) : "ALL TIME", W - spec.pad, spec.brandY + spec.brand * 0.17, spec.brand * 0.07, "right");
 

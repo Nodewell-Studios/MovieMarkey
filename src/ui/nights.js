@@ -43,7 +43,7 @@ export function nightBlock(ctx, id) {
     // One button, then a "sure?" box, so a stray tap does nothing (it only opens the planner below).
     const m = ctx.byId.get(id);
     return ctx.ui.nightAsk === id
-      ? `<div class="blk nt-ask rm-confirm" role="alertdialog" aria-label="Start a movie night"><p>Start a movie night for ${esc(m?.title || "this movie")}?</p>
+      ? `<div class="blk nt-ask sh-ask" role="alertdialog" aria-label="Start a movie night"><p>Start a movie night for ${esc(m?.title || "this movie")}?</p>
         <div class="btns"><button class="btn sm pri" data-night-plan="${esc(id)}">Yes, start it</button>
         <button class="btn sm ghost" data-night-act="ask-cancel">Not now</button></div></div>`
       : `<div class="blk nt-ask"><button class="btn" data-night-ask="${esc(id)}">${ICONS.calendar}<span>Start a movie night</span></button></div>`;

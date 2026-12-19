@@ -24,8 +24,10 @@
    (or use one that's already here) and write var(--that-name) instead.
 
    If you do this: change a colour in this block
-   Then this happens: every piece that uses it changes at once, all over the site. */
-:root{
+   Then this happens: every piece that uses it changes at once, all over the site.
+   (.tp[data-skin=marquee] is the classic card in the theme picker: it wears these colours
+   too, whatever look the page is in.) */
+.tp[data-skin=marquee],:root{
   /* The look's own colours (every theme swaps these). */
   --bg:#140a10;--surface:#1f1119;--raised:#2a1822;--line:#3d2632;--ink:#fbeee4;--muted:#d6bcc6;
   --red:#de2a35;--red-d:#b01e35;--gold:#ffd23f;
@@ -94,7 +96,7 @@
 }
 
 /* ---------- Midnight: pure black, one bold red ---------- */
-:root[data-skin=midnight]{
+.tp[data-skin=midnight],:root[data-skin=midnight]{
   --bg:#0b0b0b;--surface:#161616;--raised:#232323;--line:#383838;--ink:#f5f5f5;--muted:#b9b9b9;
   --red:#e50914;--red-d:#b00710;--gold:#f5c518;
   --t-pri-h:#c40812;--t-red-ink:#ff5a64;--t-edge:#5c5c5c;--t-bar:#0b0b0bf2;--t-sk1:#171717;--t-sk2:#262626;
@@ -109,7 +111,7 @@
 :root[data-skin=midnight] .brand span{text-shadow:none}
 
 /* ---------- Noir: black and white, with one red ---------- */
-:root[data-skin=noir]{
+.tp[data-skin=noir],:root[data-skin=noir]{
   --bg:#101011;--surface:#19191a;--raised:#262628;--line:#3d3d41;--ink:#f2efe8;--muted:#bbb8b0;
   --red:#b3121f;--red-d:#7d0c16;--gold:#e9e2d0;
   --t-pri-h:#cf1a29;--t-red-ink:#f0606c;--t-edge:#66666b;--t-bar:#101011f2;--t-sk1:#1a1a1b;--t-sk2:#2a2a2c;
@@ -131,7 +133,7 @@
   :root[data-skin=noir] .card:focus-within .poster,:root[data-skin=noir] .sheet .poster,:root[data-skin=noir] .hero:hover .poster{filter:none}
 
 /* ---------- Neon: an 80s arcade after dark ---------- */
-:root[data-skin=neon]{
+.tp[data-skin=neon],:root[data-skin=neon]{
   --bg:#0e0820;--surface:#17102e;--raised:#24153f;--line:#3f2b6b;--ink:#f4edff;--muted:#c5b6ea;
   --red:#d81d84;--red-d:#a3127a;--gold:#41e8f5;
   --t-pri-h:#bd1673;--t-red-ink:#ff6ab5;--t-edge:#6a4bb0;--t-bar:#130a2af2;--t-sk1:#191033;--t-sk2:#2a1a4d;
@@ -148,7 +150,7 @@
 :root[data-skin=neon] .tabs a[aria-current=page] svg{filter:drop-shadow(0 0 5px #41e8f5aa)}
 
 /* ---------- Emerald City: green velvet and brass ---------- */
-:root[data-skin=emerald]{
+.tp[data-skin=emerald],:root[data-skin=emerald]{
   --bg:#07130f;--surface:#0e1f19;--raised:#16302a;--line:#28493f;--ink:#f3efdf;--muted:#b7c6ba;
   --red:#0d8259;--red-d:#0a5e44;--gold:#e8c468;
   --t-pri-h:#0a6d4a;--t-red-ink:#35c492;--t-edge:#3f6f60;--t-bar:#0a1a15f2;--t-sk1:#0f211b;--t-sk2:#1a362e;
@@ -222,18 +224,26 @@
 .theme-on svg{width:13px;height:13px;stroke-width:3.5}
 .theme[aria-checked=true] .theme-on{display:grid}
 .theme-say{margin:10px 0 0;min-height:2.9em}
-/* The tiny drawing: a header with its strip, a billboard line and button, a row of posters. */
-.tp{display:block;border-radius:var(--r-md);overflow:hidden;background:var(--pg);box-shadow:0 0 0 1px #ffffff14}
-.tp-bar{display:flex;align-items:center;gap:4px;height:15px;padding:0 7px;background:linear-gradient(180deg,var(--pb),var(--pb2))}
+/* The tiny drawing: a header with its strip, a billboard line and button, a row of posters.
+   Each card carries data-skin="<look>", so the look's own block above gives it that look's
+   colours (the theme blocks name .tp[data-skin=...] beside :root[data-skin=...]). No colour
+   is written in the JS: what the card shows is the look's real header, button and panels.
+   The classic card clears the three header pieces a theme would hand down, so it shows the
+   classic header (the fallbacks below, the same as base.css) on a themed page too. */
+.tp[data-skin=marquee]{--t-head:initial;--t-strip:initial;--t-brand:initial}
+.tp{display:block;border-radius:var(--r-md);overflow:hidden;background:var(--bg);box-shadow:0 0 0 1px #ffffff14;
+  --pb2:var(--t-strip,#7d1224);--pc:var(--raised);--pa:var(--red);--ps:var(--gold)}
+.tp-bar{display:flex;align-items:center;gap:4px;height:15px;padding:0 7px;
+  background:var(--t-head,var(--red-d) linear-gradient(180deg,var(--red),var(--red-d)))}
 .tp-bar i{width:14px;height:3px;border-radius:var(--r-sm);background:#fff;opacity:.55}
-.tp-bar i:first-child{width:24px;height:5px;opacity:1;background:var(--pn)}
+.tp-bar i:first-child{width:24px;height:5px;opacity:1;background:var(--t-brand,#fff7e6)}
 .tp-strip{display:block;height:4px}
 .tp-strip.bulbs{background:radial-gradient(circle,var(--ps) 0 1.1px,transparent 1.6px) 0 50%/7px 4px repeat-x,var(--pb2)}
 .tp-strip.line{height:2px;background:var(--pa)}
 .tp-strip.film{background:linear-gradient(90deg,transparent 0 2px,var(--ps) 2px 5px,transparent 5px) 0 50%/7px 2px repeat-x,#000}
 .tp-strip.glow{height:2px;background:linear-gradient(90deg,var(--ps),#ff5fc0,var(--ps));box-shadow:0 0 6px var(--ps)}
 .tp-body{display:grid;gap:5px;padding:8px 7px 7px}
-.tp-t{width:46%;height:7px;border-radius:var(--r-sm);background:var(--pi)}
+.tp-t{width:46%;height:7px;border-radius:var(--r-sm);background:var(--ink)}
 .tp-m{display:flex;align-items:center;gap:4px}
 .tp-m b{width:26px;height:9px;border-radius:var(--r-sm);background:var(--pa)}
 .tp-m u{width:16px;height:9px;border-radius:var(--r-sm);background:var(--pc)}

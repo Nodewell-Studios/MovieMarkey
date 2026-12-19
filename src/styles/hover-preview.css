@@ -63,11 +63,11 @@
 .hp-stop[data-tip]::after{bottom:auto;top:calc(100% + 8px);left:auto;right:0;transform:none}
 
 /* ---- rating in place (once it's Watched) ---- */
-.hp-rate{margin-top:8px}
-.hp-rate .star{width:32px;height:36px;font-size:var(--fs-8)}
-.hp-rate .star-n{font-size:var(--fs-2);margin-left:8px}
-.hp-rate .stars:has(.star:hover) .star{background:none;color:var(--gold)}
-.hp-rate .stars .star:hover ~ .star{color:var(--t-dim,#4f3240)}
+/* Smaller stars than the movie page's: the size token, not a new look (the stars' look,
+   and the "light up to here" hover, live with .star in screens.css). */
+.hp-rate{margin-top:8px;--fs-star:var(--fs-8)}
+.hp-rate .star{width:32px;height:36px}
+.hp-rate .star-n{margin-left:8px}
 .hp-rate .star{transition:transform .12s}
 .hp-rate .star:hover{transform:scale(1.12)}
 
@@ -85,12 +85,8 @@
 .hp-friends{display:flex;align-items:center;gap:7px;margin:9px 0 0;padding-top:9px;border-top:1px solid var(--line);font-size:var(--fs-3);color:var(--gold);font-weight:500}
 .hp-friends svg{flex:none;width:17px;height:17px}
 
-/* While a preview can open, the little buttons that used to pop up on a pointed-at poster
-   stay out of the way: the card has the same buttons, bigger. Keyboard users still get them
-   (Tab to a poster), because the preview is for the mouse only. */
-@media (hover:hover) and (pointer:fine) and (min-width:760px){
-  #view .card:hover:not(:focus-within) .qa{opacity:0;pointer-events:none}
-}
+/* While a preview can open, the little buttons on a pointed-at poster step aside: that rule
+   lives with .qa in home.css. */
 /* No mouse, or a small screen: no layer at all, whatever the script thinks. */
 @media (hover:none),(max-width:759px){#hp-layer{display:none}}
 @media (forced-colors:active){.hp{border:1px solid CanvasText}.hp-btn,.hp-play,.hp-stop{border-color:ButtonText}}

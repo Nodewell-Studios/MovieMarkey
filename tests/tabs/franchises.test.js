@@ -369,15 +369,13 @@ test("page: Library's Series button follows Watched | Marked and opens the match
   try {
     assert.ok(await until(() => doc.querySelector("#sr-open")));
     let b = doc.querySelector("#sr-open");
-    assert.ok(b.classList.contains("sr-on-watched") && !b.classList.contains("sr-slide"), "starts under Watched, no slide on arrival");
+    assert.ok(b.closest(".lib-switch"), "it sits in one box with Watched | Marked");
     assert.equal(b.dataset.v, "watched");
     assert.equal(b.querySelector("b").textContent, "3", "Matrix and Back to the Future going, Kill Bill done");
 
     doc.querySelector("#lib-tab-want").click();
-    assert.ok(await until(() => doc.querySelector("#sr-open.sr-on-marked")));
+    assert.ok(await until(() => doc.querySelector('#sr-open[data-v="marked"]')));
     b = doc.querySelector("#sr-open");
-    assert.ok(b.classList.contains("sr-slide"), "switching tabs slides it across");
-    assert.equal(b.dataset.v, "marked");
     assert.equal(b.querySelector("b").textContent, "2", "John Wick and The Matrix have a Marked movie");
 
     b.click();

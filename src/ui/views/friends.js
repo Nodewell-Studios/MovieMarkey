@@ -139,7 +139,7 @@ function foundByName(ctx) {
   const list = f.people.filter((p) => !known.has(p.id));
   if (!list.length) return "";
   return `<h3 class="h3">People named “${esc(q)}”</h3>
-    <ul class="people fr-found">${list.map((p) => `<li class="prow">
+    <ul class="people fr-found">${list.map((p) => `<li class="prow fr-hit">
       ${avatar(p)}
       <span class="hit-b"><strong>${esc(p.name || "Someone")}</strong></span>
       <span class="btns tight"><button class="btn sm see-through" data-action="friend-add" data-id="${esc(p.id)}">${ICONS.plus}<span>Add</span></button></span>
@@ -353,7 +353,7 @@ function activity(ctx) {
     const face = you ? avatar(ctx.profileOf(meId)) : whoTap(ctx, e.who, avatar(ctx.profileOf(e.who)));
     const who = you ? "You" : whoTap(ctx, e.who, esc(name));
     const cls = [bar ? "has-rct" : "", you ? "feed-you" : ""].filter(Boolean).join(" ");
-    return `<li${cls ? ` class="${cls}"` : ""}><button class="feed-i" data-open="${esc(m.id)}">
+    return `<li${cls ? ` class="${cls}"` : ""}><button class="feed-i${bar ? " rct-line" : ""}" data-open="${esc(m.id)}">
       ${face}
       <span class="feed-t"><b>${who}</b> ${VERBS[e.kind]} <b>${esc(m.title)}</b>${extra}${words ? `<span class="feed-q">“${esc(words)}”</span>` : ""}</span>
       <span class="meta">${esc(timeAgo(e.at))}</span></button>${bar}</li>`;
