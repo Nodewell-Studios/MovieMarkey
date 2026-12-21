@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
-import { hasBlockedWord } from "../../src/logic/words.js";
+import { hasBlockedWord, wordProblem } from "../../src/logic/words.js";
 import { BLOCKED } from "../../src/data/blocked-words.js";
 import { ALLOWED_PHRASES } from "../../src/data/allowed-phrases.js";
 import { MULAN } from "../words-samples.js";
@@ -93,6 +93,18 @@ test("names and titles are strict", async () => {
 
 test("real titles and names from the catalog save, written out in full (NOD-561)", async () => {
   const db = await setup();
+  // [text, refused as a name, refused in a review]: the page and the database both say so
+  const cases = [
+    ["Carrie Coon was robbed", false, false], ["Keiko Coon", true, true], ["Kick-Ass and My Old Ass", false, false],
+    ["kick my ass", true, false], ["A.C.A.B. - All Cops Are Bastards", false, false], ["all cops are bastards", true, false],
+    ["W.S. Van Dyke", false, false], ["dyke", true, true], ["Zack and Miri Make a Porno", false, false], ["Porno", true, true],
+  ];
+  for (const [t, asName, inReview] of cases) {
+    assert.deepEqual([await bad(db, t, true), hasBlockedWord(t, true)], [asName, asName], `${t} as a name`);
+    assert.deepEqual([await bad(db, t, false), hasBlockedWord(t)], [inReview, inReview], `${t} in a review`);
+  }
+  assert.equal(wordProblem("this shit slaps"), "", "a review can swear");
+  assert.equal(wordProblem("Shit movies", true), "MovieMarkey doesn't allow “shit”. Try saying it another way.");
   await as(db, TITUS, "insert into reviews (person_id, movie_id, text, at) values ($1, 'heat-1995', 'Carrie Coon was robbed', 1)", [TITUS]);
   await as(db, TITUS, "insert into lists (owner_id, name) values ($1, 'Kick-Ass and My Old Ass')", [TITUS]);
   await as(db, TITUS, "update profiles set display_name = 'Keiko Takeshita' where id = $1", [TITUS]);

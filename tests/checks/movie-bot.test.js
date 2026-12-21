@@ -39,7 +39,10 @@ test("the bot skips a movie whose title or names the word check would refuse (NO
   assert.equal(waveEntry(raw({ title: "Shitty Movie" }), TODAY), null, "a title");
   assert.equal(waveEntry(raw({ credits: { crew: [{ job: "Director", name: "Ann Coon" }], cast: [{ name: "Lead" }] } }), TODAY), null, "a director");
   const real = waveEntry(raw({ credits: { crew: [{ job: "Director", name: "Ann Maker" }], cast: [{ name: "Carrie Coon" }] } }), TODAY);
-  assert.deepEqual(real.cast, ["Carrie Coon"], "a real name on the allowed list gets in");
+  assert.deepEqual(real, {
+    title: "A New Film", year: 2026, genres: ["Sci-Fi", "Musical"], director: "Ann Maker", runtime: 104, cast: ["Carrie Coon"],
+    rating: "PG-13", tmdbId: 42, score: 7.1, votes: 640, posterPath: null,
+  }, "a real name on the allowed list gets in, everything else as usual");
 });
 
 test("only well-known movies: a vote floor, lower for new releases", () => {
