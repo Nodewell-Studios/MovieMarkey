@@ -55,8 +55,9 @@ Two things still differ, on purpose:
 | The live order: 0015 ran after 0016 and 0017; 0026 to 0032 ran out of order, and 0035 after 0037 | Each one stands on its own. The tests build the database from the files in number order, so that order works too |
 | `0016_feedback.sql` has one more rule at the end than the live copy (the `two_step` rule, added by PR 142) | Live, 0015 ran after 0016 and gave feedback the same rule. Both end with the same four rules |
 
-Last checked against the live list (`list_migrations`): **0039_privacy_leftovers**, Dec 16 2026,
-every body the same as its file (apart from 0016 above). Whoever applies a migration checks the
+Last checked against the live list (`list_migrations`): **0040_real_names_allowed**, Dec 21 2026:
+0001 to 0039 live, every body the same as its file (apart from 0016 above). 0040 goes live with
+Titus's yes in the same sitting its pull request merges. Whoever applies a migration checks the
 live list again in the same sitting and moves this line to the newest file
 (`tests/checks/docs.test.js` fails until it names the newest).
 

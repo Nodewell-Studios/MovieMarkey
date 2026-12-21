@@ -3,6 +3,7 @@
 // gets the same answer. Kept here (not in the script) so tests/checks/movie-bot.test.js can check them.
 import { GENRES } from "../data/genres.js";
 import { titleKey } from "./movie-check.js";
+import { hasBlockedWord } from "./words.js";
 
 // How many people must have rated a movie on TMDB before the bot adds it.
 // The catalog's least-known movies have about 400 votes, so older films need 500 to get in.
@@ -75,6 +76,10 @@ export function waveEntry(raw, today = new Date()) {
   const rating = usRating(raw.release_dates);
   if (!genres.length || !directors.length || !cast.length || runtime < 40 || runtime > 600 || rating === "NC-17") return null;
   if (risky(raw) || isSkipped(title, year)) return null;
+  // A title or name the word check would refuse is left out (NOD-561), so nobody gets told
+  // off for writing a catalog title. To let one in: add it to data/allowed-phrases.js and a
+  // migration that adds it to private.allowed_phrases, then run the bot again.
+  if ([title, ...directors, ...cast].some((t) => hasBlockedWord(t, true))) return null;
   const director = (directors.length > 2 ? `${directors.slice(0, 2).join(", ")} & others` : directors.join(" & ")).slice(0, DIRECTOR_CHARS);
   return { title, year, genres, director, runtime, cast, rating, tmdbId: raw.id, score: raw.vote_average, votes: raw.vote_count ?? 0, posterPath: raw.poster_path ?? null };
 }

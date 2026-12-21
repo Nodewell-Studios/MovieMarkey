@@ -6,7 +6,6 @@ import assert from "node:assert/strict";
 import { useBrowser, tap, type } from "../helpers/browser.js";
 import { pause, until } from "../wait.js";
 import { MAX_GUESTS } from "../../src/logic/friends/nights.js";
-import { WORDS_MSG } from "../../src/logic/words.js";
 import { BLOCKED } from "../../src/data/blocked-words.js";
 
 const HOUR = 60 * 60 * 1000;
@@ -176,7 +175,7 @@ test("the night's chat: send, nothing for blank, block-list words stopped, faile
   assert.deepEqual(n.calls, [], "blank: nothing sent");
   type(draft, `you ${BLOCKED.always.word[0]}`);
   await n.submit("say");
-  assert.deepEqual([n.calls, n.toasts], [[], [WORDS_MSG]]);
+  assert.deepEqual([n.calls, n.toasts], [[], [`MovieMarkey doesn't allow “${BLOCKED.always.word[0]}”. Try saying it another way.`]]);
   type(draft, "  See you at 8  ");
   await n.submit("say");
   assert.deepEqual(n.calls, [["say", "n1", "See you at 8"]]);
