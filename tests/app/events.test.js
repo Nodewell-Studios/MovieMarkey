@@ -7,7 +7,6 @@ import assert from "node:assert/strict";
 import { useBrowser, tap, type } from "../helpers/browser.js";
 import { pause, until } from "../wait.js";
 import { EMPTY_FILTERS } from "../../src/logic/filter.js";
-import { WORDS_MSG } from "../../src/logic/words.js";
 import { BLOCKED } from "../../src/data/blocked-words.js";
 
 // events.js reaches the real Supabase client (store/auth.js), whose BroadcastChannel would
@@ -20,6 +19,7 @@ after(async () => {
 
 const ME = "11111111-1111-4111-8111-111111111111";
 const SWEAR = `you ${BLOCKED.always.word[0]}`;
+const SAYS_WORD = `MovieMarkey doesn't allow “${BLOCKED.always.word[0]}”. Try saying it another way.`; // the page check names the word (NOD-561)
 const HEAT = { id: "heat-1995", title: "Heat", year: 1995, director: "Michael Mann", cast: ["Al Pacino", "Robert De Niro"], genres: ["Crime"] };
 
 async function app(t, { html = "", store: more = {}, ctx: moreCtx = {}, ui: moreUi = {}, share, clipboard = "works" } = {}) {
@@ -115,7 +115,7 @@ test("a review: block-list words stopped, a refused save says so, a good one is 
   const a = await app(t, { store: { setReview: async () => saves } });
   a.ui.drafts["heat-1995"] = SWEAR;
   await a.press1('data-action="save-review" data-id="heat-1995"');
-  assert.deepEqual(a.toasts, [WORDS_MSG]);
+  assert.deepEqual(a.toasts, [SAYS_WORD]);
   assert.equal(a.calls.some((c) => c[0] === "setReview"), false);
   a.ui.drafts["heat-1995"] = "Best diner scene ever.";
   await a.press1('data-action="save-review" data-id="heat-1995"');
@@ -242,7 +242,7 @@ test("a reply under a sent movie: blank and block-list words stopped, sent once,
   const form = (words) => `<form data-form="reply" data-rec="r1"><input value="${words}"></form>`;
   await a.submit(form("   "));
   await a.submit(form(SWEAR));
-  assert.deepEqual([a.calls, a.toasts], [[], [WORDS_MSG]]);
+  assert.deepEqual([a.calls, a.toasts], [[], [SAYS_WORD]]);
   a.ui.drafts["reply:r1"] = "Loved it";
   const sent = await a.submit(form(" Loved it "));
   assert.deepEqual(a.calls, [["sendReply", "r1", "Loved it"]]);
@@ -265,7 +265,7 @@ test("recommending a movie: friends only, the note checked, sent, and a failed s
   assert.deepEqual(a.toasts, ["You can only send to friends"]);
   a.document.getElementById("send-note").value = SWEAR;
   await a.submit(form("sam"));
-  assert.equal(a.toasts.at(-1), WORDS_MSG);
+  assert.equal(a.toasts.at(-1), SAYS_WORD);
   assert.equal(a.calls.length, 0);
 
   a.document.getElementById("send-note").value = "You'll love the shootout";

@@ -72,7 +72,7 @@ test("an empty or blocked name keeps the editor open with the reason", async (t)
   assert.deepEqual(toasts, ["Your display name can't be empty."]);
   type(document.querySelector("#pe-name"), "shit");
   tap(document, '[data-action="pe-save"]');
-  assert.equal(toasts[1], WORDS_MSG);
+  assert.equal(toasts[1], "MovieMarkey doesn't allow “shit”. Try saying it another way.");
   assert.deepEqual(saved, []);
   assert.equal(closed(), 0, "the editor stays open so the name can be fixed");
 });

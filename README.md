@@ -260,6 +260,7 @@ site/fonts/               the website's own fonts (src/styles/fonts.css), not Go
 0037 privacy rules worked out once per read (one "me and my friends" list per read instead of a check on every row; keeps reads fast as members grow).
 0038 Row Level Security on the two tables in the private schema (the word list and the slow-down salt), each with one rule that says no to everyone.
 0039 privacy leftovers: Markey's AI fields and the empty markey_usage table are gone, and the getting-started notes moved into private_prefs (only you read them).
+0040 real names allowed: catalog titles and names that hold a blocked word ("Carrie Coon", "Kick-Ass") get through the word check when written out in full (private.allowed_phrases).
 
 The live database keeps its OWN list of what ran, with timestamp versions (like `20261213005249`) and the file's name (like `0021_contact`). Since Dec 16 2026 the names match the files; the order differs a little (see "How the files and the live list line up" in `docs/setup.md`). Never run `supabase db push` against it.
 

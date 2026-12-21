@@ -35,6 +35,16 @@ test("the bot skips adult, NC-17, shorts, unreleased and incomplete movies", () 
   assert.equal(usRating({ results: [] }), "NR");
 });
 
+test("the bot skips a movie whose title or names the word check would refuse (NOD-561)", () => {
+  assert.equal(waveEntry(raw({ title: "Shitty Movie" }), TODAY), null, "a title");
+  assert.equal(waveEntry(raw({ credits: { crew: [{ job: "Director", name: "Ann Coon" }], cast: [{ name: "Lead" }] } }), TODAY), null, "a director");
+  const real = waveEntry(raw({ credits: { crew: [{ job: "Director", name: "Ann Maker" }], cast: [{ name: "Carrie Coon" }] } }), TODAY);
+  assert.deepEqual(real, {
+    title: "A New Film", year: 2026, genres: ["Sci-Fi", "Musical"], director: "Ann Maker", runtime: 104, cast: ["Carrie Coon"],
+    rating: "PG-13", tmdbId: 42, score: 7.1, votes: 640, posterPath: null,
+  }, "a real name on the allowed list gets in, everything else as usual");
+});
+
 test("only well-known movies: a vote floor, lower for new releases", () => {
   assert.equal(floorFor(2026, 2026), NEW_FLOOR);
   assert.equal(floorFor(2025, 2026), NEW_FLOOR);

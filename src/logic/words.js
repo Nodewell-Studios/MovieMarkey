@@ -16,13 +16,18 @@
 //   4. each word is tried as it is, with every doubled letter made single ("fuuuck" → "fuck")
 //      and with long runs cut to two ("asssss" → "ass")
 //   5. whole words only, so "class", "assassin" and "Scunthorpe" are fine
+//   6. words that are part of a real title or name from the catalog (data/allowed-phrases.js),
+//      written out in full, are skipped: "Carrie Coon was robbed" is fine, "coon" alone isn't
 import { BLOCKED } from "../data/blocked-words.js";
+import { ALLOWED_PHRASES } from "../data/allowed-phrases.js";
 
 const FROM = "0134578@$!|+àáâãäåèéêëìíîïòóôõöùúûüñçýÿ";
 const TO = "oieastbasiltaaaaaaeeeeiiiiooooouuuuncyy";
 const SWAP = new Map([...FROM].map((c, i) => [c, TO[i]]));
 
+// What the database's refusal says (it doesn't say which word). The page check names the word.
 export const WORDS_MSG = "MovieMarkey doesn't allow one of those words. Try saying it another way.";
+const wordMsg = (w) => `MovieMarkey doesn't allow “${w}”. Try saying it another way.`;
 
 function lists(strict) {
   const levels = strict ? [BLOCKED.always, BLOCKED.names] : [BLOCKED.always];
@@ -53,20 +58,42 @@ export function wordsOf(text) {
   return out;
 }
 
-// true when the text has a blocked word. strict: names and titles (swearing blocked too).
-export function hasBlockedWord(text, strict = false) {
-  const l = LISTS[Boolean(strict)];
-  for (const t of wordsOf(text)) {
-    const single = t.replace(/(.)\1+/g, "$1");
-    const two = t.replace(/(.)\1{2,}/g, "$1$1");
-    for (const c of [t, single, two]) {
-      if (l.exact.has(c)) return true;
-      if (l.word.has(c) || (c.endsWith("s") && l.word.has(c.slice(0, -1))) || (c.endsWith("ing") && l.word.has(c.slice(0, -3)))) return true;
+// Step 6: which words are part of an allowed title or name, written out in full.
+const PHRASES = ALLOWED_PHRASES.map((p) => wordsOf(p));
+function skipped(words) {
+  const skip = new Set();
+  for (const p of PHRASES) {
+    for (let i = 0; i + p.length <= words.length; i++) {
+      if (p.every((w, j) => words[i + j] === w)) p.forEach((_, j) => skip.add(i + j));
     }
-    if (l.inside.some((w) => t.includes(w) || two.includes(w))) return true;
   }
-  return false;
+  return skip;
 }
 
-// "" when the text is fine, or the message to show.
-export const wordProblem = (text, strict = false) => (hasBlockedWord(text, strict) ? WORDS_MSG : "");
+function blocks(l, t) {
+  const single = t.replace(/(.)\1+/g, "$1");
+  const two = t.replace(/(.)\1{2,}/g, "$1$1");
+  for (const c of [t, single, two]) {
+    if (l.exact.has(c)) return true;
+    if (l.word.has(c) || (c.endsWith("s") && l.word.has(c.slice(0, -1))) || (c.endsWith("ing") && l.word.has(c.slice(0, -3)))) return true;
+  }
+  return l.inside.some((w) => t.includes(w) || two.includes(w));
+}
+
+// The first blocked word in the text (after steps 1 to 3), or "" when there is none.
+// strict: names and titles (swearing blocked too).
+export function blockedWord(text, strict = false) {
+  const l = LISTS[Boolean(strict)];
+  const words = wordsOf(text);
+  const skip = skipped(words);
+  return words.find((t, i) => !skip.has(i) && blocks(l, t)) ?? "";
+}
+
+// true when the text has a blocked word.
+export const hasBlockedWord = (text, strict = false) => blockedWord(text, strict) !== "";
+
+// "" when the text is fine, or the message to show, naming the word.
+export function wordProblem(text, strict = false) {
+  const w = blockedWord(text, strict);
+  return w ? wordMsg(w) : "";
+}

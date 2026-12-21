@@ -5,8 +5,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
-import { hasBlockedWord } from "../../src/logic/words.js";
+import { hasBlockedWord, wordProblem } from "../../src/logic/words.js";
 import { BLOCKED } from "../../src/data/blocked-words.js";
+import { ALLOWED_PHRASES } from "../../src/data/allowed-phrases.js";
 import { MULAN } from "../words-samples.js";
 
 const TITUS = "00000000-0000-0000-0000-00000000000a";
@@ -59,7 +60,13 @@ test("the database and the page agree, word for word", async () => {
     "fuuuuck", "f u c k", "F.U.C.K", "sh1t", "$hit", "a55", "asssss", "shiitake", "n1gg3r", "sandniggers",
     "wh0re", "PORNHUB", "Fuck Face", "xXFuckerXx", "mr-shithead", "Dick Tracy", "Hitchcock", "Raccoon City",
     "Pénis", "I give it a 5/5", "", "   ", "😭😭", "Cassie's bitchin list",
+    "Carrie Coon was robbed", "Coon Carrie", "coon carrie coon", "Kick-Ass 2 kick ass", "Porno", "MILF", "xXx",
+    "make a porno", "Zero fucks", "W.S. Van Dyke and Dick Van Dyke", "Shane van Dyke", "van", "dyke van",
   ];
+  for (const p of ALLOWED_PHRASES) {
+    const words = p.split(/\s+/);
+    samples.push(p, `I love ${p}!`, words.slice(1).join(" "), words.slice(0, -1).join(" "), `${p} shit`);
+  }
   for (const level of ["always", "names"]) for (const how of ["exact", "word", "inside"]) {
     for (const w of BLOCKED[level][how]) samples.push(w, `${w}s`, `${w}ing`, `x${w}x`, `${w[0]} ${w.slice(1).split("").join(" ")}`);
   }
@@ -82,6 +89,27 @@ test("names and titles are strict", async () => {
   await refused(as(db, TITUS, "insert into lists (owner_id, name) values ($1, 'Shit movies')", [TITUS]));
   await as(db, TITUS, "insert into lists (owner_id, name) values ($1, 'Heist movies')", [TITUS]);
   await refused(as(db, TITUS, "insert into public_profiles (owner_id, handle) values ($1, 'fuck-you')", [TITUS]));
+});
+
+test("real titles and names from the catalog save, written out in full (NOD-561)", async () => {
+  const db = await setup();
+  // [text, refused as a name, refused in a review]: the page and the database both say so
+  const cases = [
+    ["Carrie Coon was robbed", false, false], ["Keiko Coon", true, true], ["Kick-Ass and My Old Ass", false, false],
+    ["kick my ass", true, false], ["A.C.A.B. - All Cops Are Bastards", false, false], ["all cops are bastards", true, false],
+    ["W.S. Van Dyke", false, false], ["dyke", true, true], ["Zack and Miri Make a Porno", false, false], ["Porno", true, true],
+  ];
+  for (const [t, asName, inReview] of cases) {
+    assert.deepEqual([await bad(db, t, true), hasBlockedWord(t, true)], [asName, asName], `${t} as a name`);
+    assert.deepEqual([await bad(db, t, false), hasBlockedWord(t)], [inReview, inReview], `${t} in a review`);
+  }
+  assert.equal(wordProblem("this shit slaps"), "", "a review can swear");
+  assert.equal(wordProblem("Shit movies", true), "MovieMarkey doesn't allow “shit”. Try saying it another way.");
+  await as(db, TITUS, "insert into reviews (person_id, movie_id, text, at) values ($1, 'heat-1995', 'Carrie Coon was robbed', 1)", [TITUS]);
+  await as(db, TITUS, "insert into lists (owner_id, name) values ($1, 'Kick-Ass and My Old Ass')", [TITUS]);
+  await as(db, TITUS, "update profiles set display_name = 'Keiko Takeshita' where id = $1", [TITUS]);
+  await refused(as(db, TITUS, "update profiles set display_name = 'Keiko Coon' where id = $1", [TITUS]));
+  await assert.rejects(as(db, TITUS, "select * from private.allowed_phrases"));
 });
 
 test("a vulgar Google name doesn't stop sign-up: the name just starts empty", async () => {

@@ -11,6 +11,7 @@ The movie waves in `src/data/waves/` are left out.
 
 ## src/data/
 
+- `allowed-phrases.js`: Real movie titles and real people from the catalog that hold a blocked word (NOD-561).
 - `blocked-words.js`: The block list (NOD-497): words MovieMarkey won't show to other people.
 - `cast.js`: Main cast (top-billed, up to 3) for every starter-catalog movie, keyed by movie id.
 - `catalog-index.js`: Lookups over the built-in movies, made the first time they're needed.
