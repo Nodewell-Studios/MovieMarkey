@@ -4,7 +4,7 @@
 
 // Gives every real poster on the screen a plain white picture (the hardest one to read words
 // over) and shows the title strip that pointing at a poster shows, so its words can be measured.
-// The Home billboard's blurred background gets the same white picture.
+// The Home billboard's blurred background, and its big movie art, get the same white picture.
 export function whitePosters() {
   const canvas = document.createElement("canvas");
   canvas.width = 8;
@@ -20,7 +20,9 @@ export function whitePosters() {
     b.insertAdjacentHTML("afterbegin", `<img src="${white}" alt="">`);
     b.insertAdjacentHTML("beforeend", `<span class="po" aria-hidden="true"><b>${title}</b> <span>2001</span></span>`);
   }
-  for (const bg of document.querySelectorAll(".hero-bg")) bg.insertAdjacentHTML("beforeend", `<img src="${white}" alt="">`);
+  for (const bg of document.querySelectorAll(".hero-bg")) bg.insertAdjacentHTML("afterbegin", `<img src="${white}" alt="">`);
+  // The big movie art on computers (ui/movie-art.js): a sharp white backdrop, arrived.
+  for (const box of document.querySelectorAll(".hero-backdrop")) box.innerHTML = `<img class="art-in art-now" src="${white}" alt="">`;
   const style = document.createElement("style");
   style.textContent = ".po{opacity:1!important;transition:none!important}";
   document.head.append(style);

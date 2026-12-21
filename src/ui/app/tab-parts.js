@@ -16,8 +16,9 @@ import { createParts, sameDrawing } from "./parts.js";
 import { keeping } from "./keeping.js";
 
 // What other code writes on the page after a draw, which is not a change to the drawing
-// (ui/app/parts.js): the row arrows' marks and page dashes (ui/rails.js), and the billboard's
-// filling dot, a style on the billboard itself (ui/billboard.js).
+// (ui/app/parts.js): the row arrows' marks and page dashes (ui/rails.js), the billboard's
+// filling dot, a style on the billboard itself (ui/billboard.js), and the billboard's big
+// movie art inside .hero-backdrop (ui/movie-art.js).
 const ROW_MARKS = new Set(["data-start", "data-end", "data-at", "data-near"]); // data-near: a poster near the screen (ui/app/app.js watchPosters)
 // A text box that already shows what the new drawing wants is left alone too (Search's box
 // while you type): its `value` in the HTML is only what it started with. A box left alone
@@ -34,7 +35,7 @@ const wanted = (fresh) => fresh.getAttribute("value") ?? "";
 const boxShowsIt = (el, name, fresh) => name === "value" && el.tagName === "INPUT" && el.value === wanted(fresh);
 export const RULES = {
   loose: (el, name, fresh) => ROW_MARKS.has(name) || (name === "style" && el.matches(".billboard")) || boxShowsIt(el, name, fresh),
-  own: ".shelf-h > .pages",
+  own: ".shelf-h > .pages, .hero-backdrop",
   kept: (el, fresh) => { if (el.tagName === "INPUT" && el.getAttribute("value") !== fresh.getAttribute("value")) el.setAttribute("value", wanted(fresh)); },
 };
 

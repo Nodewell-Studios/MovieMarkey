@@ -16,6 +16,7 @@
 // So a move only flips classes on what's already drawn, and saves the spot in ui.billboard
 // so the next real redraw shows the same pick.
 import { motionOff, getPrefs } from "./settings/prefs.js";
+import { fillMovieArt } from "./movie-art.js";
 
 export const BILLBOARD_PICKS = 5;
 const EVERY = 8000; // how long each pick shows, in ms
@@ -89,6 +90,7 @@ export function showPick(i) {
   if (next) next.textContent = slides[(at + 1) % slides.length].querySelector(".hero-t")?.textContent || "";
   if (ui) ui.billboard = { at, id: slides[at].dataset.pick || null };
   quiet = 0;
+  fillMovieArt(bb); // the big movie art of this pick and the next (ui/movie-art.js)
 }
 
 function step(dir) {
