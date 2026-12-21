@@ -11,7 +11,7 @@ import { createStore } from "../../store/store.js";
 import { chooseAdapter } from "../../store/connect.js";
 import { buildCtx, thinkSteps, thinkNeeded } from "../derive.js";
 import { takePaintFirst } from "../snappy.js";
-import { BUILT_IN_POSTERS } from "../../data/movies.js";
+import { BUILT_IN_POSTERS, LATER_POSTERS } from "../../data/movies.js";
 import { homeParts } from "../views/home.js";
 import { sameDrawing } from "./parts.js";
 import { createPosterWatcher } from "../near-posters.js";
@@ -54,8 +54,9 @@ import { fillMovieArt } from "../movie-art.js";
 forgetRetired();
 const store = createStore(chooseAdapter);
 
-// The built-in movies (ui/app/app-start.js): nothing after sign-in is drawn until they're here.
-const catalog = createCatalog(() => render());
+// The built-in movies (ui/app/app-start.js): nothing after sign-in is drawn until they're here,
+// except Home, which may be drawn from the first part. The rest's posters come with the rest.
+const catalog = createCatalog(() => render(), { whole: () => postersAsked && store.morePosters(LATER_POSTERS) });
 
 // Everything about the screen that isn't saved data (ui/app/ui-state.js).
 const ui = newUi();
@@ -97,7 +98,8 @@ function render() {
 
 // Think first, then draw (ui/app/in-steps.js).
 const thinkArgs = { store, ui, profiles };
-const drawsTabs = () => !ui.signIn && catalog.ready && !(store.state.mode === "loading" && !store.state.note); // draw() shows the sign-in or loading screen otherwise
+const drawsTabs = () => !ui.signIn && moviesReady() && !(store.state.mode === "loading" && !store.state.note); // draw() shows the sign-in or loading screen otherwise
+const moviesReady = () => catalog.drawable(ui.tab, store.state); // every movie is here, or Home can show from the first part
 // tabParts.stale(): a tab drawn in parts has its HTML written in a step of its own, ahead of the draw, on a tap or a typed letter too.
 const shouldThink = () => {
   // a slip here must never stop the redraws
@@ -269,9 +271,10 @@ function draw() {
     return;
   }
   // The loading picture stays until the movies arrive (ui/app/app-start.js).
-  if (!catalog.ready) {
+  if (!moviesReady()) {
     if (!catalog.asked) catalog.load();
     else if (catalog.failed) catalog.note();
+    else if (catalog.first) catalog.more(); // a screen that needs every movie: no waiting for Home
     return;
   }
   // Your saved movies are still on their way: keep the loading picture instead of working
@@ -331,7 +334,8 @@ function draw() {
   syncBack(() => panelOpen(ui)); // the phone's Back button closes an open panel (ui/closing.js)
   watchPosters();
   fillMovieArt(); // the billboard's big movie art, after the draw (ui/movie-art.js)
-  checkAchievements({ store, ctx, toast });
+  // Not from the first part alone: a series whose other movies haven't landed would look finished.
+  if (catalog.ready) checkAchievements({ store, ctx, toast });
   syncTutorial(ctx); // opens Markey's tutorial for a brand-new account, or a replay from Settings
   syncTips(ctx); // after the tutorial: a tip waits until it's finished (ui/tips.js)
   // One-shot effects: shown in this draw only.
@@ -339,6 +343,7 @@ function draw() {
   ui.flip = null;
   drawn();
 }
+
 
 // Tells the bell (ui/bell.js) and the browser tab's name (ui/app/chrome.js) that a redraw happened.
 //

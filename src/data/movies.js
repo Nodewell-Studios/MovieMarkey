@@ -183,7 +183,11 @@ export const CATALOG = [...STARTER, ...WAVES.flatMap((w) => w.movies.map((m) => 
 // movies after the page, see movies-file.js) can carry them without the whole catalog.
 export { QUICK_START_IDS, QUICK_RATINGS, QUICK_START_GOAL } from "./quick-start.js";
 
-// v1 has every movie built in, so there is nothing to wait for (movies-file.js loads them).
+// Every movie is built in here, so there is nothing to wait for (on the website,
+// movies-file.js loads them in two parts) and no first part on its own.
 export const loadCatalog = () => Promise.resolve(CATALOG);
-// v1 has no real posters; the website (data/movies-file.js) fills this from its movie file.
+export const loadFirst = loadCatalog;
+export const firstPartMeasures = () => null;
+// No real posters here; the website (data/movies-file.js) fills these from its movie files.
 export const BUILT_IN_POSTERS = { posters: {}, tmdbIds: {} };
+export const LATER_POSTERS = { posters: {}, tmdbIds: {} };

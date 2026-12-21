@@ -1,7 +1,7 @@
 // The For You picks' "facts" (NOD-516): everything about a movie list that's the same for
 // every person, worked out once per list and stored as numbers. logic/for-you/recommend.js reads them.
 import { decadeOf } from "../catalog.js";
-import { quality, typicalFor, pulledScore } from "./quality.js";
+import { quality, typicalFor, pulledScore, genreTypicals, typicalAs } from "./quality.js";
 
 // 0 to 1: how well known a movie is, from its place in the list (the catalog runs from the
 // hand-picked classics down to the least-voted movies on TMDB). Falls quickly at first.
@@ -60,6 +60,7 @@ function startFacts(movies) {
   const n = movies.length;
   return {
     size: n, done: 0,
+    ...placesOf(movies, n),       // total: how long the list counts as; first, shift: see measureAsWhole below
     place: new Map(movies.map((m, i) => [m.id, i])),
     byId: new Map(movies.map((m) => [m.id, m])),
     typical: typicalFor(movies),
@@ -86,7 +87,8 @@ function fillFacts(f, movies, upTo) {
   for (let i = f.done; i < upTo; i++) {
     const m = movies[i];
     if (f.place.get(m.id) !== i) (f.twins ??= new Map()).set(m.id, [...(f.twins.get(m.id) || []), i]);
-    f.known[i] = wellKnown(f.place.get(m.id), f.size);
+    const at = f.place.get(m.id);
+    f.known[i] = wellKnown(at < f.first ? at : at + f.shift, f.total);
     f.drop[i] = quality(m, f.typical(m));
     f.lv[i] = m.tmdbVotes > 0 ? Math.log10(m.tmdbVotes) : NaN;
     f.year[i] = Number.isFinite(m.year) ? m.year : NaN;
@@ -156,6 +158,13 @@ const statsCache = new WeakMap();
 export function listStats(movies) {
   let s = statsCache.get(movies);
   if (s && s.size === movies.length) return s;
+  s = statsFrom(movies, listMeasures(movies));
+  statsCache.set(movies, s);
+  return s;
+}
+// The numbers listStats() is made from, as plain data: how many movies, each genre's share,
+// the "lesser known" vote count and the middling fame.
+function listMeasures(movies) {
   const count = new Map();
   const votes = [];
   const logs = [];
@@ -167,11 +176,47 @@ export function listStats(movies) {
   }
   votes.sort((a, b) => a - b);
   logs.sort((a, b) => a - b);
-  const share = new Map([...count].map(([g, c]) => [g, c / Math.max(1, movies.length)]));
-  const lesser = votes.length ? votes[Math.floor(votes.length * 0.75)] : 0;
+  return {
+    total: movies.length,
+    share: [...count].map(([g, c]) => [g, c / Math.max(1, movies.length)]),
+    lesser: votes.length ? votes[Math.floor(votes.length * 0.75)] : 0,
+    middle: logs.length ? logs[Math.floor(logs.length * 0.6)] : 0,
+  };
+}
+function statsFrom(movies, { share, lesser, middle }) {
   const typical = typicalFor(movies);
   const gem = (m) => m.tmdbVotes > 0 && m.tmdbVotes < lesser && (pulledScore(m, typical(m)) ?? 0) >= typical(m) + GEM_UP;
-  s = { size: movies.length, share, lesser, middle: logs.length ? logs[Math.floor(logs.length * 0.6)] : 0, gem };
-  statsCache.set(movies, s);
-  return s;
+  return { size: movies.length, share: new Map(share), lesser, middle, gem };
+}
+
+// ---- The first part of the movies, measured as the whole list (NOD-527) -------------------
+// The website draws Home from the first ~2,000 movies while the rest are still downloading
+// (data/movies-file.js). Fame, "lesser known", genre shares and usual scores are all measured
+// against the whole list, so the first part carries the whole list's numbers (made by
+// wholeMeasures() in build.mjs) and ui/derive.js hands them over with measureAsWhole().
+// Then each movie in the first part gets exactly the guess it gets once every movie is here.
+//
+// If you do this: measure the first 2,000 movies as if they were the whole catalog
+// Then this happens: every movie looks better known than it is, the gems change, and Home's
+// billboard picks swap a second after Home shows, when the rest of the movies land.
+// (Movies people added count in the whole list's numbers once everything is here, but not in
+// these. There are few of them next to ~10,000, so the guesses barely move.)
+const asWhole = new WeakMap();
+export function wholeMeasures(movies) {
+  return { ...listMeasures(movies), typical: genreTypicals(movies) };
+}
+// list: the first `first` movies of the catalog, then any movies people added.
+export function measureAsWhole(list, whole, first) {
+  asWhole.set(list, { whole, first });
+  typicalAs(list, whole.typical);
+  statsCache.set(list, statsFrom(list, whole));
+  listCache.delete(list);
+}
+// A movie's place counts from the top of the whole list: the movies people added come after
+// all of the catalog, not after its first part.
+function placesOf(list, n) {
+  const a = asWhole.get(list);
+  if (!a) return { total: n, first: n, shift: 0 };
+  const shift = a.whole.total - a.first;
+  return { total: n + shift, first: a.first, shift };
 }

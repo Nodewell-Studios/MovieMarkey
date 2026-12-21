@@ -1,4 +1,4 @@
-// The website's movie file (assets/movies.<fingerprint>.json), packed small.
+// The website's movie files (assets/movies-first.<fingerprint>.json and movies-rest), packed small.
 // build.mjs packs the built-in catalog; data/movies-file.js unpacks it in the browser.
 // One row per movie: [title, year, "Genre|Genre", director, runtime, "Cast|Cast", rating, score x 10, votes,
 //                    poster path or 0, TMDB number]   (the last two only when src/data/posters.js has the movie)
@@ -47,7 +47,15 @@ export function unpackCatalog(rows, into = null) {
 // If you do this: write it as one long line (JSON.stringify(rows))
 // Then this happens: it still loads (the reader falls back to reading it whole), but an old
 // iPhone freezes for about half a second while it reads and unpacks every movie at once.
-export const catalogText = (rows) => `[\n${rows.map((row) => JSON.stringify(row)).join(",\n")}\n]`;
+//
+// head (optional): one plain object put on the first line, before the rows. The first part of
+// the movies carries the whole list's numbers there (NOD-527, data/movies-file.js).
+export const catalogText = (rows, head = null) => `[\n${[...(head ? [head] : []), ...rows].map((row) => JSON.stringify(row)).join(",\n")}\n]`;
+// The head on the first of catalogLines(), if there is one: { head, lines } with the rows' lines.
+export function catalogHead(lines) {
+  if (!lines?.length || !lines[0].startsWith("{")) return { head: null, lines };
+  return { head: JSON.parse(lines[0].replace(/,$/, "")), lines: lines.slice(1) };
+}
 // The text split into lines, or null when it isn't in the one-row-per-line shape.
 export function catalogLines(text) {
   const lines = text.trim().split(/\r?\n/); // an extra line break at the end, or Windows ones, still count
