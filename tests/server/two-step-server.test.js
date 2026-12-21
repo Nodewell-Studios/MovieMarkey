@@ -2,7 +2,6 @@
 // Both were holes found by the Dec 13, 2026 hack test.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { tokenLevel, twoStepOk } from "../../src/shared/two-step.js";
 import { posterJobs, cleanPosterAsks } from "../../src/shared/tmdb.js";
 
@@ -24,15 +23,8 @@ test("2FA on: a password-only token is refused, a token with the code typed goes
   assert.equal(tokenLevel(token({ aal: "aal2", sub: "ÿþ~?" })), "aal2", "base64url with odd characters");
 });
 
-test("every server function that knows who you are asks the 2FA question, in the one shared opening", async () => {
-  const shared = await readFile(new URL("../../supabase/functions/_lib/request.ts", import.meta.url), "utf8");
-  assert.match(shared, /auth\.getUser\(\)[\s\S]*twoStepOk\(/, "_lib/request.ts must call twoStepOk after auth.getUser");
-  for (const fn of ["movies", "push", "tv"]) {
-    const code = await readFile(new URL(`../../supabase/functions/${fn}/index.ts`, import.meta.url), "utf8");
-    assert.match(code, /whoIsCalling\(/, `${fn} must ask _lib/request.ts who is calling`);
-    assert.doesNotMatch(code, /auth\.getUser\(/, `${fn} must not keep its own copy of the sign-in check`);
-  }
-});
+// Every function asking the 2FA question is tested by running it: tests/server/server-functions.test.js
+// ("2FA on, code not typed"). The question itself lives once, in supabase/functions/_lib/request.ts.
 
 test("poster lookups: only movies in the movies table, searched by their saved title", () => {
   const asks = cleanPosterAsks([

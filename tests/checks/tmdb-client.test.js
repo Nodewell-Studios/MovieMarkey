@@ -29,6 +29,30 @@ test("a failure that isn't a hiccup stops straight away", async () => {
   assert.equal(tries, 1);
 });
 
+// Runs the caller with pretend answers and no waiting. Returns how many asks it made and how long it waited each time.
+async function ask(statuses) {
+  const real = { fetch: globalThis.fetch, setTimeout: globalThis.setTimeout };
+  const waits = [];
+  let tries = 0;
+  globalThis.setTimeout = (fn, ms) => { waits.push(ms); fn(); return 0; };
+  globalThis.fetch = async () => { const status = statuses[Math.min(tries++, statuses.length - 1)]; return { ok: status === 200, status, json: async () => ({ done: true }) }; };
+  try {
+    const outcome = await makeTmdb("tok")("/movie/1").then((v) => ({ v }), (error) => ({ error }));
+    return { ...outcome, tries, waits };
+  } finally { Object.assign(globalThis, real); }
+}
+
+test("too many requests (429) or a hiccup (500) waits 1, 2, 4... seconds and tries again", async () => {
+  assert.deepEqual(await ask([429, 500, 503, 200]), { v: { done: true }, tries: 4, waits: [1000, 2000, 4000] });
+});
+
+test("after 5 waits it gives up and says which ask failed", async () => {
+  const out = await ask([503]);
+  assert.equal(out.tries, 6);
+  assert.deepEqual(out.waits, [1000, 2000, 4000, 8000, 16000]);
+  assert.match(out.error.message, /TMDB 503 for \/movie\/1/);
+});
+
 test("one home: neither script writes its own tmdb()", async () => {
   for (const file of ["movie-bot", "tmdb-scores"]) {
     const code = await readFile(new URL(`../../scripts/${file}.mjs`, import.meta.url), "utf8");
