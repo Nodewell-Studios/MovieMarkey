@@ -137,6 +137,14 @@ function localFake() {
   };
 }
 
+// The pages a test file opens, each shut after its test (a jsdom window left open keeps its
+// timers going and holds the test run open). Push each page's window onto the list it gives.
+export function shutAfterEach(afterEach) {
+  const pages = [];
+  afterEach(() => { for (const w of pages.splice(0)) w.close(); });
+  return pages;
+}
+
 // Waits (up to 15 s) for `sel` to be on the page, then one short beat more so the start-up
 // jobs that follow the first drawing (welcome notes, saved settings) have had their turn.
 export async function homeReady(doc, sel = "#view [data-open]") {

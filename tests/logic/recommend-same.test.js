@@ -3,7 +3,9 @@
 // stars to the last decimal, same reasons. NOD-516 made it fast; it must not change a pick.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { recommend, warmFacts } from "../../src/logic/for-you/recommend.js";
+import { recommend, warmFacts, measureAsWhole, listStats, WEIGHTS } from "../../src/logic/for-you/recommend.js";
+import { wholeMeasures, factsFor } from "../../src/logic/for-you/recommend-facts.js";
+import { typicalFor } from "../../src/logic/for-you/quality.js";
 import { recommendPlain } from "../helpers/recommend-plain.js";
 import { tasteMatch } from "../../src/logic/taste.js";
 import { CATALOG, QUICK_START_IDS } from "../../src/data/movies.js";
@@ -117,28 +119,51 @@ test("getting a list ready in slices (warmFacts) changes no pick, and a half-rea
 // each of its movies gets the guess it gets once every movie is here. The only allowed
 // difference: the few hidden gems that get a lift (recommend-tilts.js liftGems) can be other
 // gems while the rest aren't here.
-test("the first part of the movies, measured as the whole list, gets the whole list's guesses", async () => {
-  const { measureAsWhole, WEIGHTS, diversify } = await import("../../src/logic/for-you/recommend.js");
-  const { wholeMeasures } = await import("../../src/logic/for-you/recommend-facts.js");
-  const FIRST = 2000;
-  const whole = JSON.parse(JSON.stringify(wholeMeasures(CATALOG))); // as it travels in the file
+const FIRST = 2000;
+const WHOLE = JSON.parse(JSON.stringify(wholeMeasures(CATALOG))); // as it travels in the file
+
+test("the first part of the movies, measured as the whole list, gets the whole list's guesses", () => {
   const famous = person(3, 30, { want: 0 }); // every movie in the first 1,500
   const added = [{ id: "added-movie-2024", title: "Added Movie", year: 2024, genres: ["Drama"], director: "Someone", cast: [], rating: "R" }];
   for (const extra of [[], added]) {
     const part = [...CATALOG.slice(0, FIRST), ...extra];
-    measureAsWhole(part, whole, FIRST);
+    measureAsWhole(part, WHOLE, FIRST);
     const all = [...CATALOG, ...extra];
     const args = { myEntries: famous, limit: 1e6 };
-    const full = new Map(recommend({ ...args, movies: all }).map((r) => [r.movie.id, r]));
+    const whole = recommend({ ...args, movies: all });
+    assert.deepEqual(whole, recommendPlain({ ...args, movies: all }), "the whole list's guesses are the plain math's");
+    const full = new Map(whole.map((r) => [r.movie.id, r]));
     const early = recommend({ ...args, movies: part });
+    assert.equal(early.length, FIRST + extra.length - Object.keys(famous).length, "a guess for every movie of the first part you haven't seen");
     // A movie people added counts in the whole list's numbers once everything is here, so with
     // one the guesses may move a hair (far under a hundredth of a star), never more.
     const near = extra.length ? 1e-3 : 1e-9;
     const moved = early.filter((r) => Math.abs(full.get(r.movie.id).rank - r.rank) > near);
     assert.ok(moved.length <= WEIGHTS.gemSlots, `${moved.length} guesses moved: ${moved.slice(0, 5).map((r) => r.movie.id).join(", ")}`);
     for (const r of early.slice(0, 40)) assert.deepEqual(r.reasons, full.get(r.movie.id).reasons, r.movie.id);
-    // Home's billboard: the same five picks, in the same order.
-    const top = (list) => diversify(list, 5).map((r) => r.movie.id);
-    assert.deepEqual(top(early), top([...full.values()]));
+    // Home's top picks: the same, in the same order.
+    const inPart = new Set(part.map((m) => m.id));
+    assert.deepEqual(early.slice(0, 10).map((r) => r.movie.id), whole.filter((r) => inPart.has(r.movie.id)).slice(0, 10).map((r) => r.movie.id));
   }
+});
+
+test("the first part measured as the whole list has the whole list's numbers, not its own", () => {
+  const part = CATALOG.slice(0, FIRST);
+  measureAsWhole(part, WHOLE, FIRST);
+  const a = listStats(part), b = listStats(CATALOG);
+  assert.deepEqual([[...a.share], a.lesser, a.middle], [[...b.share], b.lesser, b.middle], "genre shares, lesser known, middling fame");
+  const own = listStats(CATALOG.slice(0, FIRST)); // the same movies, measured on their own
+  assert.notEqual(own.lesser, b.lesser, "on their own the best-known movies set a much higher bar");
+  const typicalA = typicalFor(part), typicalB = typicalFor(CATALOG);
+  const fa = factsFor(part), fb = factsFor(CATALOG);
+  for (let i = 0; i < FIRST; i += 7) {
+    const m = part[i];
+    assert.equal(typicalA(m), typicalB(m), `${m.id}: its genres' usual score`);
+    assert.equal(a.gem(m), b.gem(m), `${m.id}: a hidden gem or not`);
+    assert.equal(fa.known[i], fb.known[i], `${m.id}: how well known it is`);
+  }
+  // A movie people added comes after the whole catalog, not after the first part.
+  const withAdded = [...part, { id: "added-2", title: "Added 2", year: 2020, genres: ["Drama"], director: "X", cast: [], rating: "R" }];
+  measureAsWhole(withAdded, WHOLE, FIRST);
+  assert.equal(factsFor(withAdded).known[FIRST], factsFor([...CATALOG, withAdded[FIRST]]).known[CATALOG.length]);
 });
