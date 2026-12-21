@@ -144,6 +144,7 @@ const NOT_ABOUT_PEOPLE = {
   fn_budget: "site-wide daily counts of outside lookups, not per person",
   push_keys: "the site's own push keys",
   blocked_words: "the word block list",
+  allowed_phrases: "real movie titles and catalog names the word check lets through",
   rate_salt: "the daily salt that scrambles the flood-count keys",
 };
 
