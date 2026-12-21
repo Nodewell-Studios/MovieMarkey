@@ -31,6 +31,7 @@ The movie waves in `src/data/waves/` are left out.
 
 - `achievements.js`: Achievements: badges for watching, marking, rating and exploring.
 - `awards.js`: Cast awards: the big acting awards a cast member won FOR THIS MOVIE.
+- `backdrops.js`: Big movie art (NOD-560): which of the 48 small backdrop files holds a movie, and how a saved backdrop path becomes a picture address.
 - `catalog.js`: Pure helpers for movie ids, search and genres.
 - `commas.js`: 1500 -> "1,500".
 - `diary.js`: The diary (#diary, opened from Library): every time you watched a movie, by day, rewatches included.
@@ -206,6 +207,7 @@ The movie waves in `src/data/waves/` are left out.
 - `library-events.js`: The Library tab's own taps, typing and keys (the shared ones are in ui/events.js): the find box, the quick filters, Sort (each list remembers its own), "Not yet" on a check-in,...
 - `lists.js`: Custom lists on the page (NOD-393).
 - `marathon-events.js`: The marathon planner's own clicks and typing (NOD-431).
+- `movie-art.js`: Big movie art (NOD-560): the movie's wide TMDB backdrop picture behind Home's billboard, on computers and tablets, the way a streaming site shows it.
 - `near-posters.js`: Posters near the screen (the website only: it has real poster pictures).
 - `nights.js`: Movie nights on the page (the thinking is logic/friends/nights.js, the saving is store/store.js): nightBlock "Plan a movie night" on a movie: day and time, a note, which...
 - `person-events.js`: The taps on an actor's or director's page (ui/views/person.js), and getting to one.

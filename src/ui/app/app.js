@@ -49,6 +49,7 @@ import { VIEWS, NAV_TAB, makeRoute, forgetRetired } from "./routes.js";
 import { toast } from "../toast.js";
 import { bindScreens } from "./bind-screens.js";
 import { createCatalog, createNameLookup, startStore } from "./app-start.js";
+import { fillMovieArt } from "../movie-art.js";
 
 forgetRetired();
 const store = createStore(chooseAdapter);
@@ -165,6 +166,7 @@ const tabParts = createTabParts({
     updateRails();
     watchLaterRows(view);
     watchPosters();
+    fillMovieArt();
     mainHeading(view, tabName());
   },
   broke: () => {
@@ -331,6 +333,7 @@ function draw() {
   ui.justOpened = false;
   syncBack(() => panelOpen(ui)); // the phone's Back button closes an open panel (ui/closing.js)
   watchPosters();
+  fillMovieArt(); // the billboard's big movie art, after the draw (ui/movie-art.js)
   // Not from the first part alone: a series whose other movies haven't landed would look finished.
   if (catalog.ready) checkAchievements({ store, ctx, toast });
   syncTutorial(ctx); // opens Markey's tutorial for a brand-new account, or a replay from Settings

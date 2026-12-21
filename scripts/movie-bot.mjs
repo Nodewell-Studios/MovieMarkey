@@ -21,6 +21,7 @@ import { floorFor, waveEntry, sameFilmByDirector, MAX_PER_RUN, MAX_CATALOG } fro
 import { writeScores } from "./scores-file.mjs";
 import { POSTERS } from "../src/data/posters.js";
 import { writePosters, posterEntry } from "./posters-file.mjs";
+import { readBackdrops, fillBackdrops, writeBackdrops } from "./backdrops-file.mjs";
 
 const TOKEN = process.env.TMDB_TOKEN;
 if (!TOKEN) {
@@ -118,3 +119,7 @@ console.log(`Saved scores: ${n} movies in src/data/scores.js.`);
 const posters = { ...POSTERS };
 for (const m of chosen) posters[m.id] = posterEntry(byId.get(m.id).posterPath, byId.get(m.id).tmdbId);
 await writePosters([...CATALOG, ...chosen], posters);
+// 7. Their wide backdrop pictures, for Home's billboard (NOD-560): one TMDB request each.
+const backdrops = await readBackdrops();
+await fillBackdrops([...CATALOG, ...chosen], posters, backdrops, tmdb, AT_ONCE);
+await writeBackdrops([...CATALOG, ...chosen], backdrops);

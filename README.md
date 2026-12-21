@@ -49,12 +49,14 @@ src/
     waves/                movie waves added later, one file each (docs/adding-movies.md)
     genres.js             every genre MovieMarkey knows
     franchises.js         movie series, checked by hand: which movies belong together, in release order (and story order)
+    backdrops/            each movie's wide TMDB backdrop picture, in 48 small files (written by the TMDB Actions; Home's billboard art)
   logic/                  pure logic, no page code: tested on its own
     validate.js           THE CHECKPOINT: every piece of data we didn't write goes through here
     catalog.js            movie ids, search, cleaning up added movies
     taste.js              taste profile math and taste match %
     taste-extras.js       your own Taste page's extras: next milestone, this year vs last, records, genres not tried
     commas.js             1500 -> "1,500", written by hand because the browser's own way is slow at start-up
+    backdrops.js          which of the 48 backdrop files holds a movie, and its picture's address (NOD-560)
     limits.js             every cap a person can hit (5,000 movies, 280-letter notes...) with the words they read at it
     filter.js             the Search tab's filters
     recent.js             the recent searches list: newest first, last 5
@@ -130,6 +132,7 @@ src/
     rails.js              the sideways rows on Home: arrows, no scrollbar
     snappy.js             snappy taps: a tapped Mark it / Watched / star lights up before the redraw (NOD-477)
     billboard.js          Home's billboard: when the big pick moves to the next one, and when it waits
+    movie-art.js          Home's billboard art: the movie's wide backdrop behind it on computers, loaded after the draw (NOD-560)
     recent-searches.js    your last 5 searches under the Search box, kept in this browser only
     nights.js             movie nights: the planner on a movie, the list and chat on Friends, the calendar button on cards
     bell.js               the notification bell in the header: the list, its buttons, and the "read" note kept on this device
@@ -174,6 +177,7 @@ src/
 supabase/                 the database (migrations/) and server functions (functions/)
 scripts/
   add-wave.mjs            checks a wave file and adds it (npm run movies:check / movies:add)
+  backdrops-file.mjs      reads, fills in and writes the 48 backdrop files (used by tmdb-scores.mjs and the movie bot)
   movie-bot.mjs           the movie bot: adds well-known TMDB movies we don't have yet, best known first (npm run movies:bot; runs monthly on GitHub as "Movie bot")
   sync-shared.mjs         copies shared logic into the server functions
   for-you-lab.mjs         grades For You on real MovieLens ratings (npm run lab; runs on GitHub as "For You lab")

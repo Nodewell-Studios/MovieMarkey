@@ -59,7 +59,10 @@ test("the website's page is small: no movies or code baked in", async () => {
   const beforeHome = gzKB(html) + gzKB(code) + gzKB(await read(`dist/site/${first}`));
   assert.ok(beforeHome <= 600, `a signed-in first open downloads ${beforeHome} KB gzipped before Home, budget 600 KB`);
   const sw = await read("dist/site/sw.js");
-  assert.ok(sw.includes(JSON.stringify([js, first, `assets/${rest}`])), "the service worker keeps this build's files");
+  // The code, the two movie files, then Home's 48 small backdrop files (ui/movie-art.js), only loaded when shown.
+  const kept = JSON.parse(sw.match(/const ASSETS = (\[.*?\]);/)[1]);
+  assert.deepEqual(kept.slice(0, 3), [js, first, `assets/${rest}`], "the service worker keeps this build's files");
+  assert.ok(kept.slice(3).every((f) => /^assets\/art\.[0-9a-f]{12}\/\d+\.json$/.test(f)), "and the billboard's art files");
 });
 
 test("the first part of the movies is the best-known ones, and carries the whole list's numbers", async () => {

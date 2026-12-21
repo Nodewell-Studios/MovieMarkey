@@ -109,10 +109,22 @@ const movieFile = (part, text) => ({ text, url: `assets/movies-${part}.${createH
 const moviesFirst = movieFile("first", catalogText(movieRows.slice(0, FIRST_MOVIES), firstHead));
 const moviesRest = movieFile("rest", catalogText(movieRows.slice(FIRST_MOVIES)));
 
+// Big movie art (NOD-560): the 48 small backdrop files (src/data/backdrops/, written by the
+// TMDB Actions), published together in one folder named by a fingerprint of all of them, so a
+// phone keeps them until one changes. Home's billboard loads only the few it needs (ui/movie-art.js).
+// If the folder isn't there yet, the page has no art to load and shows today's look.
+const { SHARDS } = await import("./src/logic/backdrops.js");
+const artFiles = [];
+for (let n = 0; n < SHARDS; n++) {
+  const text = await readFile(`src/data/backdrops/${String(n).padStart(2, "0")}.json`, "utf8").catch(() => null);
+  if (text !== null) artFiles.push(JSON.stringify(JSON.parse(text)));
+}
+const artDir = artFiles.length === SHARDS ? `assets/art.${createHash("sha256").update(artFiles.join("\n")).digest("hex").slice(0, 12)}/` : "";
+
 const appBuild = {
   entryPoints: ["src/ui/app/app.js"],
   plugins: [moviesFromFile],
-  define: { __MOVIES_FIRST__: JSON.stringify(moviesFirst.url), __MOVIES_REST__: JSON.stringify(moviesRest.url) },
+  define: { __MOVIES_FIRST__: JSON.stringify(moviesFirst.url), __MOVIES_REST__: JSON.stringify(moviesRest.url), __ART_DIR__: JSON.stringify(artDir) },
   loader: { ".svg": "text" },
   bundle: true,
   format: "iife",
@@ -182,6 +194,10 @@ await rm(`${out}/assets`, { recursive: true, force: true }); // old fingerprints
 await mkdir(`${out}/assets`, { recursive: true });
 await writeFile(`${out}/${jsFile}`, js.replace(/<\\\/script/gi, "</script"));
 for (const f of [moviesFirst, moviesRest]) await writeFile(`${out}/${f.url}`, f.text);
+if (artDir) {
+  await mkdir(`${out}/${artDir}`, { recursive: true });
+  for (const [n, text] of artFiles.entries()) await writeFile(`${out}/${artDir}${n}.json`, text);
+}
 await mkdir(".cache/coverage", { recursive: true });
 await writeFile(".cache/coverage/app.js.map", packedMap.text);
 await writeFile(".cache/coverage/app-whole.js.map", whole.outputFiles.find((f) => f.path.endsWith(".map")).text);
@@ -203,7 +219,8 @@ console.log(`Built ${out}/roku/MovieMarkey-Roku.zip`);
 // If you do this: publish sw.js without the stamp (or with the same one every time)
 // Then this happens: phones can hold on to an old copy of the site. tests/store/offline.test.js checks.
 const version = createHash("sha256").update(html).digest("hex").slice(0, 12);
-const sw = (await readFile("site/sw.js", "utf8")).replace("__VERSION__", version).replace("__ASSETS__", JSON.stringify([jsFile, moviesFirst.url, moviesRest.url]));
+const artUrls = artDir ? artFiles.map((_, n) => `${artDir}${n}.json`) : [];
+const sw = (await readFile("site/sw.js", "utf8")).replace("__VERSION__", version).replace("__ASSETS__", JSON.stringify([jsFile, moviesFirst.url, moviesRest.url, ...artUrls]));
 await writeFile(`${out}/sw.js`, sw);
 console.log(`Built ${out}/sw.js (version ${version})`);
 
