@@ -32,14 +32,14 @@
     "@eslint/js": "9.39.5",
     "acorn": "8.19.2",
     "axe-core": "4.14.1",
-    "brighterscript": "^0.73.9",
+    "brighterscript": "^0.73.10",
     "deno": "2.9.9",
     "esbuild": "0.28.2",
     "eslint": "10.17.0",
     "globals": "17.15.0",
     "jsdom": "31.3.0",
-    "knip": "6.56.0",
-    "playwright": "1.66.0"
+    "knip": "6.56.2",
+    "playwright": "1.66.1"
   },
   "type": "module",
   "engines": {
@@ -47,6 +47,6 @@
   },
   "private": true,
   "dependencies": {
-    "@supabase/supabase-js": "2.120.0"
+    "@supabase/supabase-js": "2.120.1"
   }
 }
