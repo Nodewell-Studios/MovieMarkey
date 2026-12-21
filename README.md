@@ -194,7 +194,7 @@ scripts/
   github-tidy.mjs         tidy pull requests and branches: a Linear issue and Suggestions in each description, no old branch or quiet pull request (STANDARDS 14; on GitHub as "Tidy GitHub", and the "Clean old branches" button)
   organization-check.mjs  is the repo easy to find your way around, and is the code split cleanly? (STANDARDS 11 and 12, run by tests/checks/standards.test.js)
   visible-check.mjs       did anything you can see change? main's screens against this branch's (npm run test:visible; on GitHub as "Visible change check")
-roku/                     the Roku TV app (on the back burner for now); Roku's code checker runs in the tests
+roku/                     the Roku TV app, in the website's Looks; Roku's code checker and a colour check run in the tests
 waves/                    wave files waiting to be checked and added (TEMPLATE.json shows the format)
 tests/
   wait.js                 the only waits a test may use (STANDARDS Tests 9): until, shown, gone, pause, fakeClock

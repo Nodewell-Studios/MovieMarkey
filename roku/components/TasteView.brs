@@ -65,7 +65,7 @@ sub show(t as Object)
         tile.height = 160
         big = m.tiles.CreateChild("Label")
         big.font = SiteFont("title", 84)
-        big.color = "0xE8343EFF"
+        big.color = "0xDE2A35FF"
         big.text = tiles[i][0]
         big.translation = [x + 26, 10]
         small = m.tiles.CreateChild("Label")
@@ -99,7 +99,7 @@ end sub
 sub addColumn(x as Integer, title as String, groups as Object, genreColours as Boolean)
     head = m.columns.CreateChild("Label")
     head.font = SiteFont("bold", 30)
-    head.color = "0xFFFFFFFF"
+    head.color = "0xFBEEE4FF"
     head.text = title
     head.translation = [x, 0]
     if groups = invalid or groups.Count() = 0
@@ -132,7 +132,7 @@ sub addColumn(x as Integer, title as String, groups as Object, genreColours as B
         track.height = 18
         bar = m.columns.CreateChild("Poster")
         bar.uri = "pkg:/images/bar.9.png"
-        if genreColours then bar.blendColor = GenreColor([g.name]) else bar.blendColor = "0xE8343EFF"
+        if genreColours then bar.blendColor = GenreColor([g.name]) else bar.blendColor = "0xDE2A35FF"
         bar.translation = [x + 210, y + 8]
         w = Int(220 * g.count / most)
         if w < 18 then w = 18

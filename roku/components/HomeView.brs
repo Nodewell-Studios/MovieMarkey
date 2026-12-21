@@ -12,19 +12,17 @@ sub init()
     m.by = m.top.FindNode("by")
     m.why = m.top.FindNode("why")
     m.heroBg = m.top.FindNode("heroBg")
-    m.heroTint = m.top.FindNode("heroTint")
-    m.pill = m.top.FindNode("pill")
-    m.pillBg = m.top.FindNode("pillBg")
+    m.star = m.top.FindNode("star")
     m.score = m.top.FindNode("score")
     m.bubble = m.top.FindNode("bubble")
     m.bubbleBg = m.top.FindNode("bubbleBg")
     ' The website's fonts (source/util.brs SiteFont)
     m.rows.rowLabelFont = SiteFont("head", 44)
-    m.eyebrow.font = SiteFont("bold", 24)
+    m.eyebrow.font = SiteFont("bold", 26)
     m.meta.font = SiteFont("body", 32)
     m.by.font = SiteFont("body", 27)
     m.why.font = SiteFont("bold", 29)
-    m.score.font = SiteFont("bold", 30)
+    m.score.font = SiteFont("bold", 32)
     m.heroCardTitle.font = SiteFont("title", 46)
     m.loading.font = SiteFont("body", 36)
     m.top.FindNode("menuTitle").font = SiteFont("title", 56)
@@ -151,7 +149,7 @@ sub onFocusMovie()
     if item = invalid then return
     movie = item.movie
     if item.isTop
-        m.eyebrow.text = "MARKEY'S PICK FOR YOU"
+        m.eyebrow.text = "MARKEY'S #1 PICK FOR YOU"
     else
         m.eyebrow.text = UCase(row.title)
     end if
@@ -160,15 +158,10 @@ sub onFocusMovie()
     if m.titleFonts[key] = invalid then m.titleFonts[key] = SiteFont("title", size)
     m.title.font = m.titleFonts[key]
     m.title.text = UCase(movie.title)
-    m.score.text = PillText(movie)
-    FitChip(m.pillBg, m.score, 48, 18)
-    m.pill.visible = (m.score.text <> "")
+    ShowScore(m.star, m.score, movie)
     m.meta.text = MetaLine(movie)
     m.by.text = ByLine(movie)
-    m.why.text = movie.why
-    FitChip(m.bubbleBg, m.why, 22, 22)
-    m.bubble.visible = (movie.why <> invalid and movie.why <> "")
-    m.heroTint.color = item.tint
+    ShowWhy(m.bubble, m.bubbleBg, m.why, movie.why)
     if movie.poster <> invalid and movie.poster <> ""
         m.heroBg.uri = BlurryPoster(movie.poster)
         m.heroBg.visible = true

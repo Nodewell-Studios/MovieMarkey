@@ -11,7 +11,7 @@ sub init()
         lbl = m.labelGroup.CreateChild("Label")
         lbl.font = font
         lbl.text = name
-        lbl.color = "0xFFFFFFFF"
+        lbl.color = "0xFBEEE4FF"
         lbl.height = 64
         lbl.vertAlign = "center"
         lbl.translation = [x + 26, 0]
@@ -39,16 +39,18 @@ sub onFocusChange()
     paint()
 end sub
 
-' The tab the remote is on is a white pill with red letters; the others are white letters.
+' Like the website's tabs: the open tab sits in a see-through outlined pill. When the remote is
+' on the tabs, that pill turns solid white with dark letters (Netflix style), so it's easy to
+' spot from the couch.
 sub paint()
     focused = m.top.HasFocus()
     m.focus.visible = focused
     m.on.visible = not focused
     for i = 0 to m.labels.Count() - 1
         if focused and i = m.top.index
-            m.labels[i].color = "0xC8243AFF"
+            m.labels[i].color = "0x1B0B10FF"
         else
-            m.labels[i].color = "0xFFFFFFFF"
+            m.labels[i].color = "0xFBEEE4FF"
         end if
     end for
 end sub

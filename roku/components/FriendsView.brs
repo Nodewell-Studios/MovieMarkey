@@ -96,7 +96,7 @@ sub onFriend()
         if need = 1 then word = " more movie"
         m.match.text = "Rate " + NumText(need) + word + " you've both seen for a match"
     end if
-    FitChip(m.pillBg, m.match, 20, 20)
+    FitChip(m.pillBg, m.match, 22, 22)
     line = NumText(f.watched) + " watched"
     if f.avg <> invalid then line = line + "  ·  " + NumText(f.avg) + " average"
     m.stats.text = line

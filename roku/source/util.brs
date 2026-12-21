@@ -1,4 +1,11 @@
 ' Small helpers shared by the screens.
+'
+' The look is the website's (its Looks kit, OG Netflix style). Every colour in roku/ is one of
+' the website's own: src/styles/themes.css (the classic look) or src/data/palette.js (genres).
+'   page 0x140A10  panel 0x1F1119  line 0x3D2632  words 0xFBEEE4  quiet words 0xD6BCC6
+'   red 0xDE2A35 (the button the remote is on)  gold 0xFFD23F (stars and Markey only)  white
+' If you do this: type a colour that isn't in that box into a roku/ file
+' Then this happens: tests/server/roku.test.js fails and names the file. Pick one from the box.
 
 ' This TV's key to your movies, kept on the TV (Roku's registry). "" = not linked yet.
 function LoadToken() as String
@@ -62,7 +69,8 @@ function GuessText(score as Dynamic) as String
     return "Markey's guess: " + NumText(score) + " / 5"
 end function
 
-' Each genre's colour from the website (src/ui/dom.js genreColour), for movies with no poster.
+' Each genre's colour from the website (src/data/palette.js GENRE_COLOURS, GENRE_NONE when a
+' genre has none), for movies with no poster.
 function GenreColor(genres as Dynamic) as String
     colors = {
         "Action": "0xE8343EFF", "Comedy": "0xF2B705FF", "Drama": "0xA8395EFF", "Horror": "0x9A1B30FF",
@@ -75,7 +83,7 @@ function GenreColor(genres as Dynamic) as String
         c = colors[genres[0]]
         if c <> invalid then return c
     end if
-    return "0x3A1220FF"
+    return "0x6B4A57FF"
 end function
 
 ' Starts a call to the server. The caller keeps the returned task and watches its "response".
@@ -110,6 +118,23 @@ sub FitChip(bg as Object, label as Object, padLeft as Integer, padRight as Integ
     bg.width = padLeft + w + padRight
 end sub
 
+' The score line, like the website's billboard: a gold star and the number in gold, no pill
+' behind it (the website's Looks keep gold for stars only). Both hide when there's no score.
+sub ShowScore(star as Object, label as Object, movie as Object)
+    label.text = PillText(movie)
+    star.visible = (label.text <> "")
+    label.visible = star.visible
+end sub
+
+' Markey's reason ("Because you loved Heat") in a see-through outlined pill, like the
+' website's glass pill under the billboard. Hidden when there's no reason.
+sub ShowWhy(group as Object, bg as Object, label as Object, why as Dynamic)
+    if why = invalid then why = ""
+    label.text = why
+    FitChip(bg, label, 26, 26)
+    group.visible = (why <> "")
+end sub
+
 ' The tiny version of a poster: stretched across the screen it blurs, like the website's backdrop.
 function BlurryPoster(url as Dynamic) as String
     if url = invalid or url = "" then return ""
@@ -124,14 +149,14 @@ function TitleSize(title as String, big as Integer) as Integer
     return big
 end function
 
-' Markey's guess like the website's gold pill: "5" or "4.5"
+' Markey's guess, next to the gold star: "5" or "4.5"
 function ScoreText(score as Dynamic) as String
     if score = invalid then return ""
     return NumText(score)
 end function
 
-' What the gold pill says: Markey's guess ("4.5"), your rating ("4.5  yours") or a friend's
-' ("5  theirs"), like the stars on the website's posters.
+' What goes next to the gold star: Markey's guess ("4.5"), your rating ("4.5  yours") or a
+' friend's ("5  theirs"), like the stars on the website's posters.
 function PillText(movie as Object) as String
     if movie.mine <> invalid then return NumText(movie.mine) + "  yours"
     if movie.theirs <> invalid then return NumText(movie.theirs) + "  theirs"

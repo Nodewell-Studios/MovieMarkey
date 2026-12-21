@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One poster in a row, like the website's: rounded corners, and when you're on it it grows a
-     little with a gold outline. Movies without a poster show their title on a card in their
-     genre's colour. Roku can't round corners itself, so corners.9.png paints them in the page colour. -->
+<!-- One poster in a row, like the website's: 12 px rounded corners, and when you're on it it grows a
+     little with a white outline (Netflix style; gold is for stars only). Movies without a poster
+     show their title on a card in their genre's colour. Roku can't round corners itself, so
+     corners.9.png paints them in the page colour. -->
 <component name="PosterItem" extends="Group">
   <interface>
     <field id="itemContent" type="node" onChange="onContent" />
@@ -11,8 +12,8 @@
   </interface>
   <children>
     <Group id="body" scaleRotateCenter="[100,150]">
-      <Poster id="ring" uri="pkg:/images/ring.9.png" translation="[-7,-7]" width="214" height="314" opacity="0" />
-      <Rectangle id="card" width="200" height="300" color="0x3A1220FF" />
+      <Poster id="ring" uri="pkg:/images/ring.9.png" translation="[-9,-9]" width="218" height="318" opacity="0" />
+      <Rectangle id="card" width="200" height="300" color="0x1F1119FF" />
       <Label id="cardTitle" translation="[14,130]" width="172" height="156" wrap="true" maxLines="4" vertAlign="bottom" lineSpacing="-4" color="0xFFFFFFFF" />
       <Poster id="art" width="200" height="300" loadDisplayMode="scaleToFill" />
       <Poster id="corners" uri="pkg:/images/corners.9.png" width="200" height="300" blendColor="0x140A10FF" />

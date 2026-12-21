@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- "Link this TV": shows a 6-letter code. You type it on the website (Settings, Watch on your TV),
+<!-- "Link this TV", in the website's Looks: Markey, the steps, and a 6-letter code in big white
+     poster letters on a dark rounded panel. You type it on the website (Settings, Watch on your TV),
      the TV notices within a few seconds and sets token. Codes last 15 minutes; a new one comes then. -->
 <component name="LinkView" extends="Group">
   <interface>
@@ -8,19 +9,11 @@
   </interface>
   <children>
     <Poster translation="[200,300]" uri="pkg:/images/markey_big.png" width="260" height="325" />
-    <Label id="heading" translation="[560,230]" width="1200" text="LINK MOVIEMARKEY TO THIS TV" color="0xFBEEE4FF">
-      <Font role="font" uri="font:BoldSystemFontFile" size="60" />
-    </Label>
-    <Label id="steps" translation="[560,350]" width="1200" wrap="true" lineSpacing="10" color="0xD6BCC6FF">
-      <Font role="font" uri="font:SystemFontFile" size="34" />
-    </Label>
+    <Label id="heading" translation="[560,210]" width="1240" text="LINK MOVIEMARKEY TO THIS TV" color="0xFBEEE4FF" />
+    <Label id="steps" translation="[560,340]" width="1200" wrap="true" lineSpacing="12" color="0xFBEEE4FF" />
     <Poster id="codeBox" uri="pkg:/images/codebox.9.png" translation="[560,560]" width="620" height="170" />
-    <Label id="code" translation="[560,560]" width="620" height="170" horizAlign="center" vertAlign="center" text="......" color="0xFFD23FFF">
-      <Font role="font" uri="font:BoldSystemFontFile" size="96" />
-    </Label>
-    <Label id="status" translation="[560,770]" width="1200" wrap="true" color="0xD6BCC6FF">
-      <Font role="font" uri="font:SystemFontFile" size="30" />
-    </Label>
+    <Label id="code" translation="[560,560]" width="620" height="170" horizAlign="center" vertAlign="center" text="......" color="0xFFFFFFFF" />
+    <Label id="status" translation="[560,770]" width="1200" wrap="true" color="0xD6BCC6FF" />
     <Timer id="poll" repeat="true" duration="4" />
     <Timer id="retry" repeat="false" duration="8" />
   </children>

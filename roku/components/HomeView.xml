@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Home (mode "home") and Library (mode "library"), like the website and a streaming app on a TV: the top shows the movie you're on
-     (Markey's #1 pick when the app opens) over its poster, blurred; rows of posters below.
-     OK opens the movie. The * (Options) button opens Refresh / Unlink this TV. -->
+<!-- Home (mode "home") and Library (mode "library"), in the website's Looks (OG Netflix style):
+     the top is a billboard for the movie you're on (Markey's #1 pick when the app opens) over its
+     poster, blurred; rows of posters below. OK opens the movie. The * (Options) button opens
+     Refresh / Unlink this TV, with the website's red button on whichever choice you're on. -->
 <component name="HomeView" extends="Group">
   <interface>
     <field id="mode" type="string" value="home" />
@@ -12,33 +13,33 @@
     <field id="unlinked" type="boolean" alwaysNotify="true" />
   </interface>
   <children>
-    <!-- the backdrop: the tiny poster stretched (so it blurs), darkened, then faded into the page -->
-    <Rectangle id="heroTint" width="1920" height="760" color="0x3A1220FF" opacity="0.5" />
-    <Poster id="heroBg" width="1920" height="760" loadDisplayMode="scaleToZoom" blendColor="0xB8ADB2FF" />
+    <!-- the backdrop, like the website's billboard: the tiny poster stretched (so it blurs),
+         dimmed with the page colour, then faded into the page. No genre colour wash. -->
+    <Poster id="heroBg" width="1920" height="760" loadDisplayMode="scaleToZoom" />
+    <Rectangle width="1920" height="760" color="0x140A10FF" opacity="0.55" />
     <Poster uri="pkg:/images/hero_fade.png" width="1920" height="760" />
 
-    <Rectangle id="heroCard" translation="[1530,160]" width="290" height="435" color="0x3A1220FF" visible="false" />
+    <Rectangle id="heroCard" translation="[1530,160]" width="290" height="435" color="0x1F1119FF" visible="false" />
     <Label id="heroCardTitle" translation="[1548,430]" width="254" height="150" wrap="true" maxLines="4" vertAlign="bottom" color="0xFFFFFFFF" visible="false" />
     <Poster id="heroArt" translation="[1530,160]" width="290" height="435" loadDisplayMode="scaleToFill" />
+    <Poster translation="[1530,160]" uri="pkg:/images/corners.9.png" width="290" height="435" blendColor="0x140A10FF" />
 
-    <LayoutGroup id="info" translation="[80,160]" itemSpacings="[6,18,10,22]">
-      <LayoutGroup layoutDirection="horiz" itemSpacings="[10]" vertAlignment="center">
+    <LayoutGroup id="info" translation="[80,170]" itemSpacings="[4,14,10,24]">
+      <LayoutGroup layoutDirection="horiz" itemSpacings="[12]" vertAlignment="center">
         <Poster uri="pkg:/images/markey_big.png" width="24" height="30" />
         <Label id="eyebrow" color="0xFFD23FFF" />
       </LayoutGroup>
-      <Label id="title" width="1380" wrap="true" maxLines="2" lineSpacing="-14" color="0xFFFFFFFF" />
-      <LayoutGroup layoutDirection="horiz" itemSpacings="[18]" vertAlignment="center">
-        <Group id="pill">
-          <Poster id="pillBg" uri="pkg:/images/pill.9.png" height="50" width="110" />
-          <Poster uri="pkg:/images/star.png" translation="[16,12]" width="26" height="26" />
-          <Label id="score" translation="[48,0]" height="50" vertAlign="center" color="0xFFD23FFF" />
-        </Group>
-        <Label id="meta" color="0xF6E7ECFF" />
+      <Label id="title" width="1380" wrap="true" maxLines="2" lineSpacing="-14" color="0xFBEEE4FF" />
+      <LayoutGroup layoutDirection="horiz" itemSpacings="[10,22]" vertAlignment="center">
+        <Poster id="star" uri="pkg:/images/star.png" width="30" height="30" />
+        <Label id="score" color="0xFFD23FFF" />
+        <Label id="meta" color="0xFBEEE4FF" />
       </LayoutGroup>
       <Label id="by" width="1380" color="0xD6BCC6FF" />
+      <!-- Markey's reason, in a see-through outlined pill like the website's (.hero-why glass) -->
       <Group id="bubble">
-        <Poster id="bubbleBg" uri="pkg:/images/bubble.9.png" height="58" width="300" />
-        <Label id="why" translation="[22,0]" height="58" vertAlign="center" color="0x1B0B10FF" />
+        <Poster id="bubbleBg" uri="pkg:/images/btn_idle.9.png" height="60" width="300" />
+        <Label id="why" translation="[26,0]" height="60" vertAlign="center" color="0xFBEEE4FF" />
       </Group>
     </LayoutGroup>
 
@@ -53,12 +54,12 @@
 
     <!-- Options menu -->
     <Group id="menu" visible="false">
-      <Rectangle width="1920" height="1080" color="0x000000CC" />
+      <Rectangle width="1920" height="1080" color="0x000000FF" opacity="0.8" />
       <Poster translation="[640,310]" uri="pkg:/images/codebox.9.png" width="640" height="460" />
-      <Label id="menuTitle" translation="[690,340]" width="540" text="OPTIONS" color="0xFFFFFFFF" />
+      <Label id="menuTitle" translation="[690,340]" width="540" text="OPTIONS" color="0xFBEEE4FF" />
       <ButtonGroup id="menuButtons" translation="[690,440]" minWidth="540"
         focusBitmapUri="pkg:/images/btn_focus.9.png" focusFootprintBitmapUri="pkg:/images/btn_idle.9.png"
-        iconUri="" focusedIconUri="" textColor="0xFFFFFFFF" focusedTextColor="0xFFFFFFFF"
+        iconUri="" focusedIconUri="" textColor="0xFBEEE4FF" focusedTextColor="0xFFFFFFFF"
         buttons="[&quot;Refresh my movies&quot;, &quot;Unlink this TV&quot;, &quot;Close&quot;]" />
     </Group>
   </children>
