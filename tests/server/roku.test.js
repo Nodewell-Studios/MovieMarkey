@@ -23,6 +23,43 @@ test("the Roku app's code has no errors (BrighterScript)", async () => {
   assert.deepEqual(errors.map((d) => `${d.file?.pkgPath}:${d.range?.start.line + 1} ${d.message}`), []);
 });
 
+// The remake (NOD-376) swapped and deleted images, so check the zip really holds them: each
+// file's stored check number (CRC-32) must match its bytes, or the Roku refuses the zip.
+//
+// If you do this: break the check-number maths in scripts/roku-zip.mjs
+// Then this happens: this test fails, instead of the TV saying "install failed".
+test("the Roku zip holds every roku/ file byte for byte, with the right check numbers", async () => {
+  const { crc32 } = await import("node:zlib");
+  const zip = await rokuZip("roku");
+  const found = [];
+  for (let at = 0; zip.readUInt32LE(at) === 0x04034b50;) {
+    const size = zip.readUInt32LE(at + 18);
+    const nameLength = zip.readUInt16LE(at + 26);
+    const name = zip.toString("utf8", at + 30, at + 30 + nameLength);
+    const data = zip.subarray(at + 30 + nameLength, at + 30 + nameLength + size);
+    assert.equal(zip.readUInt16LE(at + 8), 0, `${name} is stored as it is (Roku reads that)`);
+    assert.equal(zip.readUInt32LE(at + 14), crc32(data), `${name}'s check number`);
+    assert.deepEqual(data, await readFile(`roku/${name}`), `${name} is unchanged`);
+    found.push({ name, at, crc: crc32(data), size });
+    at += 30 + nameLength + size;
+  }
+  // The list at the end (the "central directory") is what the Roku reads first: it must agree.
+  let at = zip.length - 22;
+  assert.equal(zip.readUInt32LE(at), 0x06054b50, "the zip ends with its closing record");
+  assert.equal(zip.readUInt16LE(at + 10), found.length, "the closing record counts every file");
+  at = zip.readUInt32LE(at + 16);
+  for (const f of found) {
+    const nameLength = zip.readUInt16LE(at + 28);
+    assert.equal(zip.readUInt32LE(at), 0x02014b50, `${f.name} is in the list`);
+    assert.deepEqual([zip.readUInt16LE(at + 6), zip.readUInt32LE(at + 16), zip.readUInt32LE(at + 24), zip.readUInt32LE(at + 42)],
+      [20, f.crc, f.size, f.at], `${f.name}'s list entry matches the file`);
+    assert.equal(zip.toString("utf8", at + 46, at + 46 + nameLength), f.name);
+    at += 46 + nameLength;
+  }
+  const names = found.map((f) => f.name);
+  assert.ok(names.includes("images/btn_focus.9.png") && !names.includes("images/pill.9.png"), "the new kit is packed, the old gold pill is gone");
+});
+
 // No Roku emulator exists, so these two read the code itself (NOD-415).
 test("Roku Friends: the match hint never asks for less than 1 more movie", async () => {
   const src = await readFile("roku/components/FriendsView.brs", "utf8");
