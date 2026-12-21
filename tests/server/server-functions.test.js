@@ -157,6 +157,13 @@ test("tv: a wrong secret, a signed-out visitor and an unlinked TV each get nothi
   assert.ok(!supabase.calls.some((c) => c.table === "people" || c.table === "movies"), "nobody's movies were read");
 });
 
+test("tv: linking, listing and unlinking TVs are refused when 2FA is on and the code isn't typed", async () => {
+  const supabase = fakeSupabase({ user: { ...ME, factors: [{ status: "verified" }] } });
+  const fn = await loadFunction("tv", { env: ENV, supabase });
+  for (const action of ["claim", "devices", "unlink"]) assert.equal((await answer(await fn(tvAsk({ action, code: "ABC123" }, SIGNED_IN)))).status, 401, `${action} needs the code typed`);
+  assert.ok(!supabase.calls.some((c) => c.table === "tv_links"), "no code was linked");
+});
+
 // If you do this: take claimOk, pollOk or useOk out of the tv function
 // Then this happens: the matching line here fails, because that ask reached the database
 // without being counted.

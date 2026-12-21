@@ -46,31 +46,30 @@ export const THEME_COLOR = BUTTON_RED;
 // being read, so the first poster and your saved movies arrive a little sooner.
 import { SUPABASE_URL } from "./shared/config.js";
 import { BUTTON_RED } from "./data/palette.js";
+import { esc } from "./ui/dom.js";
 export const SPEED_TAGS = `<link rel="preconnect" href="${SUPABASE_URL}" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org">`;
-
-const attr = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
 
 export function shareTags() {
   const image = `${SITE_URL}og.png`;
   return `${ICON_TAGS}
 ${INSTALL_TAG}
 <meta name="theme-color" content="${THEME_COLOR}">
-<meta name="description" content="${attr(SHARE.description)}">
+<meta name="description" content="${esc(SHARE.description)}">
 <link rel="canonical" href="${SITE_URL}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="${attr(SHARE.title)}">
-<meta property="og:title" content="${attr(SHARE.title)}">
-<meta property="og:description" content="${attr(SHARE.description)}">
+<meta property="og:site_name" content="${esc(SHARE.title)}">
+<meta property="og:title" content="${esc(SHARE.title)}">
+<meta property="og:description" content="${esc(SHARE.description)}">
 <meta property="og:url" content="${SITE_URL}">
 <meta property="og:image" content="${image}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="${attr(SHARE.imageAlt)}">
+<meta property="og:image:alt" content="${esc(SHARE.imageAlt)}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="${attr(SHARE.title)}">
-<meta name="twitter:description" content="${attr(SHARE.description)}">
+<meta name="twitter:title" content="${esc(SHARE.title)}">
+<meta name="twitter:description" content="${esc(SHARE.description)}">
 <meta name="twitter:image" content="${image}">
-<meta name="twitter:image:alt" content="${attr(SHARE.imageAlt)}">
+<meta name="twitter:image:alt" content="${esc(SHARE.imageAlt)}">
 ${SPEED_TAGS}`;
 }

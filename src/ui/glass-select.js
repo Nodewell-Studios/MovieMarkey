@@ -13,8 +13,7 @@
 // move; Enter or Space picks; Esc closes (and only closes the list, not the movie page behind it).
 // Screen readers: the button is a "listbox" popup button, the options are role=option, the
 // chosen one has aria-selected and a ✓.
-
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+import { esc } from "./dom.js";
 
 // key (optional): put in front of the ids made for dropdowns that have none, so two pieces of
 // one page drawn separately (ui/app/parts.js) never make the same id.
