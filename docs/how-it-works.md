@@ -103,7 +103,12 @@ Working out the picks for ~10,000 movies and drawing ~20 rows used to happen in 
 iPhone 8 froze for 1.5 seconds while it did. Now it happens in short steps, with a breather
 between them so the phone can scroll and show a tap:
 
-1. **The movie file** is read 1,500 movies at a time (`data/movies-file.js`).
+1. **The movie files** are read 1,500 movies at a time (`data/movies-file.js`). There are two
+   (NOD-527): the ~2,000 best-known movies first, then the rest once Home is on screen. Home can
+   be drawn from the first part when all of your movies are in it and your Settings exclude
+   nothing (`ui/app/app-start.js homeFromFirst`); the first part carries the whole list's
+   numbers, so For You gives its movies the same guesses it gives once every movie is here.
+   Every other screen waits for both.
 2. **Think first, then draw** (`ui/app/in-steps.js`, `ui/derive.js thinkSteps`): each movie's facts,
    your taste, the two For You lists, who has a page, and Home's rows are each worked out in
    their own step, before the draw. The draw then finds everything ready.

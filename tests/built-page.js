@@ -42,23 +42,40 @@ export async function websitePage(from = root) {
   return html.replace(`<script src="${src}" defer></script>`, () => `<script>${js}\n//# sourceURL=${new URL(`dist/site/${src}`, from).href}</script>`);
 }
 
-// from: as websitePage. movies: the folder whose movie file to hand in (the same one for both
+// from: as websitePage. movies: the folder whose movie files to hand in (the same one for both
 // builds the visible-change check compares, so only the code differs).
+// split: hand in the website's two movie files as they are (Home may show from the first part,
+// NOD-527). Left out, every movie comes in the first and the rest is empty, so a test's first
+// screen already has every movie, as it did before the split.
 const cached = new Map();
-export async function testPage({ from = root, movies: moviesFrom = from } = {}) {
-  const key = `${from}|${moviesFrom}`;
+export async function testPage({ from = root, movies: moviesFrom = from, split = false } = {}) {
+  const key = `${from}|${moviesFrom}|${split}`;
   if (cached.has(key)) return cached.get(key);
-  const dir = new URL("dist/site/assets/", moviesFrom);
-  const file = (await readdir(dir)).find((f) => /^movies\.[0-9a-f]+\.json$/.test(f));
-  if (!file) throw new Error("dist/site/assets has no movies file: run npm run build");
-  const movies = JSON.stringify(await readFile(new URL(file, dir), "utf8")).replace(/<\/script/gi, "<\\/script");
+  const [first, rest] = await movieFiles(moviesFrom);
+  const text = (t) => JSON.stringify(t).replace(/<\/script/gi, "<\\/script");
+  const hand = (t) => `Promise.resolve({ ok: true, text: async () => ${text(t)} })`;
   const prelude = `<script>/* tests only (tests/built-page.js) */
-window.mmMovies = Promise.resolve({ ok: true, text: async () => ${movies} });
+window.mmMovies = ${hand(split ? first : allInOne(first, rest))};
+window.mmMoviesRest = ${hand(split ? rest : "[\n\n]")};
 window.mmTestDb = () => (window.fakeDb ? (${sharedFake})(window.fakeDb) : (${localFake})());
 </script>`;
   const html = await websitePage(from);
   cached.set(key, html.replace(/<head>/, () => `<head>\n${prelude}`));
   return cached.get(key);
+}
+async function movieFiles(from) {
+  const dir = new URL("dist/site/assets/", from);
+  const names = await readdir(dir);
+  return Promise.all(["first", "rest"].map((part) => {
+    const file = names.find((f) => new RegExp(`^movies-${part}\\.[0-9a-f]+\\.json$`).test(f));
+    if (!file) throw new Error(`dist/site/assets has no movies-${part} file: run npm run build`);
+    return readFile(new URL(file, dir), "utf8");
+  }));
+}
+// Both files' movies as one file, without the first part's numbers (data/pack.js catalogText).
+function allInOne(first, rest) {
+  const rows = (t) => t.trim().split(/\r?\n/).slice(1, -1).filter((l) => l && !l.startsWith("{")).map((l) => l.replace(/,$/, ""));
+  return `[\n${[...rows(first), ...rows(rest)].join(",\n")}\n]`;
 }
 
 // The pretend database a test describes in window.fakeDb (collection/doc snapshots, the

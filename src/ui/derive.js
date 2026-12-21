@@ -1,10 +1,10 @@
 // Works out everything the screens need from saved data: your taste, your friends
 // and their taste match, your inbox, For You picks and Markey's star guesses.
 // Called on every draw. It only reads; it never changes anything.
-import { CATALOG } from "../data/movies.js";
+import { CATALOG, firstPartMeasures } from "../data/movies.js";
 import { catalogFame, isCatalogId } from "../data/catalog-index.js";
 import { computeTaste, tasteMatch } from "../logic/taste.js";
-import { recommend, diversify, warmFacts, factsReady } from "../logic/for-you/recommend.js";
+import { recommend, diversify, warmFacts, factsReady, measureAsWhole } from "../logic/for-you/recommend.js";
 import { warmPeople, peopleReady } from "../logic/person.js";
 import { starText } from "./dom.js";
 import { relationships } from "../logic/friends/friends.js";
@@ -23,15 +23,17 @@ import { allSeries, finishRow } from "../logic/franchises.js";
 const FRIENDS_LOVED = 14;
 const UP_NEXT = 20;
 let cached = null;
+// Saved data's version, and how many built-in movies are here (the rest arrive after Home, data/movies-file.js).
+const revOf = (s) => `${s.rev}:${s.mode}:${s.meId}:${CATALOG.length}`;
 const isCached = ({ store, ui, profiles }) => {
   const s = store.state;
-  return Boolean(cached) && cached.key === `${s.rev}:${s.mode}:${s.meId}` && cached.me === s.me && cached.ui === ui && cached.profiles === profiles;
+  return Boolean(cached) && cached.key === revOf(s) && cached.me === s.me && cached.ui === ui && cached.profiles === profiles;
 };
 export function buildCtx({ store, ui, profiles }) {
   if (isCached({ store, ui, profiles })) return cached.ctx;
   const s = store.state;
   const ctx = work({ store, ui, profiles });
-  cached = { key: `${s.rev}:${s.mode}:${s.meId}`, me: s.me, ui, profiles, ctx };
+  cached = { key: revOf(s), me: s.me, ui, profiles, ctx };
   return ctx;
 }
 
@@ -93,6 +95,10 @@ function movieLists(state) {
   const movies = [...CATALOG, ...added];
   const byId = new Map(movies.map((m) => [m.id, m]));
   const allowed = movies.filter((m) => !isExcluded(m, settings));
+  // Only the first part of the movies is here: For You measures it as the whole list (NOD-527).
+  const part = firstPartMeasures();
+  // (Home waits for every movie when your Settings exclude any, ui/app/app-start.js homeFromFirst.)
+  if (part) for (const list of allowed.length === movies.length ? [movies, allowed] : [movies]) measureAsWhole(list, part.whole, part.first);
   lists = { n: CATALOG.length, added, settings, movies, byId, allowed };
   return lists;
 }
@@ -142,7 +148,6 @@ let halfMemo = null;
 // The first half of work(): your taste, who your friends are and how well you match, your
 // inbox. Kept per change of saved data, so the think-first steps and work() share one copy.
 let prepared = null;
-const revOf = (s) => `${s.rev}:${s.mode}:${s.meId}`;
 const isPrepared = (state) => Boolean(prepared) && prepared.rev === revOf(state) && prepared.me === state.me;
 function prepare(state) {
   if (isPrepared(state)) return prepared;

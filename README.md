@@ -237,7 +237,8 @@ docs/
   adding-movies.md        how movies get added: waves and the Add form
 .github/                  tests run on every push; Dependabot watches for updates
 build.mjs                 joins src/ into the website (the only build): a small page dist/site/index.html plus
-                          dist/site/assets/app.<fingerprint>.js (code) and movies.<fingerprint>.json (the movies)
+                          dist/site/assets/app.<fingerprint>.js (code), movies-first.<fingerprint>.json (the
+                          ~2,000 best-known movies, Home can show from these) and movies-rest.<fingerprint>.json
 site/fonts/               the website's own fonts (src/styles/fonts.css), not Google Fonts
 ```
 

@@ -111,3 +111,34 @@ test("getting a list ready in slices (warmFacts) changes no pick, and a half-rea
   assert.deepEqual(recommend({ ...args, movies: other }), recommendPlain({ ...args, movies: other }));
   assert.equal(warmFacts([]), true);
 });
+
+// NOD-527: the website draws Home from the first ~2,000 movies while the rest download
+// (data/movies-file.js). That first part is measured as the whole list (measureAsWhole), so
+// each of its movies gets the guess it gets once every movie is here. The only allowed
+// difference: the few hidden gems that get a lift (recommend-tilts.js liftGems) can be other
+// gems while the rest aren't here.
+test("the first part of the movies, measured as the whole list, gets the whole list's guesses", async () => {
+  const { measureAsWhole, WEIGHTS, diversify } = await import("../../src/logic/for-you/recommend.js");
+  const { wholeMeasures } = await import("../../src/logic/for-you/recommend-facts.js");
+  const FIRST = 2000;
+  const whole = JSON.parse(JSON.stringify(wholeMeasures(CATALOG))); // as it travels in the file
+  const famous = person(3, 30, { want: 0 }); // every movie in the first 1,500
+  const added = [{ id: "added-movie-2024", title: "Added Movie", year: 2024, genres: ["Drama"], director: "Someone", cast: [], rating: "R" }];
+  for (const extra of [[], added]) {
+    const part = [...CATALOG.slice(0, FIRST), ...extra];
+    measureAsWhole(part, whole, FIRST);
+    const all = [...CATALOG, ...extra];
+    const args = { myEntries: famous, limit: 1e6 };
+    const full = new Map(recommend({ ...args, movies: all }).map((r) => [r.movie.id, r]));
+    const early = recommend({ ...args, movies: part });
+    // A movie people added counts in the whole list's numbers once everything is here, so with
+    // one the guesses may move a hair (far under a hundredth of a star), never more.
+    const near = extra.length ? 1e-3 : 1e-9;
+    const moved = early.filter((r) => Math.abs(full.get(r.movie.id).rank - r.rank) > near);
+    assert.ok(moved.length <= WEIGHTS.gemSlots, `${moved.length} guesses moved: ${moved.slice(0, 5).map((r) => r.movie.id).join(", ")}`);
+    for (const r of early.slice(0, 40)) assert.deepEqual(r.reasons, full.get(r.movie.id).reasons, r.movie.id);
+    // Home's billboard: the same five picks, in the same order.
+    const top = (list) => diversify(list, 5).map((r) => r.movie.id);
+    assert.deepEqual(top(early), top([...full.values()]));
+  }
+});

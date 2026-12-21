@@ -51,5 +51,10 @@ export function createPosters(core) {
     if (posterQueue.length) askPosters([]);
     return true;
   }
-  return { take: takePosters, ask: askPosters, load: loadPosters };
+  // More built-in posters, from the rest of the movies (data/movies-file.js): no Supabase read.
+  function morePosters(builtIn) {
+    takePosters(builtIn);
+    emitPosters();
+  }
+  return { take: takePosters, ask: askPosters, load: loadPosters, more: morePosters };
 }

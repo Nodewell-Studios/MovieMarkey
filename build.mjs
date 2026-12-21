@@ -88,18 +88,31 @@ const moviesFromFile = {
   },
 };
 
-// The website's movie file: packed small (src/data/pack.js), named by a fingerprint of what's
-// in it, so phones keep it until the movies change (site/sw.js) and never get a stale one.
+// The website's movie files: packed small (src/data/pack.js), named by a fingerprint of what's
+// in them, so phones keep them until the movies change (site/sw.js) and never get a stale one.
+// Two files (NOD-527): the FIRST_MOVIES best-known movies (the catalog runs from the best known
+// down), which Home can be drawn from, then the rest, asked for once Home is on screen.
+// The first carries the whole list's numbers, so For You measures its movies as part of the whole.
+//
+// If you do this: raise FIRST_MOVIES a lot (or put every movie in the first file)
+// Then this happens: a signed-in first open downloads more than 600 KB before Home shows
+// (STANDARDS 3.1). Each 1,000 movies is about 75 KB gzipped. tests/checks/speed.test.js checks.
+const FIRST_MOVIES = 2000;
 const { CATALOG } = await import("./src/data/movies.js");
 const { packCatalog, catalogText } = await import("./src/data/pack.js");
 const { POSTERS } = await import("./src/data/posters.js");
-const catalogFile = catalogText(packCatalog(CATALOG, POSTERS)); // one row per line: read a stretch at a time
-const catalogUrl = `assets/movies.${createHash("sha256").update(catalogFile).digest("hex").slice(0, 12)}.json`;
+const { wholeMeasures } = await import("./src/logic/for-you/recommend-facts.js");
+const movieRows = packCatalog(CATALOG, POSTERS);
+const firstHead = { whole: wholeMeasures(CATALOG), first: FIRST_MOVIES };
+const movieFile = (part, text) => ({ text, url: `assets/movies-${part}.${createHash("sha256").update(text).digest("hex").slice(0, 12)}.json` });
+// one row per line: read a stretch at a time
+const moviesFirst = movieFile("first", catalogText(movieRows.slice(0, FIRST_MOVIES), firstHead));
+const moviesRest = movieFile("rest", catalogText(movieRows.slice(FIRST_MOVIES)));
 
 const appBuild = {
   entryPoints: ["src/ui/app/app.js"],
   plugins: [moviesFromFile],
-  define: { __CATALOG_URL__: JSON.stringify(catalogUrl) },
+  define: { __MOVIES_FIRST__: JSON.stringify(moviesFirst.url), __MOVIES_REST__: JSON.stringify(moviesRest.url) },
   loader: { ".svg": "text" },
   bundle: true,
   format: "iife",
@@ -153,7 +166,7 @@ html = html
   // doesn't need the movies, so a new visitor doesn't wait on them.
   .replace(/<!--PRELOAD-->\r?\n?/, () => `<link rel="preload" href="${jsFile}" as="script">
 <script>/* Movies early when signed in (data/movies-file.js picks this up). */try{for(var i=0;i<localStorage.length;i++)if(/^sb-.*-auth-token$/.test(localStorage.key(i))){`
-    + `window.mmMovies=fetch(${JSON.stringify(catalogUrl)},{credentials:"same-origin"});break}}catch(e){}</script>\n`)
+    + `window.mmMovies=fetch(${JSON.stringify(moviesFirst.url)},{credentials:"same-origin"});break}}catch(e){}</script>\n`)
   // Tab icon and link preview. See src/share.js.
   .replace(/<!--SHARE-->\r?\n?/, () => `${shareTags()}\n`)
   .replace("<!--MARKEY-->", () => markey("happy", 26))
@@ -168,11 +181,12 @@ console.log(`Built ${out}/index.html (${Math.round(html.length / 1024)} KB)`);
 await rm(`${out}/assets`, { recursive: true, force: true }); // old fingerprints go
 await mkdir(`${out}/assets`, { recursive: true });
 await writeFile(`${out}/${jsFile}`, js.replace(/<\\\/script/gi, "</script"));
-await writeFile(`${out}/${catalogUrl}`, catalogFile);
+for (const f of [moviesFirst, moviesRest]) await writeFile(`${out}/${f.url}`, f.text);
 await mkdir(".cache/coverage", { recursive: true });
 await writeFile(".cache/coverage/app.js.map", packedMap.text);
 await writeFile(".cache/coverage/app-whole.js.map", whole.outputFiles.find((f) => f.path.endsWith(".map")).text);
-console.log(`Built ${out}/${jsFile} (${Math.round(js.length / 1024)} KB) and ${out}/${catalogUrl} (${Math.round(catalogFile.length / 1024)} KB)`);
+const kb = (text) => `${Math.round(text.length / 1024)} KB`;
+console.log(`Built ${out}/${jsFile} (${kb(js)}), ${out}/${moviesFirst.url} (${kb(moviesFirst.text)}) and ${out}/${moviesRest.url} (${kb(moviesRest.text)})`);
 
 // The built-in movie list for the tv server function (Roku app), which reads it once
 // instead of carrying 2 MB of movies itself. See supabase/functions/tv.
@@ -189,7 +203,7 @@ console.log(`Built ${out}/roku/MovieMarkey-Roku.zip`);
 // If you do this: publish sw.js without the stamp (or with the same one every time)
 // Then this happens: phones can hold on to an old copy of the site. tests/store/offline.test.js checks.
 const version = createHash("sha256").update(html).digest("hex").slice(0, 12);
-const sw = (await readFile("site/sw.js", "utf8")).replace("__VERSION__", version).replace("__ASSETS__", JSON.stringify([jsFile, catalogUrl]));
+const sw = (await readFile("site/sw.js", "utf8")).replace("__VERSION__", version).replace("__ASSETS__", JSON.stringify([jsFile, moviesFirst.url, moviesRest.url]));
 await writeFile(`${out}/sw.js`, sw);
 console.log(`Built ${out}/sw.js (version ${version})`);
 

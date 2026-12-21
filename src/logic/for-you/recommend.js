@@ -25,7 +25,7 @@ import { factsFor, mixKey } from "./recommend-facts.js";
 import { WEIGHTS } from "./recommend-weights.js";
 import { tasteTilts, bandTilt, eraTilt, liftGems } from "./recommend-tilts.js";
 
-export { wellKnown, factsReady, warmFacts, listStats } from "./recommend-facts.js";
+export { wellKnown, factsReady, warmFacts, listStats, measureAsWhole } from "./recommend-facts.js";
 export { WEIGHTS } from "./recommend-weights.js";
 export { tasteTilts, bandTilt, eraTilt, liftGems } from "./recommend-tilts.js";
 export { diversify } from "./diversify.js";

@@ -45,7 +45,11 @@ export function quality(movie, typical = TYPICAL) {
 // per list. Returns (movie) -> the average of its genres' usual scores, or TYPICAL.
 const typicalCache = new WeakMap();
 export function typicalFor(movies) {
-  if (typicalCache.has(movies)) return typicalCache.get(movies);
+  if (!typicalCache.has(movies)) typicalCache.set(movies, typicalFrom(genreTypicals(movies)));
+  return typicalCache.get(movies);
+}
+// Each genre's usual score in a movie list: [[genre, average], ...].
+export function genreTypicals(movies) {
   const acc = new Map();
   for (const m of movies) {
     if (typeof m.tmdbScore !== "number" || !(m.tmdbVotes >= 50)) continue;
@@ -57,14 +61,17 @@ export function typicalFor(movies) {
     }
   }
   // A genre needs 20 scored movies before its own average is trusted.
-  const byGenre = new Map([...acc].filter(([, a]) => a.n >= 20).map(([g, a]) => [g, a.sum / a.n]));
-  const fn = (movie) => {
+  return [...acc].filter(([, a]) => a.n >= 20).map(([g, a]) => [g, a.sum / a.n]);
+}
+function typicalFrom(pairs) {
+  const byGenre = new Map(pairs);
+  return (movie) => {
     const known = (movie?.genres || []).filter((g) => byGenre.has(g)).map((g) => byGenre.get(g));
     return known.length ? known.reduce((x, y) => x + y, 0) / known.length : TYPICAL;
   };
-  typicalCache.set(movies, fn);
-  return fn;
 }
+// Gives a list the usual scores measured over a bigger one (recommend-facts.js measureAsWhole).
+export const typicalAs = (movies, pairs) => typicalCache.set(movies, typicalFrom(pairs));
 
 // TMDB's answer -> what src/data/scores.js keeps: [average x 10, votes to 2 digits].
 // Small numbers keep the file small: 9,800 movies is about 300 KB, not 1 MB.

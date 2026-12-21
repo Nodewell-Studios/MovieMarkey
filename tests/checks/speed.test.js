@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
 import { CATALOG } from "../../src/data/movies.js";
-import { packCatalog, unpackCatalog } from "../../src/data/pack.js";
+import { packCatalog, unpackCatalog, catalogLines, catalogHead, rowsOnLines } from "../../src/data/pack.js";
+import { wholeMeasures } from "../../src/logic/for-you/recommend-facts.js";
 
 const read = (f, enc = "utf8") => readFile(new URL(`../../${f}`, import.meta.url), enc);
 const gzKB = (text) => Math.round(gzipSync(text, { level: 6 }).length / 1024);
@@ -37,19 +38,41 @@ test("the website's page is small: no movies or code baked in", async () => {
   assert.equal(html.includes("crooked-house-2017") || html.includes("Crooked House"), false, "the movie list is not in the page");
   const js = html.match(/<script src="(assets\/app\.[0-9a-f]{12}\.js)" defer><\/script>/)?.[1];
   assert.ok(js, "the code is its own fingerprinted file");
-  const movies = html.match(/window\.mmMovies=fetch\("(assets\/movies\.[0-9a-f]{12}\.json)"/)?.[1];
-  assert.ok(movies, "the movie file starts downloading with the page when someone is signed in");
-  assert.equal(html.includes(`rel="preload" href="${movies}"`), false, "a new visitor on the sign-in screen doesn't download the movies");
+  const first = html.match(/window\.mmMovies=fetch\("(assets\/movies-first\.[0-9a-f]{12}\.json)"/)?.[1];
+  assert.ok(first, "the first part of the movies starts downloading with the page when someone is signed in");
+  assert.equal(html.includes(`rel="preload" href="${first}"`), false, "a new visitor on the sign-in screen doesn't download the movies");
+  const rest = (await readdir(new URL("../../dist/site/assets/", import.meta.url))).find((f) => /^movies-rest\.[0-9a-f]{12}\.json$/.test(f));
+  assert.ok(rest, "the rest of the movies is its own file");
+  assert.equal(html.includes(rest), false, "the page doesn't start the rest: it waits until Home is on screen");
   const code = await read(`dist/site/${js}`);
   // If you do this: import something big into the website's code (the movie waves, scores.js)
   // Then this happens: this fails; every new visitor waits for it on the sign-in screen.
   assert.ok(gzKB(code) <= 360, `code is ${gzKB(code)} KB gzipped, budget 360 KB`);
-  assert.ok(code.includes(movies), "the code asks for this build's movie file");
+  assert.ok(code.includes(first) && code.includes(`assets/${rest}`), "the code asks for this build's movie files");
   assert.equal(code.includes("crooked-house-2017") || code.includes("Crooked House"), false, "no movie list inside the code");
   // The sign-in screen's first download: the page plus the code. Under the quality standard's 500 KB.
   assert.ok(gzKB(html) + gzKB(code) <= 500, `sign-in download is ${gzKB(html) + gzKB(code)} KB gzipped`);
+  // A signed-in first open: the page, the code and the first part of the movies come before
+  // Home is drawn (STANDARDS 3.1, NOD-527). The rest is asked for once Home is on screen.
+  // If you do this: raise FIRST_MOVIES in build.mjs, or let the code grow past ~430 KB
+  // Then this happens: this fails; a phone downloads more than 600 KB before it can show Home.
+  const beforeHome = gzKB(html) + gzKB(code) + gzKB(await read(`dist/site/${first}`));
+  assert.ok(beforeHome <= 600, `a signed-in first open downloads ${beforeHome} KB gzipped before Home, budget 600 KB`);
   const sw = await read("dist/site/sw.js");
-  assert.ok(sw.includes(JSON.stringify([js, movies])), "the service worker keeps this build's files");
+  assert.ok(sw.includes(JSON.stringify([js, first, `assets/${rest}`])), "the service worker keeps this build's files");
+});
+
+test("the first part of the movies is the best-known ones, and carries the whole list's numbers", async () => {
+  const dir = new URL("../../dist/site/assets/", import.meta.url);
+  const names = await readdir(dir);
+  const text = (part) => readFile(new URL(names.find((f) => f.startsWith(`movies-${part}.`)), dir), "utf8");
+  const { head, lines } = catalogHead(catalogLines(await text("first")));
+  const rest = catalogLines(await text("rest"));
+  assert.equal(head.first, lines.length, "it says how many movies it has");
+  assert.equal(lines.length + rest.length, CATALOG.length, "together the two files hold every movie");
+  const back = [...unpackCatalog(rowsOnLines(lines, 0, lines.length)), ...unpackCatalog(rowsOnLines(rest, 0, rest.length))];
+  assert.deepEqual(back.map((m) => m.id), CATALOG.map((m) => m.id), "in the catalog's own order: the best known first");
+  assert.deepEqual(head.whole, JSON.parse(JSON.stringify(wholeMeasures(CATALOG))), "the whole list's numbers, not the first part's");
 });
 
 test("the website's fonts are its own, not Google's", async () => {

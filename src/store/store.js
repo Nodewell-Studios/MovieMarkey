@@ -282,6 +282,7 @@ export function createStore(chooseAdapter) {
     ...accountMethods(core),
 
     loadPosters: (builtIn) => posters.load(builtIn),
+    morePosters: (builtIn) => posters.more(builtIn),
     askPosters: (asks) => posters.ask(asks),
 
     // Back online after a save failed: try it again now instead of waiting for the next tap.

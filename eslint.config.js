@@ -33,9 +33,9 @@ export default [
     },
   },
   {
-    // The website's code runs in the browser. build.mjs fills in __CATALOG_URL__.
+    // The website's code runs in the browser. build.mjs fills in the movie files' names.
     files: ["src/**/*.js"],
-    languageOptions: { globals: { ...globals.browser, __CATALOG_URL__: "readonly" } },
+    languageOptions: { globals: { ...globals.browser, __MOVIES_FIRST__: "readonly", __MOVIES_REST__: "readonly" } },
     // If you do this: name an inner variable the same as one outside it (`open` inside a function that already has `open`)
     // Then this happens: the inner one quietly wins, and the next edit changes the wrong thing. The checker stops it here
     // (and in tests/, scripts/ and the build file: see the block below).

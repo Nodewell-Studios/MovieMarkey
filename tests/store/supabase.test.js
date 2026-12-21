@@ -227,6 +227,15 @@ test("posters: looked up once, only after the shared list loads, and never twice
   const calls = sb.writes.filter((w) => w.fn === "movies");
   assert.equal(calls.length, 1);                                        // known ones are never asked again
   assert.deepEqual(calls[0].body.posters.map((a) => a.id), ["up-2009"]);
+  // The rest of the movies' posters land later (NOD-527): taken straight in, nothing asked of the server.
+  const asked = sb.writes.length;
+  let told = 0;
+  store.subscribe(() => { told += 1; });
+  store.morePosters({ posters: { "alien-1979": "/alien.jpg" }, tmdbIds: { "alien-1979": 348 } });
+  assert.equal(store.state.posters.get("alien-1979"), "/alien.jpg");
+  assert.equal(store.state.tmdbIds.get("alien-1979"), 348);
+  assert.ok(told > 0, "the page hears about them, so posters on screen fill in");
+  assert.equal(sb.writes.length, asked, "nothing asked of the server");
 });
 
 test("catalog fill: matches the right movie, allowing a year off for release dates", () => {
