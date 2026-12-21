@@ -12,9 +12,11 @@
     <FriendsView id="friends" visible="false" />
     <TasteView id="taste" visible="false" />
     <Group id="header">
+      <!-- the website's red marquee bar with its bulbs and Markey; "MovieMarkey" in the site's letters -->
       <Poster uri="pkg:/images/header_fhd.png" width="1920" height="120" />
+      <Label id="wordmark" translation="[152,8]" height="96" vertAlign="center" text="MovieMarkey" color="0xFBEEE4FF" />
       <TabBar id="tabs" translation="[620,26]" visible="false" />
-      <Label id="hint" translation="[1300,40]" width="540" horizAlign="right" text="Press * for options" color="0xFFE9EEFF" visible="false" />
+      <Label id="hint" translation="[1300,40]" width="540" horizAlign="right" text="Press * for options" color="0xFBEEE4FF" visible="false" />
     </Group>
     <DetailsView id="details" visible="false" />
   </children>

@@ -6,6 +6,7 @@ sub init()
     m.tabs = m.top.FindNode("tabs")
     m.hint = m.top.FindNode("hint")
     m.hint.font = SiteFont("body", 24)
+    m.top.FindNode("wordmark").font = SiteFont("title", 80)
     ' The screens, in the same order as the tabs (TabBar.brs).
     m.order = ["home", "search", "library", "friends", "taste"]
     m.screens = {}

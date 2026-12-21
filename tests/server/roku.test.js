@@ -36,3 +36,37 @@ test("Roku Taste: a new or removed link takes the old taste off the screen", asy
   assert.match(onToken, /m\.data = invalid/);
   assert.match(onToken, /m\.body\.visible = false/);
 });
+
+// The remake (NOD-376, Dec 2026) put the TV in the website's Looks. This keeps it there: every
+// colour typed into roku/ must be one of the website's own.
+//
+// If you do this: type a colour that isn't in themes.css or palette.js into a roku/ file
+// Then this happens: this test fails and names the file and the colour.
+test("Roku colours all come from the website's colour box", async () => {
+  const { readdir } = await import("node:fs/promises");
+  const box = new Set();
+  for (const f of ["src/styles/themes.css", "src/data/palette.js"]) {
+    for (const [, hex] of (await readFile(f, "utf8")).matchAll(/#([0-9a-f]{6})\b/gi)) box.add(hex.toUpperCase());
+  }
+  box.add("FFFFFF").add("000000");
+  const files = (await readdir("roku", { recursive: true })).filter((f) => /\.(brs|xml)$/.test(f));
+  const strays = [];
+  for (const f of files) {
+    for (const [, hex] of (await readFile(`roku/${f}`, "utf8")).matchAll(/0x([0-9A-Fa-f]{6})(?:[0-9A-Fa-f]{2})?\b/g)) {
+      if (!box.has(hex.toUpperCase())) strays.push(`roku/${f}: 0x${hex}`);
+    }
+  }
+  assert.deepEqual(strays, []);
+});
+
+test("Roku: gold is for stars and Markey only (no gold pills, rings or buttons)", async () => {
+  const { readdir } = await import("node:fs/promises");
+  const gold = [];
+  for (const f of (await readdir("roku", { recursive: true })).filter((n) => /\.(brs|xml)$/.test(n))) {
+    const lines = (await readFile(`roku/${f}`, "utf8")).split("\n");
+    lines.forEach((line, i) => {
+      if (/0xFFD23F/i.test(line) && !/id="(score|eyebrow)"|^\s*'/.test(line)) gold.push(`roku/${f}:${i + 1}`);
+    });
+  }
+  assert.deepEqual(gold, [], "only the star's number and Markey's eyebrow are gold");
+});

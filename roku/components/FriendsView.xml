@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Friends, like the website: your friends on the left (best taste match first); the one you're
+<!-- Friends, like the website (in its new Looks; the friend the remote is on gets the red button): your friends on the left (best taste match first); the one you're
      on shows on the right with their taste and a row of their favourite movies.
      Right moves into their favourites; Left goes back to the list. -->
 <component name="FriendsView" extends="Group">
@@ -10,24 +10,24 @@
     <field id="unlinked" type="boolean" alwaysNotify="true" />
   </interface>
   <children>
-    <Label id="heading" translation="[80,160]" text="FRIENDS" color="0xFFFFFFFF" />
+    <Label id="heading" translation="[80,160]" text="FRIENDS" color="0xFBEEE4FF" />
     <LabelList id="list" translation="[80,270]" itemSize="[440,76]" itemSpacing="[0,8]" numRows="8"
       focusBitmapUri="pkg:/images/btn_focus.9.png" focusFootprintBitmapUri="pkg:/images/btn_idle.9.png"
       color="0xFBEEE4FF" focusedColor="0xFFFFFFFF" />
     <Label id="empty" translation="[80,280]" width="1500" wrap="true" color="0xD6BCC6FF" visible="false" />
 
     <Group id="panel" translation="[620,160]" visible="false">
-      <Label id="name" width="1200" color="0xFFFFFFFF" />
+      <Label id="name" width="1200" color="0xFBEEE4FF" />
       <LayoutGroup translation="[0,120]" itemSpacings="[14,10]">
         <LayoutGroup layoutDirection="horiz" itemSpacings="[18]" vertAlignment="center">
           <Group>
-            <Poster id="pillBg" uri="pkg:/images/pill.9.png" height="50" width="110" />
-            <Label id="match" translation="[20,0]" height="50" vertAlign="center" color="0xFFD23FFF" />
+            <Poster id="pillBg" uri="pkg:/images/btn_idle.9.png" height="56" width="110" />
+            <Label id="match" translation="[22,0]" height="56" vertAlign="center" color="0xFBEEE4FF" />
           </Group>
-          <Label id="stats" color="0xF6E7ECFF" />
+          <Label id="stats" color="0xFBEEE4FF" />
         </LayoutGroup>
         <Label id="genres" width="1200" color="0xD6BCC6FF" />
-        <Label id="style" width="1200" color="0xFFD23FFF" />
+        <Label id="style" width="1200" color="0xFBEEE4FF" />
       </LayoutGroup>
       <RowList id="favs" translation="[0,330]" itemComponentName="PosterItem"
         numRows="1" itemSize="[1240,384]" rowItemSize="[[200,300]]" rowItemSpacing="[[22,0]]"
