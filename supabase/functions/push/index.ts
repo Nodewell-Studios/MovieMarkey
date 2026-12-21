@@ -13,11 +13,11 @@
 // The checking and wording live in src/shared/push-server.js (tested in tests/server/push.test.js).
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import * as webpush from "@negrel/webpush";
-import { SUPABASE_URL, publishableKey, secretKey } from "../_lib/keys.ts";
+import { SUPABASE_URL, secretKey } from "../_lib/keys.ts";
 import { SITE, withSite } from "../_lib/site.ts";
+import { reply, openRequest, whoIsCalling, readBody } from "../_lib/request.ts";
 import { checkAsk, plan, deliver } from "../_shared/src/shared/push-server.js";
-import { twoStepOk } from "../_shared/src/shared/two-step.js";
-import { lastingLimiter, readJson } from "../_shared/src/shared/rate.js";
+import { lastingLimiter } from "../_shared/src/shared/rate.js";
 
 // Slow down: 60 asks per 5 minutes each, counted in the database so a restart doesn't reset it
 // (rate.js lastingLimiter, 0031). One tap on the site is one ask, so nobody real gets near it.
@@ -27,14 +27,6 @@ import { lastingLimiter, readJson } from "../_shared/src/shared/rate.js";
 // database thousands of times a minute, on MovieMarkey's free allowance.
 let limiterDb: SupabaseClient | null = null;
 const allow = lastingLimiter((name: string, args: Record<string, unknown>) => (limiterDb ??= createClient(SUPABASE_URL, secretKey())).rpc(name, args), "push", 60, 5 * 60_000);
-
-const cors = {
-  "Access-Control-Allow-Origin": SITE,
-  "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
-const reply = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
 // The key pair, read once per start-up. No pair at all (no table yet): pop-ups are off,
 // and the site hides the button.
@@ -66,20 +58,16 @@ function appServer() {
 Deno.serve(async (req) => withSite(req, await handle(req)));
 
 async function handle(req: Request): Promise<Response> {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method !== "POST") return reply(405, { error: "POST only" });
+  const early = openRequest(req);
+  if (early) return early;
+  const who = await whoIsCalling(req);
+  if ("refused" in who) return who.refused;
+  const auth = { user: who.user };
 
-  const asUser = createClient(SUPABASE_URL, publishableKey(), {
-    global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
-  });
-  const { data: auth } = await asUser.auth.getUser();
-  if (!auth?.user) return reply(401, { error: "Sign in first." });
-  if (!twoStepOk(auth.user, req.headers.get("Authorization"))) return reply(403, { error: "Type your 2FA code first." });
-
-  let body: Record<string, unknown>;
-  // Counted in real bytes, not the sender's Content-Length (rate.js readJson, NOD-487).
-  try { body = await readJson(req, 4_000); }
-  catch (e) { return (e as { status?: number })?.status === 413 ? reply(413, { error: "Too big" }) : reply(400, { error: "Bad request" }); }
+  // The biggest ask is a few hundred bytes; 4 KB is plenty.
+  const read = await readBody<Record<string, unknown>>(req, 4_000);
+  if ("refused" in read) return read.refused;
+  const body = read.body;
   if (!(await allow(auth.user.id))) return reply(429, { error: "Slow down a little. Try again in a few minutes." });
   const srv = await appServer();
   if (body?.key === true) return srv ? reply(200, { key: srv.publicKey }) : reply(503, { error: "Pop-ups aren't set up yet." });

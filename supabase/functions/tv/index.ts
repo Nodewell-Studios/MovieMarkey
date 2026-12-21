@@ -15,10 +15,10 @@
 // website once and keeps it. The picking logic is src/tv/tv-home.js, bundled into logic.js
 // by `npm run functions:shared`. Don't edit logic.js by hand.
 import { createClient } from "@supabase/supabase-js";
-import { SUPABASE_URL, publishableKey, secretKey } from "../_lib/keys.ts";
-import { SITE, withSite } from "../_lib/site.ts";
-import { twoStepOk } from "../_shared/src/shared/two-step.js";
-import { lastingLimiter, clientAddress, readJson } from "../_shared/src/shared/rate.js";
+import { SUPABASE_URL, secretKey } from "../_lib/keys.ts";
+import { withSite } from "../_lib/site.ts";
+import { reply, openRequest, whoIsCalling, readBody } from "../_lib/request.ts";
+import { lastingLimiter, clientAddress } from "../_shared/src/shared/rate.js";
 import { tvHome, tvLibrary, tvSearch, tvTaste, tvFriends, markFromTv, makeCode, cleanCode } from "./logic.js";
 
 const CATALOG_URL = Deno.env.get("TV_CATALOG_URL") ?? "https://moviemarkey.com/catalog.json";
@@ -50,14 +50,6 @@ const pollOk = lastingLimiter(count, "tv-poll", 400, 10 * 60_000);
 const useOk = lastingLimiter(count, "tv-use", 300, 5 * 60_000);
 const SLOW = { error: "Slow down a little. Try again in a few minutes." };
 const ID = /^[a-z0-9][a-z0-9:_-]{0,119}$/;
-
-const cors = {
-  "Access-Control-Allow-Origin": SITE,
-  "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
-const reply = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
 const hex = (bytes: Uint8Array) => [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 const random = (n: number) => crypto.getRandomValues(new Uint8Array(n));
@@ -92,16 +84,12 @@ async function tvOwner(db: ReturnType<typeof admin>, token: unknown) {
   return data.user_id as string;
 }
 
-// The signed-in person on the website (for claim, devices, unlink).
+// The signed-in person on the website (for claim, devices, unlink). null = refused, which
+// includes 2FA on and the code not typed: no linking a TV, which would hand out the account's
+// movies (NOD-470, checked in _lib/request.ts).
 async function siteUser(req: Request) {
-  const asUser = createClient(SUPABASE_URL, publishableKey(), {
-    global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
-    auth: { persistSession: false },
-  });
-  const { data } = await asUser.auth.getUser();
-  // 2FA on and the code not typed: no linking a TV, which would hand out the account's movies (NOD-470).
-  if (!twoStepOk(data?.user, req.headers.get("Authorization"))) return null;
-  return data?.user?.id ?? null;
+  const who = await whoIsCalling(req);
+  return "user" in who ? who.user.id : null;
 }
 
 // A query that can be read a page at a time (the web API sends at most 1,000 rows at once).
@@ -168,12 +156,12 @@ async function withPosters<T>(db: ReturnType<typeof admin>, out: T) {
 Deno.serve(async (req) => withSite(req, await handle(req)));
 
 async function handle(req: Request): Promise<Response> {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method !== "POST") return reply(405, { error: "POST only" });
-  let body: Record<string, unknown>; // what the TV sent: every field is checked before it is used
-  // Counted in real bytes, not the sender's Content-Length (rate.js readJson, NOD-487).
-  try { body = await readJson(req, 5_000); }
-  catch (e) { return (e as { status?: number })?.status === 413 ? reply(413, { error: "Too big" }) : reply(400, { error: "Bad request" }); }
+  const early = openRequest(req);
+  if (early) return early;
+  // What the TV sent: every field is checked before it is used.
+  const read = await readBody<Record<string, unknown>>(req, 5_000);
+  if ("refused" in read) return read.refused;
+  const body = read.body;
   const db = admin();
   try {
     switch (body?.action) {

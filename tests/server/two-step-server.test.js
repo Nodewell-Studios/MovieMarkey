@@ -24,10 +24,13 @@ test("2FA on: a password-only token is refused, a token with the code typed goes
   assert.equal(tokenLevel(token({ aal: "aal2", sub: "ÿþ~?" })), "aal2", "base64url with odd characters");
 });
 
-test("every server function that knows who you are asks the 2FA question", async () => {
+test("every server function that knows who you are asks the 2FA question, in the one shared opening", async () => {
+  const shared = await readFile(new URL("../../supabase/functions/_lib/request.ts", import.meta.url), "utf8");
+  assert.match(shared, /auth\.getUser\(\)[\s\S]*twoStepOk\(/, "_lib/request.ts must call twoStepOk after auth.getUser");
   for (const fn of ["movies", "push", "tv"]) {
     const code = await readFile(new URL(`../../supabase/functions/${fn}/index.ts`, import.meta.url), "utf8");
-    assert.match(code, /twoStepOk\(/, `${fn} must call twoStepOk after auth.getUser`);
+    assert.match(code, /whoIsCalling\(/, `${fn} must ask _lib/request.ts who is calling`);
+    assert.doesNotMatch(code, /auth\.getUser\(/, `${fn} must not keep its own copy of the sign-in check`);
   }
 });
 

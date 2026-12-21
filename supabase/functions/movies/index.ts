@@ -19,12 +19,13 @@
 //        Only within 10 minutes of really signing in; otherwise { again: true } (NOD-487).
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { tmdb } from "../_lib/tmdb.ts";
-import { SUPABASE_URL, publishableKey, secretKey } from "../_lib/keys.ts";
-import { SITE, withSite } from "../_lib/site.ts";
+import { SUPABASE_URL, secretKey } from "../_lib/keys.ts";
+import { withSite } from "../_lib/site.ts";
+import { reply, openRequest, whoIsCalling, readBody } from "../_lib/request.ts";
 import { fromTmdbMovie, fromTmdbSearch, cleanPosterAsks, posterMatch, posterJobs, fromTmdbWatch } from "../_shared/src/shared/tmdb.js";
 import { pickDtddItem, fromDtdd, needsTopicNames } from "../_shared/src/shared/triggers.js";
-import { twoStepOk, signedInRecently } from "../_shared/src/shared/two-step.js";
-import { lastingLimiter, readJson, DAILY_BUDGET } from "../_shared/src/shared/rate.js";
+import { signedInRecently } from "../_shared/src/shared/two-step.js";
+import { lastingLimiter, DAILY_BUDGET } from "../_shared/src/shared/rate.js";
 
 // Slow down: 300 asks per 5 minutes each (a big Library asks for posters 20 at a time),
 // counted in the database so a restart doesn't reset it (rate.js lastingLimiter, 0031).
@@ -45,14 +46,6 @@ async function inBudget(admin: SupabaseClient, kind: "triggers" | "add") {
 const TRIGGER_DAYS = 30;
 const MOVIE_ID = /^[a-z0-9][a-z0-9:_-]{0,119}$/;
 
-const cors = {
-  "Access-Control-Allow-Origin": SITE,
-  "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
-const reply = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
-
 // Fixed host and paths only, like tmdb() below. A busy answer (429) is passed on as BUSY.
 const BUSY = "busy";
 async function dtdd(path: string) {
@@ -68,20 +61,15 @@ async function dtdd(path: string) {
 Deno.serve(async (req) => withSite(req, await handle(req)));
 
 async function handle(req: Request): Promise<Response> {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method !== "POST") return reply(405, { error: "POST only" });
+  const early = openRequest(req);
+  if (early) return early;
+  const who = await whoIsCalling(req);
+  if ("refused" in who) return who.refused;
+  const auth = { user: who.user };
 
-  const asUser = createClient(SUPABASE_URL, publishableKey(), {
-    global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
-  });
-  const { data: auth } = await asUser.auth.getUser();
-  if (!auth?.user) return reply(401, { error: "Sign in first." });
-  // 2FA on and the code not typed: refused here too, like the database does (NOD-470).
-  if (!twoStepOk(auth.user, req.headers.get("Authorization"))) return reply(403, { error: "Type your 2FA code first." });
-
-  let body: { search?: unknown; tmdbId?: unknown; posters?: unknown; deleteAccount?: unknown; triggers?: unknown; watch?: unknown };
-  try { body = await readJson(req, MAX_BODY); }
-  catch (e) { return (e as { status?: number })?.status === 413 ? reply(413, { error: "Too big" }) : reply(400, { error: "Bad request" }); }
+  const read = await readBody<{ search?: unknown; tmdbId?: unknown; posters?: unknown; deleteAccount?: unknown; triggers?: unknown; watch?: unknown }>(req, MAX_BODY);
+  if ("refused" in read) return read.refused;
+  const body = read.body;
   // Slow down lookups only. Deleting your account (that ask alone, nothing tacked on) is never held up by it.
   const justDeleting = body?.deleteAccount === true && Object.keys(body).length === 1;
   if (!justDeleting && !(await allow(auth.user.id))) return reply(429, { error: "Slow down a little. Try again in a few minutes." });

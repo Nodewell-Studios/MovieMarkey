@@ -22,6 +22,7 @@ import { writeScores } from "./scores-file.mjs";
 import { POSTERS } from "../src/data/posters.js";
 import { writePosters, posterEntry } from "./posters-file.mjs";
 import { readBackdrops, fillBackdrops, writeBackdrops } from "./backdrops-file.mjs";
+import { makeTmdb, AT_ONCE } from "./tmdb-client.mjs";
 
 const TOKEN = process.env.TMDB_TOKEN;
 if (!TOKEN) {
@@ -35,18 +36,7 @@ if (room <= 0) {
   process.exit(0);
 }
 
-const AT_ONCE = 8; // TMDB allows about 40 requests a second; 8 at a time stays well under
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-async function tmdb(path, params = {}) {
-  const url = new URL(`https://api.themoviedb.org/3${path}`);
-  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-  for (let attempt = 0; ; attempt++) {
-    const res = await fetch(url, { headers: { Authorization: `Bearer ${TOKEN}` }, redirect: "error" });
-    if (res.ok) return res.json();
-    if ((res.status === 429 || res.status >= 500) && attempt < 5) { await wait(1000 * 2 ** attempt); continue; }
-    throw new Error(`TMDB ${res.status} for ${path}`);
-  }
-}
+const tmdb = makeTmdb(TOKEN);
 
 // 1. The list: every year from now back to 1920, most-voted first, above that year's vote floor.
 // (TMDB's lists stop at 500 pages, so asking year by year reaches past the top 10,000.)
