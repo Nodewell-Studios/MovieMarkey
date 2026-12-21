@@ -73,7 +73,7 @@ export function createCatalog(render, { whole = () => {} } = {}) {
 // If you do this: draw Home from the first part for everyone
 // Then this happens: someone whose movies are less known gets For You worked out from half
 // their taste, and Home's picks jump when the rest of the movies land.
-export function homeFromFirst(state) {
+function homeFromFirst(state) {
   if (!firstPartMeasures()) return false;
   const ex = state.me.settings?.exclude;
   if (ex && (ex.people?.length || ex.genres?.length || ex.movies?.length)) return false;
